@@ -54,17 +54,12 @@ Chaque agent génère indépendamment et en parallèle sa trajectoire de raisonn
 
 ```mermaid
 flowchart LR
-    X(["Requête x"]) --> A1["Agent A1 (Architecte)
-Modèle θ1"]
-    X --> A2["Agent A2 (Théoricien)
-Modèle θ2"]
-    X --> A3["Agent A3 (Praticien)
-Modèle θ3"]
-    X --> AN["Agent AN (Sentinelle)
-Modèle θN"]
+    X(["Requête x"]) --> A1["Agent A1 (Architecte)\nModèle θ1"]
+    X --> A2["Agent A2 (Théoricien)\nModèle θ2"]
+    X --> A3["Agent A3 (Praticien)\nModèle θ3"]
+    X --> AN["Agent AN (Sentinelle)\nModèle θN"]
     
-    A1 --> Agg["Couche d'Agrégation & Arbitrage
-(MoA / Blender / Condorcet)"]
+    A1 --> Agg["Couche d'Agrégation & Arbitrage\n(MoA / Blender / Condorcet)"]
     A2 --> Agg
     A3 --> Agg
     AN --> Agg
@@ -253,7 +248,7 @@ Si une proposition minoritaire présente une force probante $\mathcal{E}(Y_{\tex
 | Dimension d'Évaluation | Workflow Mono-Modèle Monolithique | Workflow Multi-Modèles Parallèle (Google ADK) | Justification Théorique & Empirique |
 | :--- | :--- | :--- | :--- |
 | **Diversité Cognitive** | **Nulle** (biais, représentations et angles morts figés dans un jeu de poids unique) | **Maximale** (architectures hétérogènes, priors de rôles orthogonaux, corpus d'entraînement diversifiés) | Évite le surajustement contextuel et l'alignement uniforme (Liang et al., 2023). |
-| **Taux d'Hallucination** | **Cumulatif** (les erreurs initiales contaminent la chaîne autorégressive $P(y_t \mid y_{<t})$) | **Filtré & Auto-corrigé** (vérification croisée contradictoire et arbitrage par les pairs) | Théorème du Jury de Condorcet ($P_N 	o 1$) et Débat Multi-Agents (Du et al., 2023). |
+| **Taux d'Hallucination** | **Cumulatif** (les erreurs initiales contaminent la chaîne autorégressive $P(y_t \mid y_{<t})$) | **Filtré & Auto-corrigé** (vérification croisée contradictoire et arbitrage par les pairs) | Théorème du Jury de Condorcet ($P_N \to 1$) et Débat Multi-Agents (Du et al., 2023). |
 | **Latence Globale** | **Dépendante de la profondeur séquentielle** ($T = \sum t_k$) | **Optimisée par parallélisme asynchrone** ($O(1)$ sur la couche d'inférence concurrente) | Lois d'Amdahl & exécution non-bloquante d'I/O (Wang et al., 2024). |
 | **Résilience Système** | **Point Unique de Défaillance (SPOF)** : crash ou hallucination fatale sur la requête | **Tolérance aux pannes native** (failover automatique, consensus dégradé et redondance active) | Théorie des systèmes distribués & Consensus de Nitzan-Paroush. |
 | **Efficience Économique** | **Rigide** (coût maximal unitaire engagé même pour des requêtes triviales) | **Dynamique** (routage adaptatif FrugalGPT, fast-path 2B/4B et escalade conditionnelle) | Optimisation de Pareto & RouteLLM (Chen et al., 2023 ; Ong et al., 2024). |
@@ -296,7 +291,7 @@ Si une proposition minoritaire présente une force probante $\mathcal{E}(Y_{\tex
 
 6. **Condorcet, N. de (1785)**  
    *Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix*. Paris: Imprimerie Royale.  
-   *Apport clé :* Théorème du Jury démontrant la convergence asymptotique de la justesse collective ($P_N 	o 1$).
+   *Apport clé :* Théorème du Jury démontrant la convergence asymptotique de la justesse collective ($P_N \to 1$).
 
 7. **Nitzan, S., & Paroush, J. (1982)**  
    *Optimal Decision Rules in Uncertain Dichotomous Choice*.  
