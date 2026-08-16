@@ -3,8 +3,8 @@
 **Requête :** Comment structurer un pipeline ?
 
 - **Nombre de nœuds :** 2
-- **Durée totale :** 0.23s
-- **Trace ID OpenTelemetry :** `0ae25b78d30add6107643430865048e8`
+- **Durée totale :** 0.22s
+- **Trace ID OpenTelemetry :** `47aeb8daeb93308644822df20931ac88`
 
 ## 👥 Roster des Nœuds Locaux
 
@@ -144,12 +144,12 @@ Grâce au processus de délibération collective en 4 phases sur **Google ADK** 
 
 | Horodatage | Action | Émetteur | Destinataire | Phase | Aperçu |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `15:45:29` | **PROPOSE** | `node_1` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 🏗️ Analyse Architecturale (local:emulated/gemma4-moe-architect) **Sujet :** ... |
-| `15:45:29` | **PROPOSE** | `node_2` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:emulated/gemma3n-theorist) **Suje... |
-| `15:45:29` | **SYNTHESIZE** | `phase2_synthesizer` | `agent://broadcast` | `phase2_synthesis` | ### 📝 Synthèse Globale des Perspectives (Phase 2)  L'analyse croisée des contrib... |
-| `15:45:29` | **CRITIQUE** | `node_1` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Architecte Système & Scalabi... |
-| `15:45:29` | **CRITIQUE** | `node_2` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
-| `15:45:29` | **AGREE** | `phase4_final_aggregator` | `agent://broadcast` | `phase4_final_aggregation` | # 🌟 SYNTHÈSE D'EXCELLENCE & DÉCISION FINALE AGRÉGÉE  **Question traitée :** « Co... |
+| `15:45:32` | **PROPOSE** | `node_1` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 🏗️ Analyse Architecturale (local:emulated/gemma4-moe-architect) **Sujet :** ... |
+| `15:45:32` | **PROPOSE** | `node_2` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:emulated/gemma3n-theorist) **Suje... |
+| `15:45:32` | **SYNTHESIZE** | `phase2_synthesizer` | `agent://broadcast` | `phase2_synthesis` | ### 📝 Synthèse Globale des Perspectives (Phase 2)  L'analyse croisée des contrib... |
+| `15:45:32` | **CRITIQUE** | `node_1` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Architecte Système & Scalabi... |
+| `15:45:32` | **CRITIQUE** | `node_2` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
+| `15:45:32` | **AGREE** | `phase4_final_aggregator` | `agent://broadcast` | `phase4_final_aggregation` | # 🌟 SYNTHÈSE D'EXCELLENCE & DÉCISION FINALE AGRÉGÉE  **Question traitée :** « Co... |
 
 ---
 
@@ -163,38 +163,38 @@ Span Name                            Kind       Duration (ms)  Status   Key Attr
 --------------------------------------------------------------------------------------
 agent.phase1_generation.node_1       INTERNAL            0.0ms OK       node.id=node_1, model.name=local:emulated/gemma4-moe-architect, phase.name=phase1_generation
 agent.phase1_generation.node_2       INTERNAL            0.0ms OK       node.id=node_2, model.name=local:emulated/gemma3n-theorist, phase.name=phase1_generation
-local_llm.emulated_local.generate    INTERNAL           51.7ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=69, tokens_per_second=1379.3
+local_llm.emulated_local.generate    INTERNAL           51.0ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=69, tokens_per_second=1379.5
+generate_content local:emulated/gemma4-moe-architect INTERNAL           51.1ms OK       
+call_llm                             INTERNAL           51.2ms OK       
+invoke_agent p1_node_1               INTERNAL           53.1ms OK       
+local_llm.emulated_local.generate    INTERNAL           50.5ms OK       model.name=local:emulated/gemma3n-theorist, tokens.generated=73, tokens_per_second=1459.5
+generate_content local:emulated/gemma3n-theorist INTERNAL           50.5ms OK       
+call_llm                             INTERNAL           50.6ms OK       
+invoke_agent p1_node_2               INTERNAL           52.0ms OK       
+invoke_agent phase1_parallel_generation INTERNAL           54.2ms OK       
+agent.phase2_synthesis.node_1        INTERNAL            0.0ms OK       node.id=node_1, model.name=local:emulated/gemma4-moe-architect, phase.name=phase2_synthesis
+local_llm.emulated_local.generate    INTERNAL           51.7ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=155, tokens_per_second=3096.5
 generate_content local:emulated/gemma4-moe-architect INTERNAL           51.8ms OK       
 call_llm                             INTERNAL           52.0ms OK       
-invoke_agent p1_node_1               INTERNAL           54.6ms OK       
-local_llm.emulated_local.generate    INTERNAL           50.5ms OK       model.name=local:emulated/gemma3n-theorist, tokens.generated=73, tokens_per_second=1459.4
-generate_content local:emulated/gemma3n-theorist INTERNAL           50.6ms OK       
-call_llm                             INTERNAL           50.7ms OK       
-invoke_agent p1_node_2               INTERNAL           52.5ms OK       
-invoke_agent phase1_parallel_generation INTERNAL           55.5ms OK       
-agent.phase2_synthesis.node_1        INTERNAL            0.0ms OK       node.id=node_1, model.name=local:emulated/gemma4-moe-architect, phase.name=phase2_synthesis
-local_llm.emulated_local.generate    INTERNAL           53.1ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=155, tokens_per_second=3094.9
-generate_content local:emulated/gemma4-moe-architect INTERNAL           53.2ms OK       
-call_llm                             INTERNAL           53.5ms OK       
-invoke_agent phase2_synthesizer      INTERNAL           55.8ms OK       
+invoke_agent phase2_synthesizer      INTERNAL           54.2ms OK       
 agent.phase3_review.node_1           INTERNAL            0.0ms OK       node.id=node_1, model.name=local:emulated/gemma4-moe-architect, phase.name=phase3_review
 agent.phase3_review.node_2           INTERNAL            0.0ms OK       node.id=node_2, model.name=local:emulated/gemma3n-theorist, phase.name=phase3_review
-local_llm.emulated_local.generate    INTERNAL           53.7ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=173, tokens_per_second=3452.0
-generate_content local:emulated/gemma4-moe-architect INTERNAL           53.9ms OK       
-call_llm                             INTERNAL           54.3ms OK       
-invoke_agent p3_review_node_1        INTERNAL           57.6ms OK       
-local_llm.emulated_local.generate    INTERNAL           53.4ms OK       model.name=local:emulated/gemma3n-theorist, tokens.generated=173, tokens_per_second=3454.3
-generate_content local:emulated/gemma3n-theorist INTERNAL           53.5ms OK       
-call_llm                             INTERNAL           53.7ms OK       
-invoke_agent p3_review_node_2        INTERNAL           55.9ms OK       
-invoke_agent phase3_parallel_peer_review INTERNAL           59.8ms OK       
+local_llm.emulated_local.generate    INTERNAL           51.8ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=173, tokens_per_second=3456.8
+generate_content local:emulated/gemma4-moe-architect INTERNAL           51.9ms OK       
+call_llm                             INTERNAL           52.1ms OK       
+invoke_agent p3_review_node_1        INTERNAL           54.5ms OK       
+local_llm.emulated_local.generate    INTERNAL           50.6ms OK       model.name=local:emulated/gemma3n-theorist, tokens.generated=173, tokens_per_second=3457.9
+generate_content local:emulated/gemma3n-theorist INTERNAL           50.7ms OK       
+call_llm                             INTERNAL           50.8ms OK       
+invoke_agent p3_review_node_2        INTERNAL           52.7ms OK       
+invoke_agent phase3_parallel_peer_review INTERNAL           55.6ms OK       
 agent.phase4_aggregation.node_1      INTERNAL            0.0ms OK       node.id=node_1, model.name=local:emulated/gemma4-moe-architect, phase.name=phase4_aggregation
-local_llm.emulated_local.generate    INTERNAL           52.4ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=299, tokens_per_second=5960.8
-generate_content local:emulated/gemma4-moe-architect INTERNAL           52.7ms OK       
-call_llm                             INTERNAL           53.0ms OK       
-invoke_agent phase4_final_aggregator INTERNAL           58.7ms OK       
-invoke_agent adk_local_llm_orchestrator INTERNAL          230.5ms OK       
-invocation                           INTERNAL          230.8ms OK       
-adk.pipeline.run                     INTERNAL          231.2ms OK       nodes.count=2
+local_llm.emulated_local.generate    INTERNAL           52.0ms OK       model.name=local:emulated/gemma4-moe-architect, tokens.generated=299, tokens_per_second=5971.8
+generate_content local:emulated/gemma4-moe-architect INTERNAL           52.1ms OK       
+call_llm                             INTERNAL           52.3ms OK       
+invoke_agent phase4_final_aggregator INTERNAL           54.8ms OK       
+invoke_agent adk_local_llm_orchestrator INTERNAL          219.2ms OK       
+invocation                           INTERNAL          219.4ms OK       
+adk.pipeline.run                     INTERNAL          219.6ms OK       nodes.count=2
 ======================================================================================
 ```
