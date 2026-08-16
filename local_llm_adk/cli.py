@@ -78,12 +78,28 @@ def main():
         action="store_true",
         help="Lancer la suite de vérification automatique multi-nœuds (2, 3, 5 nœuds)",
     )
+    parser.add_argument(
+        "--collective-agents", "--treatise", "-m",
+        action="store_true",
+        help="Générer le Traité académique complet sur l'Intelligence Collective des LLMs",
+    )
 
     args = parser.parse_args()
 
     if args.verify:
         from tests.verify_adk import run_all_verifications
         sys.exit(run_all_verifications())
+
+    if args.collective_agents:
+        from local_llm_adk.collective_agents.treatise_engine import TreatiseEngine
+        output_path = args.save_report if args.save_report != "work/adk_pipeline_report.md" else "output/traite_intelligence_collective_multi_agents.md"
+        print_banner()
+        print(f"🏛️  \033[1;96mGÉNÉRATION DU TRAITÉ SCIENTIFIQUE COLLECTIVE AGENTS\033[0m")
+        print(f"👥 Nœuds : {args.nodes} | Backend : {args.backend} | Sortie : {output_path}\n")
+        engine = TreatiseEngine(backend=args.backend, num_nodes=args.nodes, output_path=output_path)
+        engine.generate_full_treatise()
+        print(f"✅ Traité sauvegardé avec succès dans : \033[94m{output_path}\033[0m\n")
+        sys.exit(0)
 
     print_banner()
 
