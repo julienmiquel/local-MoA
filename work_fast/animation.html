@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffusion Gemma • Live Denoising Player</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: rgba(18, 26, 43, 0.75);
+            --card-border: rgba(56, 189, 248, 0.2);
+            --neon-cyan: #38bdf8;
+            --neon-purple: #a855f7;
+            --neon-green: #34d399;
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --term-bg: #030712;
+            --term-border: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.1) 0%, transparent 40%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px 30px;
+            backdrop-filter: blur(16px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.1);
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #38bdf8 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title p {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 700px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badges {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-metal {
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: var(--neon-cyan);
+        }
+
+        .badge-arch {
+            background: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            color: var(--neon-purple);
+        }
+
+        /* Metrics & Progress Bar */
+        .metrics-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 18px 24px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 20px;
+            backdrop-filter: blur(12px);
+        }
+
+        .step-label {
+            font-family: 'Fira Code', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            min-width: 140px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+            border-radius: 999px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 12px var(--neon-cyan);
+        }
+
+        .metrics-stats {
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--neon-green);
+            min-width: 180px;
+            text-align: right;
+        }
+
+        /* Terminal Viewport */
+        .terminal-container {
+            background: var(--term-bg);
+            border: 1px solid var(--term-border);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            background: #0f172a;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red { background: #ef4444; }
+        .dot-yellow { background: #f59e0b; }
+        .dot-green { background: #22c55e; }
+
+        .terminal-title {
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .view-modes {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mode-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #94a3b8;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .terminal-body {
+            padding: 30px;
+            min-height: 380px;
+            max-height: 480px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 16px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #e2e8f0;
+            position: relative;
+        }
+
+        .mask-token {
+            color: #475569;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1px 3px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .new-token {
+            color: var(--neon-cyan);
+            background: rgba(56, 189, 248, 0.15);
+            border-radius: 4px;
+            animation: glow-pulse 1s ease-out;
+        }
+
+        @keyframes glow-pulse {
+            0% { background: rgba(56, 189, 248, 0.5); text-shadow: 0 0 10px var(--neon-cyan); }
+            100% { background: rgba(56, 189, 248, 0.15); text-shadow: none; }
+        }
+
+        /* Playback Controller Card */
+        .controls-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 20px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            backdrop-filter: blur(16px);
+        }
+
+        .scrubber-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .timeline-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--neon-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--neon-cyan);
+            transition: transform 0.1s;
+        }
+
+        .timeline-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .buttons-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .playback-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%);
+            border: none;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .speed-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .speed-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .speed-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Header -->
+        <div class="header-card">
+            <div class="header-title">
+                <h1>Google DeepMind • Diffusion Gemma 26B-A4B</h1>
+                <p title="Compose un poème sur les étoiles et l'océan.">Prompt: "Compose un poème sur les étoiles et l'océan."</p>
+            </div>
+            <div class="badges">
+                <div class="badge badge-metal">⚡ Apple Silicon Metal MPS</div>
+                <div class="badge badge-arch">🧩 26B MoE Discrete Diffusion</div>
+            </div>
+        </div>
+
+        <!-- Metrics Bar -->
+        <div class="metrics-card">
+            <div class="step-label" id="stepDisplay">Step 00 / 64</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+            <div class="metrics-stats" id="statsDisplay">0 / 140 (0.0%)</div>
+        </div>
+
+        <!-- Main Viewport -->
+        <div class="terminal-container">
+            <div class="terminal-header">
+                <div class="terminal-dots">
+                    <div class="dot dot-red"></div>
+                    <div class="dot dot-yellow"></div>
+                    <div class="dot dot-green"></div>
+                </div>
+                <div class="terminal-title">Canvas Denoising Trajectory</div>
+                <div class="view-modes">
+                    <button class="mode-btn active" id="modeDecodedBtn" onclick="setViewMode('decoded')">Decoded Text</button>
+                    <button class="mode-btn" id="modeRawBtn" onclick="setViewMode('raw')">Raw [MASK] Grid</button>
+                </div>
+            </div>
+            <div class="terminal-body" id="terminalBody">Initializing canvas...</div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-card">
+            <div class="scrubber-row">
+                <input type="range" class="timeline-slider" id="timelineSlider" min="0" max="8" value="0" oninput="onScrub(this.value)">
+            </div>
+            <div class="buttons-row">
+                <div class="playback-buttons">
+                    <button class="btn btn-primary" id="playBtn" onclick="togglePlay()">▶ Play</button>
+                    <button class="btn" onclick="stepDelta(-1)">⏮ Previous</button>
+                    <button class="btn" onclick="stepDelta(1)">⏭ Next</button>
+                    <button class="btn" onclick="resetPlay()">↺ Restart</button>
+                </div>
+                <div class="speed-selector">
+                    <span>Vitesse :</span>
+                    <button class="speed-btn" onclick="setSpeed(0.5, this)">0.5x</button>
+                    <button class="speed-btn active" onclick="setSpeed(1.0, this)">1x</button>
+                    <button class="speed-btn" onclick="setSpeed(2.0, this)">2x</button>
+                    <button class="speed-btn" onclick="setSpeed(4.0, this)">4x</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const steps = [{"step": 0, "total_steps": 8, "unmasked": 0, "total_tokens": 48, "pct": 0.0, "decoded_text": " ________ ______ ____ ____ _______ _______ ________ _______ _________ ___ ________ _______ _______ ____ ____ ___ ______ ___ ________ __ _____ ______ __ ______ __ _______ __ _______ __ ________ ________ ___ __ ____ ___ ______ __________ ____ ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_000.txt"}, {"step": 1, "total_steps": 8, "unmasked": 8, "total_tokens": 48, "pct": 16.666666666666664, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant _________ ___ ________ _______ _______ ____ ____ ___ ______ ___ ________ __ _____ ______ __ ______ __ _______ __ _______ __ ________ ________ ___ __ ____ ___ ______ __________ ____ ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_001.txt"}, {"step": 2, "total_steps": 8, "unmasked": 15, "total_tokens": 48, "pct": 31.25, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, ___ ______ ___ ________ __ _____ ______ __ ______ __ _______ __ _______ __ ________ ________ ___ __ ____ ___ ______ __________ ____ ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_002.txt"}, {"step": 3, "total_steps": 8, "unmasked": 22, "total_tokens": 48, "pct": 45.83333333333333, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. __ ______ __ _______ __ _______ __ ________ ________ ___ __ ____ ___ ______ __________ ____ ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_003.txt"}, {"step": 4, "total_steps": 8, "unmasked": 30, "total_tokens": 48, "pct": 62.5, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini ________ ___ __ ____ ___ ______ __________ ____ ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_004.txt"}, {"step": 5, "total_steps": 8, "unmasked": 38, "total_tokens": 48, "pct": 79.16666666666666, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers ___ ____ _______ __ ____ __ _____ _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers [MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_005.txt"}, {"step": 6, "total_steps": 8, "unmasked": 45, "total_tokens": 48, "pct": 93.75, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers ces feux blêmes, Et dans la nuit, _____ ___________ __ ____ _________ ___ _____ _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers ces feux blêmes, Et dans la nuit, [MASK][MASK][MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_006.txt"}, {"step": 7, "total_steps": 8, "unmasked": 52, "total_tokens": 48, "pct": 108.33333333333333, "decoded_text": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers ces feux blêmes, Et dans la nuit, l'âme s'enflamme. Un écho cosmique, une douce _____ _______ __ ___ ________ ______ __ ___________", "raw_tokens": " L'océan, miroir d'un ciel infini, Reflète l'astre, diamant lointain. Les étoiles, douces, dansent sans fin, Sur l'onde qui murmure, un chant divin. Un ballet de lumière et d'azur, Où l'infini s'offre, pur et sûr. Les vagues s'élèvent, vers ces feux blêmes, Et dans la nuit, l'âme s'enflamme. Un écho cosmique, une douce [MASK]", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_007.txt"}, {"step": 8, "total_steps": 8, "unmasked": 60, "total_tokens": 48, "pct": 125.0, "decoded_text": " L'océan, miroir d'un ciel infini,\nReflète l'astre, diamant lointain.\nLes étoiles, douces, dansent sans fin,\nSur l'onde qui murmure, un chant divin.\n\nUn ballet de lumière et d'azur,\nOù l'infini s'offre, pur et sûr.\nLes vagues s'élèvent, vers ces feux blêmes,\nEt dans la nuit, l'âme s'enflamme.\n\nUn écho cosmique, une douce paix,\nL'océan et les étoiles, jamais ne s'effacent.", "raw_tokens": " L'océan, miroir d'un ciel infini,\nReflète l'astre, diamant lointain.\nLes étoiles, douces, dansent sans fin,\nSur l'onde qui murmure, un chant divin.\n\nUn ballet de lumière et d'azur,\nOù l'infini s'offre, pur et sûr.\nLes vagues s'élèvent, vers ces feux blêmes,\nEt dans la nuit, l'âme s'enflamme.\n\nUn écho cosmique, une douce paix,\nL'océan et les étoiles, jamais ne s'effacent.", "filepath": "/Users/julienmiquel/PRIVATE/local-llm/work_fast/steps/step_008.txt"}];
+        let currentIdx = 0;
+        let isPlaying = false;
+        let playInterval = null;
+        let speed = 1.0;
+        let viewMode = 'decoded';
+
+        const stepDisplay = document.getElementById('stepDisplay');
+        const progressBar = document.getElementById('progressBar');
+        const statsDisplay = document.getElementById('statsDisplay');
+        const terminalBody = document.getElementById('terminalBody');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const playBtn = document.getElementById('playBtn');
+
+        function renderFrame(idx) {
+            if (idx < 0 || idx >= steps.length) return;
+            currentIdx = idx;
+            const data = steps[idx];
+
+            stepDisplay.textContent = `Step ${String(data.step).padStart(2, '0')} / ${String(data.total_steps).padStart(2, '0')}`;
+            progressBar.style.width = `${data.pct}%`;
+            statsDisplay.textContent = `${data.unmasked} / ${data.total_tokens} (${data.pct.toFixed(1)}%)`;
+            timelineSlider.value = idx;
+
+            if (viewMode === 'decoded') {
+                terminalBody.textContent = data.decoded_text || "[MASKED CANVAS - INITIALIZING BIDIRECTIONAL SAMPLING]";
+            } else {
+                const raw = data.raw_tokens || "";
+                terminalBody.innerHTML = raw.replaceAll('[MASK]', '<span class="mask-token">[MASK]</span>');
+            }
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                pause();
+            } else {
+                play();
+            }
+        }
+
+        function play() {
+            if (currentIdx >= steps.length - 1) {
+                currentIdx = 0;
+            }
+            isPlaying = true;
+            playBtn.innerHTML = "⏸ Pause";
+            clearInterval(playInterval);
+            playInterval = setInterval(() => {
+                if (currentIdx < steps.length - 1) {
+                    currentIdx++;
+                    renderFrame(currentIdx);
+                } else {
+                    pause();
+                }
+            }, Math.max(25, 120 / speed));
+        }
+
+        function pause() {
+            isPlaying = false;
+            playBtn.innerHTML = "▶ Play";
+            clearInterval(playInterval);
+        }
+
+        function resetPlay() {
+            pause();
+            renderFrame(0);
+            play();
+        }
+
+        function stepDelta(delta) {
+            pause();
+            const next = Math.max(0, Math.min(steps.length - 1, currentIdx + delta));
+            renderFrame(next);
+        }
+
+        function onScrub(val) {
+            pause();
+            renderFrame(parseInt(val, 10));
+        }
+
+        function setSpeed(s, btn) {
+            speed = s;
+            document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (isPlaying) {
+                play();
+            }
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            document.getElementById('modeDecodedBtn').classList.toggle('active', mode === 'decoded');
+            document.getElementById('modeRawBtn').classList.toggle('active', mode === 'raw');
+            renderFrame(currentIdx);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlay();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                stepDelta(-1);
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                stepDelta(1);
+            }
+        });
+
+        renderFrame(0);
+        setTimeout(() => play(), 400);
+    </script>
+</body>
+</html>

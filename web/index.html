@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffusion Gemma — Générateur Live de Texte par Diffusion Discrète</title>
+  <meta name="description" content="Génération de texte et poésie en temps réel par diffusion discrète non-causale avec Google DeepMind Diffusion Gemma (26B-A4B MoE) sur Apple Silicon Metal MPS.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌌</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="logo-badge" id="app-logo">🌌</div>
+        <div class="brand-titles">
+          <h1>Diffusion Gemma <span>26B-A4B</span></h1>
+          <p>Discrete Block Diffusion Text Generation & Real-Time Denoising Engine</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="chip chip-gpu" id="badge-backend">
+          <span>⚡ Apple Silicon Metal MPS</span>
+        </div>
+        <div class="chip chip-status" id="badge-status">
+          <span class="status-dot" id="status-indicator"></span>
+          <span id="status-text">Prêt</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Controls Panel -->
+      <aside class="panel-card" id="controls-panel">
+        <div class="panel-title">
+          <span class="icon">⚙️</span>
+          <span>Paramètres & Prompt</span>
+        </div>
+
+        <!-- Prompt Textarea -->
+        <div class="form-group">
+          <label class="form-label" for="prompt-input">
+            <span>Prompt utilisateur</span>
+            <span class="form-value-badge" id="prompt-char-count">0 car.</span>
+          </label>
+          <textarea 
+            id="prompt-input" 
+            class="prompt-input" 
+            placeholder="Ex: Écris un sublime poème en vers sur l'intelligence et la pensée qui naissent au cœur du silicium..."
+            rows="4"
+          >Écris un poème en vers sur le silicium.</textarea>
+        </div>
+
+        <!-- Prompt Presets -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>Suggestions rapides</span>
+          </label>
+          <div class="preset-tags" id="preset-container">
+            <button type="button" class="preset-btn" data-prompt="Écris un poème en vers sur le silicium.">🌟 Silicium & Conscience</button>
+            <button type="button" class="preset-btn" data-prompt="Compose un poème sur la danse des électrons au cœur d'une puce.">⚡ Danse des Électrons</button>
+            <button type="button" class="preset-btn" data-prompt="Écris un poème sur l'éveil d'un esprit né d'un cristal de matière.">🔮 L'Éveil du Cristal</button>
+            <button type="button" class="preset-btn" data-prompt="Décris l'alchimie entre la lumière, le calcul et la mémoire binaire.">🌌 Mémoire Binaire</button>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="form-group">
+          <label class="form-label" for="slider-steps">
+            <span>Étapes de diffusion</span>
+            <span class="form-value-badge" id="val-steps">32 étapes</span>
+          </label>
+          <input type="range" id="slider-steps" min="24" max="64" step="4" value="32">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="slider-tokens">
+            <span>Longueur du canevas</span>
+            <span class="form-value-badge" id="val-tokens">64 tokens</span>
+          </label>
+          <input type="range" id="slider-tokens" min="48" max="96" step="8" value="64">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="slider-temp">
+            <span>Température (Stabilité)</span>
+            <span class="form-value-badge" id="val-temp">0.20</span>
+          </label>
+          <input type="range" id="slider-temp" min="0.0" max="0.3" step="0.05" value="0.20">
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button type="button" class="btn btn-primary" id="btn-generate">
+            <span id="btn-generate-icon">✨</span>
+            <span id="btn-generate-text">Lancer la Diffusion</span>
+          </button>
+          <button type="button" class="btn btn-danger" id="btn-stop" style="display: none;">
+            <span>⏹️</span>
+            <span>Arrêter</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Stage / Live Canvas Display Area -->
+      <section class="canvas-stage">
+        <div class="canvas-card" id="stage-card">
+          <!-- Stage Top Header -->
+          <div class="stage-header">
+            <div class="step-indicator">
+              <span class="step-label">Étape</span>
+              <span class="step-val" id="display-step">0</span>
+              <span class="step-total" id="display-total-steps">/ 32</span>
+            </div>
+
+            <div class="view-tabs">
+              <button type="button" class="tab-btn active" id="tab-decoded">Vue Naturelle</button>
+              <button type="button" class="tab-btn" id="tab-matrix">Matrice [MASK]</button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-block">
+            <div class="progress-meta">
+              <span id="progress-unmasked">0 / 64 tokens démasqués</span>
+              <span id="progress-pct">0.0%</span>
+            </div>
+            <div class="progress-bar-wrapper">
+              <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Display Area -->
+          <div class="canvas-body" id="canvas-container">
+            <div class="canvas-text poem-mode" id="canvas-text">
+              <span class="token-masked">Cliquez sur « Lancer la Diffusion » pour démarrer le débruitage en direct...</span>
+            </div>
+            <div class="matrix-container" id="matrix-container" style="display: none;"></div>
+          </div>
+
+          <!-- Live Telemetry & Metrics -->
+          <div class="metrics-row">
+            <div class="metric-card">
+              <span class="metric-label">Temps Écoulé</span>
+              <span class="metric-val" id="metric-time">0.00 s</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Vitesse</span>
+              <span class="metric-val" id="metric-speed">-- ms/étape</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Tokens / s</span>
+              <span class="metric-val" id="metric-tps">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Statut Modèle</span>
+              <span class="metric-val" id="metric-state" style="color: var(--accent-emerald);">Prêt</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Timeline Scrubber & Replay Control -->
+        <div class="scrubber-card" id="scrubber-card">
+          <div class="scrubber-controls">
+            <button type="button" class="icon-btn" id="btn-play-pause" title="Lecture / Pause (Espace)">▶️</button>
+            <button type="button" class="icon-btn" id="btn-step-prev" title="Étape précédente">⏮️</button>
+            <button type="button" class="icon-btn" id="btn-step-next" title="Étape suivante">⏭️</button>
+          </div>
+
+          <div class="scrubber-slider-wrap">
+            <input type="range" id="timeline-slider" min="0" max="32" value="0">
+            <span class="form-value-badge" id="timeline-badge">0 / 32</span>
+          </div>
+
+          <select class="speed-select" id="speed-select" title="Vitesse de relecture">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+            <option value="4">4.0x</option>
+          </select>
+        </div>
+
+        <!-- Bottom Action Toolbar -->
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-secondary" id="btn-copy">
+            <span>📋</span>
+            <span>Copier le texte</span>
+          </button>
+          <a href="/work/diffusion_animation.mp4" download="diffusion_animation.mp4" class="btn btn-secondary" id="btn-download-video">
+            <span>🎬</span>
+            <span>Vidéo MP4</span>
+          </a>
+          <a href="/work/diffusion_animation.gif" download="diffusion_animation.gif" class="btn btn-secondary" id="btn-download-gif">
+            <span>🖼️</span>
+            <span>GIF Animé</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
