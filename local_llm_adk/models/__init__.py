@@ -9,9 +9,11 @@ from local_llm_adk.models.llama_cpp import LlamaCppLocalLlm
 from local_llm_adk.models.ollama import OllamaLocalLlm
 from local_llm_adk.models.registry import UnifiedLocalLlmDispatcher, register_local_models
 from local_llm_adk.models.transformers_hf import TransformersLocalLlm
+from local_llm_adk.models.vllm_server import VllmLocalLlm
 
 __all__ = [
     "BaseLocalLlm",
+    "VllmLocalLlm",
     "OllamaLocalLlm",
     "LlamaCppLocalLlm",
     "TransformersLocalLlm",
