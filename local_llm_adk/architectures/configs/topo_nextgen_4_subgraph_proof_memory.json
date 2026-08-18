@@ -1,0 +1,30 @@
+{
+  "architecture_tag": "topo_nextgen_4_subgraph_proof_memory",
+  "architecture_name": "💾 Topo NextGen 4 : Sub-Graph Proof Memory Swarm",
+  "category_type": "NextGen",
+  "layers": {
+    "proof_indexer": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "memory_retrieval_router": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

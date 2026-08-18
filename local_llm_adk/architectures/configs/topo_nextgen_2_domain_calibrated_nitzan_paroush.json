@@ -1,0 +1,75 @@
+{
+  "architecture_tag": "topo_nextgen_2_domain_calibrated_nitzan_paroush",
+  "architecture_name": "🧠 Topo NextGen 2 : Domain-Calibrated Nitzan-Paroush (Matrice 2D)",
+  "category_type": "NextGen",
+  "layers": {
+    "domain_competence_matrix": {
+      "systems_distributed": {
+        "qwen2.5:0.5b": 0.88,
+        "llama3.2:1b": 0.75,
+        "smollm2:1.7b": 0.70,
+        "deepseek-r1:1.5b": 0.80,
+        "gemma3n:latest": 0.85
+      },
+      "security_cryptography": {
+        "qwen2.5:0.5b": 0.70,
+        "llama3.2:1b": 0.90,
+        "smollm2:1.7b": 0.72,
+        "deepseek-r1:1.5b": 0.84,
+        "gemma3n:latest": 0.85
+      },
+      "math_game_theory": {
+        "qwen2.5:0.5b": 0.65,
+        "llama3.2:1b": 0.70,
+        "smollm2:1.7b": 0.75,
+        "deepseek-r1:1.5b": 0.95,
+        "gemma3n:latest": 0.85
+      },
+      "general": {
+        "qwen2.5:0.5b": 0.72,
+        "llama3.2:1b": 0.74,
+        "smollm2:1.7b": 0.76,
+        "deepseek-r1:1.5b": 0.82,
+        "gemma3n:latest": 0.85
+      }
+    },
+    "proposers": [
+      {
+        "id": "p_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Réseau/Systèmes",
+        "retriever_type": "dense",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "p_llama",
+        "model": "llama3.2:1b",
+        "role": "Sécurité/Normes",
+        "retriever_type": "bm25",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "p_deepseek",
+        "model": "deepseek-r1:1.5b",
+        "role": "Théorie/Preuves",
+        "retriever_type": "hybrid",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "synthesis_judge": {
+      "model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "architecture_tag": "topo_nextgen_3_tri_tier_entropy_router",
+  "architecture_name": "⚡ Topo NextGen 3 : Tri-Tier Entropy Cascaded Router",
+  "category_type": "NextGen",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "verifier_model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "tier_2_speculative_path": {
+      "draft_model": "smollm2:1.7b",
+      "editor_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 400
+    },
+    "tier_3_heavy_deliberation": {
+      "reasoner_model": "deepseek-r1:1.5b",
+      "synthesizer_model": "gemma3n:latest",
+      "completeness_loop": true,
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

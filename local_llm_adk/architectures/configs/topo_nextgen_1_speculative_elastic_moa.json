@@ -1,0 +1,51 @@
+{
+  "architecture_tag": "topo_nextgen_1_speculative_elastic_moa",
+  "architecture_name": "🚀 Topo NextGen 1 : Speculative Elastic-MoA (Draft Swarm + Gemma Editor)",
+  "category_type": "NextGen",
+  "layers": {
+    "draft_nano_swarm": [
+      {
+        "id": "draft_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Rôle: Réseau & Flux Concurrents.",
+        "retriever_type": "dense",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "draft_llama",
+        "model": "llama3.2:1b",
+        "role": "Rôle: Sécurité, AST & Invariants.",
+        "retriever_type": "bm25",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "draft_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Rôle: Thinking Step-by-Step.",
+        "retriever_type": "graph",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "scaffold_assembler": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "speculative_editor": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 450
+    },
+    "completeness_sentinel_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}

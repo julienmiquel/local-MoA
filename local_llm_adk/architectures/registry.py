@@ -20,6 +20,10 @@ from local_llm_adk.architectures.dag_voting_nitzan_paroush_gating import DAGVoti
 from local_llm_adk.architectures.elastic_moa_base import ElasticMoABaseArchitecture
 from local_llm_adk.architectures.mono_gemma_rag_base import MonoGemmaRAGBaseArchitecture
 from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArchitecture
+from local_llm_adk.architectures.nextgen_domain_calibrated_nitzan_paroush import NextGenDomainCalibratedNitzanParoushArchitecture
+from local_llm_adk.architectures.nextgen_speculative_elastic_moa import NextGenSpeculativeElasticMoAArchitecture
+from local_llm_adk.architectures.nextgen_subgraph_proof_memory import NextGenSubgraphProofMemoryArchitecture
+from local_llm_adk.architectures.nextgen_tri_tier_entropy_router import NextGenTriTierEntropyRouterArchitecture
 from local_llm_adk.architectures.self_moa_deepseek_r1 import SelfMoADeepSeekR1Architecture
 from local_llm_adk.architectures.self_moa_gemma_base import SelfMoAGemmaBaseArchitecture
 from local_llm_adk.architectures.self_moa_lfm_thinking import SelfMoALFMThinkingArchitecture
@@ -47,6 +51,10 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_ultimate_1_hybrid_dag_elastic_moa": UltimateHybridDAGElasticMoAArchitecture,
     "topo_ultimate_2_speculative_draft_cascaded_moa": UltimateSpeculativeDraftCascadedMoAArchitecture,
     "topo_ultimate_3_adversarial_self_correcting_swarm": UltimateAdversarialSelfCorrectingSwarmArchitecture,
+    "topo_nextgen_1_speculative_elastic_moa": NextGenSpeculativeElasticMoAArchitecture,
+    "topo_nextgen_2_domain_calibrated_nitzan_paroush": NextGenDomainCalibratedNitzanParoushArchitecture,
+    "topo_nextgen_3_tri_tier_entropy_router": NextGenTriTierEntropyRouterArchitecture,
+    "topo_nextgen_4_subgraph_proof_memory": NextGenSubgraphProofMemoryArchitecture,
 }
 
 
