@@ -1,0 +1,48 @@
+{
+  "architecture_tag": "topo_5a_dag_voting_with_completeness_loop",
+  "architecture_name": "🌟 Topo 5a : MoA DAG Voting (Graph-of-Thoughts) + Boucle de Complétude",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "prompt_prefix": "DAG Node 1 (Réseau/Faits): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "prompt_prefix": "DAG Node 1 (Sécurité/Contraintes): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "dag_node_2_intermediate_vote": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "DAG Node 2 (Vote Intermédiaire): Vote et retiens les 2 meilleurs arguments parmi :\nA: {proposal_a}\nB: {proposal_b}",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "dag_node_3_deliberation": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "DAG Node 3 (Délibération): Formalise la preuve à partir du consensus de Node 2 :\n{approved_node_2}\nQuestion: {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "dag_node_5_completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}
