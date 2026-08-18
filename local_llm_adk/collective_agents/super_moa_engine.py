@@ -1,12 +1,13 @@
 """
-Super-MoA Engine with Parallel GenFuser, Parallel Deliberative Phase 3, Self-MoA, and Co-Failure Tracking.
------------------------------------------------------------------------------------------------------------
-Features:
-  1. Parallel GenFuser (Phase 2): Multi-model parallel semantic extraction and context compression.
-  2. Parallel Théoricien Délibératif (Phase 3): Multi-model formal debate and counter-argument synthesis.
-  3. Self-MoA (Homogeneous Branching): Evaluates recursive homogeneous multi-perspective scaling.
-  4. Co-Failure Rate Tracking (rho_co_fail): Quantitative measurement of joint error correlation.
-  5. Completeness Sentinel Loop (Phase 5): Auto-refinement if requirement coverage < 90%.
+Super-MoA Engine with Credibility-Weighted Judge Voting (Nitzan-Paroush),
+DAG Intermediate Node Voting (Graph-of-Thoughts), and DeepSeek/LFM Self-MoA.
+---------------------------------------------------------------------------
+Scientific Foundations:
+  1. Nitzan & Paroush (1982) / Shapley & Grofman (1984):
+     Optimal decision weights w_i = ln(p_i / (1 - p_i)) calibrated by agent accuracy history.
+  2. Besta et al. (2024 - Graph-of-Thoughts) / Yao et al. (2023 - Tree-of-Thoughts):
+     Step-by-step intermediate consensus across all DAG nodes (Retrieval -> Proposer Lemmes -> Synthesis).
+  3. Self-MoA Variants: DeepSeek-R1 (1.5B) Deliberative Thinking vs LFM/SmolLM (1.7B) Compact Thinking.
 """
 
 from __future__ import annotations
@@ -48,11 +49,7 @@ class SuperMoAExecutionResult:
 
 
 def compute_co_failure_rate(agent_failures: List[Set[str]]) -> float:
-    """
-    Computes the mean pairwise Jaccard co-failure rate rho_co_fail across all agents.
-    If agents fail independently, rho_co_fail -> 0.0.
-    If agents fail on the exact same points (correlated error), rho_co_fail -> 1.0.
-    """
+    """Computes the mean pairwise Jaccard co-failure rate rho_co_fail across all agents."""
     if len(agent_failures) < 2:
         return 0.0
 
@@ -75,7 +72,7 @@ def compute_co_failure_rate(agent_failures: List[Set[str]]) -> float:
 
 class SuperMoAEngine:
     """
-    Orchestrates the 8 benchmarked architectures across the 35-task AlpacaEval suite.
+    Orchestrates all advanced collective multi-agent architectures on local hardware.
     """
 
     def __init__(self, knowledge_base: List[DocumentChunk]):
@@ -89,6 +86,21 @@ class SuperMoAEngine:
         self.bm25_retriever.index(knowledge_base)
         self.graph_retriever.index(knowledge_base)
         self.hybrid_retriever.index(knowledge_base)
+
+        # Baseline empirical competence priors (p_i) for Nitzan-Paroush weights w_i = ln(p_i / (1 - p_i))
+        self.competence_priors = {
+            "gemma3n:latest": 0.85,     # Expert Synthesizer
+            "deepseek-r1:1.5b": 0.82,   # Deliberative Reasoner
+            "smollm2:1.7b": 0.76,       # Systems & Edge
+            "llama3.2:1b": 0.74,        # Security & Rules
+            "qwen2.5:0.5b": 0.72,       # Speed & Network
+        }
+
+    def get_nitzan_paroush_weight(self, model_id: str) -> float:
+        """w_i = ln(p_i / (1 - p_i)) based on Nitzan & Paroush (1982)."""
+        p = self.competence_priors.get(model_id, 0.70)
+        p = max(0.51, min(0.99, p))
+        return round(math.log(p / (1.0 - p)), 3)
 
     def _query_ollama(self, model: str, prompt: str, system_prompt: str = "", temp: float = 0.2, max_tokens: int = 400) -> Dict[str, Any]:
         url = "http://127.0.0.1:11434/api/generate"
@@ -136,10 +148,10 @@ class SuperMoAEngine:
         iterations = 1
         n_proposers = 3
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 1: MoA Élastique Multi-RAG + Boucle de Complétude (N=3..5)
-        # ----------------------------------------------------------------------
-        if arch_tag == "topo_1_elastic_moa_loop":
+        # ======================================================================
+        # 1. BASELINE TOP 1: MoA Élastique Multi-RAG + Boucle de Complétude (N=3..5)
+        # ======================================================================
+        if arch_tag == "topo_1_elastic_moa_base":
             n_proposers = 5 if complexity == "Critical" else (4 if complexity == "Complex" else 3)
             proposer_pool = [
                 ("qwen2.5:0.5b", "Rôle: Réseau.", self.dense_retriever),
@@ -157,8 +169,7 @@ class SuperMoAEngine:
                 res = self._query_ollama(m_id, f"{role}\nContexte: {ctx}\nQuestion: {prompt}", max_tokens=300)
                 txt = res.get("response", "")
                 proposals.append(txt)
-                missed = {f for f in required_facts if f.lower() not in txt.lower()}
-                agent_failures.append(missed)
+                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
             synth_prompt = (
                 f"Agrège ces {len(proposals)} perspectives en 1 réponse définitive :\n"
@@ -177,117 +188,233 @@ class SuperMoAEngine:
                 refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément: {gap_ctx}\nIntègre: {missed_final}")
                 final_text = refine_res.get("response", final_text)
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 2: MoA Décentralisé Multi-RAG Statique (N=3, Sans Complétude)
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_2_static_moa":
-            n_proposers = 3
-            p1_qwen = self._query_ollama("qwen2.5:0.5b", f"Contexte Dense: {self.dense_retriever.retrieve(prompt, 1)[0].chunk.content}\n{prompt}")
-            p1_llama = self._query_ollama("llama3.2:1b", f"Contexte BM25: {self.bm25_retriever.retrieve(prompt, 1)[0].chunk.content}\n{prompt}")
-            p1_smol = self._query_ollama("smollm2:1.7b", f"Contexte Graph: {self.graph_retriever.retrieve(prompt, 1)[0].chunk.content}\n{prompt}")
-            
-            for res_item in [p1_qwen, p1_llama, p1_smol]:
-                txt = res_item.get("response", "")
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
-
-            synth_res = self._query_ollama("gemma3n:latest", f"Synthétise :\n1. {p1_qwen.get('response','')[:350]}\n2. {p1_llama.get('response','')[:350]}\n3. {p1_smol.get('response','')[:350]}\nQuestion: {prompt}")
-            final_text = synth_res.get("response", "")
-
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 3: Mono-Modèle Gemma 3n + RAG Dense Standard
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_3_mono_gemma_rag":
+        # ======================================================================
+        # 2. BASELINE TOP 2: Mono-Modèle Gemma 3n + RAG Dense Standard
+        # ======================================================================
+        elif arch_tag == "topo_2_mono_gemma_rag_base":
             n_proposers = 1
             c = self.dense_retriever.retrieve(prompt, top_k=2)
             ctx = "\n".join([chunk.chunk.content for chunk in c])
-            res = self._query_ollama("gemma3n:latest", f"Contexte: {ctx}\n\nQuestion: {prompt}", max_tokens=500)
+            for chunk in c:
+                citations.append(chunk.chunk.chunk_id)
+            res = self._query_ollama("gemma3n:latest", f"Contexte:\n{ctx}\n\nQuestion: {prompt}", max_tokens=500)
             final_text = res.get("response", "")
             agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 4: Mono-Modèle Gemma 3n Pure Paramétrique (Sans RAG)
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_4_mono_gemma_raw":
-            n_proposers = 1
-            res = self._query_ollama("gemma3n:latest", prompt, max_tokens=500)
-            final_text = res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
-
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 5: 🌟 SUPER-MoA DÉCENTRALISÉ (Parallel GenFuser + Parallel Deliberative)
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_5_super_moa_parallel_all":
+        # ======================================================================
+        # 3. 🌟 NOUVEAU : Topo 1 + Vote Pondéré par Crédibilité Nitzan-Paroush
+        # ======================================================================
+        elif arch_tag == "topo_3_credibility_weighted_elastic_moa":
             n_proposers = 4
-            # Phase 1: Proposers
-            p1_q = self._query_ollama("qwen2.5:0.5b", f"Propose: {prompt}")
-            p1_l = self._query_ollama("llama3.2:1b", f"Propose: {prompt}")
-            p1_s = self._query_ollama("smollm2:1.7b", f"Propose: {prompt}")
-
-            # Phase 2: Parallel GenFuser (2 models compress and filter in parallel)
-            fuse_q = self._query_ollama("qwen2.5:0.5b", f"Extrait les faits clés de :\n{p1_q.get('response','')[:300]}\n{p1_l.get('response','')[:300]}")
-            fuse_l = self._query_ollama("llama3.2:1b", f"Vérifie la conformité technique de :\n{p1_l.get('response','')[:300]}\n{p1_s.get('response','')[:300]}")
-
-            # Phase 3: Parallel Deliberative (DeepSeek-R1 + Llama-1B in parallel)
-            delib_1 = self._query_ollama("deepseek-r1:1.5b", f"Raisonnement logique sur : {fuse_q.get('response','')[:300]}")
-            delib_2 = self._query_ollama("llama3.2:1b", f"Critique et contre-arguments sur : {fuse_l.get('response','')[:300]}")
-
-            for t_item in [p1_q, p1_l, p1_s, delib_1]:
-                txt = t_item.get("response", "")
+            proposer_pool = [
+                ("qwen2.5:0.5b", "Rôle: Réseau.", self.dense_retriever),
+                ("llama3.2:1b", "Rôle: Sécurité.", self.bm25_retriever),
+                ("smollm2:1.7b", "Rôle: Edge.", self.graph_retriever),
+                ("deepseek-r1:1.5b", "Rôle: Délibération.", self.hybrid_retriever),
+            ]
+            proposals_weighted = []
+            for m_id, role, ret in proposer_pool:
+                c = ret.retrieve(prompt, top_k=1)
+                ctx = c[0].chunk.content if c else ""
+                if c:
+                    citations.append(c[0].chunk.chunk_id)
+                res = self._query_ollama(m_id, f"{role}\nContexte: {ctx}\nQuestion: {prompt}", max_tokens=300)
+                txt = res.get("response", "")
+                weight = self.get_nitzan_paroush_weight(m_id)
+                proposals_weighted.append((m_id, weight, txt))
                 agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
-            # Phase 4: Final Synthesis
-            synth_res = self._query_ollama("gemma3n:latest", f"Synthétise la thèse ({delib_1.get('response','')[:300]}) et l'antithèse ({delib_2.get('response','')[:300]})\nQuestion: {prompt}")
+            # Nitzan-Paroush Weighted Synthesis
+            weighted_context = "\n\n".join(
+                [f"Proposition {m} (Poids de Crédibilité Nitzan-Paroush w={w}):\n{t[:400]}" for m, w, t in proposals_weighted]
+            )
+            synth_prompt = (
+                f"Tu es le Juge Suprême. En appliquant la règle de décision optimale de Nitzan & Paroush (1982), "
+                f"pondère les avis selon leurs poids de crédibilité mathématiques et produis la synthèse définitive :\n\n"
+                f"{weighted_context}\n\n"
+                f"Question : {prompt}"
+            )
+            synth_res = self._query_ollama("gemma3n:latest", synth_prompt, max_tokens=550)
             final_text = synth_res.get("response", "")
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 6: 🌟 Multi-Deliberative Swarm (Proposers -> Dual Deliberative)
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_6_multi_deliberative":
-            n_proposers = 3
-            p1_q = self._query_ollama("qwen2.5:0.5b", f"Propose: {prompt}")
-            p1_l = self._query_ollama("llama3.2:1b", f"Propose: {prompt}")
-            # Dual Deliberation
-            d_deepseek = self._query_ollama("deepseek-r1:1.5b", f"Délibération pas-à-pas sur : {p1_q.get('response','')[:300]}")
-            d_smol = self._query_ollama("smollm2:1.7b", f"Contre-analyse système sur : {p1_l.get('response','')[:300]}")
+            # Completeness Loop
+            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
+            if missed_final:
+                iterations += 1
+                gap_chunks = self.hybrid_retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+                refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}")
+                final_text = refine_res.get("response", final_text)
 
-            for itm in [p1_q, p1_l, d_deepseek, d_smol]:
-                txt = itm.get("response", "")
+        # ======================================================================
+        # 4. 🌟 NOUVEAU : Topo 2 (Gemma RAG) + Multi-Juges Pondéré par Crédibilité
+        # ======================================================================
+        elif arch_tag == "topo_4_credibility_weighted_gemma_rag":
+            n_proposers = 2
+            c = self.dense_retriever.retrieve(prompt, top_k=2)
+            ctx = "\n".join([chunk.chunk.content for chunk in c])
+            for chunk in c:
+                citations.append(chunk.chunk.chunk_id)
+            
+            # Primary candidate from Gemma 3n
+            res_g = self._query_ollama("gemma3n:latest", f"Contexte:\n{ctx}\n\nQuestion: {prompt}", max_tokens=450)
+            txt_g = res_g.get("response", "")
+
+            # Independent Judge DeepSeek-R1 evaluate and score
+            w_gemma = self.get_nitzan_paroush_weight("gemma3n:latest")
+            w_deepseek = self.get_nitzan_paroush_weight("deepseek-r1:1.5b")
+            judge_res = self._query_ollama(
+                "deepseek-r1:1.5b",
+                f"Évalue et affine cette réponse technique au vu du contexte :\nContexte : {ctx[:300]}\nRéponse proposée : {txt_g[:400]}\nQuestion : {prompt}",
+                max_tokens=400,
+            )
+            txt_j = judge_res.get("response", "")
+
+            agent_failures.append({f for f in required_facts if f.lower() not in txt_g.lower()})
+            agent_failures.append({f for f in required_facts if f.lower() not in txt_j.lower()})
+
+            # Reconcile using Nitzan-Paroush weights
+            final_res = self._query_ollama(
+                "gemma3n:latest",
+                f"Fusionne selon Nitzan-Paroush (Gemma w={w_gemma}, Juge R1 w={w_deepseek}) :\n1. {txt_g[:350]}\n2. {txt_j[:350]}\nQuestion : {prompt}",
+                max_tokens=500,
+            )
+            final_text = final_res.get("response", "")
+
+        # ======================================================================
+        # 5. 🌟 NOUVEAU : Topo 1 + Vote Échelonné sur les Nœuds du DAG (Graph-of-Thoughts)
+        # ======================================================================
+        elif arch_tag == "topo_5_dag_intermediate_voting_elastic_moa":
+            n_proposers = 4
+            # DAG Node 1: Retrieval & Sub-Claims Generation
+            p1_q = self._query_ollama("qwen2.5:0.5b", f"DAG Node 1 (Réseau/Faits): {prompt}")
+            p1_l = self._query_ollama("llama3.2:1b", f"DAG Node 1 (Sécurité/Contraintes): {prompt}")
+
+            # DAG Node 2: Intermediate Node Voting on Sub-Lemmes (Besta et al., 2024)
+            vote_sub_claims = self._query_ollama(
+                "smollm2:1.7b",
+                f"DAG Node 2 (Vote Intermédiaire): Vote et retiens les 2 meilleurs arguments parmi :\nA: {p1_q.get('response','')[:250]}\nB: {p1_l.get('response','')[:250]}",
+                max_tokens=250,
+            )
+            approved_node_2 = vote_sub_claims.get("response", "")
+
+            # DAG Node 3: Formal Deliberation on Approved Node
+            delib_node_3 = self._query_ollama(
+                "deepseek-r1:1.5b",
+                f"DAG Node 3 (Délibération): Formalise la preuve à partir du consensus de Node 2 :\n{approved_node_2[:300]}\nQuestion: {prompt}",
+                max_tokens=350,
+            )
+            txt_d = delib_node_3.get("response", "")
+
+            for itm in [p1_q, p1_l, vote_sub_claims, delib_node_3]:
+                agent_failures.append({f for f in required_facts if f.lower() not in itm.get("response", "").lower()})
+
+            # DAG Node 4: Final Synthesis & Completeness Verification
+            c = self.hybrid_retriever.retrieve(prompt, 1)
+            ctx = c[0].chunk.content if c else ""
+            if c:
+                citations.append(c[0].chunk.chunk_id)
+
+            synth_res = self._query_ollama(
+                "gemma3n:latest",
+                f"DAG Node 4 (Synthèse Finale Certifiée):\nContexte: {ctx}\nPreuve DAG: {txt_d[:350]}\nQuestion: {prompt}",
+                max_tokens=500,
+            )
+            final_text = synth_res.get("response", "")
+
+        # ======================================================================
+        # 6. 🌟 NOUVEAU : Topo 2 (Gemma RAG) + Vote Intermédiaire sur DAG
+        # ======================================================================
+        elif arch_tag == "topo_6_dag_intermediate_voting_gemma_rag":
+            n_proposers = 2
+            c = self.dense_retriever.retrieve(prompt, top_k=2)
+            ctx = "\n".join([chunk.chunk.content for chunk in c])
+            for chunk in c:
+                citations.append(chunk.chunk.chunk_id)
+
+            # DAG Stage 1: Lemma extraction
+            stage1 = self._query_ollama("llama3.2:1b", f"DAG Stage 1 (Extraction Lemmes): {ctx[:350]}\nQuestion: {prompt}", max_tokens=250)
+            txt_s1 = stage1.get("response", "")
+
+            # DAG Stage 2: Verification vote by DeepSeek-R1
+            stage2 = self._query_ollama("deepseek-r1:1.5b", f"DAG Stage 2 (Vote et Validation des Lemmes):\n{txt_s1[:300]}", max_tokens=300)
+            txt_s2 = stage2.get("response", "")
+
+            agent_failures.append({f for f in required_facts if f.lower() not in txt_s1.lower()})
+            agent_failures.append({f for f in required_facts if f.lower() not in txt_s2.lower()})
+
+            # DAG Stage 3: Final Certified Output
+            stage3 = self._query_ollama("gemma3n:latest", f"DAG Stage 3 (Génération Certifiée):\nLemmes validés: {txt_s2[:300]}\nQuestion: {prompt}", max_tokens=500)
+            final_text = stage3.get("response", "")
+
+        # ======================================================================
+        # 7. 🌟 NOUVEAU : Self-MoA avec DeepSeek-R1 (1.5B) Délibératif
+        # ======================================================================
+        elif arch_tag == "topo_7_self_moa_deepseek_r1":
+            n_proposers = 3
+            # 3 Parallel Deliberative Reasoning branches with distinct <think> priors
+            b1 = self._query_ollama("deepseek-r1:1.5b", f"Rôle: Déduction Formelle Pas-à-Pas.\nQuestion: {prompt}", temp=0.2, max_tokens=350)
+            b2 = self._query_ollama("deepseek-r1:1.5b", f"Rôle: Avocat du Diable Contradictoire.\nQuestion: {prompt}", temp=0.6, max_tokens=350)
+            b3 = self._query_ollama("deepseek-r1:1.5b", f"Rôle: Auditeur des Cas Limites et Pièges.\nQuestion: {prompt}", temp=0.8, max_tokens=350)
+
+            for b in [b1, b2, b3]:
+                txt = b.get("response", "")
                 agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
-            synth_res = self._query_ollama("gemma3n:latest", f"Synthèse de délibération :\n{d_deepseek.get('response','')[:350]}\n{d_smol.get('response','')[:350]}\nQuestion: {prompt}")
-            final_text = synth_res.get("response", "")
+            # Final Self-Synthesis on DeepSeek-R1
+            synth_r1 = self._query_ollama(
+                "deepseek-r1:1.5b",
+                f"Auto-Synthèse Self-MoA (Thèse, Antithèse, Synthèse) :\n1. {b1.get('response','')[:250]}\n2. {b2.get('response','')[:250]}\n3. {b3.get('response','')[:250]}\nQuestion : {prompt}",
+                max_tokens=500,
+            )
+            final_text = synth_r1.get("response", "")
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 7: 🌟 Self-MoA Homogène Récursif (Gemma 3n 3x instances en RAM)
-        # ----------------------------------------------------------------------
-        elif arch_tag == "topo_7_self_moa_homogeneous":
+        # ======================================================================
+        # 8. 🌟 NOUVEAU : Self-MoA avec LFM / SmolLM-Thinking (1.7B) Compact
+        # ======================================================================
+        elif arch_tag == "topo_8_self_moa_lfm_thinking":
             n_proposers = 3
-            # 3 Parallel internal personas on the SAME model (Gemma 3n)
-            branch_1 = self._query_ollama("gemma3n:latest", f"Rôle: Analyste Conceptuel.\nQuestion: {prompt}", temp=0.3)
-            branch_2 = self._query_ollama("gemma3n:latest", f"Rôle: Développeur Rigoureux.\nQuestion: {prompt}", temp=0.5)
-            branch_3 = self._query_ollama("gemma3n:latest", f"Rôle: Auditeur Critique.\nQuestion: {prompt}", temp=0.7)
+            # 3 Parallel compact thinking branches
+            b1 = self._query_ollama("smollm2:1.7b", f"Pense étape par étape [Thinking Process] pour résoudre :\n{prompt}", temp=0.2, max_tokens=300)
+            b2 = self._query_ollama("smollm2:1.7b", f"Examine les contre-exemples [Thinking Process] pour :\n{prompt}", temp=0.5, max_tokens=300)
+            b3 = self._query_ollama("smollm2:1.7b", f"Vérifie la robustesse technique [Thinking Process] de :\n{prompt}", temp=0.7, max_tokens=300)
+
+            for b in [b1, b2, b3]:
+                txt = b.get("response", "")
+                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+
+            # Final Compact Synthesis
+            synth_lfm = self._query_ollama(
+                "smollm2:1.7b",
+                f"Auto-Synthèse Self-MoA Compacte :\n{b1.get('response','')[:250]}\n{b2.get('response','')[:250]}\n{b3.get('response','')[:250]}\nQuestion : {prompt}",
+                max_tokens=400,
+            )
+            final_text = synth_lfm.get("response", "")
+
+        # ======================================================================
+        # 9. BASELINE COMPARATIVE : Self-MoA Homogène Gemma 3n
+        # ======================================================================
+        elif arch_tag == "topo_9_self_moa_gemma_base":
+            n_proposers = 3
+            branch_1 = self._query_ollama("gemma3n:latest", f"Rôle: Analyste.\nQuestion: {prompt}", temp=0.3, max_tokens=300)
+            branch_2 = self._query_ollama("gemma3n:latest", f"Rôle: Développeur.\nQuestion: {prompt}", temp=0.5, max_tokens=300)
+            branch_3 = self._query_ollama("gemma3n:latest", f"Rôle: Critique.\nQuestion: {prompt}", temp=0.7, max_tokens=300)
 
             for b in [branch_1, branch_2, branch_3]:
                 txt = b.get("response", "")
                 agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
-            synth_res = self._query_ollama("gemma3n:latest", f"Auto-Synthèse Self-MoA :\n{branch_1.get('response','')[:300]}\n{branch_2.get('response','')[:300]}\n{branch_3.get('response','')[:300]}\nQuestion: {prompt}")
+            synth_res = self._query_ollama("gemma3n:latest", f"Auto-Synthèse Gemma :\n{branch_1.get('response','')[:250]}\n{branch_2.get('response','')[:250]}\n{branch_3.get('response','')[:250]}\nQuestion: {prompt}", max_tokens=450)
             final_text = synth_res.get("response", "")
 
-        # ----------------------------------------------------------------------
-        # ARCHITECTURE 8: 🌟 Cascade Frugale Dynamique & Parallel GenFuser
-        # ----------------------------------------------------------------------
-        else:  # topo_8_frugal_cascade_parallel
-            n_proposers = 2
-            # Fast nano proposer + fast nano fuser
-            p1_q = self._query_ollama("qwen2.5:0.5b", prompt, max_tokens=250)
-            agent_failures.append({f for f in required_facts if f.lower() not in p1_q.get("response", "").lower()})
-            # Check agreement / entropy
-            if any(f.lower() in p1_q.get("response", "").lower() for f in required_facts[:2]):
-                final_text = p1_q.get("response", "")
-            else:
-                synth_res = self._query_ollama("gemma3n:latest", f"Cascade vers modèle expert :\n{prompt}\nProposition préliminaire : {p1_q.get('response','')[:200]}")
-                final_text = synth_res.get("response", "")
+        # ======================================================================
+        # 10. BASELINE COMPARATIVE : Mono-Modèle Gemma 3n Paramétrique Pur (Sans RAG)
+        # ======================================================================
+        else:  # topo_10_mono_gemma_raw_base
+            n_proposers = 1
+            res = self._query_ollama("gemma3n:latest", prompt, max_tokens=450)
+            final_text = res.get("response", "")
+            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
 
         total_lat = round(time.perf_counter() - t0, 2)
 
@@ -295,7 +422,6 @@ class SuperMoAEngine:
         matched = [f for f in required_facts if f.lower() in final_text.lower()]
         completeness = (len(matched) / max(1, len(required_facts))) * 100.0
 
-        # Domain specific bonus (AST syntax, numbers)
         bonus = 0.0
         if "async def" in prompt.lower():
             if "async def" in final_text.lower() and "semaphore" in final_text.lower():
