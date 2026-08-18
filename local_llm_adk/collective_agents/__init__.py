@@ -7,8 +7,15 @@ Pillars of Cognitive Parallelism & Multi-Model Multi-Agent Orchestration:
   3. Multi-Agent Debate & Divergence (MultiAgentDebateEngine, DivergentThinkingPrior, DebateRole)
   4. Economic Efficiency & Routing (FrugalCascadeRouter, RouteLLMOptimizer, AmdahlLatencyCalculator)
   5. Error Mitigation & Minority Sentinel (PopularityTrapDetector, MinoritySentinel)
+  6. Completeness Sentinel & Elastic RAG Engine (CompletenessSentinel, AdaptiveElasticMoARagEngine)
 """
 
+from local_llm_adk.collective_agents.completeness_sentinel import (
+    AdaptiveElasticMoARagEngine,
+    CompletenessAuditResult,
+    CompletenessSentinel,
+    ElasticMoAOutput,
+)
 from local_llm_adk.collective_agents.condorcet import (
     AgentVote,
     CondorcetJuryAggregator,
@@ -59,9 +66,9 @@ __all__ = [
     # Pillar 3
     "MultiAgentDebateEngine",
     "DivergentThinkingPrior",
-    "DebateRole",
-    "DebateTurn",
     "DebateState",
+    "DebateTurn",
+    "DebateRole",
     # Pillar 4
     "FrugalCascadeRouter",
     "RouteLLMOptimizer",
@@ -74,4 +81,9 @@ __all__ = [
     "AgentProposition",
     "PopularityTrapReport",
     "SentinelVerdict",
+    # Pillar 6: Completeness Loop & Elastic Engine
+    "CompletenessSentinel",
+    "CompletenessAuditResult",
+    "AdaptiveElasticMoARagEngine",
+    "ElasticMoAOutput",
 ]
