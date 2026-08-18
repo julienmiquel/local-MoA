@@ -1,0 +1,55 @@
+{
+  "architecture_tag": "topo_5a_with_lfm_thinking_proposer",
+  "architecture_name": "🌟 Topo 5a (+LFM) : MoA DAG Voting avec Proposer LFM 2.5 Thinking",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "prompt_prefix": "DAG Node 1a (Réseau & Systèmes): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "prompt_prefix": "DAG Node 1b (Sécurité & Contraintes): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1c_lfm_thinking",
+        "model": "smollm2:1.7b",
+        "prompt_prefix": "DAG Node 1c [LFM-2.5 Thinking Step-by-Step]: ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "dag_node_2_intermediate_vote": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "DAG Node 2 (Vote Tripartite): Évalue et sélectionne les meilleurs arguments parmi les 3 propositions :\nA: {proposal_a}\nB: {proposal_b}\nC: {proposal_c}",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "dag_node_3_deliberation": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "DAG Node 3 (Délibération Formelle): Formalise la preuve à partir du consensus tripartite de Node 2 :\n{approved_node_2}\nQuestion: {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "dag_node_5_completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

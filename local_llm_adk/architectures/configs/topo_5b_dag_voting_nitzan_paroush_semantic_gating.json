@@ -1,0 +1,53 @@
+{
+  "architecture_tag": "topo_5b_dag_voting_nitzan_paroush_semantic_gating",
+  "architecture_name": "🌟 Topo 5b : MoA DAG Voting + Nitzan-Paroush + Semantic Gating",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Rôle: Réseau & Faits Techniques.",
+        "competence_prior": 0.72,
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "role": "Rôle: Sécurité & Contraintes Formelles.",
+        "competence_prior": 0.74,
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "dag_node_2_nitzan_paroush_vote": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "DAG Node 2 (Arbitrage Nitzan-Paroush): En appliquant la règle de décision optimale w_i = ln(p_i/(1-p_i)), sélectionne et fusionne les arguments prioritaires entre :\nProposition A (Qwen w={w_a}): {proposal_a}\nProposition B (Llama w={w_b}): {proposal_b}",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "dag_node_3_deliberation": {
+      "model": "deepseek-r1:1.5b",
+      "competence_prior": 0.82,
+      "prompt_template": "DAG Node 3 (Délibération Formelle R1): Démontre rigoureusement la solution sur la base du consensus Nitzan-Paroush :\n{approved_node_2}\nQuestion: {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "competence_prior": 0.85,
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "dag_node_5_semantic_gating": {
+      "enabled": true,
+      "gating_threshold_percent": 90.0,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

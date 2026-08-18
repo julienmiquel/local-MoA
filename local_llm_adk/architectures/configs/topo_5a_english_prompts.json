@@ -1,0 +1,53 @@
+{
+  "architecture_tag": "topo_5a_english_prompts",
+  "architecture_name": "🌟 Topo 5a (EN) : MoA DAG Voting + Completeness Loop (English Prompts)",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "system_prompt": "You are an expert Systems & Networking Engineer. Answer concisely with exact code, formulas, and constants.",
+        "prompt_prefix": "DAG Node 1 (Technical Facts): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "system_prompt": "You are a Security, Concurrency and Formal Verification Auditor. Identify invariants, race conditions, and proof boundaries.",
+        "prompt_prefix": "DAG Node 1 (Security & Proofs): ",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "dag_node_2_intermediate_vote": {
+      "model": "smollm2:1.7b",
+      "system_prompt": "You are a Consensus Judge. Select the most accurate and rigorous claims between candidate proposals.",
+      "prompt_template": "DAG Node 2 (Intermediate Consensus Vote): Vote and extract the top verified technical claims from:\nA: {proposal_a}\nB: {proposal_b}",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "dag_node_3_deliberation": {
+      "model": "deepseek-r1:1.5b",
+      "system_prompt": "You are a Theoretical Computer Scientist. Perform step-by-step mathematical derivation and counterfactual analysis.",
+      "prompt_template": "DAG Node 3 (Formal Deliberation): Rigorously prove and structure the solution based on verified Node 2 consensus:\n{approved_node_2}\nQuestion: {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "system_prompt": "You are the Principal Lead Architect. Produce the final exhaustive, mathematically grounded, and production-ready answer.",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "dag_node_5_completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

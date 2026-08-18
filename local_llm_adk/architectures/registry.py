@@ -13,7 +13,10 @@ from local_llm_adk.architectures.credibility_weighted_elastic_moa import Credibi
 from local_llm_adk.architectures.credibility_weighted_gemma_rag import CredibilityWeightedGemmaRAGArchitecture
 from local_llm_adk.architectures.dag_voting_completeness_elastic_moa import DAGVotingCompletenessElasticMoAArchitecture
 from local_llm_adk.architectures.dag_voting_elastic_moa import DAGVotingElasticMoAArchitecture
+from local_llm_adk.architectures.dag_voting_english_prompts import DAGVotingEnglishPromptsArchitecture
 from local_llm_adk.architectures.dag_voting_gemma_rag import DAGVotingGemmaRAGArchitecture
+from local_llm_adk.architectures.dag_voting_lfm_proposer import DAGVotingLFMProposerArchitecture
+from local_llm_adk.architectures.dag_voting_nitzan_paroush_gating import DAGVotingNitzanParoushGatingArchitecture
 from local_llm_adk.architectures.elastic_moa_base import ElasticMoABaseArchitecture
 from local_llm_adk.architectures.mono_gemma_rag_base import MonoGemmaRAGBaseArchitecture
 from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArchitecture
@@ -30,6 +33,9 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_4_credibility_weighted_gemma_rag": CredibilityWeightedGemmaRAGArchitecture,
     "topo_5_dag_intermediate_voting_elastic_moa": DAGVotingElasticMoAArchitecture,
     "topo_5a_dag_voting_with_completeness_loop": DAGVotingCompletenessElasticMoAArchitecture,
+    "topo_5a_english_prompts": DAGVotingEnglishPromptsArchitecture,
+    "topo_5a_with_lfm_thinking_proposer": DAGVotingLFMProposerArchitecture,
+    "topo_5b_dag_voting_nitzan_paroush_semantic_gating": DAGVotingNitzanParoushGatingArchitecture,
     "topo_6_dag_intermediate_voting_gemma_rag": DAGVotingGemmaRAGArchitecture,
     "topo_7_self_moa_deepseek_r1": SelfMoADeepSeekR1Architecture,
     "topo_8_self_moa_lfm_thinking": SelfMoALFMThinkingArchitecture,
