@@ -1,7 +1,7 @@
 # 🔬 Rapport d'Évaluation Expérimentale des Petits Modèles Locaux Récents (< 2B)
 ## *Performances Individuelles, Débits Apple Silicon Metal MPS & Collaboration en Essaim Nano*
 
-**Date du Test :** 17/08/2026 15:50:24 | **Matériel :** Apple Silicon Metal MPS (Unified Memory) | **Moteur :** Ollama + Google ADK
+**Date du Test :** 17/08/2026 18:38:27 | **Matériel :** Apple Silicon Metal MPS (Unified Memory) | **Moteur :** Ollama + Google ADK
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -20,11 +20,11 @@
 
 | Modèle | Taille Poids | Taille Disque | Débit Inférence | Math & Logique | Code Async | Épistémique | **Score Global** | Atout Clé |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :--- |
-| 🥇 **SmolLM2 1.7B Instruct** | `1.7B` | `1800 MB` | **105.2 TPS** | 70/100 | 100/100 | 100/100 | **89.5/100** | Concision, Bonne culture générale |
-| 🥇 **Gemma 3n (Baseline)** | `4B/7B` | `7500 MB` | **40.3 TPS** | 70/100 | 100/100 | 100/100 | **89.5/100** | Précision encyclopédique, Haute cohérence syntaxique |
-| **Qwen 2.5 0.5B Instruct** | `0.5B` | `397 MB` | **75.3 TPS** | 70/100 | 100/100 | 90/100 | **86.5/100** | Ultra-léger, Multilingue |
-| **Llama 3.2 1B Instruct** | `1.2B` | `1300 MB` | **137.3 TPS** | 70/100 | 100/100 | 70/100 | **80.5/100** | Suivi d'instructions, Formatage JSON/Markdown |
-| **DeepSeek-R1 Distill 1.5B** | `1.5B` | `1100 MB` | **85.1 TPS** | 40/100 | 100/100 | 70/100 | **70.0/100** | Raisonnement pas à pas (<think>), Logique formelle |
+| 🥇 **SmolLM2 1.7B Instruct** | `1.7B` | `1800 MB` | **89.1 TPS** | 70/100 | 100/100 | 100/100 | **89.5/100** | Concision, Bonne culture générale |
+| 🥇 **Gemma 3n (Baseline)** | `4B/7B` | `7500 MB` | **40.9 TPS** | 70/100 | 100/100 | 100/100 | **89.5/100** | Précision encyclopédique, Haute cohérence syntaxique |
+| **Qwen 2.5 0.5B Instruct** | `0.5B` | `397 MB` | **200.9 TPS** | 70/100 | 100/100 | 90/100 | **86.5/100** | Ultra-léger, Multilingue |
+| **DeepSeek-R1 Distill 1.5B** | `1.5B` | `1100 MB` | **122.1 TPS** | 40/100 | 100/100 | 100/100 | **79.0/100** | Raisonnement pas à pas (<think>), Logique formelle |
+| **Llama 3.2 1B Instruct** | `1.2B` | `1300 MB` | **118.1 TPS** | 70/100 | 80/100 | 70/100 | **73.5/100** | Suivi d'instructions, Formatage JSON/Markdown |
 
 ---
 
@@ -54,13 +54,18 @@ Nous avons testé un pipeline complet où **aucun modèle lourd n'intervient** :
 - **Phase 1 (Propositions Parallèles) :** `qwen2.5:0.5b` (Réseau) + `llama3.2:1b` (Sécurité) + `smollm2:1.7b` (Edge).
 - **Phase 2 (Synthèse & Arbitrage) :** `deepseek-r1:1.5b` (Raisonnement Délibératif).
 
-- **Durée Totale d'Exécution :** `15.91 secondes` (Phase 1 : `12.21s`, Phase 2 : `3.70s`).
+- **Durée Totale d'Exécution :** `10.76 secondes` (Phase 1 : `7.04s`, Phase 2 : `3.72s`).
 - **Empreinte VRAM Totale Cumulée :** `< 4.5 Go` (Entièrement compatible avec 8GB RAM).
 
 ### 📝 Extrait de la Synthèse Émergente Générée par l'Essaim Nano :
 
 ```markdown
-Voici une stratégie optimisée pour résoudre le problème de l'atténuation des pannes Byzantine sur un cluster edge
+### Plan for Attacking Byzantine Nodes in an Edge Cluster with 8GB RAM
+
+#### **Step 1: Hardware Optimization**
+**Objective:** Ensure the cluster edge has sufficient RAM (8GB) and consider using accelerators like NVIDIA GPUs for faster processing.
+
+- **Action 1.1:** Verify that the cluster edge is set up with 8GB of RAM.
 ```
 
 ---
