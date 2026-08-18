@@ -1,16 +1,16 @@
 # 🔬 Rapport Officiel d'Analyse Comparative Approfondie : 10 Architectures MoA, RAG & AlpacaEval 2.0
-## *Validation Matérielle Haute Échelle sur Apple Silicon Metal MPS (Mesures 100% Dynamiques)*
+## *Architecture Modulaire (Python Dédié + JSON Config) sur Apple Silicon Metal MPS*
 
-**Horodatage d'Exécution :** 18/08/2026 13:38 | **Plateforme :** Apple Silicon Metal MPS | **Fichier Brut Horodaté :** [`output/benchmark_35_tasks_raw_results_20260818_1338.json`](file:////Users/julienmiquel/PRIVATE/local-llm/output/benchmark_35_tasks_raw_results_20260818_1338.json)
+**Horodatage d'Exécution :** 18/08/2026 14:42 | **Plateforme :** Apple Silicon Metal MPS | **Fichier Brut Horodaté :** [`output/benchmark_35_tasks_raw_results_20260818_1442.json`](file:////Users/julienmiquel/PRIVATE/local-llm/output/benchmark_35_tasks_raw_results_20260818_1442.json)
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                 SYNTHÈSE EXÉCUTIVE DU BENCHMARK MATÉRIEL RÉEL               │
-│  • Championne Absolue     : 🌟 Topo 5 : MoA Élastique + Vote Échelonné sur │
-│    - G-Score Mesuré       : 60.0 / 100  | Score Moyen : 74.9 / 100          │
-│    - Complétude           : 88.7%     | Hallucinations : 10.5%          │
-│    - Co-Défaillance (ρ)   : 0.416                                     │
-│  • Meilleur Self-MoA      : 🏛️ Topo 9 (Base) : Self-M | G-Score 52.3 (Rang #4) │
+│  • Championne Absolue     : 🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + B │
+│    - G-Score Mesuré       : 69.2 / 100  | Score Moyen : 82.5 / 100          │
+│    - Complétude           : 95.0%     | Hallucinations :  4.9%          │
+│    - Co-Défaillance (ρ)   : 0.234                                     │
+│  • Meilleur Self-MoA      : 🏛️ Topo 9 (Base) : Self-M | G-Score 46.2 (Rang #7) │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -20,29 +20,29 @@
 
 | Rang | Architecture Évaluée | Catégorie | **G-Score (μ - 1.2σ)** | Score Moyen (μ) | Écart-Type (σ) | Complétude (%) | Taux Co-Défaillance (ρ) | Hallucinations | Latence Moyenne |
 | :-: | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 🥇  | **🌟 Topo 5 : MoA Élastique + Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts)** | `DAG-Voting` | **60.0/100** | 74.9 | 12.43 | 88.7% | **0.416** | **10.5%** | 22.08s |
-| 🥈  | **🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)** | `Base` | **58.5/100** | 75.9 | 14.52 | 86.3% | **0.197** | **12.6%** | 24.49s |
-| 🥉  | **🥈 Topo 2 (Base) : Mono-Modèle Gemma 3n + RAG Dense Standard** | `Base` | **52.7/100** | 70.4 | 14.73 | 81.1% | **0.000** | **17.3%** | 10.54s |
-| 4.  | **🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n** | `Self-MoA` | **52.3/100** | 69.4 | 14.30 | 80.0% | **0.548** | **28.0%** | 30.99s |
-| 5.  | **📦 Topo 10 (Base) : Mono-Modèle Gemma 3n Pure Paramétrique (Sans RAG)** | `Base` | **51.1/100** | 67.5 | 13.72 | 77.9% | **0.000** | **29.9%** | 10.04s |
-| 6.  | **🌟 Topo 4 : Gemma 3n + RAG + Multi-Juges Pondéré par Crédibilité** | `Credibility-Weighted` | **48.7/100** | 68.5 | 16.51 | 78.9% | **0.221** | **19.2%** | 21.86s |
-| 7.  | **🌟 Topo 6 : Gemma 3n + RAG + Vote Échelonné sur Nœuds du DAG** | `DAG-Voting` | **45.5/100** | 66.4 | 17.41 | 77.9% | **0.229** | **20.1%** | 16.62s |
-| 8.  | **🌟 Topo 3 : MoA Élastique + Vote Pondéré par Crédibilité Nitzan-Paroush** | `Credibility-Weighted` | **45.0/100** | 69.2 | 20.18 | 79.7% | **0.182** | **18.5%** | 30.65s |
-| 9.  | **🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact** | `Self-MoA` | **35.2/100** | 60.9 | 21.40 | 70.5% | **0.493** | **36.5%** | 10.99s |
-| 10.  | **🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif** | `Self-MoA` | **-11.3/100** | 13.5 | 20.65 | 15.0% | **0.923** | **86.5%** | 10.60s |
+| 🥇  | **🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)** | `Base` | **69.2/100** | 82.5 | 11.08 | 95.0% | **0.234** | **4.9%** | 23.37s |
+| 🥈  | **🌟 Topo 5 : MoA Élastique + Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts)** | `DAG-Voting` | **60.2/100** | 76.3 | 13.39 | 88.9% | **0.438** | **10.3%** | 20.37s |
+| 🥉  | **🥈 Topo 2 (Base) : Mono-Modèle Gemma 3n + RAG Dense Standard** | `Base` | **55.5/100** | 72.5 | 14.19 | 83.4% | **0.000** | **15.2%** | 10.57s |
+| 4.  | **🌟 Topo 6 : Gemma 3n + RAG + Vote Échelonné sur Nœuds du DAG** | `DAG-Voting` | **49.7/100** | 67.5 | 14.84 | 79.2% | **0.258** | **18.9%** | 16.65s |
+| 5.  | **🌟 Topo 4 : Gemma 3n + RAG + Multi-Juges Pondéré par Crédibilité** | `Credibility-Weighted` | **49.6/100** | 68.2 | 15.55 | 78.7% | **0.242** | **19.4%** | 22.66s |
+| 6.  | **🌟 Topo 3 : MoA Élastique + Vote Pondéré par Crédibilité Nitzan-Paroush** | `Credibility-Weighted` | **49.6/100** | 71.3 | 18.12 | 83.4% | **0.196** | **15.2%** | 30.58s |
+| 7.  | **🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n** | `Self-MoA` | **46.2/100** | 65.2 | 15.84 | 75.3% | **0.623** | **32.3%** | 31.13s |
+| 8.  | **📦 Topo 10 (Base) : Mono-Modèle Gemma 3n Pure Paramétrique (Sans RAG)** | `Base` | **45.9/100** | 65.4 | 16.28 | 75.5% | **0.000** | **32.0%** | 10.07s |
+| 9.  | **🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact** | `Self-MoA` | **44.4/100** | 65.2 | 17.35 | 75.3% | **0.544** | **32.3%** | 11.75s |
+| 10.  | **🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif** | `Self-MoA` | **-14.4/100** | 8.3 | 18.93 | 9.2% | **0.986** | **91.7%** | 10.90s |
 
 ---
 
 ## 2. 📈 Quelles Améliorations Ont Été Mesurées ?
 
 1. **Impact du Vote Pondéré par Crédibilité Nitzan-Paroush :**  
-   Les architectures avec pondération log-odds $w_i = \ln(p_i / (1 - p_i))$ atteignent des scores de **48.7 (🌟 Topo 4), 45.0 (🌟 Topo 3)**. L'attribution mathématique d'un poids prépondérant aux modèles délibératifs réduit l'impact des approximations des petits modèles nano.
+   Les architectures avec pondération log-odds $w_i = \ln(p_i / (1 - p_i))$ atteignent des scores de **49.6 (🌟 Topo 4), 49.6 (🌟 Topo 3)**. L'attribution mathématique d'un poids prépondérant aux modèles délibératifs réduit l'impact des approximations des petits modèles nano.
 
 2. **Impact du Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts) :**  
-   Le vote intermédiaire sur chaque étape du DAG (Extraction de Lemmes $\to$ Consensus intermédiaire $\to$ Synthèse finale) atteint **60.0 (🌟 Topo 5), 45.5 (🌟 Topo 6)**, filtrant les hallucinations dès l'étage de proposition avant qu'elles ne se propagent au synthétiseur.
+   Le vote intermédiaire sur chaque étape du DAG (Extraction de Lemmes $\to$ Consensus intermédiaire $\to$ Synthèse finale) atteint **60.2 (🌟 Topo 5), 49.7 (🌟 Topo 6)**, filtrant les hallucinations dès l'étage de proposition avant qu'elles ne se propagent au synthétiseur.
 
 3. **Invariance et Robustesse de la Championne :**  
-   L'architecture **🌟 Topo 5 : MoA Élastique + Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts)** confirme son leadership absolu avec un G-Score de **60.0 / 100**, surpassant le modèle brut sans RAG de **+8.9 points**.
+   L'architecture **🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)** confirme son leadership absolu avec un G-Score de **69.2 / 100**, surpassant le modèle brut sans RAG de **+23.4 points**.
 
 ---
 
@@ -51,17 +51,17 @@
 | Variante Self-MoA | Modèle Utilisé | Rang | G-Score | Complétude | Co-Défaillance (ρ) | Latence |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: |
 
-| **🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n** | `9_self_moa_gemma_base` | #4 | **52.3/100** | 80.0% | **0.548** | 30.99s |
+| **🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n** | `9_self_moa_gemma_base` | #7 | **46.2/100** | 75.3% | **0.623** | 31.13s |
 
-| **🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact** | `8_self_moa_lfm_thinking` | #9 | **35.2/100** | 70.5% | **0.493** | 10.99s |
+| **🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact** | `8_self_moa_lfm_thinking` | #9 | **44.4/100** | 75.3% | **0.544** | 11.75s |
 
-| **🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif** | `7_self_moa_deepseek_r1` | #10 | **-11.3/100** | 15.0% | **0.923** | 10.60s |
+| **🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif** | `7_self_moa_deepseek_r1` | #10 | **-14.4/100** | 9.2% | **0.986** | 10.90s |
 
 
 ### 🔬 Pourquoi le Self-MoA reste structurellement inférieur à l'Essaim Hétérogène :
-- **Corrélation d'Erreur Élevée (ρ moyen = 0.655) :**  
+- **Corrélation d'Erreur Élevée (ρ moyen = 0.718) :**  
   Même avec des modèles de raisonnement comme `DeepSeek-R1` ou `SmolLM-Thinking`, les branches parallèles d'un même modèle partagent la même mémoire d'entraînement et les mêmes lacunes axiomatiques.
-- **Décorrélation Maximale dans l'Essaim Hétérogène (ρ = 0.416) :**  
+- **Décorrélation Maximale dans l'Essaim Hétérogène (ρ = 0.234) :**  
   L'association de familles de modèles totalement différentes (`Qwen` + `Llama` + `SmolLM` + `DeepSeek`) est la seule à briser la co-défaillance stochastique, validant le théorème du jury de Condorcet.
 
 ---
@@ -81,7 +81,7 @@
 
 ## 5. 👑 Est-ce qu'une Architecture ou un Pattern Domine ?
 
-### 🏆 Le Pattern Dominant Absolu : *🌟 Topo 5 : MoA Élastique + Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts)*
+### 🏆 Le Pattern Dominant Absolu : *🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)*
 
 ```mermaid
 flowchart TD
@@ -110,14 +110,14 @@ flowchart TD
    - *Validé :* La collaboration multi-couches surpasse systématiquement le modèle isolé.
 
 4. **Yan et al. (arXiv:2401.15884 - Corrective RAG / CRAG) :**  
-   - *Validé :* L'audit de complétude et la ré-interrogation ciblée (Phase 5) élèvent la complétude à **88.7%** et font chuter les hallucinations à **10.5%**.
+   - *Validé :* L'audit de complétude et la ré-interrogation ciblée (Phase 5) élèvent la complétude à **95.0%** et font chuter les hallucinations à **4.9%**.
 
 ---
 
 ## 7. 🚀 Que Faire de Mieux ? (Feuille de Route & Prochaines Optimisations)
 
 1. **Intégration du Décodage Spéculatif Brouillon-Cible :**  
-   Utiliser `Qwen 2.5 0.5B` comme modèle brouillon natif sous Metal pour assister `Gemma 3n` lors de la Phase 4, réduisant la latence de Topo 1 sous les **12-14 secondes**.
+   Utiliser `Qwen 2.5 0.5B` comme modèle brouillon natif sous Metal pour assister `Gemma 3n` lors de la Phase 4, réduisant la latence sous les **12-14 secondes**.
 2. **Pondération Dynamique par Entropie de Token :**  
    Calculer les poids de décision en direct en mesurant la certitude locale $w_i = 1 / H(\text{tokens}_i)$.
 3. **Graphe de Connaissances Vectoriel Persistant (Persistent GraphRAG) :**  

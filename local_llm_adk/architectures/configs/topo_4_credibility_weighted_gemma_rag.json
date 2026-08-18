@@ -1,0 +1,26 @@
+{
+  "architecture_tag": "topo_4_credibility_weighted_gemma_rag",
+  "architecture_name": "🌟 Topo 4 : Gemma 3n + RAG + Multi-Juges Pondéré par Crédibilité",
+  "category_type": "Credibility-Weighted",
+  "layers": {
+    "retriever_type": "dense",
+    "top_k": 2,
+    "primary_proposer": {
+      "model": "gemma3n:latest",
+      "competence_prior": 0.85,
+      "temperature": 0.2,
+      "max_tokens": 450
+    },
+    "independent_judge": {
+      "model": "deepseek-r1:1.5b",
+      "competence_prior": 0.82,
+      "temperature": 0.2,
+      "max_tokens": 400
+    },
+    "reconciliation_aggregator": {
+      "model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

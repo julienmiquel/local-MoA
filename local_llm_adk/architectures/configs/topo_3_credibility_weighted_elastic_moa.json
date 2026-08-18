@@ -1,0 +1,56 @@
+{
+  "architecture_tag": "topo_3_credibility_weighted_elastic_moa",
+  "architecture_name": "🌟 Topo 3 : MoA Élastique + Vote Pondéré par Crédibilité Nitzan-Paroush",
+  "category_type": "Credibility-Weighted",
+  "layers": {
+    "proposers": [
+      {
+        "id": "proposer_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Rôle: Réseau & Systèmes.",
+        "competence_prior": 0.72,
+        "retriever_type": "dense",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "id": "proposer_llama",
+        "model": "llama3.2:1b",
+        "role": "Rôle: Sécurité & Normes.",
+        "competence_prior": 0.74,
+        "retriever_type": "bm25",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "id": "proposer_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Rôle: Edge & Graphe.",
+        "competence_prior": 0.76,
+        "retriever_type": "graph",
+        "temperature": 0.3,
+        "max_tokens": 300
+      },
+      {
+        "id": "proposer_deepseek",
+        "model": "deepseek-r1:1.5b",
+        "role": "Rôle: Délibération Formelle.",
+        "competence_prior": 0.82,
+        "retriever_type": "hybrid",
+        "temperature": 0.2,
+        "max_tokens": 300
+      }
+    ],
+    "synthesis_judge": {
+      "model": "gemma3n:latest",
+      "competence_prior": 0.85,
+      "prompt_template": "Tu es le Juge Suprême. En appliquant la règle de décision optimale de Nitzan & Paroush (1982), pondère les avis selon leurs poids de crédibilité mathématiques et produis la synthèse définitive :\n\n{weighted_context}\n\nQuestion : {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 550
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest"
+    }
+  }
+}

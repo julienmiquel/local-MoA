@@ -1,0 +1,33 @@
+{
+  "architecture_tag": "topo_9_self_moa_gemma_base",
+  "architecture_name": "🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n",
+  "category_type": "Self-MoA",
+  "layers": {
+    "base_model": "gemma3n:latest",
+    "branches": [
+      {
+        "id": "branch_analyste",
+        "role": "Rôle: Analyste.",
+        "temperature": 0.3,
+        "max_tokens": 300
+      },
+      {
+        "id": "branch_developpeur",
+        "role": "Rôle: Développeur.",
+        "temperature": 0.5,
+        "max_tokens": 300
+      },
+      {
+        "id": "branch_critique",
+        "role": "Rôle: Critique.",
+        "temperature": 0.7,
+        "max_tokens": 300
+      }
+    ],
+    "self_synthesis": {
+      "temperature": 0.2,
+      "max_tokens": 450,
+      "prompt_template": "Auto-Synthèse Gemma :\n1. {b1}\n2. {b2}\n3. {b3}\nQuestion: {prompt}"
+    }
+  }
+}

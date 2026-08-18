@@ -1,0 +1,48 @@
+"""
+Architecture Registry: Dynamically loads and instantiates all 10 architectures from their configs.
+-------------------------------------------------------------------------------------------------
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Dict, List, Type
+
+from local_llm_adk.architectures.base_architecture import BaseCollectiveArchitecture
+from local_llm_adk.architectures.credibility_weighted_elastic_moa import CredibilityWeightedElasticMoAArchitecture
+from local_llm_adk.architectures.credibility_weighted_gemma_rag import CredibilityWeightedGemmaRAGArchitecture
+from local_llm_adk.architectures.dag_voting_elastic_moa import DAGVotingElasticMoAArchitecture
+from local_llm_adk.architectures.dag_voting_gemma_rag import DAGVotingGemmaRAGArchitecture
+from local_llm_adk.architectures.elastic_moa_base import ElasticMoABaseArchitecture
+from local_llm_adk.architectures.mono_gemma_rag_base import MonoGemmaRAGBaseArchitecture
+from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArchitecture
+from local_llm_adk.architectures.self_moa_deepseek_r1 import SelfMoADeepSeekR1Architecture
+from local_llm_adk.architectures.self_moa_gemma_base import SelfMoAGemmaBaseArchitecture
+from local_llm_adk.architectures.self_moa_lfm_thinking import SelfMoALFMThinkingArchitecture
+
+CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
+
+ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    "topo_1_elastic_moa_base": ElasticMoABaseArchitecture,
+    "topo_2_mono_gemma_rag_base": MonoGemmaRAGBaseArchitecture,
+    "topo_3_credibility_weighted_elastic_moa": CredibilityWeightedElasticMoAArchitecture,
+    "topo_4_credibility_weighted_gemma_rag": CredibilityWeightedGemmaRAGArchitecture,
+    "topo_5_dag_intermediate_voting_elastic_moa": DAGVotingElasticMoAArchitecture,
+    "topo_6_dag_intermediate_voting_gemma_rag": DAGVotingGemmaRAGArchitecture,
+    "topo_7_self_moa_deepseek_r1": SelfMoADeepSeekR1Architecture,
+    "topo_8_self_moa_lfm_thinking": SelfMoALFMThinkingArchitecture,
+    "topo_9_self_moa_gemma_base": SelfMoAGemmaBaseArchitecture,
+    "topo_10_mono_gemma_raw_base": MonoGemmaRawBaseArchitecture,
+}
+
+
+def load_all_architectures() -> List[BaseCollectiveArchitecture]:
+    """Instantiates and returns all registered architectures with their dedicated JSON configs."""
+    instances = []
+    for tag, arch_cls in ARCHITECTURE_CLASS_MAP.items():
+        cfg_file = os.path.join(CONFIGS_DIR, f"{tag}.json")
+        if os.path.exists(cfg_file):
+            instances.append(arch_cls(config_path=cfg_file))
+        else:
+            raise FileNotFoundError(f"Missing configuration file for architecture: {cfg_file}")
+    return instances

@@ -1,0 +1,33 @@
+{
+  "architecture_tag": "topo_8_self_moa_lfm_thinking",
+  "architecture_name": "🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact",
+  "category_type": "Self-MoA",
+  "layers": {
+    "base_model": "smollm2:1.7b",
+    "branches": [
+      {
+        "id": "branch_1_step_by_step",
+        "system_prefix": "Pense étape par étape [Thinking Process] pour résoudre :\n",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "id": "branch_2_counterexamples",
+        "system_prefix": "Examine les contre-exemples [Thinking Process] pour :\n",
+        "temperature": 0.5,
+        "max_tokens": 300
+      },
+      {
+        "id": "branch_3_robustness",
+        "system_prefix": "Vérifie la robustesse technique [Thinking Process] de :\n",
+        "temperature": 0.7,
+        "max_tokens": 300
+      }
+    ],
+    "self_synthesis": {
+      "temperature": 0.2,
+      "max_tokens": 400,
+      "prompt_template": "Auto-Synthèse Self-MoA Compacte :\n1. {b1}\n2. {b2}\n3. {b3}\nQuestion : {prompt}"
+    }
+  }
+}

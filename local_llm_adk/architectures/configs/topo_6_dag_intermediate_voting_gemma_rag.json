@@ -1,0 +1,24 @@
+{
+  "architecture_tag": "topo_6_dag_intermediate_voting_gemma_rag",
+  "architecture_name": "🌟 Topo 6 : Gemma 3n + RAG + Vote Échelonné sur Nœuds du DAG",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "retriever_type": "dense",
+    "top_k": 2,
+    "dag_stage_1_extraction": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "dag_stage_2_validation_vote": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "dag_stage_3_certified_output": {
+      "model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

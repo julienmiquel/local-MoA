@@ -1,0 +1,62 @@
+{
+  "architecture_tag": "topo_1_elastic_moa_base",
+  "architecture_name": "🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)",
+  "category_type": "Base",
+  "layers": {
+    "phase_1_proposers": [
+      {
+        "id": "proposer_1",
+        "model": "qwen2.5:0.5b",
+        "role": "Rôle: Réseau & Systèmes Distribués.",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "retriever_type": "dense"
+      },
+      {
+        "id": "proposer_2",
+        "model": "llama3.2:1b",
+        "role": "Rôle: Sécurité & Règles Lexicales.",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "retriever_type": "bm25"
+      },
+      {
+        "id": "proposer_3",
+        "model": "smollm2:1.7b",
+        "role": "Rôle: Edge & Graphe de Connaissances.",
+        "temperature": 0.3,
+        "max_tokens": 300,
+        "retriever_type": "graph"
+      },
+      {
+        "id": "proposer_4",
+        "model": "deepseek-r1:1.5b",
+        "role": "Rôle: Déduction Formelle & Théorie.",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "proposer_5",
+        "model": "gemma3n:latest",
+        "role": "Rôle: Avocat du Diable & Cas Limites.",
+        "temperature": 0.4,
+        "max_tokens": 300,
+        "retriever_type": "dense"
+      }
+    ],
+    "phase_4_synthesis": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Agrège ces {n_proposals} perspectives en 1 réponse définitive :\n{proposals_text}\nQuestion: {prompt}",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "phase_5_completeness": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

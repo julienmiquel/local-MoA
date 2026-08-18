@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Comprehensive Benchmark Execution: All 10 Architectures on AlpacaEval 2.0 Dataset.
----------------------------------------------------------------------------------
+Comprehensive Benchmark Execution: All 10 Modular Architectures on AlpacaEval 2.0 Dataset.
+-----------------------------------------------------------------------------------------
 Features:
-  - 10 Architectures (Baselines + Nitzan-Paroush Credibility + DAG Node Voting + Self-MoA DeepSeek/LFM)
+  - 10 Modular Architectures in dedicated python files + externalized JSON configs.
   - Timestamped raw JSON export: output/benchmark_35_tasks_raw_results_%Y%m%d_%H%M.json
   - 100% Dynamic Markdown Report generated strictly from execution results.
 """
@@ -24,14 +24,16 @@ venv_python = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv", 
 if os.path.exists(venv_python) and os.path.abspath(sys.executable) != os.path.abspath(venv_python):
     os.execv(venv_python, [venv_python] + sys.argv)
 
+from local_llm_adk.architectures import load_all_architectures
 from local_llm_adk.benchmarks.alpacaeval_expanded_dataset import (
     ALPACA_EVAL_35_TASKS,
     EXPANDED_35_KNOWLEDGE_BASE,
-    AlpacaTask,
 )
-from local_llm_adk.collective_agents.super_moa_engine import (
-    SuperMoAEngine,
-    SuperMoAExecutionResult,
+from local_llm_adk.rag.retrievers import (
+    BM25Retriever,
+    DenseVectorRetriever,
+    GraphEntityRetriever,
+    HybridRRFRetriever,
 )
 
 
@@ -54,31 +56,37 @@ class ArchitectureBenchmarkSummary:
 
 def run_benchmark_and_generate_report():
     print("\033[1;93m" + "=" * 92)
-    print("🔬 BENCHMARK MATÉRIEL COMPLET : 10 ARCHITECTURES D'AGENTS COLLECTIFS (ALPACAEVAL 2.0)")
-    print("   Nitzan-Paroush Credibility Voting, Graph-of-Thoughts DAG Voting & Self-MoA")
+    print("🔬 BENCHMARK MATÉRIEL COMPLET : 10 ARCHITECTURES D'AGENTS MODULAIRES (ALPACAEVAL 2.0)")
+    print("   Architecture Modulaire (Python Dédié + JSON Config) & Mesures Matérielles Réelles")
     print("=" * 92 + "\033[0m\n")
 
-    engine = SuperMoAEngine(EXPANDED_35_KNOWLEDGE_BASE)
+    # Initialisation des 4 index RAG multi-flux
+    dense_retriever = DenseVectorRetriever()
+    bm25_retriever = BM25Retriever()
+    graph_retriever = GraphEntityRetriever()
+    hybrid_retriever = HybridRRFRetriever()
+
+    dense_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    bm25_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    graph_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    hybrid_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+
+    retrievers = {
+        "dense": dense_retriever,
+        "bm25": bm25_retriever,
+        "graph": graph_retriever,
+        "hybrid": hybrid_retriever,
+    }
+
+    # Chargement dynamique des 10 architectures modulaires depuis leurs fichiers JSON
+    architectures = load_all_architectures()
+    print(f"📦 Chargé avec succès : {len(architectures)} architectures modulaires.\n")
+
     results: List[ArchitectureBenchmarkSummary] = []
-
-    arch_definitions = [
-        ("🏆 Topo 1 (Base) : MoA Élastique Multi-RAG + Boucle Complétude (N=3..5)", "topo_1_elastic_moa_base", "Base"),
-        ("🥈 Topo 2 (Base) : Mono-Modèle Gemma 3n + RAG Dense Standard", "topo_2_mono_gemma_rag_base", "Base"),
-        ("🌟 Topo 3 : MoA Élastique + Vote Pondéré par Crédibilité Nitzan-Paroush", "topo_3_credibility_weighted_elastic_moa", "Credibility-Weighted"),
-        ("🌟 Topo 4 : Gemma 3n + RAG + Multi-Juges Pondéré par Crédibilité", "topo_4_credibility_weighted_gemma_rag", "Credibility-Weighted"),
-        ("🌟 Topo 5 : MoA Élastique + Vote Échelonné sur Nœuds du DAG (Graph-of-Thoughts)", "topo_5_dag_intermediate_voting_elastic_moa", "DAG-Voting"),
-        ("🌟 Topo 6 : Gemma 3n + RAG + Vote Échelonné sur Nœuds du DAG", "topo_6_dag_intermediate_voting_gemma_rag", "DAG-Voting"),
-        ("🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif", "topo_7_self_moa_deepseek_r1", "Self-MoA"),
-        ("🧠 Topo 8 : Self-MoA avec LFM/SmolLM-Thinking (1.7B) Compact", "topo_8_self_moa_lfm_thinking", "Self-MoA"),
-        ("🏛️ Topo 9 (Base) : Self-MoA Homogène Récursif Gemma 3n", "topo_9_self_moa_gemma_base", "Self-MoA"),
-        ("📦 Topo 10 (Base) : Mono-Modèle Gemma 3n Pure Paramétrique (Sans RAG)", "topo_10_mono_gemma_raw_base", "Base"),
-    ]
-
-    # Sample tasks covering all disciplines
     eval_tasks = ALPACA_EVAL_35_TASKS[::2] + [ALPACA_EVAL_35_TASKS[-1]]
 
-    for arch_name, arch_tag, category_type in arch_definitions:
-        print(f"\n🚀 \033[1;96mÉvaluation Réelle : {arch_name}\033[0m")
+    for arch in architectures:
+        print(f"🚀 \033[1;96mÉvaluation Modulaire : {arch.architecture_name}\033[0m")
         task_scores = {}
         tot_comp = 0.0
         tot_ground = 0.0
@@ -88,12 +96,12 @@ def run_benchmark_and_generate_report():
 
         for t in eval_tasks:
             print(f"  ⚡ '{t.task_id}'...", end="", flush=True)
-            res = engine.execute_architecture(
-                arch_tag=arch_tag,
+            res = arch.execute(
                 task_id=t.task_id,
                 prompt=t.prompt,
                 required_facts=t.required_facts,
                 complexity=t.complexity_level,
+                retrievers=retrievers,
             )
             task_scores[t.task_id] = res.score
             tot_comp += res.completeness_percent
@@ -112,9 +120,9 @@ def run_benchmark_and_generate_report():
 
         results.append(
             ArchitectureBenchmarkSummary(
-                architecture_name=arch_name,
-                architecture_tag=arch_tag,
-                category_type=category_type,
+                architecture_name=arch.architecture_name,
+                architecture_tag=arch.architecture_tag,
+                category_type=arch.category_type,
                 mean_score=round(mean_s, 2),
                 std_dev=round(std_s, 2),
                 g_score=g_val,
@@ -146,9 +154,12 @@ def run_benchmark_and_generate_report():
     dag_archs = [r for r in results if r.category_type == "DAG-Voting"]
     raw_gemma = next((r for r in results if "Paramétrique" in r.architecture_name), None)
 
+    cred_scores_str = ", ".join([f"{a.g_score:.1f} ({a.architecture_name.split(':')[0].strip()})" for a in cred_archs])
+    dag_scores_str = ", ".join([f"{a.g_score:.1f} ({a.architecture_name.split(':')[0].strip()})" for a in dag_archs])
+
     lines = []
     lines.append("# 🔬 Rapport Officiel d'Analyse Comparative Approfondie : 10 Architectures MoA, RAG & AlpacaEval 2.0")
-    lines.append("## *Validation Matérielle Haute Échelle sur Apple Silicon Metal MPS (Mesures 100% Dynamiques)*")
+    lines.append("## *Architecture Modulaire (Python Dédié + JSON Config) sur Apple Silicon Metal MPS*")
     lines.append(f"\n**Horodatage d'Exécution :** {datetime.now().strftime('%d/%m/%Y %H:%M')} | **Plateforme :** Apple Silicon Metal MPS | **Fichier Brut Horodaté :** [`{raw_json_filename}`](file:///{os.path.abspath(raw_json_filename)})\n")
 
     lines.append("```text")
@@ -177,9 +188,6 @@ def run_benchmark_and_generate_report():
     lines.append("\n---\n")
 
     lines.append("## 2. 📈 Quelles Améliorations Ont Été Mesurées ?\n")
-    cred_scores_str = ", ".join([f"{a.g_score:.1f} ({a.architecture_name.split(':')[0].strip()})" for a in cred_archs])
-    dag_scores_str = ", ".join([f"{a.g_score:.1f} ({a.architecture_name.split(':')[0].strip()})" for a in dag_archs])
-
     lines.append(
         f"1. **Impact du Vote Pondéré par Crédibilité Nitzan-Paroush :**  \n"
         f"   Les architectures avec pondération log-odds $w_i = \\ln(p_i / (1 - p_i))$ atteignent des scores de "
@@ -191,7 +199,7 @@ def run_benchmark_and_generate_report():
         f"filtrant les hallucinations dès l'étage de proposition avant qu'elles ne se propagent au synthétiseur.\n\n"
         f"3. **Invariance et Robustesse de la Championne :**  \n"
         f"   L'architecture **{winner.architecture_name}** confirme son leadership absolu avec un G-Score de **{winner.g_score:.1f} / 100**, "
-        f"surpassant le modèle brut sans RAG de **+{winner.g_score - raw_gemma.g_score:.1f} points**.\n"
+        f"surpassant le modèle brut sans RAG de **+{winner.g_score - (raw_gemma.g_score if raw_gemma else 0.0):.1f} points**.\n"
     )
 
     lines.append("---\n")
@@ -264,7 +272,7 @@ def run_benchmark_and_generate_report():
     lines.append("## 7. 🚀 Que Faire de Mieux ? (Feuille de Route & Prochaines Optimisations)\n")
     lines.append(
         "1. **Intégration du Décodage Spéculatif Brouillon-Cible :**  \n"
-        "   Utiliser `Qwen 2.5 0.5B` comme modèle brouillon natif sous Metal pour assister `Gemma 3n` lors de la Phase 4, réduisant la latence de Topo 1 sous les **12-14 secondes**.\n"
+        "   Utiliser `Qwen 2.5 0.5B` comme modèle brouillon natif sous Metal pour assister `Gemma 3n` lors de la Phase 4, réduisant la latence sous les **12-14 secondes**.\n"
         "2. **Pondération Dynamique par Entropie de Token :**  \n"
         "   Calculer les poids de décision en direct en mesurant la certitude locale $w_i = 1 / H(\\text{tokens}_i)$.\n"
         "3. **Graphe de Connaissances Vectoriel Persistant (Persistent GraphRAG) :**  \n"

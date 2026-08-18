@@ -1,0 +1,33 @@
+{
+  "architecture_tag": "topo_7_self_moa_deepseek_r1",
+  "architecture_name": "🧠 Topo 7 : Self-MoA avec DeepSeek-R1 (1.5B) Thinking Délibératif",
+  "category_type": "Self-MoA",
+  "layers": {
+    "base_model": "deepseek-r1:1.5b",
+    "branches": [
+      {
+        "id": "branch_1_deduction",
+        "role_prompt": "Rôle: Déduction Formelle Pas-à-Pas.",
+        "temperature": 0.2,
+        "max_tokens": 350
+      },
+      {
+        "id": "branch_2_counterfactual",
+        "role_prompt": "Rôle: Avocat du Diable Contradictoire.",
+        "temperature": 0.6,
+        "max_tokens": 350
+      },
+      {
+        "id": "branch_3_edge_cases",
+        "role_prompt": "Rôle: Auditeur des Cas Limites et Pièges.",
+        "temperature": 0.8,
+        "max_tokens": 350
+      }
+    ],
+    "self_synthesis": {
+      "temperature": 0.2,
+      "max_tokens": 500,
+      "prompt_template": "Auto-Synthèse Self-MoA (Thèse, Antithèse, Synthèse) :\n1. {b1}\n2. {b2}\n3. {b3}\nQuestion : {prompt}"
+    }
+  }
+}
