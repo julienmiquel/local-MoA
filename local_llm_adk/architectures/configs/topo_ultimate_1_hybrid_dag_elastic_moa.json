@@ -1,0 +1,69 @@
+{
+  "architecture_tag": "topo_ultimate_1_hybrid_dag_elastic_moa",
+  "architecture_name": "👑 Topo Ultimate 1 : Hybride MoA DAG + Nitzan-Paroush + Dual-Delib",
+  "category_type": "Ultimate",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Rôle: Réseau & Systèmes.",
+        "competence_prior": 0.72,
+        "retriever_type": "dense",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "role": "Rôle: Sécurité & Invariants.",
+        "competence_prior": 0.74,
+        "retriever_type": "bm25",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1c_smollm_thinking",
+        "model": "smollm2:1.7b",
+        "role": "Rôle: Algorithmique & Thinking Step-by-Step.",
+        "competence_prior": 0.76,
+        "retriever_type": "graph",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "node_1d_deepseek",
+        "model": "deepseek-r1:1.5b",
+        "role": "Rôle: Déduction Formelle & Théorie.",
+        "competence_prior": 0.82,
+        "retriever_type": "hybrid",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "dag_node_2_nitzan_paroush_consensus": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "dag_node_3_dual_deliberation": {
+      "reasoner_model": "deepseek-r1:1.5b",
+      "critic_model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "dag_node_5_completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

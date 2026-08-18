@@ -1,0 +1,37 @@
+{
+  "architecture_tag": "topo_ultimate_3_adversarial_self_correcting_swarm",
+  "architecture_name": "🛡️ Topo Ultimate 3 : Adversarial Red-Teaming Self-Correcting Swarm",
+  "category_type": "Ultimate",
+  "layers": {
+    "factual_proposer": {
+      "model": "qwen2.5:0.5b",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "adversarial_prosecutor": {
+      "model": "llama3.2:1b",
+      "role": "Tu es le Procureur Impitoyable. Ton unique rôle est de traquer toute hallucination, omission ou faille logique dans la proposition.",
+      "temperature": 0.3,
+      "max_tokens": 300
+    },
+    "deliberative_arbitrator": {
+      "model": "deepseek-r1:1.5b",
+      "role": "Tu es le Juge Arbitre. Examine les objections du Procureur et valide uniquement les preuves mathématiquement démontrées.",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "bulletproof_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

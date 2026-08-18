@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_ultimate_2_speculative_draft_cascaded_moa",
+  "architecture_name": "⚡ Topo Ultimate 2 : Speculative Draft-Target Cascaded MoA",
+  "category_type": "Ultimate",
+  "layers": {
+    "speculative_draft_swarm": [
+      {
+        "id": "draft_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Génère l'ébauche technique initiale.",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "draft_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Complète l'ébauche avec les étapes de raisonnement.",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "speculative_scaffold_fuser": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "target_model_verifier": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 400
+    },
+    "completeness_gating": {
+      "enabled": true,
+      "gating_threshold_percent": 90.0,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 400
+    }
+  }
+}

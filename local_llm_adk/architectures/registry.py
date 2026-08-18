@@ -23,6 +23,9 @@ from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArch
 from local_llm_adk.architectures.self_moa_deepseek_r1 import SelfMoADeepSeekR1Architecture
 from local_llm_adk.architectures.self_moa_gemma_base import SelfMoAGemmaBaseArchitecture
 from local_llm_adk.architectures.self_moa_lfm_thinking import SelfMoALFMThinkingArchitecture
+from local_llm_adk.architectures.ultimate_adversarial_self_correcting_swarm import UltimateAdversarialSelfCorrectingSwarmArchitecture
+from local_llm_adk.architectures.ultimate_hybrid_dag_elastic_moa import UltimateHybridDAGElasticMoAArchitecture
+from local_llm_adk.architectures.ultimate_speculative_draft_cascaded_moa import UltimateSpeculativeDraftCascadedMoAArchitecture
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
@@ -41,6 +44,9 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_8_self_moa_lfm_thinking": SelfMoALFMThinkingArchitecture,
     "topo_9_self_moa_gemma_base": SelfMoAGemmaBaseArchitecture,
     "topo_10_mono_gemma_raw_base": MonoGemmaRawBaseArchitecture,
+    "topo_ultimate_1_hybrid_dag_elastic_moa": UltimateHybridDAGElasticMoAArchitecture,
+    "topo_ultimate_2_speculative_draft_cascaded_moa": UltimateSpeculativeDraftCascadedMoAArchitecture,
+    "topo_ultimate_3_adversarial_self_correcting_swarm": UltimateAdversarialSelfCorrectingSwarmArchitecture,
 }
 
 
