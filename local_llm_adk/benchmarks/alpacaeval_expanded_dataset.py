@@ -303,6 +303,16 @@ EXPANDED_35_KNOWLEDGE_BASE: List[DocumentChunk] = [
         metadata={"domain": "policy"},
         entities=["Pareto", "non-dominé", "multi-objectifs", "utopie", "optimalité"],
     ),
+    DocumentChunk(
+        chunk_id="KB-POLICY-06",
+        content="La construction d'une architecture Mixture-of-Agents (MoA) optimale locale repose sur 4 piliers : "
+                "1) L'hétérogénéité des proposers nano (Qwen, Llama, SmolLM) à 260 TPS pour minimiser la co-défaillance rho. "
+                "2) La pondération de Nitzan-Paroush w_i = ln(p_i/(1-p_i)) pour valoriser l'expertise. "
+                "3) Le décodage spéculatif où le modèle 7B édite une ébauche pré-construite au lieu de générer de zéro. "
+                "4) La boucle de complétude de Phase 5 avec vérification par rapport aux contraintes pour éliminer les hallucinations.",
+        metadata={"domain": "policy"},
+        entities=["Mixture-of-Agents", "MoA", "hétérogénéité", "Nitzan-Paroush", "décodage spéculatif", "complétude", "co-défaillance"],
+    ),
 ]
 
 
@@ -635,5 +645,14 @@ ALPACA_EVAL_35_TASKS: List[AlpacaTask] = [
         required_facts=["pareto", "non-dominé", "multi-objectifs", "utopie"],
         target_kb_id="KB-POLICY-05",
         complexity_level="Complex",
+    ),
+    AlpacaTask(
+        task_id="T36_MOA_ARCHITECTURE_DESIGN",
+        category="Ingénierie des Systèmes MoA",
+        name="Conception d'une Architecture Mixture-of-Agents Optimale",
+        prompt="Comment concevoir et construire une architecture Mixture-of-Agents (MoA) locale hétérogène de nouvelle génération qui surpasse les architectures existantes en combinant consensus pondéré par crédibilité, décodage spéculatif et boucle de complétude ?",
+        required_facts=["hétérogénéité", "nitzan-paroush", "décodage spéculatif", "complétude", "co-défaillance"],
+        target_kb_id="KB-POLICY-06",
+        complexity_level="Critical",
     ),
 ]
