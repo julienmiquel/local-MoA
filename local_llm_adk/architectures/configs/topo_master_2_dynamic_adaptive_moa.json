@@ -3,39 +3,40 @@
   "architecture_name": "⚡ Topo Master 2 : Dynamic Modular Adaptive MoA (Domain Routing + Nitzan Matrix)",
   "category_type": "Master-Synthesis",
   "layers": {
-    "domain_router": {
-      "model": "qwen2.5:0.5b",
-      "temperature": 0.1,
-      "max_tokens": 150
-    },
     "dynamic_proposers": [
       {
         "id": "prop_formal",
         "model": "deepseek-r1:1.5b",
+        "prompt_template": "Perspective formelle et théorique :\nContexte : {ctx}\nQuestion : {prompt}",
         "temperature": 0.2,
         "max_tokens": 300
       },
       {
         "id": "prop_security",
         "model": "llama3.2:1b",
+        "prompt_template": "Perspective sécurité et robustesse des invariants :\nContexte : {ctx}\nQuestion : {prompt}",
         "temperature": 0.2,
         "max_tokens": 250
       },
       {
         "id": "prop_code",
         "model": "smollm2:1.7b",
+        "prompt_template": "Perspective algorithmique et tracé d'exécution :\nContexte : {ctx}\nQuestion : {prompt}",
         "temperature": 0.2,
         "max_tokens": 250
       }
     ],
     "adaptive_aggregator": {
       "model": "gemma3n:latest",
+      "prompt_template": "Synthèse adaptative intégrant les perspectives expertes :\n\n- Délibération Formelle : {p1}\n- Audit Sécurité : {p2}\n- Tracé Algorithmique : {p3}\n\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse finale :",
+      "retriever_type": "hybrid",
       "temperature": 0.2,
       "max_tokens": 500
     },
     "completeness_sentinel": {
       "enabled": true,
       "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
       "temperature": 0.2,
       "max_tokens": 500
     }

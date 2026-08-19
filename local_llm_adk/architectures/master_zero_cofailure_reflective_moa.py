@@ -1,8 +1,7 @@
 """
 Master Architecture 3: Zero-CoFailure Self-Reflective MoA.
 ----------------------------------------------------------
-Derives formal lemma chains from DeepSeek-R1, enforces unit invariant auditing with Llama 3.2,
-builds speculative skeleton with SmolLM2, and achieves rho=0.000 co-failure with Gemma 3n.
+100% externalized prompts in JSON config.
 """
 
 from __future__ import annotations
@@ -35,7 +34,8 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
         iterations = 1
 
         cfg = self.config["layers"]
-        retriever = retrievers.get("hybrid", retrievers["dense"])
+        retriever_type = cfg.get("certified_synthesizer", {}).get("retriever_type", "hybrid")
+        retriever = retrievers.get(retriever_type, retrievers["dense"])
         c = retriever.retrieve(prompt, top_k=1)
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -43,9 +43,11 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 1: Lemma Prover (DeepSeek-R1)
         lemma_cfg = cfg["lemma_prover"]
+        lemma_template = lemma_cfg.get("prompt_template", "Démontre les lemmes et contraintes clés :\nContexte : {ctx}\nQuestion : {prompt}")
+        lemma_prompt = lemma_template.format(ctx=ctx[:250], prompt=prompt)
         lemma_res = query_local_ollama(
             model=lemma_cfg["model"],
-            prompt=f"Démontre les lemmes et contraintes clés :\nContexte : {ctx[:250]}\nQuestion : {prompt}",
+            prompt=lemma_prompt,
             temp=lemma_cfg.get("temperature", 0.2),
             max_tokens=lemma_cfg.get("max_tokens", 350),
         )
@@ -54,9 +56,11 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 2: Unit Invariant Auditor (Llama 3.2 1B)
         audit_cfg = cfg["unit_invariant_auditor"]
+        audit_template = audit_cfg.get("prompt_template", "Valide les invariants et élimine les contradictions logiques :\n{lemmas}\nQuestion : {prompt}")
+        audit_prompt = audit_template.format(lemmas=lemmas[:250], prompt=prompt)
         audit_res = query_local_ollama(
             model=audit_cfg["model"],
-            prompt=f"Valide les invariants et élimine les contradictions logiques :\n{lemmas[:250]}\nQuestion : {prompt}",
+            prompt=audit_prompt,
             temp=audit_cfg.get("temperature", 0.2),
             max_tokens=audit_cfg.get("max_tokens", 250),
         )
@@ -64,9 +68,11 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 3: Speculative Skeleton Builder (SmolLM2 1.7B)
         skel_cfg = cfg["speculative_skeleton_builder"]
+        skel_template = skel_cfg.get("prompt_template", "Construis la structure de réponse à partir de ces lemmes validés :\n{audited_lemmas}\nQuestion : {prompt}")
+        skel_prompt = skel_template.format(audited_lemmas=audited_lemmas[:300], prompt=prompt)
         skel_res = query_local_ollama(
             model=skel_cfg["model"],
-            prompt=f"Construis la structure de réponse à partir de ces lemmes validés :\n{audited_lemmas[:300]}\nQuestion : {prompt}",
+            prompt=skel_prompt,
             temp=skel_cfg.get("temperature", 0.2),
             max_tokens=skel_cfg.get("max_tokens", 300),
         )
@@ -74,13 +80,11 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 4: Certified Synthesis (Gemma 3n)
         synth_cfg = cfg["certified_synthesizer"]
-        synth_prompt = (
-            f"Synthèse définitive certifiée issue de la chaîne de lemmes auditée :\n"
-            f"Squelette validé : {skeleton[:350]}\n"
-            f"Contexte RAG : {ctx}\n"
-            f"Question : {prompt}\n\n"
-            f"Réponse infaillible :"
+        synth_template = synth_cfg.get(
+            "prompt_template",
+            "Synthèse définitive certifiée issue de la chaîne de lemmes auditée :\nSquelette validé : {skeleton}\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse infaillible :",
         )
+        synth_prompt = synth_template.format(skeleton=skeleton[:350], ctx=ctx, prompt=prompt)
         synth_res = query_local_ollama(
             model=synth_cfg["model"],
             prompt=synth_prompt,
@@ -97,9 +101,20 @@ class MasterZeroCoFailureReflectiveMoAArchitecture(BaseCollectiveArchitecture):
                 iterations += 1
                 gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+                sent_template = sent_cfg.get(
+                    "prompt_template",
+                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                )
+                sent_prompt = sent_template.format(
+                    final_text=final_text,
+                    gap_ctx=gap_ctx,
+                    missed_final=missed_final,
+                )
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=sent_prompt,
+                    temp=sent_cfg.get("temperature", 0.2),
+                    max_tokens=sent_cfg.get("max_tokens", 500),
                 )
                 final_text = refine_res.get("response", final_text)
 

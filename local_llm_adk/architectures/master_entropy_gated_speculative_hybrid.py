@@ -1,10 +1,7 @@
 """
 Master Architecture 4: Entropy-Gated Speculative Hybrid MoA.
 ------------------------------------------------------------
-Dynamic 3-Tier cascade:
-- Tier 1: Fast-Path Nano (Qwen 0.5B in ~1.2s) for deterministic questions.
-- Tier 2: Speculative Swarm (Llama 1B + SmolLM 1.7B) for moderate logic.
-- Tier 3: Deep Reasoner (DeepSeek-R1) + Gemma 3n + Sentinel Loop for complex tasks.
+100% externalized prompts in JSON config.
 """
 
 from __future__ import annotations
@@ -44,7 +41,8 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
         iterations = 1
 
         cfg = self.config["layers"]
-        retriever = retrievers.get("hybrid", retrievers["dense"])
+        retriever_type = cfg.get("master_synthesizer", {}).get("retriever_type", "hybrid")
+        retriever = retrievers.get(retriever_type, retrievers["dense"])
         c = retriever.retrieve(prompt, top_k=1)
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -55,9 +53,11 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
         # TIER 1: Fast-Path Nano for simple queries
         if not is_complex:
             nano_cfg = cfg["tier_1_fast_nano"]
+            nano_template = nano_cfg.get("prompt_template", "Réponse directe et précise :\nContexte : {ctx}\nQuestion : {prompt}")
+            nano_prompt = nano_template.format(ctx=ctx, prompt=prompt)
             res = query_local_ollama(
                 model=nano_cfg["model"],
-                prompt=f"Réponse directe et précise :\nContexte : {ctx}\nQuestion : {prompt}",
+                prompt=nano_prompt,
                 temp=nano_cfg.get("temperature", 0.1),
                 max_tokens=nano_cfg.get("max_tokens", 250),
             )
@@ -70,9 +70,11 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
             # Stage A: Speculative Draft Swarm
             drafts = []
             for prop in cfg["tier_2_speculative_swarm"]:
+                p_template = prop.get("prompt_template", "Ébauche de solution :\nContexte : {ctx}\nQuestion : {prompt}")
+                formatted_prompt = p_template.format(ctx=ctx[:250], prompt=prompt)
                 res = query_local_ollama(
                     model=prop["model"],
-                    prompt=f"Ébauche de solution :\nContexte : {ctx[:250]}\nQuestion : {prompt}",
+                    prompt=formatted_prompt,
                     temp=prop.get("temperature", 0.2),
                     max_tokens=prop.get("max_tokens", 250),
                 )
@@ -80,9 +82,11 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
 
             # Stage B: Deep Reasoner Proof (DeepSeek-R1)
             deep_cfg = cfg["tier_3_deep_reasoner"]
+            deep_template = deep_cfg.get("prompt_template", "Démontre les lemmes formels pour cette question :\nContexte : {ctx}\nQuestion : {prompt}")
+            deep_prompt = deep_template.format(ctx=ctx[:250], prompt=prompt)
             deep_res = query_local_ollama(
                 model=deep_cfg["model"],
-                prompt=f"Démontre les lemmes formels pour cette question :\nContexte : {ctx[:250]}\nQuestion : {prompt}",
+                prompt=deep_prompt,
                 temp=deep_cfg.get("temperature", 0.2),
                 max_tokens=deep_cfg.get("max_tokens", 350),
             )
@@ -90,14 +94,16 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
 
             # Stage C: Master Synthesizer (Gemma 3n)
             synth_cfg = cfg["master_synthesizer"]
-            synth_prompt = (
-                f"Synthèse certifiée basée sur les propositions de l'essaim et la délibération formelle :\n\n"
-                f"- Proposition 1 : {drafts[0][:200]}\n"
-                f"- Proposition 2 : {drafts[1][:200]}\n"
-                f"- Preuve Formelle : {proof[:250]}\n\n"
-                f"Contexte RAG : {ctx}\n"
-                f"Question : {prompt}\n\n"
-                f"Réponse définitive :"
+            synth_template = synth_cfg.get(
+                "prompt_template",
+                "Synthèse certifiée basée sur les propositions de l'essaim et la délibération formelle :\n\n- Proposition 1 : {d1}\n- Proposition 2 : {d2}\n- Preuve Formelle : {proof}\n\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse définitive :",
+            )
+            synth_prompt = synth_template.format(
+                d1=drafts[0][:200] if len(drafts) > 0 else "",
+                d2=drafts[1][:200] if len(drafts) > 1 else "",
+                proof=proof[:250],
+                ctx=ctx,
+                prompt=prompt,
             )
             synth_res = query_local_ollama(
                 model=synth_cfg["model"],
@@ -115,9 +121,20 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
                     iterations += 1
                     gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
                     gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+                    sent_template = sent_cfg.get(
+                        "prompt_template",
+                        "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    )
+                    sent_prompt = sent_template.format(
+                        final_text=final_text,
+                        gap_ctx=gap_ctx,
+                        missed_final=missed_final,
+                    )
                     refine_res = query_local_ollama(
                         model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                        prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                        prompt=sent_prompt,
+                        temp=sent_cfg.get("temperature", 0.2),
+                        max_tokens=sent_cfg.get("max_tokens", 500),
                     )
                     final_text = refine_res.get("response", final_text)
 

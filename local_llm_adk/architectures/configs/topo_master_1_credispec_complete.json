@@ -7,6 +7,7 @@
       {
         "id": "prop_qwen",
         "model": "qwen2.5:0.5b",
+        "prompt_template": "Contexte RAG : {ctx}\nQuestion : {prompt}\nÉbauche de réponse technique :",
         "accuracy_prior": 0.78,
         "temperature": 0.2,
         "max_tokens": 250
@@ -14,6 +15,7 @@
       {
         "id": "prop_llama",
         "model": "llama3.2:1b",
+        "prompt_template": "Contexte RAG : {ctx}\nQuestion : {prompt}\nÉbauche de réponse technique :",
         "accuracy_prior": 0.82,
         "temperature": 0.2,
         "max_tokens": 250
@@ -21,6 +23,7 @@
       {
         "id": "prop_smollm",
         "model": "smollm2:1.7b",
+        "prompt_template": "Contexte RAG : {ctx}\nQuestion : {prompt}\nÉbauche de réponse technique :",
         "accuracy_prior": 0.85,
         "temperature": 0.2,
         "max_tokens": 250
@@ -28,10 +31,12 @@
     ],
     "credibility_weighting": {
       "method": "nitzan_paroush",
-      "formula": "ln(p_i / (1 - p_i))"
+      "formula": "ln(p_i / (1 - p_i))",
+      "draft_header_template": "Proposer {idx} (Poids de Crédibilité Nitzan-Paroush w={w:.2f}) :\n{txt}"
     },
     "speculative_target_editor": {
       "model": "gemma3n:latest",
+      "prompt_template": "Tu es l'Éditeur Principal Certifié. À partir des propositions pondérées de l'essaim :\n\n{weighted_draft}\n\nContexte RAG vérifié : {ctx}\nQuestion : {prompt}\n\nÉdite et rédige la réponse finale infaillible et exhaustive :",
       "retriever_type": "hybrid",
       "temperature": 0.2,
       "max_tokens": 500
@@ -39,6 +44,7 @@
     "completeness_sentinel": {
       "enabled": true,
       "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG: {gap_ctx}\nIntègre impérativement les contraintes manquantes: {missed_final}",
       "retriever_type": "hybrid",
       "temperature": 0.2,
       "max_tokens": 500

@@ -5,21 +5,25 @@
   "layers": {
     "lemma_prover": {
       "model": "deepseek-r1:1.5b",
+      "prompt_template": "Démontre les lemmes et contraintes clés :\nContexte : {ctx}\nQuestion : {prompt}",
       "temperature": 0.2,
       "max_tokens": 350
     },
     "unit_invariant_auditor": {
       "model": "llama3.2:1b",
+      "prompt_template": "Valide les invariants et élimine les contradictions logiques :\n{lemmas}\nQuestion : {prompt}",
       "temperature": 0.2,
       "max_tokens": 250
     },
     "speculative_skeleton_builder": {
       "model": "smollm2:1.7b",
+      "prompt_template": "Construis la structure de réponse à partir de ces lemmes validés :\n{audited_lemmas}\nQuestion : {prompt}",
       "temperature": 0.2,
       "max_tokens": 300
     },
     "certified_synthesizer": {
       "model": "gemma3n:latest",
+      "prompt_template": "Synthèse définitive certifiée issue de la chaîne de lemmes auditée :\nSquelette validé : {skeleton}\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse infaillible :",
       "retriever_type": "hybrid",
       "temperature": 0.2,
       "max_tokens": 500
@@ -27,6 +31,7 @@
     "completeness_sentinel": {
       "enabled": true,
       "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
       "temperature": 0.2,
       "max_tokens": 500
     }

@@ -5,28 +5,35 @@
   "layers": {
     "tier_1_fast_nano": {
       "model": "qwen2.5:0.5b",
+      "prompt_template": "Réponse directe et précise :\nContexte : {ctx}\nQuestion : {prompt}",
       "temperature": 0.1,
       "max_tokens": 250
     },
     "tier_2_speculative_swarm": [
       {
+        "id": "draft_llama",
         "model": "llama3.2:1b",
+        "prompt_template": "Ébauche de solution :\nContexte : {ctx}\nQuestion : {prompt}",
         "temperature": 0.2,
         "max_tokens": 250
       },
       {
+        "id": "draft_smollm",
         "model": "smollm2:1.7b",
+        "prompt_template": "Ébauche de solution :\nContexte : {ctx}\nQuestion : {prompt}",
         "temperature": 0.2,
         "max_tokens": 250
       }
     ],
     "tier_3_deep_reasoner": {
       "model": "deepseek-r1:1.5b",
+      "prompt_template": "Démontre les lemmes formels pour cette question :\nContexte : {ctx}\nQuestion : {prompt}",
       "temperature": 0.2,
       "max_tokens": 350
     },
     "master_synthesizer": {
       "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée basée sur les propositions de l'essaim et la délibération formelle :\n\n- Proposition 1 : {d1}\n- Proposition 2 : {d2}\n- Preuve Formelle : {proof}\n\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse définitive :",
       "retriever_type": "hybrid",
       "temperature": 0.2,
       "max_tokens": 500
@@ -34,6 +41,7 @@
     "completeness_sentinel": {
       "enabled": true,
       "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
       "temperature": 0.2,
       "max_tokens": 500
     }

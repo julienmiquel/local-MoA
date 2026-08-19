@@ -1,13 +1,11 @@
 """
 Master Architecture 2: Dynamic Modular Adaptive MoA.
 -----------------------------------------------------
-Dynamically routes queries to specialized proposers based on domain classification,
-weights responses via adaptive domain matrix, and synthesizes with Gemma 3n.
+100% externalized prompts in JSON config.
 """
 
 from __future__ import annotations
 
-import math
 import time
 from typing import Any, Dict, List, Set
 
@@ -36,7 +34,8 @@ class MasterDynamicAdaptiveMoAArchitecture(BaseCollectiveArchitecture):
         iterations = 1
 
         cfg = self.config["layers"]
-        retriever = retrievers.get("hybrid", retrievers["dense"])
+        retriever_type = cfg.get("adaptive_aggregator", {}).get("retriever_type", "hybrid")
+        retriever = retrievers.get(retriever_type, retrievers["dense"])
         c = retriever.retrieve(prompt, top_k=1)
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -45,9 +44,11 @@ class MasterDynamicAdaptiveMoAArchitecture(BaseCollectiveArchitecture):
         # Stage 1: Domain-calibrated parallel proposers
         proposals = []
         for prop in cfg["dynamic_proposers"]:
+            p_template = prop.get("prompt_template", "Perspective ({id}) :\nContexte : {ctx}\nQuestion : {prompt}")
+            formatted_prompt = p_template.format(id=prop["id"], ctx=ctx[:250], prompt=prompt)
             res = query_local_ollama(
                 model=prop["model"],
-                prompt=f"Perspective experte ({prop['id']}) :\nContexte : {ctx[:250]}\nQuestion : {prompt}",
+                prompt=formatted_prompt,
                 temp=prop.get("temperature", 0.2),
                 max_tokens=prop.get("max_tokens", 250),
             )
@@ -57,14 +58,16 @@ class MasterDynamicAdaptiveMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 2: Adaptive Aggregation & Speculative Synthesis (Gemma 3n)
         agg_cfg = cfg["adaptive_aggregator"]
-        agg_prompt = (
-            f"Synthèse adaptative intégrant les perspectives expertes :\n\n"
-            f"- Délibération Formelle : {proposals[0][:250]}\n"
-            f"- Audit Sécurité : {proposals[1][:250]}\n"
-            f"- Tracé Algorithmique : {proposals[2][:250]}\n\n"
-            f"Contexte RAG : {ctx}\n"
-            f"Question : {prompt}\n\n"
-            f"Réponse finale :"
+        agg_template = agg_cfg.get(
+            "prompt_template",
+            "Synthèse adaptative intégrant les perspectives expertes :\n\n- Délibération Formelle : {p1}\n- Audit Sécurité : {p2}\n- Tracé Algorithmique : {p3}\n\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse finale :",
+        )
+        agg_prompt = agg_template.format(
+            p1=proposals[0][:250] if len(proposals) > 0 else "",
+            p2=proposals[1][:250] if len(proposals) > 1 else "",
+            p3=proposals[2][:250] if len(proposals) > 2 else "",
+            ctx=ctx,
+            prompt=prompt,
         )
         agg_res = query_local_ollama(
             model=agg_cfg["model"],
@@ -82,9 +85,20 @@ class MasterDynamicAdaptiveMoAArchitecture(BaseCollectiveArchitecture):
                 iterations += 1
                 gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+                sent_template = sent_cfg.get(
+                    "prompt_template",
+                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                )
+                sent_prompt = sent_template.format(
+                    final_text=final_text,
+                    gap_ctx=gap_ctx,
+                    missed_final=missed_final,
+                )
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=sent_prompt,
+                    temp=sent_cfg.get("temperature", 0.2),
+                    max_tokens=sent_cfg.get("max_tokens", 500),
                 )
                 final_text = refine_res.get("response", final_text)
 

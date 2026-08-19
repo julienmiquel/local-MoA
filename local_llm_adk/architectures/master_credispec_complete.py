@@ -1,12 +1,11 @@
 """
 Master Architecture 1: CrediSpec-Complete.
 ------------------------------------------
-Directly derived from the Top-1 proposals in Task T36:
-Combines 4 pillars:
-1) Heterogeneous Nano-Proposer Swarm (Qwen, Llama, SmolLM) at 260 TPS.
-2) Nitzan-Paroush Log-Odds Credibility Aggregation w_i = ln(p_i/(1-p_i)).
-3) Speculative Draft-Target Editing by Gemma 3n.
-4) Multi-Turn Phase 5 Completeness Sentinel Loop with targeted RAG query.
+100% externalized prompts in JSON config:
+- Heterogeneous Nano-Proposer Swarm (Qwen, Llama, SmolLM) at 260 TPS.
+- Nitzan-Paroush Log-Odds Credibility Aggregation.
+- Speculative Draft-Target Editing by Gemma 3n.
+- Multi-Turn Phase 5 Completeness Sentinel Loop.
 """
 
 from __future__ import annotations
@@ -40,7 +39,8 @@ class MasterCrediSpecCompleteArchitecture(BaseCollectiveArchitecture):
         iterations = 1
 
         cfg = self.config["layers"]
-        retriever = retrievers.get("hybrid", retrievers["dense"])
+        retriever_type = cfg.get("speculative_target_editor", {}).get("retriever_type", "hybrid")
+        retriever = retrievers.get(retriever_type, retrievers["dense"])
         c = retriever.retrieve(prompt, top_k=1)
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -50,9 +50,11 @@ class MasterCrediSpecCompleteArchitecture(BaseCollectiveArchitecture):
         proposals = []
         weights = []
         for prop in cfg["heterogeneous_proposers"]:
+            p_template = prop.get("prompt_template", "Contexte RAG : {ctx}\nQuestion : {prompt}\nÉbauche de réponse technique :")
+            formatted_prompt = p_template.format(ctx=ctx[:250], prompt=prompt)
             res = query_local_ollama(
                 model=prop["model"],
-                prompt=f"Contexte RAG : {ctx[:250]}\nQuestion : {prompt}\nÉbauche de réponse technique :",
+                prompt=formatted_prompt,
                 temp=prop.get("temperature", 0.2),
                 max_tokens=prop.get("max_tokens", 250),
             )
@@ -66,20 +68,20 @@ class MasterCrediSpecCompleteArchitecture(BaseCollectiveArchitecture):
             weights.append(w_i)
 
         # Build Weighted Proposer Consensus Draft
+        cred_cfg = cfg.get("credibility_weighting", {})
+        header_template = cred_cfg.get("draft_header_template", "Proposer {idx} (Poids de Crédibilité Nitzan-Paroush w={w:.2f}) :\n{txt}")
         weighted_draft_lines = []
         for idx, (txt, w) in enumerate(zip(proposals, weights), 1):
-            weighted_draft_lines.append(f"Proposer {idx} (Poids de Crédibilité Nitzan-Paroush w={w:.2f}) :\n{txt[:250]}")
+            weighted_draft_lines.append(header_template.format(idx=idx, w=w, txt=txt[:250]))
         weighted_draft = "\n\n".join(weighted_draft_lines)
 
         # Pillar 3: Speculative Draft-Target Editing (Gemma 3n)
         editor_cfg = cfg["speculative_target_editor"]
-        editor_prompt = (
-            f"Tu es l'Éditeur Principal Certifié. À partir des propositions pondérées de l'essaim :\n\n"
-            f"{weighted_draft}\n\n"
-            f"Contexte RAG vérifié : {ctx}\n"
-            f"Question : {prompt}\n\n"
-            f"Édite et rédige la réponse finale infaillible et exhaustive :"
+        editor_template = editor_cfg.get(
+            "prompt_template",
+            "Tu es l'Éditeur Principal Certifié. À partir des propositions pondérées de l'essaim :\n\n{weighted_draft}\n\nContexte RAG vérifié : {ctx}\nQuestion : {prompt}\n\nÉdite et rédige la réponse finale infaillible et exhaustive :",
         )
+        editor_prompt = editor_template.format(weighted_draft=weighted_draft, ctx=ctx, prompt=prompt)
         editor_res = query_local_ollama(
             model=editor_cfg["model"],
             prompt=editor_prompt,
@@ -96,9 +98,20 @@ class MasterCrediSpecCompleteArchitecture(BaseCollectiveArchitecture):
                 iterations += 1
                 gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+                sent_template = sent_cfg.get(
+                    "prompt_template",
+                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre impérativement les contraintes manquantes: {missed_final}",
+                )
+                sent_prompt = sent_template.format(
+                    final_text=final_text,
+                    gap_ctx=gap_ctx,
+                    missed_final=missed_final,
+                )
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre impérativement les contraintes manquantes: {missed_final}",
+                    prompt=sent_prompt,
+                    temp=sent_cfg.get("temperature", 0.2),
+                    max_tokens=sent_cfg.get("max_tokens", 500),
                 )
                 final_text = refine_res.get("response", final_text)
 
