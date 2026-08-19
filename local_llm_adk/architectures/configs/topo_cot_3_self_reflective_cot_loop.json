@@ -1,0 +1,34 @@
+{
+  "architecture_tag": "topo_cot_3_self_reflective_cot_loop",
+  "architecture_name": "🛡️ Topo CoT 3 : Verified Self-Reflective CoT Loop",
+  "category_type": "Chain-of-Thought",
+  "layers": {
+    "cot_generator": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "cot_step_auditor": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "reflective_corrector": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "final_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

@@ -20,6 +20,10 @@ from local_llm_adk.architectures.dag_voting_nitzan_paroush_gating import DAGVoti
 from local_llm_adk.architectures.elastic_moa_base import ElasticMoABaseArchitecture
 from local_llm_adk.architectures.mono_gemma_rag_base import MonoGemmaRAGBaseArchitecture
 from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArchitecture
+from local_llm_adk.architectures.cot_fast_path_router import CoTFastPathRouterArchitecture
+from local_llm_adk.architectures.cot_multi_perspective_moa import CoTMultiPerspectiveMoAArchitecture
+from local_llm_adk.architectures.cot_self_reflective_loop import CoTSelfReflectiveLoopArchitecture
+from local_llm_adk.architectures.cot_speculative_scaffold_moa import CoTSpeculativeScaffoldMoAArchitecture
 from local_llm_adk.architectures.frontier_contrast_moa import FrontierContrastMoAArchitecture
 from local_llm_adk.architectures.frontier_got_backtrack import FrontierGoTBacktrackArchitecture
 from local_llm_adk.architectures.frontier_memspec_moa import FrontierMemSpecMoAArchitecture
@@ -63,6 +67,10 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_frontier_2_specrouter_moa": FrontierSpecRouterMoAArchitecture,
     "topo_frontier_3_contrast_moa": FrontierContrastMoAArchitecture,
     "topo_frontier_4_got_backtrack": FrontierGoTBacktrackArchitecture,
+    "topo_cot_1_multi_perspective_moa": CoTMultiPerspectiveMoAArchitecture,
+    "topo_cot_2_speculative_scaffold_moa": CoTSpeculativeScaffoldMoAArchitecture,
+    "topo_cot_3_self_reflective_cot_loop": CoTSelfReflectiveLoopArchitecture,
+    "topo_cot_4_fast_path_cot_router": CoTFastPathRouterArchitecture,
 }
 
 

@@ -1,0 +1,40 @@
+{
+  "architecture_tag": "topo_cot_2_speculative_scaffold_moa",
+  "architecture_name": "⚡ Topo CoT 2 : Speculative CoT-Scaffold Cascaded MoA",
+  "category_type": "Chain-of-Thought",
+  "layers": {
+    "nano_cot_draft_swarm": [
+      {
+        "id": "draft_cot_qwen",
+        "model": "qwen2.5:0.5b",
+        "prompt_template": "Ébauche une chaîne de pensée pas-à-pas directe (1., 2., 3.) :\nContexte : {ctx}\nQuestion : {prompt}",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "draft_cot_smollm",
+        "model": "smollm2:1.7b",
+        "prompt_template": "Ébauche les étapes déductives de raisonnement CoT :\nContexte : {ctx}\nQuestion : {prompt}",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "cot_tree_assembler": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "speculative_cot_editor": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 450
+    },
+    "sentinel_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}

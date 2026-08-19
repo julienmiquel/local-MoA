@@ -1,0 +1,48 @@
+{
+  "architecture_tag": "topo_cot_1_multi_perspective_moa",
+  "architecture_name": "🌟 Topo CoT 1 : Multi-Perspective Step-by-Step CoT Elastic-MoA",
+  "category_type": "Chain-of-Thought",
+  "layers": {
+    "cot_streams": [
+      {
+        "id": "cot_formal_deepseek",
+        "model": "deepseek-r1:1.5b",
+        "prompt_template": "Génère une chaîne de raisonnement CoT pas-à-pas formelle (Étapes S1, S2, S3) :\nContexte : {ctx}\nQuestion : {prompt}",
+        "temperature": 0.2,
+        "max_tokens": 350
+      },
+      {
+        "id": "cot_adversarial_llama",
+        "model": "llama3.2:1b",
+        "prompt_template": "Génère une chaîne de raisonnement CoT pas-à-pas axée sur la sécurité et les invariants (Étapes S1, S2, S3) :\nContexte : {ctx}\nQuestion : {prompt}",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "id": "cot_algorithmic_smollm",
+        "model": "smollm2:1.7b",
+        "prompt_template": "Génère une chaîne de raisonnement CoT pas-à-pas algorithmique et d'exécution mémoire (Étapes S1, S2, S3) :\nContexte : {ctx}\nQuestion : {prompt}",
+        "temperature": 0.2,
+        "max_tokens": 300
+      }
+    ],
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}
