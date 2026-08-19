@@ -1,0 +1,43 @@
+{
+  "architecture_tag": "topo_frontier_4_got_backtrack",
+  "architecture_name": "🧬 Topo Frontier 4 : GoT-Backtrack (Dynamic Graph-of-Thoughts with Backtracking)",
+  "category_type": "Frontier",
+  "layers": {
+    "branch_generators": [
+      {
+        "id": "branch_1_qwen",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.3,
+        "max_tokens": 250
+      },
+      {
+        "id": "branch_2_llama",
+        "model": "llama3.2:1b",
+        "temperature": 0.3,
+        "max_tokens": 250
+      }
+    ],
+    "branch_evaluator": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "backtrack_reasoner": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "final_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}

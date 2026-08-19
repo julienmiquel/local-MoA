@@ -1,0 +1,34 @@
+{
+  "architecture_tag": "topo_frontier_2_specrouter_moa",
+  "architecture_name": "⚡ Topo Frontier 2 : SpecRouter-MoA (Early-Exit Nano Audit + Cascaded Fallback)",
+  "category_type": "Frontier",
+  "layers": {
+    "tier_0_nano_generator": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "tier_0_nano_auditor": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "tier_1_speculative_editor": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 400
+    },
+    "tier_2_deep_reasoner": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "sentinel_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}

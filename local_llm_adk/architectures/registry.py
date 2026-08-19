@@ -20,6 +20,10 @@ from local_llm_adk.architectures.dag_voting_nitzan_paroush_gating import DAGVoti
 from local_llm_adk.architectures.elastic_moa_base import ElasticMoABaseArchitecture
 from local_llm_adk.architectures.mono_gemma_rag_base import MonoGemmaRAGBaseArchitecture
 from local_llm_adk.architectures.mono_gemma_raw_base import MonoGemmaRawBaseArchitecture
+from local_llm_adk.architectures.frontier_contrast_moa import FrontierContrastMoAArchitecture
+from local_llm_adk.architectures.frontier_got_backtrack import FrontierGoTBacktrackArchitecture
+from local_llm_adk.architectures.frontier_memspec_moa import FrontierMemSpecMoAArchitecture
+from local_llm_adk.architectures.frontier_specrouter_moa import FrontierSpecRouterMoAArchitecture
 from local_llm_adk.architectures.nextgen_domain_calibrated_nitzan_paroush import NextGenDomainCalibratedNitzanParoushArchitecture
 from local_llm_adk.architectures.nextgen_speculative_elastic_moa import NextGenSpeculativeElasticMoAArchitecture
 from local_llm_adk.architectures.nextgen_subgraph_proof_memory import NextGenSubgraphProofMemoryArchitecture
@@ -55,6 +59,10 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_nextgen_2_domain_calibrated_nitzan_paroush": NextGenDomainCalibratedNitzanParoushArchitecture,
     "topo_nextgen_3_tri_tier_entropy_router": NextGenTriTierEntropyRouterArchitecture,
     "topo_nextgen_4_subgraph_proof_memory": NextGenSubgraphProofMemoryArchitecture,
+    "topo_frontier_1_memspec_moa": FrontierMemSpecMoAArchitecture,
+    "topo_frontier_2_specrouter_moa": FrontierSpecRouterMoAArchitecture,
+    "topo_frontier_3_contrast_moa": FrontierContrastMoAArchitecture,
+    "topo_frontier_4_got_backtrack": FrontierGoTBacktrackArchitecture,
 }
 
 

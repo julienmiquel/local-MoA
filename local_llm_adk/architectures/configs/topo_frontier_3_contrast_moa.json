@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_frontier_3_contrast_moa",
+  "architecture_name": "🎯 Topo Frontier 3 : Contrast-MoA (Discrepancy Extraction + Targeted Arbitration)",
+  "category_type": "Frontier",
+  "layers": {
+    "contrastive_proposers": [
+      {
+        "id": "p_tech_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Optimisation Système & Algorithmes",
+        "retriever_type": "dense",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "p_sec_llama",
+        "model": "llama3.2:1b",
+        "role": "Sécurité, Invariants & Cas Limites",
+        "retriever_type": "bm25",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "discrepancy_extractor": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "targeted_arbitrator": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}

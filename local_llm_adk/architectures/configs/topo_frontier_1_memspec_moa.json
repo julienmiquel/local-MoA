@@ -1,0 +1,41 @@
+{
+  "architecture_tag": "topo_frontier_1_memspec_moa",
+  "architecture_name": "👑 Topo Frontier 1 : MemSpec-MoA (Memory Cache + Speculative Draft + Sentinel)",
+  "category_type": "Frontier",
+  "layers": {
+    "proof_memory": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "nano_draft_swarm": [
+      {
+        "id": "draft_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Réseau/Systèmes",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "draft_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Raisonnement/Thinking",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "speculative_verifier_editor": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 450
+    },
+    "sentinel_completeness_loop": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 450
+    }
+  }
+}
