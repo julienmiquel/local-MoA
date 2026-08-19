@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_16_diffusion_speculative_cascaded_repair",
+  "architecture_name": "🧬 Topo New 16 : Diffusion Speculation + Qwen-Coder-14B Cascaded Repair MoA",
+  "category_type": "Diffusion_Hybrid",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 180
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "diffusion_gemma_canvas",
+        "model": "diffusion_gemma",
+        "role": "Ébauche de canevas textuel brut par diffusion discrète en parallèle.",
+        "prompt_template": "Produis un canevas global par diffusion parallèle non-autorégressive :\nContexte : {ctx}\nQuestion : {prompt}\nCanevas généré :",
+        "temperature": 0.25,
+        "max_tokens": 300,
+        "accuracy_prior": 0.88,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "qwen_coder_14b_ast_repair",
+        "model": "qwen2.5-coder:14b",
+        "role": "Réparation syntaxique chirurgicale de l'arbre syntaxique (AST).",
+        "prompt_template": "Répare et restructure le code ou le schéma textuel pour une exactitude parfaite :\nContexte : {ctx}\nQuestion : {prompt}\nCorrection et spécifications :",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.94,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "phi4_semantic_verifier",
+        "model": "phi4:14b",
+        "role": "Vérification formelle de la cohérence globale.",
+        "prompt_template": "Vérifie les déductions logiques et l'absence de régression sémantique :\nContexte : {ctx}\nQuestion : {prompt}\nPreuve sémantique :",
+        "temperature": 0.15,
+        "max_tokens": 320,
+        "accuracy_prior": 0.95,
+        "retriever_type": "contextual_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-nemo:12b",
+      "prompt_template": "Synthèse finale certifiée (Cascaded Diffusion Repair Pipeline) :\n\nCanevas réparé et validé formellement :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nDocument final consolidé :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nCompléments manquants : {gap_ctx}\nIntègre impérativement : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

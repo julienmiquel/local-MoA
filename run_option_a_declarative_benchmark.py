@@ -169,12 +169,16 @@ def main():
 
         for t in eval_tasks:
             print(f"  ⚡ '{t.task_id}'...", end="", flush=True)
-            res = engine.execute(
+            out = engine.execute(
+                prompt=t.prompt,
+                complexity=t.complexity_level,
+                retrievers=retrievers,
+            )
+            res = AlpacaEvalMetricsEvaluator.evaluate_output(
+                output=out,
                 task_id=t.task_id,
                 prompt=t.prompt,
                 required_facts=t.required_facts,
-                complexity=t.complexity_level,
-                retrievers=retrievers,
             )
             scores.append(res.score)
             completeness_list.append(res.completeness_percent)

@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_12_deepseek_coder_v2_poly_expert",
+  "architecture_name": "🛠️ Topo New 12 : DeepSeek-Coder-V2 MoE + Microsoft Phi-4 Poly-Expert MoA",
+  "category_type": "Code_Specialized",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5-coder:7b",
+      "prompt_template": "Fast code triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "deepseek_coder_v2_moe",
+        "model": "deepseek-coder-v2:16b",
+        "role": "Spécialiste MoE code et systèmes distribués.",
+        "prompt_template": "Écris l'implémentation complète, gère les flux asynchrones et la concurrence :\nContexte : {ctx}\nQuestion : {prompt}\nCode et architecture :",
+        "temperature": 0.2,
+        "max_tokens": 400,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "phi4_correctness_prover",
+        "model": "phi4:14b",
+        "role": "Preuve formelle d'exactitude et invariant de terminaison.",
+        "prompt_template": "Démontre la terminaison, l'absence de deadlock et la correction formelle :\nContexte : {ctx}\nQuestion : {prompt}\nPreuve formelle de correction :",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "qwen_coder_7b_typing",
+        "model": "qwen2.5-coder:7b",
+        "role": "Contrôle statique de type et interfaces strictes.",
+        "prompt_template": "Spécifie les types statiques, schémas de validation et signatures :\nContexte : {ctx}\nQuestion : {prompt}\nTypage et contrats :",
+        "temperature": 0.15,
+        "max_tokens": 280,
+        "accuracy_prior": 0.91,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "deepseek-coder-v2:16b",
+      "prompt_template": "Synthèse et validation d'ingénierie par DeepSeek-Coder-V2 :\n\nAnalyses logicielles et formelles :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nSolution technique complète certifiée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nComplément factuel : {gap_ctx}\nPoints manquants à insérer : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_11_adversarial_skeptic_falsification_moa",
+  "architecture_name": "⚔️ Topo New 11 : Karl Popper Adversarial Falsification MoA (Grok + Phi-4 + R1-7B)",
+  "category_type": "Adversarial_Falsification",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 180
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "phi4_thesis_builder",
+        "model": "phi4:14b",
+        "role": "Thèse affirmative et construction de la démonstration positive.",
+        "prompt_template": "Construis la thèse formelle la plus solide et justifiée possible :\nContexte : {ctx}\nQuestion : {prompt}\nThèse positive et arguments :",
+        "temperature": 0.15,
+        "max_tokens": 320,
+        "accuracy_prior": 0.94,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "grok_adversarial_falsifier",
+        "model": "grok-1-distill:8b",
+        "role": "Antithèse, réfutation poppérienne et recherche de contre-exemples.",
+        "prompt_template": "Attaque vigoureusement la thèse, cherche les contre-exemples et conditions de réfutation :\nContexte : {ctx}\nQuestion : {prompt}\nContre-exemples et failles critiques :",
+        "temperature": 0.35,
+        "max_tokens": 320,
+        "accuracy_prior": 0.92,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "r1_7b_dialectical_judge",
+        "model": "deepseek-r1:7b",
+        "role": "Arbitre dialectique et réconciliation des paradoxes.",
+        "prompt_template": "<think>\nÉvalue la robustesse de la thèse face aux contre-exemples soulevés.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nRésolution dialectique :",
+        "temperature": 0.15,
+        "max_tokens": 320,
+        "accuracy_prior": 0.93,
+        "retriever_type": "contextual_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-small:24b",
+      "prompt_template": "Synthèse dialectique supérieure (Thèse - Antithèse - Synthèse certifiée) :\n\nDébats contradictoires :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nVerdict technique et réponse finale inébranlable :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nFaits manquants : {gap_ctx}\nIntègre impérativement : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

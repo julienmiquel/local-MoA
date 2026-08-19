@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_09_asymmetric_32gb_vram_budget_moa",
+  "architecture_name": "💾 Topo New 09 : Asymmetric 32GB VRAM Staged Pipeline (Falcon-3 + Grok + Mistral)",
+  "category_type": "Asymmetric_Budget",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast edge triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 180
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "falcon3_rapid_proposer",
+        "model": "falcon3:7b",
+        "role": "Ébauche rapide et identification des entités clés.",
+        "prompt_template": "Identifie les composants principaux et relations causales :\nContexte : {ctx}\nQuestion : {prompt}\nÉbauche :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "qwen_coder_7b_spec",
+        "model": "qwen2.5-coder:7b",
+        "role": "Vérification des algorithmes et flux de données.",
+        "prompt_template": "Vérifie les algorithmes et protocoles :\nContexte : {ctx}\nQuestion : {prompt}\nDétails techniques :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.9,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "grok_fast_critic",
+        "model": "grok-1-distill:8b",
+        "role": "Critique contrariante et test d'invariance.",
+        "prompt_template": "Cherche les hypothèses non vérifiées et contre-exemples :\nContexte : {ctx}\nQuestion : {prompt}\nCritique ciblée :",
+        "temperature": 0.3,
+        "max_tokens": 260,
+        "accuracy_prior": 0.91,
+        "retriever_type": "parent_hierarchical"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-small:24b",
+      "prompt_template": "Synthèse lourde étagée (optimisée budget mémoire 32 Go) :\n\nPropositions consolidées :\n{weighted_draft}\n\nContexte hiérarchique : {ctx}\nQuestion : {prompt}\n\nRéponse finale exhaustive :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "parent_hierarchical"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-nemo:12b",
+      "prompt_template": "{final_text}\nComplément : {gap_ctx}\nFaits manquants : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

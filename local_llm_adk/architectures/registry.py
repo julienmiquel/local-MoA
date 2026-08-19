@@ -43,6 +43,30 @@ from local_llm_adk.architectures.ultimate_adversarial_self_correcting_swarm impo
 from local_llm_adk.architectures.ultimate_hybrid_dag_elastic_moa import UltimateHybridDAGElasticMoAArchitecture
 from local_llm_adk.architectures.ultimate_speculative_draft_cascaded_moa import UltimateSpeculativeDraftCascadedMoAArchitecture
 
+from local_llm_adk.architectures.new_twenty_moa_architectures import (
+    New01MicrosoftPhiDeliberationArchitecture,
+    New02ThinkingQwQDeepSeekTrioArchitecture,
+    New03NonGafamEuropeanAsianConsortiumArchitecture,
+    New04GrokDistillFastDeliberatorArchitecture,
+    New05DiffusionAutoregressiveHybridArchitecture,
+    New06HyDEContextualCompressionMoAArchitecture,
+    New07CodestralPolyglotSpeculativeArchitecture,
+    New08MarcoO1FineGrainedCoTMoAArchitecture,
+    New09Asymmetric32GBVRAMBudgetMoAArchitecture,
+    New10CrossLingualEnglishPivotMoAArchitecture,
+    New11AdversarialSkepticFalsificationMoAArchitecture,
+    New12DeepSeekCoderV2PolyExpertArchitecture,
+    New13WizardLMEvolInstructConsensusArchitecture,
+    New14QwQ32BSovereignReasonerArchitecture,
+    New15FalconSovereignHybridMoAArchitecture,
+    New16DiffusionSpeculativeCascadedRepairArchitecture,
+    New17HierarchicalParentChunkMoAArchitecture,
+    New18ChainOfVerificationCoVeMoAArchitecture,
+    New19TripleGrokPhiMistralArbitrageArchitecture,
+    New20UltimateNextGenHeterogeneousSwarmArchitecture,
+)
+from local_llm_adk.architectures.titan_extreme_moa_engine import TitanExtremeMoAEngine
+
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
@@ -79,6 +103,30 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_master_2_dynamic_adaptive_moa": MasterDynamicAdaptiveMoAArchitecture,
     "topo_master_3_zero_cofailure_reflective_moa": MasterZeroCoFailureReflectiveMoAArchitecture,
     "topo_master_4_entropy_gated_speculative_hybrid": MasterEntropyGatedSpeculativeHybridArchitecture,
+    # 20 New Novel MoA Architectures
+    "topo_new_01_microsoft_phi_deliberation": New01MicrosoftPhiDeliberationArchitecture,
+    "topo_new_02_thinking_qwq_deepseek_trio": New02ThinkingQwQDeepSeekTrioArchitecture,
+    "topo_new_03_non_gafam_european_asian_consortium": New03NonGafamEuropeanAsianConsortiumArchitecture,
+    "topo_new_04_grok_distill_fast_deliberator": New04GrokDistillFastDeliberatorArchitecture,
+    "topo_new_05_diffusion_autoregressive_hybrid": New05DiffusionAutoregressiveHybridArchitecture,
+    "topo_new_06_hyde_contextual_compression_moa": New06HyDEContextualCompressionMoAArchitecture,
+    "topo_new_07_codestral_polyglot_speculative": New07CodestralPolyglotSpeculativeArchitecture,
+    "topo_new_08_marco_o1_finegrained_cot_moa": New08MarcoO1FineGrainedCoTMoAArchitecture,
+    "topo_new_09_asymmetric_32gb_vram_budget_moa": New09Asymmetric32GBVRAMBudgetMoAArchitecture,
+    "topo_new_10_cross_lingual_english_pivot_moa": New10CrossLingualEnglishPivotMoAArchitecture,
+    "topo_new_11_adversarial_skeptic_falsification_moa": New11AdversarialSkepticFalsificationMoAArchitecture,
+    "topo_new_12_deepseek_coder_v2_poly_expert": New12DeepSeekCoderV2PolyExpertArchitecture,
+    "topo_new_13_wizardlm_evol_instruct_consensus": New13WizardLMEvolInstructConsensusArchitecture,
+    "topo_new_14_qwq_32b_sovereign_reasoner": New14QwQ32BSovereignReasonerArchitecture,
+    "topo_new_15_falcon_sovereign_hybrid_moa": New15FalconSovereignHybridMoAArchitecture,
+    "topo_new_16_diffusion_speculative_cascaded_repair": New16DiffusionSpeculativeCascadedRepairArchitecture,
+    "topo_new_17_hierarchical_parent_chunk_moa": New17HierarchicalParentChunkMoAArchitecture,
+    "topo_new_18_chain_of_verification_cove_moa": New18ChainOfVerificationCoVeMoAArchitecture,
+    "topo_new_19_triple_grok_phi_mistral_arbitrage": New19TripleGrokPhiMistralArbitrageArchitecture,
+    "topo_new_20_ultimate_nextgen_heterogeneous_swarm": New20UltimateNextGenHeterogeneousSwarmArchitecture,
+    # Flagship Titan Extreme Architectures (Surpassing Claude Mythos & Microsoft SOL + Tool Use + 10M In / 1M Out)
+    "topo_titan_01_mythos_sol_crusher_extreme_moa": TitanExtremeMoAEngine,
+    "topo_titan_02_tool_augmented_ultra_long_moa": TitanExtremeMoAEngine,
 }
 
 

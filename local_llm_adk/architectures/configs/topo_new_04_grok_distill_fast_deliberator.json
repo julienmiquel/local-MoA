@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_04_grok_distill_fast_deliberator",
+  "architecture_name": "⚡ Topo New 04 : Grok-1 Distill Dynamic Reasoning + DeepSeek-R1-7B",
+  "category_type": "Grok_Dynamic",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "grok-1-distill:8b",
+      "prompt_template": "Direct Grok high-throughput response :\nContext: {ctx}\nPrompt: {prompt}\nOutput:",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "grok_contrarian_agent",
+        "model": "grok-1-distill:8b",
+        "role": "Perspective contrariante et test de résistance conceptuel.",
+        "prompt_template": "Adopte une posture critique radicale, cherche les angles morts et les failles cachées :\nContexte RAG : {ctx}\nQuestion : {prompt}\nAnalyse contrariante et contre-exemples :",
+        "temperature": 0.35,
+        "max_tokens": 320,
+        "accuracy_prior": 0.91,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "r1_7b_formal_verifier",
+        "model": "deepseek-r1:7b",
+        "role": "Vérification formelle et filtrage des faux positifs.",
+        "prompt_template": "<think>\nContrôle rigoureux de la cohérence logique et des théorèmes invoqués.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nVérification méthodique :",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "phi4_synthesis_anchor",
+        "model": "phi4:14b",
+        "role": "Ancrage déterministe et précision mathématique.",
+        "prompt_template": "Formule les règles déterministes et garanties mathématiques :\nContexte : {ctx}\nQuestion : {prompt}\nCadre formel :",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "grok-1-distill:8b",
+      "prompt_template": "Arbitrage final Grok / Phi-4 / DeepSeek-R1 :\n\nPropositions croisées :\n{weighted_draft}\n\nContexte HyDE vérifié : {ctx}\nQuestion : {prompt}\n\nRéponse définitive sans concessions :",
+      "temperature": 0.2,
+      "max_tokens": 550,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-nemo:12b",
+      "prompt_template": "{final_text}\nFaits requis complémentaires : {gap_ctx}\nIntègre les données obligatoires : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

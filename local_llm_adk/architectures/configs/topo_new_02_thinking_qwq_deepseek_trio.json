@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_02_thinking_qwq_deepseek_trio",
+  "architecture_name": "🧠 Topo New 02 : Deep Thinking Trio (QwQ-32B + DeepSeek-R1-14B + Marco-o1-7B)",
+  "category_type": "Deep_Thinking",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 180
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "qwq_deep_explorer",
+        "model": "qwq:32b",
+        "role": "Exploration multi-branches et hypothèses critiques.",
+        "prompt_template": "<think>\nAnalyse en profondeur de l'espace d'états, contradictions potentielles et branches alternatives.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nSynthèse analytique détaillée :",
+        "temperature": 0.3,
+        "max_tokens": 400,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "r1_14b_deductive_proof",
+        "model": "deepseek-r1:14b",
+        "role": "Déduction formelle stricte et chaînes causales.",
+        "prompt_template": "<think>\nVérification des étapes de preuve logique, lemmes et inférences causales.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nDémonstration formelle :",
+        "temperature": 0.2,
+        "max_tokens": 380,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "marco_o1_search_reasoner",
+        "model": "marco-o1:7b",
+        "role": "Recherche heuristique par arbre et vérification pas à pas.",
+        "prompt_template": "<think>\nExploration fine-grained CoT et retour sur trace.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nConclusions validées :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.9,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "deepseek-r1:14b",
+      "prompt_template": "Arbitrage des chaînes de pensée <think> et synthèse délibérative unifiée :\n\nDélibérations des modèles de pensée :\n{weighted_draft}\n\nContexte HyDE : {ctx}\nQuestion : {prompt}\n\nRéponse finale rigoureusement certifiée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "qwq:32b",
+      "prompt_template": "{final_text}\nComplément de faits : {gap_ctx}\nIntègre les faits omis : {missed_final}",
+      "temperature": 0.15,
+      "max_tokens": 400
+    }
+  }
+}

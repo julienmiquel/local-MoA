@@ -1,0 +1,69 @@
+{
+  "architecture_tag": "topo_titan_02_tool_augmented_ultra_long_moa",
+  "architecture_name": "🌌 Topo Titan 02 : Recursive Long-Context 10M In / 1M Out Tool-Augmented MoA",
+  "category_type": "Titan_Extreme",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage ultra-long :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "titan_p1_python_symbolic_engine",
+        "model": "phi4:14b",
+        "role": "Moteur symbolique et calculatoire Python interactif.",
+        "prompt_template": "Dérive la solution exacte. Écris <tool_call>{\"tool\": \"python_eval\", \"args\": {\"code\": \"...\"}}</tool_call> pour tout calcul formel :\nContexte 10M : {ctx}\nQuestion : {prompt}\nRésolution symbolique :",
+        "temperature": 0.15,
+        "max_tokens": 380,
+        "accuracy_prior": 0.96,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "titan_p2_diffusion_global_canvas",
+        "model": "diffusion_gemma",
+        "role": "Ébauche de canevas global par diffusion parallèle (26B MoE).",
+        "prompt_template": "Génère le canevas de diffusion global :\nContexte : {ctx}\nQuestion : {prompt}\nCanevas non-autorégressif :",
+        "temperature": 0.25,
+        "max_tokens": 300,
+        "accuracy_prior": 0.89,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "titan_p3_r1_14b_proof_scaffold",
+        "model": "deepseek-r1:14b",
+        "role": "Échafaudage de preuve formelle et vérification causale.",
+        "prompt_template": "<think>\nContrôle rigoureux des lemmes et des dépendances causales inter-chapitres.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nÉchafaudage formel :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "titan_p4_codestral_linter",
+        "model": "codestral:22b",
+        "role": "Audit de code AST et validation des signatures d'API.",
+        "prompt_template": "Valide l'AST et les spécifications logicielles avec l'outil AST :\nContexte : {ctx}\nQuestion : {prompt}\nSpécifications et audit :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.94,
+        "retriever_type": "parent_hierarchical"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "phi4:14b",
+      "prompt_template": "Synthèse certifiée par le moteur Titan Ultra-Long Context (10M In / 1M Out) :\n\nPropositions des experts outillés :\n{weighted_draft}\n\nContexte Hiérarchique 10M : {ctx}\nQuestion : {prompt}\n\nRédige la réponse définitive exhaustive :",
+      "temperature": 0.15,
+      "max_tokens": 700,
+      "retriever_type": "parent_hierarchical"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-small:24b",
+      "prompt_template": "{final_text}\nComplément factuel : {gap_ctx}\nFaits obligatoires à intégrer : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_13_wizardlm_evol_instruct_consensus",
+  "architecture_name": "🧙 Topo New 13 : Microsoft WizardLM-2 + Mistral NeMo Evol-Instruct MoA",
+  "category_type": "Instruction_Following",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "wizardlm2:7b",
+      "prompt_template": "Fast Evol-Instruct response :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "wizardlm2_depth_first",
+        "model": "wizardlm2:7b",
+        "role": "Approfondissement multi-contraintes et complexification contrôlée.",
+        "prompt_template": "Réponds en traitant chaque sous-contrainte implicite avec une exhaustivité maximale :\nContexte : {ctx}\nQuestion : {prompt}\nDéveloppement complet :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.92,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "mistral_nemo_clarity",
+        "model": "mistral-nemo:12b",
+        "role": "Précision sémantique, clarté pédagogique et concision.",
+        "prompt_template": "Structure la réponse avec une clarté absolue, définitions précises et sans verbiage :\nContexte : {ctx}\nQuestion : {prompt}\nSynthèse claire :",
+        "temperature": 0.2,
+        "max_tokens": 320,
+        "accuracy_prior": 0.91,
+        "retriever_type": "parent_hierarchical"
+      },
+      {
+        "id": "falcon3_robustness",
+        "model": "falcon3:7b",
+        "role": "Validation de robustesse et couverture des cas concrets.",
+        "prompt_template": "Illustre par des cas d'usage réels et vérifie la faisabilité opérationnelle :\nContexte : {ctx}\nQuestion : {prompt}\nApplications pratiques :",
+        "temperature": 0.25,
+        "max_tokens": 280,
+        "accuracy_prior": 0.88,
+        "retriever_type": "parent_hierarchical"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "wizardlm2:7b",
+      "prompt_template": "Synthèse certifiée par WizardLM-2 (Evol-Instruct Multi-Constraints) :\n\nAnalyses croisées des agents :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale exhaustive et parfaitement structurée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "parent_hierarchical"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-nemo:12b",
+      "prompt_template": "{final_text}\nDonnées additionnelles : {gap_ctx}\nCompléments impératifs : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

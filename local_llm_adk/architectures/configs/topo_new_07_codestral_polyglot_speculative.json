@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_07_codestral_polyglot_speculative",
+  "architecture_name": "💻 Topo New 07 : Mistral Codestral 22B Polyglot Speculative Synthesis MoA",
+  "category_type": "Code_Specialized",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "wizardlm2:7b",
+      "prompt_template": "Fast code triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "codestral_architect",
+        "model": "codestral:22b",
+        "role": "Architecture logicielle polyglotte et design patterns.",
+        "prompt_template": "Conçois l'architecture logicielle, les contrats d'interface et les invariants de typage :\nContexte : {ctx}\nQuestion : {prompt}\nArchitecture et code :",
+        "temperature": 0.2,
+        "max_tokens": 400,
+        "accuracy_prior": 0.95,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "qwen_coder_14b_spec",
+        "model": "qwen2.5-coder:14b",
+        "role": "Optimisation des performances et complexité asymptotique.",
+        "prompt_template": "Analyse la complexité en temps/espace O(N) et optimise les structures de données :\nContexte : {ctx}\nQuestion : {prompt}\nOptimisations algorithmiques :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.93,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "wizardlm2_doc_guard",
+        "model": "wizardlm2:7b",
+        "role": "Documentation rigoureuse, cas d'usage et gestion des erreurs.",
+        "prompt_template": "Précise les préconditions, postconditions et scénarios d'erreurs :\nContexte : {ctx}\nQuestion : {prompt}\nSpécification complète :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.89,
+        "retriever_type": "contextual_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "codestral:22b",
+      "prompt_template": "Synthèse de code et d'architecture certifiée par Codestral 22B :\n\nAnalyses croisées des experts logiciels :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nCode et explications définitives :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "qwen2.5-coder:14b",
+      "prompt_template": "{final_text}\nÉléments manquants : {gap_ctx}\nCorrige et complète : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

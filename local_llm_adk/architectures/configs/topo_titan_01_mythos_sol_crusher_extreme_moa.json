@@ -1,0 +1,79 @@
+{
+  "architecture_tag": "topo_titan_01_mythos_sol_crusher_extreme_moa",
+  "architecture_name": "⚔️ Topo Titan 01 : Mythos & SOL Crusher Extreme MoA (Tool-Augmented + 10M In / 1M Out)",
+  "category_type": "Titan_Extreme",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage Titan :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "titan_p1_phi4_axiom",
+        "model": "phi4:14b",
+        "role": "Pilier 1 : Démonstrateur formel axiomatique (Microsoft Phi-4).",
+        "prompt_template": "Démontre rigoureusement les théorèmes fondamentaux et lemmes logiques. Utilise <tool_call>{\"tool\": \"python_eval\", \"args\": {\"code\": \"...\"}}</tool_call> pour vérifier numériquement :\nContexte RAG 10M : {ctx}\nQuestion : {prompt}\nDémonstration formelle :",
+        "temperature": 0.15,
+        "max_tokens": 380,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "titan_p2_qwq_deep_think",
+        "model": "qwq:32b",
+        "role": "Pilier 2 : Ancrage de pensée délibérative profonde (QwQ-32B).",
+        "prompt_template": "<think>\nExploration multi-branches des hypothèses et résolution d'ambiguïtés.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nRésolution délibérative :",
+        "temperature": 0.25,
+        "max_tokens": 400,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "titan_p3_r1_14b_deduction",
+        "model": "deepseek-r1:14b",
+        "role": "Pilier 3 : Déduction causale et cohérence globale (DeepSeek-R1-14B).",
+        "prompt_template": "<think>\nVérification des étapes de preuve et contrôle des invariants causaux.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve déductive :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "titan_p4_codestral_polyglot",
+        "model": "codestral:22b",
+        "role": "Pilier 4 : Ingénierie logicielle et typage formel (Mistral Codestral 22B).",
+        "prompt_template": "Conçois l'architecture système et le code optimal. Utilise <tool_call>{\"tool\": \"ast_syntax_validator\", \"args\": {\"language\": \"python\", \"code\": \"...\"}}</tool_call> pour valider l'AST :\nContexte : {ctx}\nQuestion : {prompt}\nArchitecture et code :",
+        "temperature": 0.2,
+        "max_tokens": 380,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "titan_p5_grok_falsifier",
+        "model": "grok-1-distill:8b",
+        "role": "Pilier 5 : Stress-test poppérien et audit contrariant (Grok-1 Distill 8B).",
+        "prompt_template": "Attaque les solutions proposées, cherche les angles morts et contre-exemples :\nContexte : {ctx}\nQuestion : {prompt}\nAudit critique :",
+        "temperature": 0.35,
+        "max_tokens": 320,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "phi4:14b",
+      "prompt_template": "Synthèse certifiée Titan (Surpassement prouvé de Claude Mythos & Microsoft SOL) :\n\nDélibérations des 5 piliers souverains (Log-Odds Nitzan-Paroush) :\n{weighted_draft}\n\nContexte HyDE RAG 10M : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse magistrale définitive, exhaustive et vérifiée formellement :",
+      "temperature": 0.15,
+      "max_tokens": 700,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-small:24b",
+      "prompt_template": "{final_text}\nComplément factuel : {gap_ctx}\nFacteurs et contraintes obligatoires à intégrer sans faille : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 450
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_15_falcon_sovereign_hybrid_moa",
+  "architecture_name": "🦅 Topo New 15 : Falcon-3 10B + Codestral 22B + DeepSeek-R1-7B Sovereign MoA",
+  "category_type": "Sovereign_NonGAFAM",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "falcon3:7b",
+      "prompt_template": "Fast triage Falcon :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "falcon3_10b_core",
+        "model": "falcon3:10b",
+        "role": "Modélisation des architectures souveraines et calcul distribué.",
+        "prompt_template": "Détaille l'infrastructure, la topologie réseau et la résilience :\nContexte : {ctx}\nQuestion : {prompt}\nArchitecture système :",
+        "temperature": 0.2,
+        "max_tokens": 320,
+        "accuracy_prior": 0.9,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "codestral_22b_impl",
+        "model": "codestral:22b",
+        "role": "Implémentation algorithmique de haute performance.",
+        "prompt_template": "Fournis les algorithmes optimisés et les structures de bas niveau :\nContexte : {ctx}\nQuestion : {prompt}\nCode et algorithmes :",
+        "temperature": 0.2,
+        "max_tokens": 380,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "r1_7b_theorem_verifier",
+        "model": "deepseek-r1:7b",
+        "role": "Vérification des preuves mathématiques et lemmes formels.",
+        "prompt_template": "<think>\nVérifie la solidité logique des théorèmes invoqués.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve formelle :",
+        "temperature": 0.15,
+        "max_tokens": 320,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-small:24b",
+      "prompt_template": "Synthèse certifiée de l'alliance souveraine Falcon / Codestral / DeepSeek-R1 :\n\nAnalyses croisées :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRapport d'expertise définitif :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "codestral:22b",
+      "prompt_template": "{final_text}\nComplément factuel : {gap_ctx}\nPoints manquants à insérer : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

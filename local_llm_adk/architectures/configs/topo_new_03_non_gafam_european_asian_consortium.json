@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_03_non_gafam_european_asian_consortium",
+  "architecture_name": "🌍 Topo New 03 : Non-GAFAM Sovereign Consortium (Mistral-Small 24B + Qwen + Falcon-3)",
+  "category_type": "Sovereign_NonGAFAM",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "falcon3:7b",
+      "prompt_template": "Fast triage souverain :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "mistral_small_european",
+        "model": "mistral-small:24b",
+        "role": "Architecture système et rigueur réglementaire européenne.",
+        "prompt_template": "En tant qu'expert en architectures robustes et gouvernance :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRecommandation technique structurée :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.93,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "qwen_coder_asian",
+        "model": "qwen2.5-coder:14b",
+        "role": "Précision syntaxique, typage et robustesse du code.",
+        "prompt_template": "Analyse d'ingénierie logicielle et conformité formelle :\nContexte : {ctx}\nQuestion : {prompt}\nSpécifications et implémentation :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.94,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "falcon3_middle_east",
+        "model": "falcon3:7b",
+        "role": "Efficacité causale et souveraineté d'infrastructure.",
+        "prompt_template": "Perspectives d'infrastructure résiliente et d'indépendance technologique :\nContexte : {ctx}\nQuestion : {prompt}\nPoints clés :",
+        "temperature": 0.25,
+        "max_tokens": 280,
+        "accuracy_prior": 0.88,
+        "retriever_type": "contextual_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-small:24b",
+      "prompt_template": "Synthèse consensuelle du consortium souverain non-GAFAM :\n\nContributions des modèles indépendants :\n{weighted_draft}\n\nContexte vérifié : {ctx}\nQuestion : {prompt}\n\nRapport d'expertise final :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-nemo:12b",
+      "prompt_template": "{final_text}\nContexte complémentaire : {gap_ctx}\nPoints manquants à insérer : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

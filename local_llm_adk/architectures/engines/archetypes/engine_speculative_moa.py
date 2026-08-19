@@ -2,19 +2,18 @@
 Option B - Archétype 1: Speculative Draft-Target MoA Engine.
 ------------------------------------------------------------
 Specialized in fast multi-proposer draft swarm at 260 TPS + speculative editor + sentinel loop.
-Covers: Topo Ultimate 2, Topo NextGen 1, Topo Frontier 1, Topo Frontier 2, Topo Master 1, Topo CoT 2.
+COMPLETELY INDEPENDENT of benchmark and evaluation frameworks.
 """
 
 from __future__ import annotations
 
 import math
 import time
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional
 
 from local_llm_adk.architectures.base_architecture import (
-    ArchitectureExecutionResult,
+    ArchitectureOutput,
     BaseCollectiveArchitecture,
-    compute_co_failure_rate,
     query_local_ollama,
 )
 
@@ -24,21 +23,19 @@ class SpeculativeDraftTargetMoAEngine(BaseCollectiveArchitecture):
 
     def execute(
         self,
-        task_id: str,
         prompt: str,
-        required_facts: List[str],
-        complexity: str,
-        retrievers: Dict[str, Any],
-    ) -> ArchitectureExecutionResult:
+        complexity: str = "Medium",
+        retrievers: Optional[Dict[str, Any]] = None,
+    ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         citations: List[str] = []
-        agent_failures: List[Set[str]] = []
         iterations = 1
         cfg = self.config.get("layers", {})
+        active_retrievers = retrievers or {}
 
         # Retrieval
         retriever_type = cfg.get("speculative_target_editor", {}).get("retriever_type", "hybrid")
-        active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
+        active_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
         c = active_retriever.retrieve(prompt, top_k=1) if active_retriever else []
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -62,7 +59,6 @@ class SpeculativeDraftTargetMoAEngine(BaseCollectiveArchitecture):
             )
             txt = res.get("response", "")
             proposals.append(txt)
-            agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
             p_i = prop.get("accuracy_prior", 0.80)
             weights.append(math.log(p_i / max(0.01, 1.0 - p_i)))
@@ -91,31 +87,30 @@ class SpeculativeDraftTargetMoAEngine(BaseCollectiveArchitecture):
         # Stage 3: Sentinel Loop
         sent_cfg = cfg.get("completeness_sentinel") or cfg.get("sentinel_loop", {})
         if sent_cfg.get("enabled", True):
-            missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_facts:
-                iterations += 1
-                gap_chunks = active_retriever.retrieve(f"Points manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
-                gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
-                sent_tpl = sent_cfg.get(
-                    "prompt_template",
-                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
-                )
-                sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, missed_final=missed_facts)
-                refine_res = query_local_ollama(
-                    model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=sent_prompt,
-                    temp=sent_cfg.get("temperature", 0.2),
-                    max_tokens=sent_cfg.get("max_tokens", 500),
-                )
-        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+            iterations += 1
+            gap_chunks = active_retriever.retrieve(f"Points complémentaires pour: {prompt[:100]}", top_k=1) if active_retriever else []
+            gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+            sent_tpl = sent_cfg.get(
+                "prompt_template",
+                "{final_text}\nComplément RAG: {gap_ctx}\nComplète et affine pour la question : {prompt}",
+            )
+            sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, prompt=prompt, missed_final="")
+            refine_res = query_local_ollama(
+                model=sent_cfg.get("refiner_model", "gemma3n:latest"),
+                prompt=sent_prompt,
+                temp=sent_cfg.get("temperature", 0.2),
+                max_tokens=sent_cfg.get("max_tokens", 500),
+            )
+            final_text = refine_res.get("response", final_text)
+
+        total_lat = round(time.perf_counter() - t0, 2)
+
+        return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
-            task_id=task_id,
-            prompt=prompt,
             synthesized_text=final_text,
-            required_facts=required_facts,
             citations=citations,
-            agent_failures=agent_failures,
+            latency_seconds=total_lat,
             iterations_count=iterations,
             proposers_count=len(proposals),
-            start_time_s=t0,
+            proposals=proposals,
         )

@@ -3,18 +3,17 @@ Option B - Archétype 3: Chain-of-Thought & Deliberative MoA Engine.
 -------------------------------------------------------------------
 Specialized in step-by-step CoT reasoning streams, lemma cache storage,
 unit invariant auditing, and self-reflective correction loops.
-Covers: Topo CoT 1, Topo CoT 3, Topo NextGen 4, Topo Master 3, Topo Ultimate 3.
+COMPLETELY INDEPENDENT of benchmark and evaluation frameworks.
 """
 
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional
 
 from local_llm_adk.architectures.base_architecture import (
-    ArchitectureExecutionResult,
+    ArchitectureOutput,
     BaseCollectiveArchitecture,
-    compute_co_failure_rate,
     query_local_ollama,
 )
 
@@ -24,21 +23,19 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
 
     def execute(
         self,
-        task_id: str,
         prompt: str,
-        required_facts: List[str],
-        complexity: str,
-        retrievers: Dict[str, Any],
-    ) -> ArchitectureExecutionResult:
+        complexity: str = "Medium",
+        retrievers: Optional[Dict[str, Any]] = None,
+    ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         citations: List[str] = []
-        agent_failures: List[Set[str]] = []
         iterations = 1
         cfg = self.config.get("layers", {})
+        active_retrievers = retrievers or {}
 
         # Retrieval
         retriever_type = cfg.get("certified_synthesizer", {}).get("retriever_type", "hybrid")
-        active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
+        active_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
         c = active_retriever.retrieve(prompt, top_k=1) if active_retriever else []
         ctx = c[0].chunk.content if c else ""
         if c:
@@ -58,7 +55,6 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
                 )
                 txt = res.get("response", "")
                 cot_outputs.append(txt)
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
         # Single Lemma / Proof Generator (DeepSeek-R1)
         lemma_cfg = cfg.get("lemma_prover") or cfg.get("cot_generator")
@@ -73,7 +69,6 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
             )
             lemmas = l_res.get("response", "")
             cot_outputs.append(lemmas)
-            agent_failures.append({f for f in required_facts if f.lower() not in lemmas.lower()})
 
         # Stage 2: Invariant Audit / Critique
         auditor_cfg = cfg.get("unit_invariant_auditor") or cfg.get("cot_step_auditor") or cfg.get("red_team_auditor")
@@ -128,31 +123,30 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
         # Stage 5: Sentinel Completeness Loop
         sent_cfg = cfg.get("completeness_sentinel", {})
         if sent_cfg.get("enabled", True):
-            missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_facts:
-                iterations += 1
-                gap_chunks = active_retriever.retrieve(f"Points manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
-                gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
-                sent_tpl = sent_cfg.get(
-                    "prompt_template",
-                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
-                )
-                sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, missed_final=missed_facts)
-                refine_res = query_local_ollama(
-                    model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=sent_prompt,
-                    temp=sent_cfg.get("temperature", 0.2),
-                    max_tokens=sent_cfg.get("max_tokens", 500),
-                )
-        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+            iterations += 1
+            gap_chunks = active_retriever.retrieve(f"Points complémentaires pour: {prompt[:100]}", top_k=1) if active_retriever else []
+            gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+            sent_tpl = sent_cfg.get(
+                "prompt_template",
+                "{final_text}\nComplément RAG: {gap_ctx}\nComplète et affine pour la question : {prompt}",
+            )
+            sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, prompt=prompt, missed_final="")
+            refine_res = query_local_ollama(
+                model=sent_cfg.get("refiner_model", "gemma3n:latest"),
+                prompt=sent_prompt,
+                temp=sent_cfg.get("temperature", 0.2),
+                max_tokens=sent_cfg.get("max_tokens", 500),
+            )
+            final_text = refine_res.get("response", final_text)
+
+        total_lat = round(time.perf_counter() - t0, 2)
+
+        return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
-            task_id=task_id,
-            prompt=prompt,
             synthesized_text=final_text,
-            required_facts=required_facts,
             citations=citations,
-            agent_failures=agent_failures,
+            latency_seconds=total_lat,
             iterations_count=iterations,
             proposers_count=max(1, len(cot_outputs)),
-            start_time_s=t0,
+            proposals=cot_outputs,
         )

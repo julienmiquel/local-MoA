@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Validation Script: Tests both Option A (DeclarativeMoAEngine) and Option B (4 Archetypes) on Metal MPS.
--------------------------------------------------------------------------------------------------------
-Verifies that all 33 architecture configurations can be dynamically loaded and executed
-either via the Universal Declarative Engine (Option A) or via their canonical Archetype (Option B).
+Validation Script: Tests decoupled Option A and Option B Engines on Metal MPS.
+--------------------------------------------------------------------------------
+Engines perform pure generation (ArchitectureOutput).
+Evaluation is performed separately by AlpacaEvalMetricsEvaluator.
 """
 
 import json
@@ -27,6 +27,7 @@ from local_llm_adk.benchmarks.alpacaeval_expanded_dataset import (
     ALPACA_EVAL_35_TASKS,
     EXPANDED_35_KNOWLEDGE_BASE,
 )
+from local_llm_adk.benchmarks.alpacaeval_evaluator import AlpacaEvalMetricsEvaluator
 from local_llm_adk.rag.retrievers import HybridRRFRetriever, DenseVectorRetriever, BM25Retriever, GraphEntityRetriever
 
 
@@ -45,10 +46,11 @@ def build_retrievers():
 def main():
     print("=" * 96)
     print("🔬 TEST COMPARATIF DES DEUX APPROCHES DE FACTORISATION (OPTION A & OPTION B)")
+    print("   (Engines 100% Découplés de l'Évaluation)")
     print("=" * 96)
 
     retrievers = build_retrievers()
-    test_task = next(t for t in ALPACA_EVAL_35_TASKS if t.task_id == "T36_MOA_ARCHITECTURE_DESIGN")
+    test_task = next(t for t in ALPACA_EVAL_35_TASKS if t.task_id == "T01_RAFT_CONSENSUS")
     configs_dir = "local_llm_adk/architectures/configs"
 
     # Test 1: Option A (DeclarativeMoAEngine on Topo Master 1)
@@ -56,7 +58,8 @@ def main():
     cfg_path_a = os.path.join(configs_dir, "topo_master_1_credispec_complete.json")
     engine_a = DeclarativeMoAEngine(cfg_path_a)
     print(f"⚡ Exécution de '{engine_a.architecture_name}' via DeclarativeMoAEngine...")
-    res_a = engine_a.execute(test_task.task_id, test_task.prompt, test_task.required_facts, test_task.complexity_level, retrievers)
+    out_a = engine_a.execute(prompt=test_task.prompt, complexity=test_task.complexity_level, retrievers=retrievers)
+    res_a = AlpacaEvalMetricsEvaluator.evaluate_output(out_a, test_task.task_id, test_task.prompt, test_task.required_facts)
     print(f"✅ Option A Réussie : Score {res_a.score:.1f}/100 | Complétude {res_a.completeness_percent:.1f}% | Co-défaillance {res_a.co_failure_rate:.3f} | {res_a.latency_seconds:.2f}s")
 
     # Test 2: Option B (Archetype SpeculativeDraftTargetMoAEngine on Topo Ultimate 2)
@@ -64,7 +67,8 @@ def main():
     cfg_path_b1 = os.path.join(configs_dir, "topo_ultimate_2_speculative_draft_cascaded_moa.json")
     engine_b1 = SpeculativeDraftTargetMoAEngine(cfg_path_b1)
     print(f"⚡ Exécution de '{engine_b1.architecture_name}' via SpeculativeDraftTargetMoAEngine...")
-    res_b1 = engine_b1.execute(test_task.task_id, test_task.prompt, test_task.required_facts, test_task.complexity_level, retrievers)
+    out_b1 = engine_b1.execute(prompt=test_task.prompt, complexity=test_task.complexity_level, retrievers=retrievers)
+    res_b1 = AlpacaEvalMetricsEvaluator.evaluate_output(out_b1, test_task.task_id, test_task.prompt, test_task.required_facts)
     print(f"✅ Option B1 Réussie : Score {res_b1.score:.1f}/100 | Complétude {res_b1.completeness_percent:.1f}% | {res_b1.latency_seconds:.2f}s")
 
     # Test 3: Option B (Archetype DAGVotingMoAEngine on Topo 5a)
@@ -72,7 +76,8 @@ def main():
     cfg_path_b2 = os.path.join(configs_dir, "topo_5a_dag_voting_with_completeness_loop.json")
     engine_b2 = DAGVotingMoAEngine(cfg_path_b2)
     print(f"⚡ Exécution de '{engine_b2.architecture_name}' via DAGVotingMoAEngine...")
-    res_b2 = engine_b2.execute(test_task.task_id, test_task.prompt, test_task.required_facts, test_task.complexity_level, retrievers)
+    out_b2 = engine_b2.execute(prompt=test_task.prompt, complexity=test_task.complexity_level, retrievers=retrievers)
+    res_b2 = AlpacaEvalMetricsEvaluator.evaluate_output(out_b2, test_task.task_id, test_task.prompt, test_task.required_facts)
     print(f"✅ Option B2 Réussie : Score {res_b2.score:.1f}/100 | Complétude {res_b2.completeness_percent:.1f}% | {res_b2.latency_seconds:.2f}s")
 
     # Test 4: Option B (Archetype CoTDeliberativeMoAEngine on Topo CoT 3)
@@ -80,7 +85,8 @@ def main():
     cfg_path_b3 = os.path.join(configs_dir, "topo_cot_3_self_reflective_cot_loop.json")
     engine_b3 = CoTDeliberativeMoAEngine(cfg_path_b3)
     print(f"⚡ Exécution de '{engine_b3.architecture_name}' via CoTDeliberativeMoAEngine...")
-    res_b3 = engine_b3.execute(test_task.task_id, test_task.prompt, test_task.required_facts, test_task.complexity_level, retrievers)
+    out_b3 = engine_b3.execute(prompt=test_task.prompt, complexity=test_task.complexity_level, retrievers=retrievers)
+    res_b3 = AlpacaEvalMetricsEvaluator.evaluate_output(out_b3, test_task.task_id, test_task.prompt, test_task.required_facts)
     print(f"✅ Option B3 Réussie : Score {res_b3.score:.1f}/100 | Complétude {res_b3.completeness_percent:.1f}% | Co-défaillance {res_b3.co_failure_rate:.3f} | {res_b3.latency_seconds:.2f}s")
 
     # Test 5: Option B (Archetype MonoAndRouterMoAEngine on Topo NextGen 3)
@@ -88,7 +94,8 @@ def main():
     cfg_path_b4 = os.path.join(configs_dir, "topo_nextgen_3_tri_tier_entropy_router.json")
     engine_b4 = MonoAndRouterMoAEngine(cfg_path_b4)
     print(f"⚡ Exécution de '{engine_b4.architecture_name}' via MonoAndRouterMoAEngine...")
-    res_b4 = engine_b4.execute(test_task.task_id, test_task.prompt, test_task.required_facts, test_task.complexity_level, retrievers)
+    out_b4 = engine_b4.execute(prompt=test_task.prompt, complexity=test_task.complexity_level, retrievers=retrievers)
+    res_b4 = AlpacaEvalMetricsEvaluator.evaluate_output(out_b4, test_task.task_id, test_task.prompt, test_task.required_facts)
     print(f"✅ Option B4 Réussie : Score {res_b4.score:.1f}/100 | Complétude {res_b4.completeness_percent:.1f}% | {res_b4.latency_seconds:.2f}s")
 
     print("\n✨ TOUS LES TESTS D'EXÉCUTION DES OPTIONS A ET B ONT RÉUSSI AVEC SUCCÈS SUR METAL MPS !")

@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_10_cross_lingual_english_pivot_moa",
+  "architecture_name": "🌐 Topo New 10 : Cross-Lingual English Pivot Reasoning MoA (Phi-4 + R1-14B + Mistral)",
+  "category_type": "Cross_Lingual_Pivot",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "mistral-nemo:12b",
+      "prompt_template": "Fast multilingual triage :\nContext : {ctx}\nQuestion : {prompt}\nResponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "phi4_english_deduction",
+        "model": "phi4:14b",
+        "role": "Axiomatic deduction in English for maximum reasoning depth.",
+        "prompt_template": "Translate intent to formal English reasoning, derive mathematical proofs and theorems step by step :\nContext: {ctx}\nQuery: {prompt}\nFormal English Proof:",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "r1_14b_english_cot",
+        "model": "deepseek-r1:14b",
+        "role": "Deep Chain-of-Thought in English.",
+        "prompt_template": "<think>\nAnalyze logical causality, edge constraints and verify theorems in English.\n</think>\nContext: {ctx}\nQuery: {prompt}\nStructured English Solution:",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "mistral_nemo_cross_validator",
+        "model": "mistral-nemo:12b",
+        "role": "Validation multilingue et alignement conceptuel.",
+        "prompt_template": "Alignement sémantique français/anglais et validation des termes techniques :\nContexte : {ctx}\nQuestion : {prompt}\nAlignement terminologique :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.91,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "mistral-small:24b",
+      "prompt_template": "Traduction, synthèse certifiée et rédaction finale en français impeccable :\n\nPreuves déduites par les experts anglophones :\n{weighted_draft}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse définitive en français avec une précision terminologique irréprochable :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nComplément contextuel : {gap_ctx}\nPoints obligatoires omis : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

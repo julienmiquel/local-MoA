@@ -4,28 +4,28 @@ Option A: Universal Declarative MoA Engine.
 A single unified execution engine capable of executing any declarative architecture
 configuration from local_llm_adk/architectures/configs/*.json.
 
+COMPLETELY INDEPENDENT of the evaluation / benchmark framework.
+
 Pipeline Flow:
 1. Context Retrieval (Hybrid, Dense, BM25, Multi-RAG or None)
 2. Routing & Complexity Gating (Fast-Path Early Exit if configured)
-3. Proposers / Deliberators (Parallel Swarm, CoT Streams, Branching)
-4. Consensus & Arbitrage (Nitzan-Paroush Log-Odds, Voting, Discrepancy Extraction, Audit)
+3. Proposers / Deliberators Execution (Parallel Swarm, CoT Streams, Branching)
+4. Consensus & Arbitrage (Nitzan-Paroush Log-Odds, Voting, Discrepancy Extraction, Invariant Audit)
 5. Target Synthesis / Speculative Editing (Gemma 3n or configured model)
-6. Guardrail Sentinel Loop (Phase 5 Constraint Audit & Replenishment)
+6. Guardrail Sentinel Loop (Self-Reflective Completeness & Gap Refinement)
 """
 
 from __future__ import annotations
 
 import math
 import time
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 
 from local_llm_adk.architectures.base_architecture import (
-    ArchitectureExecutionResult,
+    ArchitectureOutput,
     BaseCollectiveArchitecture,
-    compute_co_failure_rate,
     query_local_ollama,
 )
-from local_llm_adk.benchmarks.alpacaeval_evaluator import AlpacaEvalMetricsEvaluator
 
 
 class DeclarativeMoAEngine(BaseCollectiveArchitecture):
@@ -45,38 +45,28 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
 
     def execute(
         self,
-        task_id: str,
         prompt: str,
-        required_facts: List[str],
-        complexity: str,
-        retrievers: Dict[str, Any],
-    ) -> ArchitectureExecutionResult:
+        complexity: str = "Medium",
+        retrievers: Optional[Dict[str, Any]] = None,
+    ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         citations: List[str] = []
-        agent_failures: List[Set[str]] = []
         iterations = 1
         layers = self.config.get("layers", {})
+        active_retrievers = retrievers or {}
 
         # ---------------------------------------------------------
         # Phase 1: Dynamic Retrieval
         # ---------------------------------------------------------
         retriever_type = "hybrid"
-        for l_key in ["certified_synthesizer", "synthesizer", "speculative_target_editor", "master_synthesizer", "tier_2_deliberative_cot"]:
+        for l_key in ["synthesizer", "certified_synthesizer", "speculative_target_editor", "master_synthesizer", "tier_2_deliberative_cot"]:
             if l_key in layers and "retriever_type" in layers[l_key]:
                 retriever_type = layers[l_key]["retriever_type"]
                 break
 
-        if "heterogeneous_proposers" in layers and layers["heterogeneous_proposers"]:
-            p0 = layers["heterogeneous_proposers"][0]
-            if "retriever_type" in p0:
-                retriever_type = p0["retriever_type"]
-
         ctx = ""
         if retriever_type != "none":
-            active_retriever = retrievers.get(
-                retriever_type,
-                retrievers.get("hyde_rerank", retrievers.get("contextual_rerank", retrievers.get("parent_hierarchical", retrievers.get("hybrid", retrievers.get("dense")))))
-            )
+            active_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
             if active_retriever:
                 chunks = active_retriever.retrieve(prompt, top_k=1)
                 if chunks:
@@ -96,18 +86,14 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 max_tokens=fast_cfg.get("max_tokens", 250),
             )
             final_text = res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
-            return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+            return ArchitectureOutput(
                 architecture_tag=self.architecture_tag,
-                task_id=task_id,
-                prompt=prompt,
                 synthesized_text=final_text,
-                required_facts=required_facts,
                 citations=citations,
-                agent_failures=agent_failures,
+                latency_seconds=round(time.perf_counter() - t0, 2),
                 iterations_count=iterations,
                 proposers_count=1,
-                start_time_s=t0,
+                proposals=[final_text],
             )
 
         # ---------------------------------------------------------
@@ -139,7 +125,6 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 )
                 txt = res.get("response", "")
                 proposals.append(txt)
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
 
                 # Nitzan-Paroush Log-Odds weight
                 p_i = prop.get("accuracy_prior", 0.80)
@@ -157,32 +142,45 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 max_tokens=reasoner_cfg.get("max_tokens", 350),
             )
             lemma_proof = r_res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in lemma_proof.lower()})
-
-        # Handle Unit Invariant Auditor / CoT Step Auditor
-        auditor_cfg = layers.get("unit_invariant_auditor") or layers.get("cot_step_auditor")
-        if auditor_cfg and lemma_proof:
-            a_template = auditor_cfg.get("prompt_template", "Valide les invariants et élimine les contradictions :\n{lemmas}\nQuestion : {prompt}")
-            a_res = query_local_ollama(
-                model=auditor_cfg["model"],
-                prompt=a_template.format(lemmas=lemma_proof[:250], prompt=prompt),
-                temp=auditor_cfg.get("temperature", 0.2),
-                max_tokens=auditor_cfg.get("max_tokens", 250),
-            )
-            lemma_proof = a_res.get("response", lemma_proof)
+            proposals.append(lemma_proof)
 
         # ---------------------------------------------------------
-        # Phase 4: Consensus & Intermediate Aggregation
+        # Phase 4: Consensus, Weighting & Intermediate Arbitration
         # ---------------------------------------------------------
         intermediate_draft = ""
-        if proposals:
-            cred_cfg = layers.get("credibility_weighting", {})
-            header_tpl = cred_cfg.get("draft_header_template", "Proposition {idx} (Poids w={w:.2f}) :\n{txt}")
-            draft_lines = [header_tpl.format(idx=i, w=w, txt=txt[:250]) for i, (txt, w) in enumerate(zip(proposals, weights), 1)]
+        cred_cfg = layers.get("credibility_weighting")
+        if cred_cfg and proposals:
+            header_tpl = cred_cfg.get("draft_header_template", "Proposer {idx} (Poids w={w:.2f}) :\n{txt}")
+            draft_lines = [
+                header_tpl.format(idx=i, w=w, txt=t[:250])
+                for i, (t, w) in enumerate(zip(proposals, weights), 1)
+            ]
             intermediate_draft = "\n\n".join(draft_lines)
 
+        # Intermediate DAG Node Voter / Discrepancy Extractor / CoT Unifier
+        voter_cfg = layers.get("dag_intermediate_voter") or \
+                    layers.get("arbitrator") or \
+                    layers.get("cot_unifier") or \
+                    layers.get("speculative_skeleton_builder")
+        if voter_cfg and proposals:
+            v_template = voter_cfg.get("prompt_template", "Évalue et classe ces propositions :\n{p1}\n{p2}")
+            v_prompt = v_template.format(
+                p1=proposals[0][:200] if len(proposals) > 0 else "",
+                p2=proposals[1][:200] if len(proposals) > 1 else "",
+                cot_summary="\n".join([f"- Stream {i}: {p[:150]}" for i, p in enumerate(proposals, 1)]),
+                audited_lemmas=lemma_proof[:250],
+                prompt=prompt,
+            )
+            v_res = query_local_ollama(
+                model=voter_cfg["model"],
+                prompt=v_prompt,
+                temp=voter_cfg.get("temperature", 0.2),
+                max_tokens=voter_cfg.get("max_tokens", 300),
+            )
+            intermediate_draft = v_res.get("response", intermediate_draft)
+
         # ---------------------------------------------------------
-        # Phase 5: Synthesis / Target Speculative Editing
+        # Phase 5: Target Synthesis / Speculative Editing (Gemma 3n)
         # ---------------------------------------------------------
         synth_cfg = layers.get("certified_synthesizer") or \
                     layers.get("speculative_target_editor") or \
@@ -203,13 +201,16 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         )
         synth_tpl = synth_cfg.get("prompt_template", default_synth_tpl) if synth_cfg else default_synth_tpl
 
-        # Format synthesizer prompt safely with available fields
         synth_prompt = synth_tpl.format(
             weighted_draft=intermediate_draft,
             drafts=intermediate_draft,
             skeleton=intermediate_draft or lemma_proof,
             proof=lemma_proof,
             lemmas=lemma_proof,
+            proven_scaffold=intermediate_draft or lemma_proof,
+            unified_cot=intermediate_draft or lemma_proof,
+            perfected_cot=intermediate_draft or lemma_proof,
+            voted_context=intermediate_draft,
             d1=proposals[0][:200] if len(proposals) > 0 else "",
             d2=proposals[1][:200] if len(proposals) > 1 else "",
             p1=proposals[0][:200] if len(proposals) > 0 else "",
@@ -228,47 +229,42 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         final_text = synth_res.get("response", "")
 
         # ---------------------------------------------------------
-        # Phase 6: Sentinel Completeness Loop
+        # Phase 6: Sentinel Completeness & Guardrail Loop
         # ---------------------------------------------------------
         sent_cfg = layers.get("completeness_sentinel") or layers.get("sentinel_loop")
         if sent_cfg and sent_cfg.get("enabled", True):
-            missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_facts:
-                iterations += 1
-                active_retriever = retrievers.get(
-                    retriever_type,
-                    retrievers.get("hyde_rerank", retrievers.get("contextual_rerank", retrievers.get("parent_hierarchical", retrievers.get("hybrid", retrievers.get("dense")))))
-                )
-                gap_chunks = active_retriever.retrieve(f"Points manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
-                gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+            iterations += 1
+            gap_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
+            gap_chunks = gap_retriever.retrieve(f"Points complémentaires pour: {prompt[:100]}", top_k=1) if gap_retriever else []
+            gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
 
-                sent_tpl = sent_cfg.get(
-                    "prompt_template",
-                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre impérativement les contraintes manquantes: {missed_final}",
-                )
-                sent_prompt = sent_tpl.format(
-                    final_text=final_text,
-                    gap_ctx=gap_ctx,
-                    missed_final=missed_facts,
-                )
-                refine_res = query_local_ollama(
-                    model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=sent_prompt,
-                    temp=sent_cfg.get("temperature", 0.2),
-                    max_tokens=sent_cfg.get("max_tokens", 500),
-                )
-                final_text = refine_res.get("response", final_text)
+            sent_tpl = sent_cfg.get(
+                "prompt_template",
+                "{final_text}\nComplément RAG: {gap_ctx}\nVérifie et complète si nécessaire pour la question : {prompt}",
+            )
+            sent_prompt = sent_tpl.format(
+                final_text=final_text,
+                gap_ctx=gap_ctx,
+                prompt=prompt,
+                missed_final="les contraintes et détails techniques clés",
+            )
+            refine_res = query_local_ollama(
+                model=sent_cfg.get("refiner_model", "gemma3n:latest"),
+                prompt=sent_prompt,
+                temp=sent_cfg.get("temperature", 0.2),
+                max_tokens=sent_cfg.get("max_tokens", 500),
+            )
+            final_text = refine_res.get("response", final_text)
 
-        n_proposers = max(1, len(proposals) + (1 if lemma_proof else 0))
-        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+        n_proposers = max(1, len(proposals))
+        total_lat = round(time.perf_counter() - t0, 2)
+
+        return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
-            task_id=task_id,
-            prompt=prompt,
             synthesized_text=final_text,
-            required_facts=required_facts,
             citations=citations,
-            agent_failures=agent_failures,
+            latency_seconds=total_lat,
             iterations_count=iterations,
             proposers_count=n_proposers,
-            start_time_s=t0,
+            proposals=proposals,
         )

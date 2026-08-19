@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_14_qwq_32b_sovereign_reasoner",
+  "architecture_name": "🎯 Topo New 14 : QwQ-32B Deep Thinking Anchor + Mistral NeMo MoA",
+  "category_type": "Deep_Thinking",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "qwq_sovereign_reasoner",
+        "model": "qwq:32b",
+        "role": "Raisonnement délibératif d'ancrage avec chaîne de pensée complète.",
+        "prompt_template": "<think>\nExploration méthodique des théorèmes fondamentaux et conséquences à long terme.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nRésolution approfondie :",
+        "temperature": 0.25,
+        "max_tokens": 450,
+        "accuracy_prior": 0.96,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "mistral_nemo_verifier",
+        "model": "mistral-nemo:12b",
+        "role": "Vérification des faits empiriques et conformité technique.",
+        "prompt_template": "Vérifie les faits empiriques, les normes et la conformité :\nContexte : {ctx}\nQuestion : {prompt}\nAudit factuel :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.91,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "phi35_edge_checker",
+        "model": "phi3.5:3.8b",
+        "role": "Contrôle des conditions limites et scénarios dégradés.",
+        "prompt_template": "Examine les cas limites et conditions de panne :\nContexte : {ctx}\nQuestion : {prompt}\nScénarios limites :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.88,
+        "retriever_type": "contextual_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "qwq:32b",
+      "prompt_template": "Synthèse certifiée sous l'autorité de QwQ-32B :\n\nDélibérations des agents :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale délibérée et irréfutable :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-nemo:12b",
+      "prompt_template": "{final_text}\nComplément contextuel : {gap_ctx}\nFaits manquants : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

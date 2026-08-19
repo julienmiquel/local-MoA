@@ -5,6 +5,7 @@ Modular Multi-Agent Architectures Package.
 
 from local_llm_adk.architectures.base_architecture import (
     ArchitectureExecutionResult,
+    ArchitectureOutput,
     BaseCollectiveArchitecture,
     compute_co_failure_rate,
     query_local_ollama,
@@ -16,6 +17,7 @@ from local_llm_adk.architectures.registry import (
 
 __all__ = [
     "BaseCollectiveArchitecture",
+    "ArchitectureOutput",
     "ArchitectureExecutionResult",
     "compute_co_failure_rate",
     "query_local_ollama",

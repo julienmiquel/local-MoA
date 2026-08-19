@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_08_marco_o1_finegrained_cot_moa",
+  "architecture_name": "🌲 Topo New 08 : Marco-o1 Fine-Grained Search + QwQ-32B Reasoning MoA",
+  "category_type": "Tree_Search_Reasoning",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "marco-o1:7b",
+      "prompt_template": "Fast search triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "marco_o1_tree_search",
+        "model": "marco-o1:7b",
+        "role": "Recherche arborescente avec élagage de sous-arbres infaisables.",
+        "prompt_template": "<think>\nExploration des branches A, B, C et rejet des solutions sous-optimales.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nMeilleur chemin de décision :",
+        "temperature": 0.25,
+        "max_tokens": 350,
+        "accuracy_prior": 0.91,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "r1_7b_logical_evaluator",
+        "model": "deepseek-r1:7b",
+        "role": "Évaluation formelle de la cohérence des branches.",
+        "prompt_template": "<think>\nVérification des lemmes intermédiaires et élimination des faux pas logiques.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nAudit de validité :",
+        "temperature": 0.15,
+        "max_tokens": 320,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "phi4_theorem_prover",
+        "model": "phi4:14b",
+        "role": "Formalisation axiomatique finale des conclusions de recherche.",
+        "prompt_template": "Traduis la trajectoire de recherche en énoncés déterministes clairs :\nContexte : {ctx}\nQuestion : {prompt}\nThéorèmes et résultats :",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "qwq:32b",
+      "prompt_template": "Synthèse d'arbitrage global par QwQ-32B (Tree-Search Consolidated) :\n\nArbre des propositions et preuves :\n{weighted_draft}\n\nContexte HyDE : {ctx}\nQuestion : {prompt}\n\nConclusion certifiée optimale :",
+      "temperature": 0.2,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nDonnées RAG manquantes : {gap_ctx}\nIntègre les faits omis : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

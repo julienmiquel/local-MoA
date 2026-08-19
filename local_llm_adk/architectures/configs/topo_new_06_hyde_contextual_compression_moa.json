@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_06_hyde_contextual_compression_moa",
+  "architecture_name": "🔍 Topo New 06 : Advanced HyDE + Contextual Semantic Compression RAG MoA",
+  "category_type": "Advanced_RAG",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast triage HyDE :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "marco_o1_hypothetical_generator",
+        "model": "marco-o1:7b",
+        "role": "Génération de passages hypothétiques denses pour RAG.",
+        "prompt_template": "Formule l'hypothèse canonique idéale répondant à la question :\nContexte : {ctx}\nQuestion : {prompt}\nDocument hypothétique généré :",
+        "temperature": 0.25,
+        "max_tokens": 300,
+        "accuracy_prior": 0.9,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "mistral_nemo_compressor",
+        "model": "mistral-nemo:12b",
+        "role": "Compression sémantique et élimination du bruit de contexte.",
+        "prompt_template": "Extrais la quintessence factuelle et élimine tout distracteur :\nContexte RAG : {ctx}\nQuestion : {prompt}\nFaits saillants compressés :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.91,
+        "retriever_type": "contextual_rerank"
+      },
+      {
+        "id": "phi35_logical_structurer",
+        "model": "phi3.5:3.8b",
+        "role": "Structuration logique selon les invariants du domaine.",
+        "prompt_template": "Organise les faits sous forme de propositions logiques vérifiables :\nContexte : {ctx}\nQuestion : {prompt}\nPlan déductif :",
+        "temperature": 0.15,
+        "max_tokens": 280,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "phi4:14b",
+      "prompt_template": "Synthèse certifiée basée sur le RAG HyDE compressé sémantiquement :\n\nPropositions filtrées :\n{weighted_draft}\n\nContexte HyDE compressé : {ctx}\nQuestion : {prompt}\n\nRéponse complète et vérifiée :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "contextual_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\nComplément contextuel : {gap_ctx}\nFaits manquants requis : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

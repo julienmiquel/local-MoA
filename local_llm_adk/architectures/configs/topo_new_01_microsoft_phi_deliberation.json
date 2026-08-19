@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_new_01_microsoft_phi_deliberation",
+  "architecture_name": "🏛️ Topo New 01 : Microsoft Phi-4 & Phi-3.5 Dual Deliberation + HyDE Rerank",
+  "category_type": "Microsoft_Deliberation",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Analyse rapide de premier niveau :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse concise :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "phi4_axiomatic_prover",
+        "model": "phi4:14b",
+        "role": "Démonstration formelle et lemmes logiques.",
+        "prompt_template": "Décompose le problème en axiomes, lemmes et théorèmes démontrés :\nContexte RAG : {ctx}\nProblème : {prompt}\nPreuve formelle pas à pas :",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "phi35_edge_invariants",
+        "model": "phi3.5:3.8b",
+        "role": "Vérification des invariants et contraintes aux limites.",
+        "prompt_template": "Identifie les cas limites, conditions de dégénérescence et invariants stricts :\nContexte : {ctx}\nQuestion : {prompt}\nAudit des invariants :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.88,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "qwen_coder_verifier",
+        "model": "qwen2.5-coder:7b",
+        "role": "Vérification de la complexité algorithmique et structurelle.",
+        "prompt_template": "Vérifie les structures de données, la complexité O(N) et les implémentations :\nContexte : {ctx}\nQuestion : {prompt}\nSpécifications techniques :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "phi4:14b",
+      "prompt_template": "Synthèse certifiée par le moteur Microsoft Phi-4 (Nitzan-Paroush Log-Odds) :\n\nPropositions des experts pondérées :\n{weighted_draft}\n\nContexte RAG HyDE : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse définitive exhaustive, sans omission ni contradiction :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "phi4:14b",
+      "prompt_template": "{final_text}\n\nComplément HyDE : {gap_ctx}\nFacteurs et contraintes manquants à intégrer impérativement : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

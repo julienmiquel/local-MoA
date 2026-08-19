@@ -1,0 +1,79 @@
+{
+  "architecture_tag": "topo_new_20_ultimate_nextgen_heterogeneous_swarm",
+  "architecture_name": "👑 Topo New 20 : Ultimate Next-Gen Swarm (Diffusion + QwQ-32B + Phi-4 + Codestral + Grok)",
+  "category_type": "Ultimate_Swarm",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "phi3.5:3.8b",
+      "prompt_template": "Fast universal triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "diffusion_gemma_drafter",
+        "model": "diffusion_gemma",
+        "role": "Canevas non-autorégressif par diffusion parallèle (26B MoE).",
+        "prompt_template": "Génère le canevas de diffusion parallèle :\nContexte : {ctx}\nQuestion : {prompt}\nCanevas :",
+        "temperature": 0.25,
+        "max_tokens": 300,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "qwq_32b_thinker",
+        "model": "qwq:32b",
+        "role": "Raisonnement délibératif profond et résolution d'incertitudes.",
+        "prompt_template": "<think>\nExploration délibérative des hypothèses, contradictions et théorèmes sous-jacents.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve délibérative :",
+        "temperature": 0.25,
+        "max_tokens": 400,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "codestral_22b_coder",
+        "model": "codestral:22b",
+        "role": "Conception d'ingénierie logicielle et algorithmique de pointe.",
+        "prompt_template": "Implémentation de référence, typage strict et algorithmes optimaux :\nContexte : {ctx}\nQuestion : {prompt}\nArchitecture technique :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "grok_1_critic",
+        "model": "grok-1-distill:8b",
+        "role": "Stress-test contrariant et audit d'invariants critiques.",
+        "prompt_template": "Critique contrariante, recherche des failles et conditions limites :\nContexte : {ctx}\nQuestion : {prompt}\nAudit de robustesse :",
+        "temperature": 0.3,
+        "max_tokens": 300,
+        "accuracy_prior": 0.92,
+        "retriever_type": "hyde_rerank"
+      },
+      {
+        "id": "phi4_axiomatic_judge",
+        "model": "phi4:14b",
+        "role": "Validation axiomatique finale et ancrage mathématique.",
+        "prompt_template": "Vérifie l'exactitude des lemmes et des propriétés formelles :\nContexte : {ctx}\nQuestion : {prompt}\nPreuve formelle :",
+        "temperature": 0.15,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hyde_rerank"
+      }
+    ],
+    "certified_synthesizer": {
+      "model": "phi4:14b",
+      "prompt_template": "Synthèse universelle certifiée (Ultimate Heterogeneous MoA Consensus) :\n\nContributions des 5 piliers technologiques :\n{weighted_draft}\n\nContexte HyDE RAG vérifié : {ctx}\nQuestion initiale : {prompt}\n\nRéponse définitive d'excellence :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hyde_rerank"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "mistral-small:24b",
+      "prompt_template": "{final_text}\nComplément factuel : {gap_ctx}\nFaits manquants à intégrer impérativement : {missed_final}",
+      "temperature": 0.1,
+      "max_tokens": 400
+    }
+  }
+}

@@ -3,18 +3,17 @@ Option B - Archétype 4: Mono-Model, Self-MoA & Fast-Path Router MoA Engine.
 ---------------------------------------------------------------------------
 Specialized in single model inferences (with or without RAG), recursive Self-MoA loops,
 and entropy-gated multi-tier fast path routers.
-Covers: Topo 2, Topo 4, Topo 6, Topo 7, Topo 8, Topo 9, Topo 10, Topo NextGen 2, Topo NextGen 3, Topo CoT 4, Topo Master 4.
+COMPLETELY INDEPENDENT of benchmark and evaluation frameworks.
 """
 
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional
 
 from local_llm_adk.architectures.base_architecture import (
-    ArchitectureExecutionResult,
+    ArchitectureOutput,
     BaseCollectiveArchitecture,
-    compute_co_failure_rate,
     query_local_ollama,
 )
 
@@ -31,23 +30,21 @@ class MonoAndRouterMoAEngine(BaseCollectiveArchitecture):
 
     def execute(
         self,
-        task_id: str,
         prompt: str,
-        required_facts: List[str],
-        complexity: str,
-        retrievers: Dict[str, Any],
-    ) -> ArchitectureExecutionResult:
+        complexity: str = "Medium",
+        retrievers: Optional[Dict[str, Any]] = None,
+    ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         citations: List[str] = []
-        agent_failures: List[Set[str]] = []
         iterations = 1
         cfg = self.config.get("layers", {})
+        active_retrievers = retrievers or {}
 
         # Retrieval
         retriever_type = cfg.get("retriever_type") or cfg.get("tier_2_deliberative_cot", {}).get("retriever_type", "dense")
         ctx = ""
         if retriever_type != "none":
-            active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
+            active_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
             if active_retriever:
                 c = active_retriever.retrieve(prompt, top_k=1)
                 if c:
@@ -68,8 +65,15 @@ class MonoAndRouterMoAEngine(BaseCollectiveArchitecture):
                     max_tokens=nano_cfg.get("max_tokens", 250),
                 )
                 final_text = res.get("response", "")
-                agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
-                return self._package_result(task_id, prompt, final_text, required_facts, citations, agent_failures, iterations, 1, t0)
+                return ArchitectureOutput(
+                    architecture_tag=self.architecture_tag,
+                    synthesized_text=final_text,
+                    citations=citations,
+                    latency_seconds=round(time.perf_counter() - t0, 2),
+                    iterations_count=iterations,
+                    proposers_count=1,
+                    proposals=[final_text],
+                )
 
         # Case 2: Mono-Model or Recursive Self-MoA
         mono_cfg = cfg.get("mono_model") or cfg.get("self_proposer") or cfg.get("master_synthesizer") or cfg.get("synthesizer", {})
@@ -84,39 +88,33 @@ class MonoAndRouterMoAEngine(BaseCollectiveArchitecture):
             max_tokens=mono_cfg.get("max_tokens", 500),
         )
         final_text = res.get("response", "")
-        agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
 
         # Sentinel Loop if enabled
         sent_cfg = cfg.get("completeness_sentinel", {})
         if sent_cfg.get("enabled", False):
-            missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_facts:
-                iterations += 1
-                active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
-                gap_chunks = active_retriever.retrieve(f"Points manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
-                gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
-                sent_tpl = sent_cfg.get(
-                    "prompt_template",
-                    "{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
-                )
-                sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, missed_final=missed_facts)
-                refine_res = query_local_ollama(
-                    model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=sent_prompt,
-                    temp=sent_cfg.get("temperature", 0.2),
-                    max_tokens=sent_cfg.get("max_tokens", 500),
-                )
-                final_text = refine_res.get("response", final_text)
+            iterations += 1
+            active_retriever = active_retrievers.get(retriever_type, active_retrievers.get("dense"))
+            gap_chunks = active_retriever.retrieve(f"Points complémentaires pour: {prompt[:100]}", top_k=1) if active_retriever else []
+            gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
+            sent_tpl = sent_cfg.get(
+                "prompt_template",
+                "{final_text}\nComplément RAG: {gap_ctx}\nComplète et affine pour la question : {prompt}",
+            )
+            sent_prompt = sent_tpl.format(final_text=final_text, gap_ctx=gap_ctx, prompt=prompt, missed_final="")
+            refine_res = query_local_ollama(
+                model=sent_cfg.get("refiner_model", "gemma3n:latest"),
+                prompt=sent_prompt,
+                temp=sent_cfg.get("temperature", 0.2),
+                max_tokens=sent_cfg.get("max_tokens", 500),
+            )
+            final_text = refine_res.get("response", final_text)
 
-        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+        return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
-            task_id=task_id,
-            prompt=prompt,
             synthesized_text=final_text,
-            required_facts=required_facts,
             citations=citations,
-            agent_failures=agent_failures,
+            latency_seconds=round(time.perf_counter() - t0, 2),
             iterations_count=iterations,
             proposers_count=1,
-            start_time_s=t0,
+            proposals=[final_text],
         )

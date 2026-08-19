@@ -15,6 +15,13 @@ if TYPE_CHECKING:
     from local_llm_adk.architectures.base_architecture import ArchitectureExecutionResult
 
 
+import unicodedata
+
+
+def _normalize(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
+
+
 class AlpacaEvalMetricsEvaluator:
     """
     Dedicated Evaluator for AlpacaEval 2.0 and Collective MoA Benchmarks.
@@ -33,8 +40,8 @@ class AlpacaEvalMetricsEvaluator:
         """Computes the percentage of required ground-truth facts present in the text."""
         if not required_facts:
             return 100.0
-        text_lower = synthesized_text.lower()
-        matched = [f for f in required_facts if f.lower() in text_lower]
+        norm_text = _normalize(synthesized_text)
+        matched = [f for f in required_facts if _normalize(f) in norm_text]
         return round((len(matched) / len(required_facts)) * 100.0, 1)
 
     @staticmethod
@@ -86,6 +93,47 @@ class AlpacaEvalMetricsEvaluator:
             bonus = 15.0
 
         return min(100.0, round(completeness * 0.85 + bonus, 1))
+
+    @classmethod
+    def evaluate_output(
+        cls,
+        output: Any,  # ArchitectureOutput
+        task_id: str,
+        prompt: str,
+        required_facts: List[str],
+    ) -> ArchitectureExecutionResult:
+        """Evaluates an ArchitectureOutput against ground-truth facts completely externally."""
+        from local_llm_adk.architectures.base_architecture import ArchitectureExecutionResult
+
+        completeness = cls.compute_completeness(required_facts, output.synthesized_text)
+        grounding = cls.compute_grounding(completeness, output.citations)
+        hallucination_rate = cls.compute_hallucination_rate(grounding)
+
+        # Compute co-failure rate from raw proposals if present
+        agent_failures: List[Set[str]] = []
+        if output.proposals:
+            for prop in output.proposals:
+                agent_failures.append({f for f in required_facts if f.lower() not in prop.lower()})
+        else:
+            agent_failures.append({f for f in required_facts if f.lower() not in output.synthesized_text.lower()})
+
+        co_failure_rate = cls.compute_co_failure_rate(agent_failures)
+        score = cls.compute_task_score(prompt, output.synthesized_text, completeness)
+
+        return ArchitectureExecutionResult(
+            architecture_tag=output.architecture_tag,
+            task_id=task_id,
+            score=score,
+            completeness_percent=completeness,
+            grounding_percent=grounding,
+            hallucination_rate_percent=hallucination_rate,
+            co_failure_rate=co_failure_rate,
+            iterations_count=output.iterations_count,
+            proposers_count=output.proposers_count,
+            latency_seconds=output.latency_seconds,
+            citations=output.citations,
+            synthesized_text=output.synthesized_text,
+        )
 
     @classmethod
     def evaluate_task_execution(
