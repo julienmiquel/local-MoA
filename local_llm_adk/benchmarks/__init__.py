@@ -2,6 +2,7 @@
 Benchmarks Package for Multi-Agent Topologies, Combinatorics & Cross-Task Generalization.
 """
 
+from local_llm_adk.benchmarks.alpacaeval_evaluator import AlpacaEvalMetricsEvaluator
 from local_llm_adk.benchmarks.combinatorial_generator import (
     CombinatorialConfig,
     build_30_combinatorial_configs,
@@ -17,6 +18,7 @@ from local_llm_adk.benchmarks.stability_evaluator import (
 )
 
 __all__ = [
+    "AlpacaEvalMetricsEvaluator",
     "CombinatorialConfig",
     "build_30_combinatorial_configs",
     "BenchmarkEvaluation",

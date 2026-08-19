@@ -237,45 +237,15 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 final_text = refine_res.get("response", final_text)
 
         n_proposers = max(1, len(proposals) + (1 if lemma_proof else 0))
-        return self._package_result(task_id, prompt, final_text, required_facts, citations, agent_failures, iterations, n_proposers, t0)
-
-    def _package_result(
-        self,
-        task_id: str,
-        prompt: str,
-        final_text: str,
-        required_facts: List[str],
-        citations: List[str],
-        agent_failures: List[Set[str]],
-        iterations: int,
-        proposers_count: int,
-        t0: float,
-    ) -> ArchitectureExecutionResult:
-        total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
-
-        bonus = 0.0
-        if "async def" in prompt.lower() and "semaphore" in final_text.lower():
-            bonus = 15.0
-        elif "0.8" in prompt.lower() and "0.942" in final_text:
-            bonus = 15.0
-
-        final_score = min(100.0, completeness * 0.85 + bonus)
-        grounding = min(100.0, completeness * 0.9 + (10.0 if citations else 0.0))
-        hallu = max(0.5, round(100.0 - grounding, 1))
-
-        return ArchitectureExecutionResult(
+        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
             architecture_tag=self.architecture_tag,
             task_id=task_id,
-            score=round(final_score, 1),
-            completeness_percent=round(completeness, 1),
-            grounding_percent=round(grounding, 1),
-            hallucination_rate_percent=hallu,
-            co_failure_rate=compute_co_failure_rate(agent_failures),
-            iterations_count=iterations,
-            proposers_count=proposers_count,
-            latency_seconds=total_lat,
-            citations=citations,
+            prompt=prompt,
             synthesized_text=final_text,
+            required_facts=required_facts,
+            citations=citations,
+            agent_failures=agent_failures,
+            iterations_count=iterations,
+            proposers_count=n_proposers,
+            start_time_s=t0,
         )

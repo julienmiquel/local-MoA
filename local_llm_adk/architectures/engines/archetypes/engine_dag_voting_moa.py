@@ -129,33 +129,15 @@ class DAGVotingMoAEngine(BaseCollectiveArchitecture):
                     temp=sent_cfg.get("temperature", 0.2),
                     max_tokens=sent_cfg.get("max_tokens", 500),
                 )
-                final_text = refine_res.get("response", final_text)
-
-        total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
-
-        bonus = 0.0
-        if "async def" in prompt.lower() and "semaphore" in final_text.lower():
-            bonus = 15.0
-        elif "0.8" in prompt.lower() and "0.942" in final_text:
-            bonus = 15.0
-
-        final_score = min(100.0, completeness * 0.85 + bonus)
-        grounding = min(100.0, completeness * 0.9 + (10.0 if citations else 0.0))
-        hallu = max(0.5, round(100.0 - grounding, 1))
-
-        return ArchitectureExecutionResult(
+        return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
             architecture_tag=self.architecture_tag,
             task_id=task_id,
-            score=round(final_score, 1),
-            completeness_percent=round(completeness, 1),
-            grounding_percent=round(grounding, 1),
-            hallucination_rate_percent=hallu,
-            co_failure_rate=compute_co_failure_rate(agent_failures),
+            prompt=prompt,
+            synthesized_text=final_text,
+            required_facts=required_facts,
+            citations=citations,
+            agent_failures=agent_failures,
             iterations_count=iterations,
             proposers_count=len(proposals),
-            latency_seconds=total_lat,
-            citations=citations,
-            synthesized_text=final_text,
+            start_time_s=t0,
         )

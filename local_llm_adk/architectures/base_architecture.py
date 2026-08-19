@@ -35,26 +35,12 @@ class ArchitectureExecutionResult:
     synthesized_text: str
 
 
+from local_llm_adk.benchmarks.alpacaeval_evaluator import AlpacaEvalMetricsEvaluator
+
+
 def compute_co_failure_rate(agent_failures: List[Set[str]]) -> float:
     """Computes the mean pairwise Jaccard co-failure rate rho_co_fail across all agents."""
-    if len(agent_failures) < 2:
-        return 0.0
-
-    pairwise_sims = []
-    for i in range(len(agent_failures)):
-        for j in range(i + 1, len(agent_failures)):
-            set_i = agent_failures[i]
-            set_j = agent_failures[j]
-            if not set_i and not set_j:
-                pairwise_sims.append(0.0)
-            elif not set_i or not set_j:
-                pairwise_sims.append(0.0)
-            else:
-                inter = len(set_i.intersection(set_j))
-                union = len(set_i.union(set_j))
-                pairwise_sims.append(inter / max(1, union))
-
-    return round(sum(pairwise_sims) / max(1, len(pairwise_sims)), 3)
+    return AlpacaEvalMetricsEvaluator.compute_co_failure_rate(agent_failures)
 
 
 def query_local_ollama(
