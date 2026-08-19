@@ -28,6 +28,14 @@ from local_llm_adk.architectures.base_architecture import (
 )
 
 
+def safe_format(template_str: str, **kwargs) -> str:
+    """Safely replaces declared placeholder variables without failing on arbitrary JSON or LaTeX braces."""
+    res = template_str
+    for k, v in kwargs.items():
+        res = res.replace(f"{{{k}}}", str(v))
+    return res
+
+
 class DeclarativeMoAEngine(BaseCollectiveArchitecture):
     """Universal Declarative MoA Architecture Engine (Option A)."""
 
@@ -81,7 +89,7 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
             template = fast_cfg.get("prompt_template", "Réponse directe :\nContexte : {ctx}\nQuestion : {prompt}")
             res = query_local_ollama(
                 model=fast_cfg["model"],
-                prompt=template.format(ctx=ctx, prompt=prompt),
+                prompt=safe_format(template, ctx=ctx, prompt=prompt),
                 temp=fast_cfg.get("temperature", 0.1),
                 max_tokens=fast_cfg.get("max_tokens", 250),
             )
@@ -112,7 +120,8 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         if proposer_list:
             for idx, prop in enumerate(proposer_list, 1):
                 p_template = prop.get("prompt_template", "Contexte : {ctx}\nQuestion : {prompt}\nProposition :")
-                p_prompt = p_template.format(
+                p_prompt = safe_format(
+                    p_template,
                     ctx=ctx[:250],
                     prompt=prompt,
                     id=prop.get("id", f"p{idx}"),
@@ -137,7 +146,7 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
             r_template = reasoner_cfg.get("prompt_template", "Démontre les lemmes formels :\nContexte : {ctx}\nQuestion : {prompt}")
             r_res = query_local_ollama(
                 model=reasoner_cfg.get("model") or reasoner_cfg.get("reasoner_model", "deepseek-r1:1.5b"),
-                prompt=r_template.format(ctx=ctx[:250], prompt=prompt),
+                prompt=safe_format(r_template, ctx=ctx[:250], prompt=prompt),
                 temp=reasoner_cfg.get("temperature", 0.2),
                 max_tokens=reasoner_cfg.get("max_tokens", 350),
             )
@@ -152,7 +161,7 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         if cred_cfg and proposals:
             header_tpl = cred_cfg.get("draft_header_template", "Proposer {idx} (Poids w={w:.2f}) :\n{txt}")
             draft_lines = [
-                header_tpl.format(idx=i, w=w, txt=t[:250])
+                safe_format(header_tpl, idx=i, w=w, txt=t[:250])
                 for i, (t, w) in enumerate(zip(proposals, weights), 1)
             ]
             intermediate_draft = "\n\n".join(draft_lines)
@@ -164,7 +173,8 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                     layers.get("speculative_skeleton_builder")
         if voter_cfg and proposals:
             v_template = voter_cfg.get("prompt_template", "Évalue et classe ces propositions :\n{p1}\n{p2}")
-            v_prompt = v_template.format(
+            v_prompt = safe_format(
+                v_template,
                 p1=proposals[0][:200] if len(proposals) > 0 else "",
                 p2=proposals[1][:200] if len(proposals) > 1 else "",
                 cot_summary="\n".join([f"- Stream {i}: {p[:150]}" for i, p in enumerate(proposals, 1)]),
@@ -201,7 +211,8 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         )
         synth_tpl = synth_cfg.get("prompt_template", default_synth_tpl) if synth_cfg else default_synth_tpl
 
-        synth_prompt = synth_tpl.format(
+        synth_prompt = safe_format(
+            synth_tpl,
             weighted_draft=intermediate_draft,
             drafts=intermediate_draft,
             skeleton=intermediate_draft or lemma_proof,
@@ -242,7 +253,8 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 "prompt_template",
                 "{final_text}\nComplément RAG: {gap_ctx}\nVérifie et complète si nécessaire pour la question : {prompt}",
             )
-            sent_prompt = sent_tpl.format(
+            sent_prompt = safe_format(
+                sent_tpl,
                 final_text=final_text,
                 gap_ctx=gap_ctx,
                 prompt=prompt,
