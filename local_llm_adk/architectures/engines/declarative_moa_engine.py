@@ -25,6 +25,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.benchmarks.alpacaeval_evaluator import AlpacaEvalMetricsEvaluator
 
 
 class DeclarativeMoAEngine(BaseCollectiveArchitecture):
@@ -60,14 +61,22 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         # Phase 1: Dynamic Retrieval
         # ---------------------------------------------------------
         retriever_type = "hybrid"
-        for l_key in ["synthesizer", "certified_synthesizer", "speculative_target_editor", "master_synthesizer", "tier_2_deliberative_cot"]:
+        for l_key in ["certified_synthesizer", "synthesizer", "speculative_target_editor", "master_synthesizer", "tier_2_deliberative_cot"]:
             if l_key in layers and "retriever_type" in layers[l_key]:
                 retriever_type = layers[l_key]["retriever_type"]
                 break
 
+        if "heterogeneous_proposers" in layers and layers["heterogeneous_proposers"]:
+            p0 = layers["heterogeneous_proposers"][0]
+            if "retriever_type" in p0:
+                retriever_type = p0["retriever_type"]
+
         ctx = ""
         if retriever_type != "none":
-            active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
+            active_retriever = retrievers.get(
+                retriever_type,
+                retrievers.get("hyde_rerank", retrievers.get("contextual_rerank", retrievers.get("parent_hierarchical", retrievers.get("hybrid", retrievers.get("dense")))))
+            )
             if active_retriever:
                 chunks = active_retriever.retrieve(prompt, top_k=1)
                 if chunks:
@@ -88,7 +97,18 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
             )
             final_text = res.get("response", "")
             agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
-            return self._package_result(task_id, prompt, final_text, required_facts, citations, agent_failures, iterations, 1, t0)
+            return AlpacaEvalMetricsEvaluator.evaluate_task_execution(
+                architecture_tag=self.architecture_tag,
+                task_id=task_id,
+                prompt=prompt,
+                synthesized_text=final_text,
+                required_facts=required_facts,
+                citations=citations,
+                agent_failures=agent_failures,
+                iterations_count=iterations,
+                proposers_count=1,
+                start_time_s=t0,
+            )
 
         # ---------------------------------------------------------
         # Phase 3: Proposers / Deliberators Execution
@@ -215,7 +235,10 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
             missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
             if missed_facts:
                 iterations += 1
-                active_retriever = retrievers.get(retriever_type, retrievers.get("dense"))
+                active_retriever = retrievers.get(
+                    retriever_type,
+                    retrievers.get("hyde_rerank", retrievers.get("contextual_rerank", retrievers.get("parent_hierarchical", retrievers.get("hybrid", retrievers.get("dense")))))
+                )
                 gap_chunks = active_retriever.retrieve(f"Points manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
 
