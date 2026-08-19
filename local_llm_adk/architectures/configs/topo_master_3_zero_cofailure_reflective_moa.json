@@ -1,0 +1,34 @@
+{
+  "architecture_tag": "topo_master_3_zero_cofailure_reflective_moa",
+  "architecture_name": "🛡️ Topo Master 3 : Zero-CoFailure Self-Reflective MoA (Lemma Store + Invariant Unit Audit)",
+  "category_type": "Master-Synthesis",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "unit_invariant_auditor": {
+      "model": "llama3.2:1b",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "speculative_skeleton_builder": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

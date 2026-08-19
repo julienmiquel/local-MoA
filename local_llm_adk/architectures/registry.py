@@ -28,6 +28,10 @@ from local_llm_adk.architectures.frontier_contrast_moa import FrontierContrastMo
 from local_llm_adk.architectures.frontier_got_backtrack import FrontierGoTBacktrackArchitecture
 from local_llm_adk.architectures.frontier_memspec_moa import FrontierMemSpecMoAArchitecture
 from local_llm_adk.architectures.frontier_specrouter_moa import FrontierSpecRouterMoAArchitecture
+from local_llm_adk.architectures.master_credispec_complete import MasterCrediSpecCompleteArchitecture
+from local_llm_adk.architectures.master_dynamic_adaptive_moa import MasterDynamicAdaptiveMoAArchitecture
+from local_llm_adk.architectures.master_entropy_gated_speculative_hybrid import MasterEntropyGatedSpeculativeHybridArchitecture
+from local_llm_adk.architectures.master_zero_cofailure_reflective_moa import MasterZeroCoFailureReflectiveMoAArchitecture
 from local_llm_adk.architectures.nextgen_domain_calibrated_nitzan_paroush import NextGenDomainCalibratedNitzanParoushArchitecture
 from local_llm_adk.architectures.nextgen_speculative_elastic_moa import NextGenSpeculativeElasticMoAArchitecture
 from local_llm_adk.architectures.nextgen_subgraph_proof_memory import NextGenSubgraphProofMemoryArchitecture
@@ -71,6 +75,10 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_cot_2_speculative_scaffold_moa": CoTSpeculativeScaffoldMoAArchitecture,
     "topo_cot_3_self_reflective_cot_loop": CoTSelfReflectiveLoopArchitecture,
     "topo_cot_4_fast_path_cot_router": CoTFastPathRouterArchitecture,
+    "topo_master_1_credispec_complete": MasterCrediSpecCompleteArchitecture,
+    "topo_master_2_dynamic_adaptive_moa": MasterDynamicAdaptiveMoAArchitecture,
+    "topo_master_3_zero_cofailure_reflective_moa": MasterZeroCoFailureReflectiveMoAArchitecture,
+    "topo_master_4_entropy_gated_speculative_hybrid": MasterEntropyGatedSpeculativeHybridArchitecture,
 }
 
 

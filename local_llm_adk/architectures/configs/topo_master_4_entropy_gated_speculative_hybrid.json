@@ -1,0 +1,41 @@
+{
+  "architecture_tag": "topo_master_4_entropy_gated_speculative_hybrid",
+  "architecture_name": "🚀 Topo Master 4 : Entropy-Gated Speculative Hybrid MoA (Tri-Tier Cascade + Backtrack)",
+  "category_type": "Master-Synthesis",
+  "layers": {
+    "tier_1_fast_nano": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "tier_2_speculative_swarm": [
+      {
+        "model": "llama3.2:1b",
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "model": "smollm2:1.7b",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "tier_3_deep_reasoner": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}

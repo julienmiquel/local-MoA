@@ -1,0 +1,47 @@
+{
+  "architecture_tag": "topo_master_1_credispec_complete",
+  "architecture_name": "👑 Topo Master 1 : CrediSpec-Complete (Nitzan-Paroush + Speculative Drafting + Complétude)",
+  "category_type": "Master-Synthesis",
+  "layers": {
+    "heterogeneous_proposers": [
+      {
+        "id": "prop_qwen",
+        "model": "qwen2.5:0.5b",
+        "accuracy_prior": 0.78,
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "prop_llama",
+        "model": "llama3.2:1b",
+        "accuracy_prior": 0.82,
+        "temperature": 0.2,
+        "max_tokens": 250
+      },
+      {
+        "id": "prop_smollm",
+        "model": "smollm2:1.7b",
+        "accuracy_prior": 0.85,
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "credibility_weighting": {
+      "method": "nitzan_paroush",
+      "formula": "ln(p_i / (1 - p_i))"
+    },
+    "speculative_target_editor": {
+      "model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500
+    }
+  }
+}
