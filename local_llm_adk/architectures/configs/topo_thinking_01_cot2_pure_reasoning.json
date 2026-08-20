@@ -1,0 +1,56 @@
+{
+  "architecture_tag": "topo_thinking_01_cot2_pure_reasoning",
+  "architecture_name": "🧠⚡ Topo Thinking 01 : Speculative CoT-Scaffold Cascaded MoA (Pure Thinking/R1 Models)",
+  "category_type": "Thinking_Reasoning",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "<think>\nAnalyse rapide de premier niveau.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "thinking_p1_r1_1_5b",
+        "model": "deepseek-r1:1.5b",
+        "role": "Thinking Proposer 1 (DeepSeek-R1 1.5B Linear Deduction)",
+        "prompt_template": "<think>\nChaîne déductive pas-à-pas avec formalisation des théorèmes.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nDéduction formelle :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "thinking_p2_marco_o1",
+        "model": "marco-o1:7b",
+        "role": "Thinking Proposer 2 (Marco-o1 7B MCTS Rollout Reasoning)",
+        "prompt_template": "<thought>\nExploration des cas limites, contre-exemples et conditions d'invariance.\n</thought>\nContexte : {ctx}\nQuestion : {prompt}\nAnalyse critique :",
+        "temperature": 0.2,
+        "max_tokens": 350,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "deepseek-r1:8b",
+      "role": "Thinking Tree Assembler (Llama-R1 8B)",
+      "prompt_template": "<think>\nFusionne les chaînes de pensée de R1 et Marco-o1 en éliminant les raisonnements erronés.\n</think>\n{cot_summary}\nContexte source : {ctx}\nQuestion : {prompt}\nSquelette de pensée consolidé :",
+      "temperature": 0.15,
+      "max_tokens": 350
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée issue des modèles Thinking (R1 + Marco-o1) :\n\nSquelette de pensée validé :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse définitive exhaustive, parfaitement démontrée et sourcée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie la rigueur et complète la réponse finale pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

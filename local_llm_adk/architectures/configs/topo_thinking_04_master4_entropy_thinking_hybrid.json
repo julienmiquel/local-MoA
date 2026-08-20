@@ -1,0 +1,58 @@
+{
+  "architecture_tag": "topo_thinking_04_master4_entropy_thinking_hybrid",
+  "architecture_name": "🧠🚀 Topo Thinking 04 : Entropy-Gated Hybrid MoA + Thinking Test-Time Compute",
+  "category_type": "Thinking_Reasoning",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "<think>Fast Triage Thinking.</think>\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "thinking_h1_r1",
+        "model": "deepseek-r1:1.5b",
+        "role": "Thinking Proposer 1 (DeepSeek-R1 1.5B)",
+        "prompt_template": "<think>Démonstration logique.</think>\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "thinking_h2_marco",
+        "model": "marco-o1:7b",
+        "role": "Thinking Proposer 2 (Marco-o1 7B)",
+        "prompt_template": "<thought>Analyse des contre-exemples.</thought>\nContexte : {ctx}\nQuestion : {prompt}\nDéduction :",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "accuracy_prior": 0.96,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Swarm Proposal Thinking {idx} (Poids w={w:.2f}) :\n{txt}"
+    },
+    "dag_intermediate_voter": {
+      "model": "deepseek-r1:8b",
+      "prompt_template": "<think>Arbitrage critique entre les flux Thinking.</think>\n{p1}\n{p2}\nQuestion : {prompt}\nArbitrage :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée Entropy-Gated Thinking (Gemma 3n) :\n\nDrafts Thinking validés :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

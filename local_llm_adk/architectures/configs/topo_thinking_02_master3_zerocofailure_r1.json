@@ -1,0 +1,39 @@
+{
+  "architecture_tag": "topo_thinking_02_master3_zerocofailure_r1",
+  "architecture_name": "🧠🛡️ Topo Thinking 02 : Zero-CoFailure Lemma Store (DeepSeek-R1 + Marco-o1 Thinking Swarm)",
+  "category_type": "Thinking_Reasoning",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "<think>\nÉtablis la chaîne formelle des lemmes et théorèmes sous contraintes strictes.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nDémonstration formelle et lemmes certifiés :",
+      "temperature": 0.2,
+      "max_tokens": 400
+    },
+    "dag_intermediate_voter": {
+      "model": "deepseek-r1:8b",
+      "prompt_template": "<think>\nAudite chaque lemme en cherchant activement les failles logiques et incohérences.\n</think>\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés sans co-défaillance :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "cot_unifier": {
+      "model": "marco-o1:7b",
+      "prompt_template": "<thought>\nStructure la trame argumentative à partir des invariants vérifiés.\n</thought>\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette d'invariants ordonné :",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée Zero-CoFailure issue du swarm délibératif Thinking (R1 + Marco-o1) :\n\nSquelette d'arguments audité :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\n\nRéponse finale exhaustive et irréfutable :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie et enrichis la réponse pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}
