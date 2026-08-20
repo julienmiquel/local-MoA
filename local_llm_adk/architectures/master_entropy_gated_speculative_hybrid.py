@@ -17,15 +17,14 @@ from local_llm_adk.architectures.base_architecture import (
 )
 
 
+from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+
+
 class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture):
     """Topo Master 4: Entropy-Gated Speculative Hybrid MoA."""
 
     def _is_complex_query(self, prompt: str, complexity: str) -> bool:
-        if complexity in ["Complex", "Critical"]:
-            return True
-        pl = prompt.lower()
-        keywords = ["prouve", "démontre", "chernoff", "bayes", "nash", "dag", "collider", "théorème", "crdt", "batching", "moa", "hétérogénéité"]
-        return any(w in pl for w in keywords)
+        return LLMComplexityClassifier.is_complex_query(prompt, complexity_hint=complexity)
 
     def execute(
         self,

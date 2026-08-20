@@ -356,10 +356,9 @@ class LangChainSpecRouterArchitecture(BaseCollectiveArchitecture):
                 ctx = chunks[0].chunk.content
                 citations.append(chunks[0].chunk.chunk_id)
 
-        # Step 2: Conditional Fast-Path Early Exit Gating
-        is_complex = complexity in ["Complex", "Critical"] or any(
-            w in prompt.lower() for w in ["prouve", "démontre", "invariants", "théorème", "crdt", "batching", "moa", "hétérogénéité"]
-        )
+        # Step 2: Conditional Fast-Path Early Exit Gating (Delegated to nano-LLM classifier)
+        from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+        is_complex = LLMComplexityClassifier.is_complex_query(prompt, complexity_hint=complexity)
         if not is_complex:
             res = self.fast_triage_node.invoke({"prompt": prompt, "ctx": ctx})
             final_text = res["response"]

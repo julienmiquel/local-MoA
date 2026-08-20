@@ -45,11 +45,9 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                       self.config.get("layers", {}).get("tier_1_fast_nano")
         if not routing_cfg:
             return False
-        if complexity in ["Complex", "Critical"]:
-            return False
-        pl = prompt.lower()
-        complex_keywords = ["prouve", "démontre", "chernoff", "bayes", "nash", "dag", "collider", "théorème", "crdt", "batching", "moa", "hétérogénéité"]
-        return not any(w in pl for w in complex_keywords)
+        from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+        is_complex = LLMComplexityClassifier.is_complex_query(prompt, complexity_hint=complexity)
+        return not is_complex
 
     def execute(
         self,
@@ -135,9 +133,13 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 txt = res.get("response", "")
                 proposals.append(txt)
 
-                # Nitzan-Paroush Log-Odds weight
-                p_i = prop.get("accuracy_prior", 0.80)
-                weights.append(math.log(p_i / max(0.01, 1.0 - p_i)))
+                # Nitzan-Paroush Log-Odds or Dynamic LogProb Certainty weight
+                if "logprob_weighting" in layers or prop.get("use_logprob", False):
+                    w = res.get("logprob_weight", math.log(prop.get("accuracy_prior", 0.80) / max(0.01, 1.0 - prop.get("accuracy_prior", 0.80))))
+                else:
+                    p_i = prop.get("accuracy_prior", 0.80)
+                    w = math.log(p_i / max(0.01, 1.0 - p_i))
+                weights.append(w)
 
         # Handle Single Reasoner / Lemma Prover (e.g. DeepSeek-R1 / Lemma Store)
         reasoner_cfg = layers.get("lemma_prover") or layers.get("cot_generator") or layers.get("tier_3_deep_reasoner")

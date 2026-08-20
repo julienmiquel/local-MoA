@@ -18,17 +18,18 @@ from local_llm_adk.architectures.base_architecture import (
 )
 
 
+from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+
+
 class NextGenDomainCalibratedNitzanParoushArchitecture(BaseCollectiveArchitecture):
     """Topo NextGen 2: Domain-Calibrated Nitzan-Paroush Decision Matrix."""
 
     def _detect_domain(self, prompt: str) -> str:
-        pl = prompt.lower()
-        if any(w in pl for w in ["raft", "chandy", "crdt", "snapshot", "quorum", "batching", "metal"]):
-            return "systems_distributed"
-        if any(w in pl for w in ["ed25519", "kyber", "mlkem", "crypto", "constant_time", "zkp", "post-quantum"]):
-            return "security_cryptography"
-        if any(w in pl for w in ["condorcet", "chernoff", "dirichlet", "binomial", "bayes", "nash", "pareto"]):
+        d = LLMComplexityClassifier.classify_domain(prompt)
+        if d == "math":
             return "math_game_theory"
+        if d in ["systems", "code"]:
+            return "systems_distributed"
         return "general"
 
     def _get_domain_weight(self, model: str, domain: str) -> float:

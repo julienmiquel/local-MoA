@@ -44,15 +44,9 @@ class GrandMasterUltimateMoAArchitecture(BaseCollectiveArchitecture):
 
     def _should_fast_path_exit(self, prompt: str, complexity: str) -> bool:
         """Determines if a query qualifies for Tier-1 early exit."""
-        if complexity in ["Complex", "Critical"]:
-            return False
-        pl = prompt.lower()
-        complex_keywords = [
-            "prouve", "démontre", "chernoff", "bayes", "nash", "dag",
-            "collider", "théorème", "crdt", "batching", "moa", "hétérogénéité",
-            "invariant", "calcul", "formule"
-        ]
-        return not any(w in pl for w in complex_keywords)
+        from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+        is_complex = LLMComplexityClassifier.is_complex_query(prompt, complexity_hint=complexity)
+        return not is_complex
 
     def execute(
         self,

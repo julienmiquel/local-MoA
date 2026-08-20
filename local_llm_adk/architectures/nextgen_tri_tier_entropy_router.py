@@ -20,16 +20,15 @@ from local_llm_adk.architectures.base_architecture import (
 )
 
 
+from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+
+
 class NextGenTriTierEntropyRouterArchitecture(BaseCollectiveArchitecture):
     """Topo NextGen 3: Tri-Tier Entropy Cascaded Router."""
 
     def _estimate_complexity(self, prompt: str) -> str:
-        pl = prompt.lower()
-        if any(w in pl for w in ["prouve", "démontre", "chernoff", "bayes", "nash", "dag", "collider", "théorème"]):
-            return "heavy"
-        if any(w in pl for w in ["async", "cython", "crdt", "batching", "bloom", "mlkem", "ed25519"]):
-            return "speculative"
-        return "fast"
+        is_complex = LLMComplexityClassifier.is_complex_query(prompt)
+        return "heavy" if is_complex else "fast"
 
     def execute(
         self,

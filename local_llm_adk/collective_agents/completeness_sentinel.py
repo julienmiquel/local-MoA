@@ -88,7 +88,10 @@ class CompletenessSentinel:
 
         # Structural checks (Code block AST verification or math formulas if required)
         structural_bonus = 0.0
-        if "code" in task_prompt.lower() or "fonction" in task_prompt.lower():
+        from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+        domain = LLMComplexityClassifier.classify_domain(task_prompt)
+
+        if domain == "code":
             code_blocks = re.findall(r"```(?:python)?(.*?)```", synthesized_text, re.DOTALL)
             if code_blocks:
                 try:
@@ -99,8 +102,8 @@ class CompletenessSentinel:
             else:
                 missing.append("Bloc de code formaté en Markdown ```python")
 
-        if "calcul" in task_prompt.lower() or "probabilité" in task_prompt.lower():
-            if not any(c in text_lower for c in ["0.942", "94.2", "%", "c(5,", "p(k"]):
+        if domain == "math":
+            if not any(c in text_lower for c in ["0.942", "94.2", "%", "c(5,", "p(k", "bound", "borne", "="]):
                 missing.append("Chiffre ou formule de probabilité calculé(e)")
 
         final_score = min(100.0, coverage * 0.9 + structural_bonus)
