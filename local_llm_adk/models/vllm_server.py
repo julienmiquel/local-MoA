@@ -108,11 +108,11 @@ class VllmLocalLlm(BaseLocalLlm):
                 self.host,
                 e,
             )
-            from local_llm_adk.models.ollama import OllamaLocalLlm
-            from local_llm_adk.models.emulated import EmulatedLocalLlm
+            from local_llm_adk.models.ollama import OllamaMixtureOfAgents
+
             try:
-                fallback_ollama = OllamaLocalLlm(model=self.model, temperature=temperature, max_tokens=max_tokens)
+                fallback_ollama = OllamaMixtureOfAgents(model=self.model, temperature=temperature, max_tokens=max_tokens)
                 return await fallback_ollama._execute_inference(prompt, max_tokens, temperature)
-            except Exception:
-                fallback_emulated = EmulatedLocalLlm(model=self.model, temperature=temperature, max_tokens=max_tokens)
-                return await fallback_emulated._execute_inference(prompt, max_tokens, temperature)
+            except Exception as e:
+                print(f"Erreur: {e}")
+                raise e
