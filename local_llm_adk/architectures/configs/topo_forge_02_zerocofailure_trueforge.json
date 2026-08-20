@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_forge_02_zerocofailure_trueforge",
+  "architecture_name": "🛡️⚖️ Topo Forge 02 : Zero-CoFailure Lemma MoA + TrueForge Invariant & Axiomatic Harness",
+  "category_type": "TrueForge_Harness",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "role": "TrueForge Formal Lemma Prover (DeepSeek-R1 1.5B)",
+      "prompt_template": "<think>\nDémontre formellement les lemmes fondamentaux, les conditions d'invariance et les équations sous harnais de vérification TrueForge.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nLemmes et preuves formelles :",
+      "temperature": 0.2,
+      "max_tokens": 380
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.2:1b",
+      "role": "TrueForge Invariant Auditor & Adversarial Falsifier",
+      "prompt_template": "TrueForge Falsification Gate : Audite rigoureusement chaque lemme produit, détecte les contradictions et isole les invariants indiscutables :\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés et validés :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "role": "TrueForge Skeleton & Circuit-Breaker Constructor",
+      "prompt_template": "TrueForge Structure Engine : Assemble le squelette de réponse déductif à partir des lemmes audités sans contradiction :\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette infaillible :",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée TrueForge Axiomatic MoA (Gemma 3n) issue de la chaîne de lemmes vérifiée sans co-défaillance :\n\nSquelette validé :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\n\nRéponse définitive à garantie de fidélité maximale :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[TrueForge Axiomatic Completeness Audit]\nComplément RAG : {gap_ctx}\nIntègre impérativement tous les aspects formels et contraintes restantes pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

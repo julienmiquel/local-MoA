@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_forge_03_specrouter_trueforge",
+  "architecture_name": "⚡🛰️ Topo Forge 03 : SpecRouter-MoA + TrueForge Adaptive SLA & Entropy Gateway",
+  "category_type": "TrueForge_Harness",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "TrueForge Ultra-Fast SLA Gate (260 TPS) :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRéponse directe :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "trueforge_nano_proposer",
+        "model": "qwen2.5:0.5b",
+        "role": "TrueForge Proposer 1 : Draft Ultra-Rapide (Qwen 0.5B).",
+        "prompt_template": "Ébauche de premier niveau pour SLA strict :\nContexte : {ctx}\nQuestion : {prompt}\nÉbauche :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "trueforge_entropy_auditor",
+        "model": "llama3.2:1b",
+        "role": "TrueForge Proposer 2 : Audit d'Entropie et de Risque (Llama 3.2 1B).",
+        "prompt_template": "TrueForge Entropy Gating : Audite l'incertitude, calcule les risques d'erreur et les anomalies :\nContexte : {ctx}\nQuestion : {prompt}\nAudit des risques :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.90,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "TrueForge Expert Stream {idx} (Poids w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "role": "TrueForge Dynamic Router & Circuit-Breaker",
+      "prompt_template": "TrueForge Gateway : Arbitre les propositions en fonction de la complexité détectée et consolide la trame :\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nTrame consolidée :",
+      "temperature": 0.2,
+      "max_tokens": 280
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée TrueForge Adaptive SLA Gateway (Gemma 3n) :\n\nTrame d'inférence validée :\n{proven_scaffold}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRéponse finale optimisée en qualité et latence :",
+      "temperature": 0.15,
+      "max_tokens": 500,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[TrueForge Dynamic Refinement Loop]\nComplément RAG : {gap_ctx}\nComplète les aspects critiques manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 450
+    }
+  }
+}

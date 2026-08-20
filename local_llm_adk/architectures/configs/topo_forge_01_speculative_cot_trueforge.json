@@ -1,0 +1,56 @@
+{
+  "architecture_tag": "topo_forge_01_speculative_cot_trueforge",
+  "architecture_name": "🛡️⚡ Topo Forge 01 : Speculative CoT-Scaffold + TrueForge Faithfulness & Guardrail Harness",
+  "category_type": "TrueForge_Harness",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "TrueForge Fast SLA Triage :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRéponse directe concise :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "draft_cot_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Ébauche CoT Pas-à-Pas (Qwen 0.5B).",
+        "prompt_template": "Ébauche une chaîne de pensée pas-à-pas directe (1., 2., 3.) sous harnais TrueForge :\nContexte : {ctx}\nQuestion : {prompt}\nÉtapes de raisonnement :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "draft_cot_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Ébauche Déductive d'Invariants (SmolLM2 1.7B).",
+        "prompt_template": "Ébauche les étapes déductives de raisonnement et contraintes formelles :\nContexte : {ctx}\nQuestion : {prompt}\nDéduction :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "llama3.2:1b",
+      "role": "TrueForge Tree Assembler & Faithfulness Guardrail",
+      "prompt_template": "TrueForge Guardrail Validator : Fusionne les chaînes de pensée, audite la fidélité contextuelle et élimine les hallucinations :\n{cot_summary}\nContexte source : {ctx}\nQuestion : {prompt}\nSquelette CoT vérifié et certifié :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée TrueForge Speculative Editor (Gemma 3n) basée sur le squelette CoT validé :\n\nSquelette de pensée validé :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse finale exhaustive, rigoureusement fidèle et sans omission :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[TrueForge Sentinel Evaluation Harness]\nContexte RAG de rattrapage : {gap_ctx}\nVérifie la couverture des contraintes et enrichis la réponse finale pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}
