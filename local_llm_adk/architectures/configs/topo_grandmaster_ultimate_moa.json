@@ -1,0 +1,72 @@
+{
+  "architecture_tag": "topo_grandmaster_ultimate_moa",
+  "architecture_name": "👑🌟 Topo GrandMaster Ultimate MoA : Tri-Tier SLA + Thinking Sanitization + REPL Verifier + Invariant Synthesis",
+  "category_type": "GrandMaster_Ultimate",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast-Path Triage Direct (0.8s SLA) :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRéponse directe et concise :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "thinking_lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "<think>\nFormalisation mathématique, extraction rigoureuse des lemmes et théorèmes sans approximations.\n</think>\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\nDémonstration formelle et lemmes :",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "gm_proposer_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Nano-Draft 1 : Raisonnement Linéaire Rapide (Qwen 0.5B)",
+        "prompt_template": "Proposition structurée pas-à-pas (1., 2., 3.) :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.92,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "gm_proposer_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Nano-Draft 2 : Invariants et Cas Limites (SmolLM2 1.7B)",
+        "prompt_template": "Analyse déductive des invariants et contraintes système :\nContexte : {ctx}\nQuestion : {prompt}\nInvariants :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.93,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "llama3.2:1b",
+      "role": "Tree Assembler & Contradiction Filter",
+      "prompt_template": "Consolide et fusionne les lemmes et propositions en un squelette d'invariants unifié :\n{cot_summary}\nLemmes prouvés : {audited_lemmas}\nContexte source : {ctx}\nQuestion : {prompt}\nSquelette unifié d'invariants certifiés :",
+      "temperature": 0.15,
+      "max_tokens": 320
+    },
+    "repl_verifier": {
+      "enabled": true,
+      "timeout_seconds": 1.0
+    },
+    "cross_corroborator": {
+      "enabled": true,
+      "discrepancy_threshold": 0.20
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse Magistrale GrandMaster Ultimate (Gemma 3n) issue du pipeline certifié (Thinking Sanitized + REPL Verifier + Invariants RAG) :\n\nSquelette logique certifié :\n{proven_scaffold}\n\nPreuves Formelles & Arbitrage :\n{repl_evidence}\n{micro_rag_ctx}\n\nContexte RAG Hybride : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse définitive exhaustive, limpide et parfaitement sourcée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[GrandMaster Sentinel Completeness Verification]\nContexte complémentaire : {gap_ctx}\nAudit de complétude : enrichis et certifie tous les points manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}
