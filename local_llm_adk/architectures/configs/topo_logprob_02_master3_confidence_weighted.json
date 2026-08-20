@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_logprob_02_master3_confidence_weighted",
+  "architecture_name": "📊🛡️ Topo LogProb 02 : Zero-CoFailure MoA + Lemma LogProb Confidence Gating",
+  "category_type": "LogProb_Weighted",
+  "layers": {
+    "logprob_weighting": {
+      "enabled": true
+    },
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "prompt_template": "<think>\nDémontre formellement les lemmes et calcule le degré de certitude logique.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nLemmes prouvés :",
+      "temperature": 0.15,
+      "max_tokens": 380
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.2:1b",
+      "prompt_template": "Audite les invariants et filtre les lemmes à faible confiance statistique :\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés par LogProb :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "Structure le squelette de réponse à partir des lemmes confirmés :\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée Zero-CoFailure avec pondération LogProb des lemmes :\n\nSquelette audité :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale sans co-défaillance :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nIntègre les détails formels pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

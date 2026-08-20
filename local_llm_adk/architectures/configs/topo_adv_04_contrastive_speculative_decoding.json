@@ -1,0 +1,55 @@
+{
+  "architecture_tag": "topo_adv_04_contrastive_speculative_decoding",
+  "architecture_name": "⚡🔍 Topo Adv 04 : Contrastive Speculative Decoding + Difference Amplification MoA",
+  "category_type": "Contrastive_Decoding",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast Triage : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "contrast_base_draft",
+        "model": "qwen2.5:0.5b",
+        "role": "Brouillon Base (Qwen 0.5B)",
+        "prompt_template": "Brouillon direct :\nContexte : {ctx}\nQuestion : {prompt}\nBrouillon :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "contrast_adversarial_draft",
+        "model": "smollm2:1.7b",
+        "role": "Brouillon Contraste (SmolLM2 1.7B)",
+        "prompt_template": "Brouillon sous contraintes strictes :\nContexte : {ctx}\nQuestion : {prompt}\nBrouillon alternatif :",
+        "temperature": 0.25,
+        "max_tokens": 250,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "dag_intermediate_voter": {
+      "model": "llama3.2:1b",
+      "prompt_template": "Amplification de contraste et extraction des divergences clés :\n{p1}\n{p2}\nQuestion : {prompt}\nDivergences extraites :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse par décodage spéculatif contrastif :\n\nArbitrage des contrastes :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale vérifiée :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

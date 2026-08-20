@@ -1,0 +1,50 @@
+{
+  "architecture_tag": "topo_adv_03_dialectical_debate_thesis_antithesis",
+  "architecture_name": "🏛️⚔️ Topo Adv 03 : Hegelian Dialectical Debate (Thesis, Antithesis, Synthesis) MoA",
+  "category_type": "Dialectical_Debate",
+  "layers": {
+    "heterogeneous_proposers": [
+      {
+        "id": "dialectical_thesis",
+        "model": "qwen2.5:0.5b",
+        "role": "Thèse (Affirmation directe et solution nominale)",
+        "prompt_template": "Thèse positive (Démontre la faisabilité et la solution directe) :\nContexte : {ctx}\nQuestion : {prompt}\nThèse :",
+        "temperature": 0.2,
+        "max_tokens": 260,
+        "accuracy_prior": 0.9,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "dialectical_antithesis",
+        "model": "llama3.2:1b",
+        "role": "Antithèse (Réfutation, contre-exemples et cas limites)",
+        "prompt_template": "Antithèse critique (Cherche les failles, contre-exemples et pièges) :\nContexte : {ctx}\nQuestion : {prompt}\nAntithèse :",
+        "temperature": 0.25,
+        "max_tokens": 260,
+        "accuracy_prior": 0.92,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "deepseek-r1:1.5b",
+      "role": "Médiateur Dialectique (Résolution des contradictions)",
+      "prompt_template": "<think>Résolution dialectique des contradictions thèse-antithèse.</think>\n{cot_summary}\nQuestion : {prompt}\nRésolution des contradictions :",
+      "temperature": 0.2,
+      "max_tokens": 320
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse Dialectique Supérieure (Dépassement Aufhebung) :\n\nRésolution des contradictions :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nSynthèse définitive magistrale :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie et complète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

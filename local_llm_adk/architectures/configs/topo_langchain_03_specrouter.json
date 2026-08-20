@@ -1,0 +1,59 @@
+{
+  "architecture_tag": "topo_langchain_03_specrouter",
+  "architecture_name": "🦜⚡ Topo LangChain 03 : SpecRouter Dynamic Adaptive Branching (RunnableBranch + Fast-Path)",
+  "category_type": "LangChain_LCEL",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "LangChain Fast-Branch SLA (260 TPS) :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRéponse directe :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "lc_branch_nano_proposer",
+        "model": "qwen2.5:0.5b",
+        "role": "LangChain Speculative Worker (Qwen 0.5B Nano Draft)",
+        "prompt_template": "LangChain Fast Branch (Draft) :\nContexte : {ctx}\nQuestion : {prompt}\nProposition préliminaire :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "lc_branch_entropy_auditor",
+        "model": "llama3.2:1b",
+        "role": "LangChain Gating Agent (Llama 3.2 1B Entropy & Risk Evaluation)",
+        "prompt_template": "LangChain Conditional Branch Gate : Analyse l'incertitude et audite le risque de mauvaise réponse :\nContexte : {ctx}\nQuestion : {prompt}\nAudit de certitude :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.90,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "LangChain Branch Stream {idx} (Poids w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "role": "LangChain Workflow Arbitrator & Context Formatter",
+      "prompt_template": "LangChain Context Formatter : Fusionne les sorties de branches et structure la trame finale :\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nTrame structurée :",
+      "temperature": 0.2,
+      "max_tokens": 280
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "LangChain Master Target Editor (Gemma 3n) :\n\nTrame validée par le workflow :\n{proven_scaffold}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRéponse définitive optimisée :",
+      "temperature": 0.15,
+      "max_tokens": 500,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[LangChain Dynamic Refinement Loop]\nComplément RAG : {gap_ctx}\nComplète les aspects critiques manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 450
+    }
+  }
+}

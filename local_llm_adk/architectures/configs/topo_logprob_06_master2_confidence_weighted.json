@@ -1,0 +1,65 @@
+{
+  "architecture_tag": "topo_logprob_06_master2_confidence_weighted",
+  "architecture_name": "📊⚡ Topo LogProb 06 : Dynamic Modular Adaptive MoA + 2D Domain LogProb Matrix",
+  "category_type": "LogProb_Weighted",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "logprob_weighting": {
+      "enabled": true
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "dom_p1_code_logprob",
+        "model": "qwen2.5:0.5b",
+        "role": "Spécialiste Algorithmique & Code (LogProb calibré)",
+        "prompt_template": "Analyse algorithmique et technique :\nContexte : {ctx}\nQuestion : {prompt}\nAnalyse :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "dom_p2_math_logprob",
+        "model": "deepseek-r1:1.5b",
+        "role": "Spécialiste Mathématiques & Logique (LogProb calibré)",
+        "prompt_template": "<think>\nAnalyse mathématique formelle et lemmes.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "dom_p3_audit_logprob",
+        "model": "llama3.2:1b",
+        "role": "Spécialiste Systèmes & Invariants (LogProb calibré)",
+        "prompt_template": "Audit des invariants et contraintes système :\nContexte : {ctx}\nQuestion : {prompt}\nAudit :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Expert Domaine {idx} (Poids LogProb-2D w={w:.2f}) :\n{txt}"
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée Dynamic Adaptive MoA avec matrice LogProb 2D :\n\nPropositions des experts pondérées :\n{weighted_draft}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse définitive exhaustive :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète la réponse pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_langchain_02_zerocofailure",
+  "architecture_name": "🦜⚖️ Topo LangChain 02 : Zero-CoFailure Lemma & Invariant Pipeline (RunnableSequence Chain)",
+  "category_type": "LangChain_LCEL",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "role": "LangChain Dedicated Lemma Worker (DeepSeek-R1 1.5B)",
+      "prompt_template": "<think>\nLangChain Specialized Step : Établis les lemmes fondamentaux, les conditions d'invariance et les équations formelles.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nDémonstration formelle et lemmes :",
+      "temperature": 0.2,
+      "max_tokens": 380
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.2:1b",
+      "role": "LangChain Invariant Auditor & Contradiction Filter",
+      "prompt_template": "LangChain Audit Stage : Évalue rigoureusement chaque lemme déduit, filtre les contradictions et certifie les invariants logiques :\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés sans faille :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "role": "LangChain Structural Scaffold Agent",
+      "prompt_template": "LangChain Builder Stage : Assemble la structure ordonnée de réponse à partir des lemmes audités :\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette d'arguments ordonnés :",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "LangChain Orchestrated Synthesis (Gemma 3n) issue de la chaîne de lemmes certifiée sans co-défaillance :\n\nSquelette d'arguments audité :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\n\nRéponse finale exhaustive et infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[LangChain Invariant & Completeness Verification]\nComplément RAG : {gap_ctx}\nVérifie la rigueur et intègre les éléments manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

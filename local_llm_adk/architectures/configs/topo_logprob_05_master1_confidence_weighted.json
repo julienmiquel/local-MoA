@@ -1,0 +1,65 @@
+{
+  "architecture_tag": "topo_logprob_05_master1_confidence_weighted",
+  "architecture_name": "📊👑 Topo LogProb 05 : CrediSpec-Complete + Token LogProb Nitzan-Paroush Matrix",
+  "category_type": "LogProb_Weighted",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast triage :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "logprob_weighting": {
+      "enabled": true
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "credispec_p1_qwen_logprob",
+        "model": "qwen2.5:0.5b",
+        "role": "Proposer 1 (Qwen 0.5B LogProb)",
+        "prompt_template": "Proposition 1 :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "credispec_p2_smollm_logprob",
+        "model": "smollm2:1.7b",
+        "role": "Proposer 2 (SmolLM2 1.7B LogProb)",
+        "prompt_template": "Proposition 2 :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "credispec_p3_r1_logprob",
+        "model": "deepseek-r1:1.5b",
+        "role": "Proposer 3 (DeepSeek-R1 1.5B Reasoning)",
+        "prompt_template": "<think>\nRaisonnement déductif et calcul des lemmes clés.\n</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Expert Proposer {idx} (Poids LogProb-Nitzan w={w:.2f}) :\n{txt}"
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée CrediSpec-Complete pondérée par matrice LogProb Nitzan-Paroush :\n\nPropositions pondérées :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse définitive :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète la réponse pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

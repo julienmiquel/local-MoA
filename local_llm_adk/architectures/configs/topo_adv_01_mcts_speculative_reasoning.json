@@ -1,0 +1,55 @@
+{
+  "architecture_tag": "topo_adv_01_mcts_speculative_reasoning",
+  "architecture_name": "🌲⚡ Topo Adv 01 : Monte Carlo Tree Search (MCTS) Speculative CoT + Policy Guidance",
+  "category_type": "MCTS_Reasoning",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "MCTS Fast Rollout : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "mcts_branch_exploration",
+        "model": "qwen2.5:0.5b",
+        "role": "MCTS Expansion Node (Qwen 0.5B)",
+        "prompt_template": "MCTS Expansion (Branches 1..3) :\nContexte : {ctx}\nQuestion : {prompt}\nBranches de raisonnement :",
+        "temperature": 0.25,
+        "max_tokens": 280,
+        "accuracy_prior": 0.9,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "mcts_value_estimator",
+        "model": "llama3.2:1b",
+        "role": "MCTS Value Network Evaluator (Llama 3.2 1B)",
+        "prompt_template": "MCTS Value Evaluation (Score Q-value [0..1]) :\nContexte : {ctx}\nQuestion : {prompt}\nÉvaluation de la meilleure branche :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.92,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "Sélectionne le chemin MCTS optimal (UCT selection) :\n{cot_summary}\nChemin optimal :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée par le chemin MCTS optimal :\n\nChemin sélectionné :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse définitive :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie et complète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

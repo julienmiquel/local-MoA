@@ -1,0 +1,50 @@
+{
+  "architecture_tag": "topo_adv_05_dpo_self_play_critic_moa",
+  "architecture_name": "🎯🤖 Topo Adv 05 : Direct Preference Optimization (DPO) Self-Play Invariant Critic",
+  "category_type": "DPO_Self_Play",
+  "layers": {
+    "heterogeneous_proposers": [
+      {
+        "id": "dpo_generator_a",
+        "model": "qwen2.5:0.5b",
+        "role": "Candidat Réponse A (Qwen 0.5B)",
+        "prompt_template": "Génère la solution A :\nContexte : {ctx}\nQuestion : {prompt}\nSolution A :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "dpo_generator_b",
+        "model": "smollm2:1.7b",
+        "role": "Candidat Réponse B (SmolLM2 1.7B)",
+        "prompt_template": "Génère la solution B :\nContexte : {ctx}\nQuestion : {prompt}\nSolution B :",
+        "temperature": 0.25,
+        "max_tokens": 250,
+        "accuracy_prior": 0.89,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "dag_intermediate_voter": {
+      "model": "deepseek-r1:1.5b",
+      "role": "DPO Reward / Invariant Judge",
+      "prompt_template": "<think>Évaluation des paires de préférences DPO (A vs B) selon la conformité mathématique et factuelle.</think>\nProposition A : {p1}\nProposition B : {p2}\nQuestion : {prompt}\nJugement DPO et sélection gagnante :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée alignée DPO Self-Play :\n\nChoix optimal :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "architecture_tag": "topo_logprob_03_frontier2_confidence_weighted",
+  "architecture_name": "📊⚡ Topo LogProb 03 : SpecRouter-MoA + LogProb Uncertainty Threshold Gate",
+  "category_type": "LogProb_Weighted",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast-Path LogProb :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse directe :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "logprob_weighting": {
+      "enabled": true
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "draft_logprob_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Nano-proposer 1 (Qwen 0.5B LogProb)",
+        "prompt_template": "Proposition avec score de confiance :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "draft_logprob_llama",
+        "model": "llama3.2:1b",
+        "role": "Auditeur de LogProb et Entropie (Llama 3.2 1B)",
+        "prompt_template": "Audit des zones d'ombre et incertitudes logiques :\nContexte : {ctx}\nQuestion : {prompt}\nAudit :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Stream {idx} (Poids LogProb w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "Consolide les propositions selon les poids de certitude LogProb :\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nTrame :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée SpecRouter gouvernée par LogProb :\n\nTrame validée :\n{proven_scaffold}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale :",
+      "temperature": 0.15,
+      "max_tokens": 500,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète les aspects critiques pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 450
+    }
+  }
+}

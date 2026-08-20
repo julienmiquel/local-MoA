@@ -1,0 +1,71 @@
+{
+  "architecture_tag": "topo_adv_15_asymmetric_speculative_pyramid",
+  "architecture_name": "🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B)",
+  "category_type": "Speculative_Pyramid",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Fast-Path triage pour 🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B) :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse directe :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "topo_adv_15_asymmetric_speculative_pyramid_p1_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Expert 1 (🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B) - Qwen 0.5B)",
+        "prompt_template": "Proposition 1 :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.9,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "topo_adv_15_asymmetric_speculative_pyramid_p2_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Expert 2 (🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B) - SmolLM2 1.7B)",
+        "prompt_template": "Proposition 2 (Invariants et contraintes) :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.91,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "topo_adv_15_asymmetric_speculative_pyramid_p3_r1",
+        "model": "deepseek-r1:1.5b",
+        "role": "Expert 3 (🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B) - DeepSeek-R1 1.5B)",
+        "prompt_template": "<think>Preuve formelle et déduction logique.</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Stream {idx} (Poids LogProb w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "llama3.2:1b",
+      "prompt_template": "Consolide les propositions et synthétise le squelette validé :\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nSquelette :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée 🔺 Topo Adv 15 : Asymmetric Speculative Pyramid (0.5B -> 1B -> 1.7B -> 7.5B) :\n\nSquelette validé :\n{proven_scaffold}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse finale infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie et complète si nécessaire pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

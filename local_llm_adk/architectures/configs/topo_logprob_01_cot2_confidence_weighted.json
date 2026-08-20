@@ -1,0 +1,64 @@
+{
+  "architecture_tag": "topo_logprob_01_cot2_confidence_weighted",
+  "architecture_name": "📊⚡ Topo LogProb 01 : Speculative CoT-Scaffold + Dynamic LogProb Confidence Weighting",
+  "category_type": "LogProb_Weighted",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Analyse rapide LogProb :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse concise :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "logprob_weighting": {
+      "enabled": true,
+      "metric": "per_token_perplexity_logit"
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "cot_draft_qwen_logprob",
+        "model": "qwen2.5:0.5b",
+        "role": "Ébauche CoT Linéaire calibrée par LogProb (Qwen 0.5B).",
+        "prompt_template": "Ébauche une chaîne de pensée pas-à-pas (1., 2., 3.) avec certitude maximale :\nContexte : {ctx}\nQuestion : {prompt}\nÉtapes :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.88,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "cot_draft_smollm_logprob",
+        "model": "smollm2:1.7b",
+        "role": "Ébauche Déductive calibrée par LogProb (SmolLM2 1.7B).",
+        "prompt_template": "Ébauche les invariants logiques et déductions formelles :\nContexte : {ctx}\nQuestion : {prompt}\nDéductions :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.89,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Expert CoT Stream {idx} (Poids LogProb w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "llama3.2:1b",
+      "prompt_template": "Assemble l'arbre logique en favorisant les étapes à poids LogProb élevé :\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nSquelette unifié :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée Speculative CoT pondérée par LogProb :\n\nSquelette validé :\n{proven_scaffold}\n\nContexte RAG : {ctx}\nQuestion : {prompt}\n\nRéponse définitive à certitude calibrée :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie et complète les points clés pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

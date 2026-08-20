@@ -1,0 +1,62 @@
+{
+  "architecture_tag": "topo_adv_02_bayesian_kalman_belief_updating",
+  "architecture_name": "📐⚖️ Topo Adv 02 : Bayesian Kalman Filter Online Credibility Weighting MoA",
+  "category_type": "Bayesian_Inference",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Prior Fast Triage : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "kalman_p1_code",
+        "model": "qwen2.5:0.5b",
+        "role": "Observation Vector 1 (Algorithmique)",
+        "prompt_template": "Proposition 1 :\nContexte : {ctx}\nQuestion : {prompt}\nAnalyse :",
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "accuracy_prior": 0.91,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "kalman_p2_formal",
+        "model": "deepseek-r1:1.5b",
+        "role": "Observation Vector 2 (Raisonnement Formel)",
+        "prompt_template": "<think>Déduction formelle.</think>\nContexte : {ctx}\nQuestion : {prompt}\nPreuve :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "kalman_p3_audit",
+        "model": "llama3.2:1b",
+        "role": "Observation Vector 3 (Audit Système)",
+        "prompt_template": "Audit des invariants :\nContexte : {ctx}\nQuestion : {prompt}\nAudit :",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.92,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Flux Expert {idx} (Poids Kalman w={w:.2f}) :\n{txt}"
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Synthèse certifiée par mise à jour Bayésienne de Kalman :\n\nPropositions pondérées :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}
