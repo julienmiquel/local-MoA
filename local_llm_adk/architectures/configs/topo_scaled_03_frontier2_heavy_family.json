@@ -1,0 +1,58 @@
+{
+  "architecture_tag": "topo_scaled_03_frontier2_heavy_family",
+  "architecture_name": "⚡🐘 Topo Scaled 03 : SpecRouter-MoA (Scaled Heavy Family Models)",
+  "category_type": "Scaled_Heavy_Family",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:7b",
+      "prompt_template": "Fast triage SpecRouter Scaled :\nContexte RAG : {ctx}\nQuestion : {prompt}\nRéponse directe :",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "scaled_router_qwen_7b",
+        "model": "qwen2.5:7b",
+        "role": "Proposer 1 (Qwen 2.5 7B)",
+        "prompt_template": "Proposition de premier niveau :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.2,
+        "max_tokens": 280,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "scaled_router_llama_8b",
+        "model": "llama3.1:8b",
+        "role": "Proposer 2 (Llama 3.1 8B Audit & Raisonnement)",
+        "prompt_template": "Audit des risques et approfondissement conceptuel :\nContexte : {ctx}\nQuestion : {prompt}\nAnalyse :",
+        "temperature": 0.15,
+        "max_tokens": 280,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Stream {idx} (Poids w={w:.2f}) :\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "deepseek-r1:14b",
+      "prompt_template": "<think>Consolidation et arbitrage formel des propositions 7B/8B.</think>\n{cot_summary}\nContexte : {ctx}\nQuestion : {prompt}\nTrame validée :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma2:9b",
+      "prompt_template": "Synthèse certifiée SpecRouter (Gemma 2 9B) issue des modèles de même famille agrandis :\n\nTrame d'inférence validée :\n{proven_scaffold}\n\nContexte RAG : {ctx}\nQuestion initiale : {prompt}\n\nRéponse finale optimisée :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma2:9b",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète les aspects critiques manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

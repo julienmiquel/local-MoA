@@ -1,0 +1,58 @@
+{
+  "architecture_tag": "topo_scaled_04_master4_heavy_family",
+  "architecture_name": "🚀🐘 Topo Scaled 04 : Entropy-Gated Speculative Hybrid MoA (Scaled Heavy Family Models)",
+  "category_type": "Scaled_Heavy_Family",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:7b",
+      "prompt_template": "Fast triage Scaled :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "scaled_p1_qwen_7b",
+        "model": "qwen2.5:7b",
+        "role": "Proposer 1 (Qwen 2.5 7B)",
+        "prompt_template": "Proposition de premier niveau :\nContexte : {ctx}\nQuestion : {prompt}\nProposition :",
+        "temperature": 0.15,
+        "max_tokens": 280,
+        "accuracy_prior": 0.93,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "scaled_p2_mistral_7b",
+        "model": "mistral:7b",
+        "role": "Proposer 2 (Mistral 7B)",
+        "prompt_template": "Proposition déductive :\nContexte : {ctx}\nQuestion : {prompt}\nDéduction :",
+        "temperature": 0.15,
+        "max_tokens": 280,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Swarm Proposal {idx} (Poids w={w:.2f}) :\n{txt}"
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.1:8b",
+      "prompt_template": "Arbitre entre les propositions 7B/8B :\n{p1}\n{p2}\nQuestion : {prompt}\nArbitrage :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma2:9b",
+      "prompt_template": "Synthèse certifiée Entropy-Gated Hybrid (Gemma 2 9B) issue des modèles de même famille agrandis :\n\nDrafts validés :\n{weighted_draft}\n\nContexte : {ctx}\nQuestion : {prompt}\n\nRéponse finale infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma2:9b",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nComplète la réponse pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

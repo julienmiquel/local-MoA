@@ -1,0 +1,39 @@
+{
+  "architecture_tag": "topo_scaled_02_master3_heavy_family",
+  "architecture_name": "🛡️🐘 Topo Scaled 02 : Zero-CoFailure Self-Reflective MoA (Scaled Heavy Family Models)",
+  "category_type": "Scaled_Heavy_Family",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:14b",
+      "prompt_template": "<think>\nDémontre formellement les lemmes et théorèmes sous haute capacité (DeepSeek-R1 14B).\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nDémonstration formelle et lemmes :",
+      "temperature": 0.15,
+      "max_tokens": 400
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.1:8b",
+      "prompt_template": "Audite rigoureusement chaque lemme et filtre les contradictions sous haute capacité (Llama 3.1 8B) :\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés :",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "cot_unifier": {
+      "model": "mistral:7b",
+      "prompt_template": "Structure le squelette de réponse à partir des lemmes validés (Mistral 7B) :\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 320
+    },
+    "certified_synthesizer": {
+      "model": "gemma2:9b",
+      "prompt_template": "Synthèse certifiée Zero-CoFailure (Gemma 2 9B) issue de la chaîne de lemmes vérifiée sans co-défaillance :\n\nSquelette validé :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\n\nRéponse définitive à garantie de fidélité maximale :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma2:9b",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nIntègre impérativement tous les aspects formels manquants pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

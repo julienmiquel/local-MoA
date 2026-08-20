@@ -1,0 +1,55 @@
+{
+  "architecture_tag": "topo_scaled_01_cot2_heavy_family",
+  "architecture_name": "⚡🐘 Topo Scaled 01 : Speculative CoT-Scaffold Cascaded MoA (Scaled Heavy Family Models)",
+  "category_type": "Scaled_Heavy_Family",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:7b",
+      "prompt_template": "Fast triage CoT Scaled :\nContexte : {ctx}\nQuestion : {prompt}\nRéponse :",
+      "temperature": 0.1,
+      "max_tokens": 250
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "scaled_cot_qwen_7b",
+        "model": "qwen2.5:7b",
+        "role": "Ébauche CoT Linéaire Haute Capacité (Qwen 2.5 7B)",
+        "prompt_template": "Ébauche une chaîne de pensée pas-à-pas détaillée (1., 2., 3.) :\nContexte : {ctx}\nQuestion : {prompt}\nÉtapes de raisonnement :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "scaled_cot_mistral_7b",
+        "model": "mistral:7b",
+        "role": "Ébauche Déductive d'Invariants Haute Capacité (Mistral 7B)",
+        "prompt_template": "Ébauche les étapes déductives de raisonnement et contraintes formelles :\nContexte : {ctx}\nQuestion : {prompt}\nDéduction :",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.94,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "cot_unifier": {
+      "model": "llama3.1:8b",
+      "prompt_template": "Assemble l'arbre logique en intégrant les déductions des modèles 7B :\n{cot_summary}\nContexte source : {ctx}\nQuestion : {prompt}\nSquelette CoT vérifié :",
+      "temperature": 0.15,
+      "max_tokens": 350
+    },
+    "certified_synthesizer": {
+      "model": "gemma2:9b",
+      "prompt_template": "Synthèse certifiée Speculative CoT (Gemma 2 9B) issue des modèles de même famille agrandis :\n\nSquelette de pensée validé :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion initiale : {prompt}\n\nRédige la réponse finale exhaustive, dense et rigoureusement sourcée :",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma2:9b",
+      "prompt_template": "{final_text}\nComplément RAG : {gap_ctx}\nVérifie la complétude et enrichis la réponse finale pour : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}
