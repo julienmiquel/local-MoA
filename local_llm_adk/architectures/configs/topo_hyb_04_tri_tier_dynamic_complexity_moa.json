@@ -1,0 +1,34 @@
+{
+  "topology_id": "topo_hyb_04_tri_tier_dynamic_complexity_moa",
+  "name": "🎯 Topo Hyb 04 : Tri-Tier Dynamic Complexity Cascaded MoA",
+  "description": "Routage dynamique à 3 niveaux (Fast Nano 0.5B, Speculative Swarm 1.7B, Formal Arbiter R1+Gemma) selon la complexité intrinsèque",
+  "memory_footprint": "11.0 GB VRAM",
+  "layers": {
+    "tier1_fast": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.1,
+      "max_tokens": 400,
+      "prompt_template": "Provide a direct, factual answer:\nQuestion: {prompt}\nAnswer:"
+    },
+    "tier2_swarm": [
+      {
+        "model": "smollm2:1.7b",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "prompt_template": "Analyze key aspects of:\n{prompt}\nAnalysis:"
+      },
+      {
+        "model": "llama3.2:1b",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "prompt_template": "Identify constraints and actionable guidance for:\n{prompt}\nGuidance:"
+      }
+    ],
+    "tier3_arbiter": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 800,
+      "prompt_template": "Synthesize the best factual solution:\nContext: {draft}\nQuestion: {prompt}\nFinal complete answer:"
+    }
+  }
+}

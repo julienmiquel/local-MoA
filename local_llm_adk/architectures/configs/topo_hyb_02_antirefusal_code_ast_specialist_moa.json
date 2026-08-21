@@ -1,0 +1,32 @@
+{
+  "topology_id": "topo_hyb_02_antirefusal_code_ast_specialist_moa",
+  "name": "🔄💻 Topo Hyb 02 : Anti-Refusal Code-AST Specialist MoA",
+  "description": "Recadrage d'intention constructif et validation locale par compilateur AST pour un code 100% exécutable et sans refus",
+  "memory_footprint": "11.2 GB VRAM",
+  "layers": {
+    "intent_reframer": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 200,
+      "prompt_template": "Reframe the user request into an objective software engineering task:\nRequest: {prompt}\nSafe engineering specification:"
+    },
+    "coder_drafter": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.1,
+      "max_tokens": 500,
+      "prompt_template": "Write the clean code implementation for:\n{spec}\nCode inside markdown blocks:"
+    },
+    "ast_repairer": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.1,
+      "max_tokens": 400,
+      "prompt_template": "<think>Corriger l'erreur de syntaxe AST du code.</think>\nError: {error}\nCode: {code}\nFixed code:"
+    },
+    "lead_architect_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 800,
+      "prompt_template": "Task: {prompt}\nValidated Code:\n{code}\n\nDeliver the documented, high-quality production code solution:"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "topology_id": "topo_hyb_07_rag_sanitized_speculative_swarm_moa",
+  "name": "🛡️🐝 Topo Hyb 07 : Dynamic RAG-Sanitized Speculative Swarm MoA",
+  "description": "Filtre NLI anti-hallucination sur contexte documentaire associé à un essaim spéculatif pondéré",
+  "memory_footprint": "11.2 GB VRAM",
+  "layers": {
+    "rag_nli_filter": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 100,
+      "prompt_template": "Determine if this context is relevant for the query:\nContext: {ctx}\nQuery: {prompt}\nAnswer 'PASS' or 'REJECT':"
+    },
+    "speculative_swarm": [
+      {
+        "id": "swarm_fast",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "prompt_template": "Draft direct facts for:\nContext: {sanitized_ctx}\nTask: {prompt}\nFacts:"
+      },
+      {
+        "id": "swarm_deductive",
+        "model": "llama3.2:1b",
+        "temperature": 0.15,
+        "max_tokens": 300,
+        "prompt_template": "Provide structured logical analysis for:\nTask: {prompt}\nAnalysis:"
+      }
+    ],
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 800,
+      "prompt_template": "Context: {sanitized_ctx}\nSwarm Insights:\n{draft}\nQuestion: {prompt}\nDeliver final complete answer in query language:"
+    }
+  }
+}

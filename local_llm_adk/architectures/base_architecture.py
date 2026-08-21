@@ -383,15 +383,17 @@ class BaseCollectiveArchitecture(ABC):
         res = self.execute(task_id="bench", prompt=prompt, required_facts=required_facts or [], complexity="medium", retrievers={"dense": retriever} if retriever else {})
         if isinstance(res, ArchitectureOutput):
             return res
+        text = getattr(res, "final_text", "") or getattr(res, "synthesized_text", "")
         return ArchitectureOutput(
             architecture_tag=getattr(res, "architecture_tag", self.architecture_tag),
-            final_text=getattr(res, "final_text", ""),
+            final_text=text,
+            synthesized_text=text,
             latency_seconds=getattr(res, "latency_seconds", 0.0),
-            total_tokens=getattr(res, "total_tokens", 0),
-            iterations=getattr(res, "iterations", 1),
-            final_score=getattr(res, "final_score", 0.0),
-            completeness_rate=getattr(res, "completeness_rate", 0.0),
-            hallucination_rate=getattr(res, "hallucination_rate", 0.0),
+            total_tokens=getattr(res, "total_tokens", len(text.split())),
+            iterations=getattr(res, "iterations_count", getattr(res, "iterations", 1)),
+            final_score=getattr(res, "score", getattr(res, "final_score", 0.0)),
+            completeness_rate=getattr(res, "completeness_percent", getattr(res, "completeness_rate", 0.0)),
+            hallucination_rate=getattr(res, "hallucination_rate_percent", getattr(res, "hallucination_rate", 0.0)),
             co_failure_rate=getattr(res, "co_failure_rate", 0.0),
             memory_footprint=self.memory_footprint,
         )
