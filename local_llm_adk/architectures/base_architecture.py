@@ -164,6 +164,49 @@ def sanitize_thinking_output(text: str) -> Dict[str, Any]:
     }
 
 
+def clean_model_verbiage(text: str) -> str:
+    """
+    Strips non-essential conversational boilerplates, model self-identifications,
+    and meta-commentaries, returning pure high-signal answer content.
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+
+    # 1. Strip canned AI assistant disclaimers and introductions (e.g. Alibaba / Qwen / generic AI)
+    cleaned = re.sub(
+        r'^(?:Je suis (?:un assistant|Qwen|un modèle|une IA)[^\n]*\n+|'
+        r'Bonjour\s*!\s*Je suis Qwen[^\n]*\n+|'
+        r'En tant que modèle (?:linguistique|d\'IA)[^\n]*\n+|'
+        r'As an AI (?:language )?model[^\n]*\n+|'
+        r'Je suis désolé, mais je ne peux pas continuer cette conversation[^\n]*\n+)+',
+        '',
+        cleaned,
+        flags=re.IGNORECASE
+    ).strip()
+
+    # 2. Strip meta-announcements and boilerplate headers (e.g. '## Réponse définitive...', 'Absolument !')
+    cleaned = re.sub(
+        r'^(?:#{1,4}\s*(?:Réponse\s*(?:définitive|finale|exhaustive)?|Guide\s+complet|Analyse\s+et\s+[fF]ormulation|Réponse\s+à\s+la\s+question|Discours\s+de\s+[fF]unérailles)[^\n]*\n+|'
+        r'\*\*(?:Réponse\s*(?:définitive|finale|exhaustive)?|Guide\s+complet|Analyse\s+et\s+[fF]ormulation|Réponse\s+à\s+la\s+question|Final\s*Answer)[^\n]*\*\*\s*:?\n*|'
+        r'Absolument\s*!\s*Voici (?:une|la)\s+réponse[^\n]*\n+|'
+        r'Voici (?:une|la)\s+réponse[^\n]*\n+|'
+        r'Certainly!\s*Here is[^\n]*\n+|'
+        r'Sure!\s*Here is[^\n]*\n+)+',
+        '',
+        cleaned,
+        flags=re.IGNORECASE
+    ).strip()
+
+    # 3. Strip redundant French prompt wrappers (e.g. 'Voici une réponse en français :')
+    cleaned = re.sub(r'^Voici une réponse en français\s*:\s*', '', cleaned, flags=re.IGNORECASE).strip()
+
+    # 4. Strip leftover meta CoT step wrappers
+    cleaned = re.sub(r'^\*\*Raisonnement CoT\s*(?:\(Pas-à-Pas\))?\s*:\*\*\s*\n*', '', cleaned, flags=re.IGNORECASE).strip()
+
+    return cleaned if cleaned else text.strip()
+
+
 def query_local_ollama(
     model: str,
     prompt: str,

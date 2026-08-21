@@ -172,6 +172,10 @@ class GrandMasterUltimateMoAArchitecture(BaseCollectiveArchitecture):
         # Master Synthesis with Gemma 3n
         synth_cfg = self.layers.get("certified_synthesizer", {})
         synth_tpl = synth_cfg.get("prompt_template", "Synthèse : {proven_scaffold}\nQuestion : {prompt}")
+        system_cleaner = (
+            "You are a precise, direct expert assistant. "
+            "Answer the question directly in the same language as the prompt without any greetings, boilerplates, or meta-commentary."
+        )
         s_res = query_local_ollama(
             model=synth_cfg.get("model", "gemma3n:latest"),
             prompt=safe_format(
@@ -182,10 +186,12 @@ class GrandMasterUltimateMoAArchitecture(BaseCollectiveArchitecture):
                 ctx=ctx,
                 prompt=prompt,
             ),
+            system_prompt=system_cleaner,
             temp=synth_cfg.get("temperature", 0.15),
-            max_tokens=synth_cfg.get("max_tokens", 600),
+            max_tokens=synth_cfg.get("max_tokens", 800),
         )
-        final_text = s_res.get("response", "")
+        from local_llm_adk.architectures.base_architecture import clean_model_verbiage
+        final_text = clean_model_verbiage(s_res.get("response", ""))
 
         # -------------------------------------------------------------
         # Étape 7 : Boucle Sentinelle de Complétude RAG
@@ -203,10 +209,11 @@ class GrandMasterUltimateMoAArchitecture(BaseCollectiveArchitecture):
                     gap_ctx=gap_ctx,
                     prompt=prompt,
                 ),
+                system_prompt=system_cleaner,
                 temp=sent_cfg.get("temperature", 0.15),
-                max_tokens=sent_cfg.get("max_tokens", 500),
+                max_tokens=sent_cfg.get("max_tokens", 800),
             )
-            final_text = sent_res.get("response", final_text)
+            final_text = clean_model_verbiage(sent_res.get("response", final_text))
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,

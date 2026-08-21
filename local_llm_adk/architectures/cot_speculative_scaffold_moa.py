@@ -35,19 +35,23 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
         iterations = 1
 
         cfg = self.config["layers"]
-        retriever = retrievers.get("hybrid", retrievers["dense"])
-        c = retriever.retrieve(prompt, top_k=1)
-        ctx = c[0].chunk.content if c else ""
-        if c:
-            citations.append(c[0].chunk.chunk_id)
+        active_retrievers = retrievers or {}
+        retriever = active_retrievers.get("hybrid", active_retrievers.get("dense"))
+        ctx = ""
+        if retriever:
+            c = retriever.retrieve(prompt, top_k=1)
+            if c:
+                ctx = c[0].chunk.content
+                citations.append(c[0].chunk.chunk_id)
 
         # Stage 1: Fast Nano CoT Draft Swarm (Qwen + SmolLM2)
         swarm_cfg = cfg["nano_cot_draft_swarm"]
         draft_cots = []
         for prop in swarm_cfg:
+            tpl = prop.get("prompt_template", "Contexte : {ctx}\nQuestion : {prompt}")
             res = query_local_ollama(
                 model=prop["model"],
-                prompt=prop["prompt_template"].format(ctx=ctx[:250], prompt=prompt),
+                prompt=tpl.replace("{ctx}", ctx[:250]).replace("{prompt}", prompt),
                 temp=prop.get("temperature", 0.2),
                 max_tokens=prop.get("max_tokens", 250),
             )
@@ -57,9 +61,11 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 2: CoT Tree Assembler (Llama 1B in ~0.5s)
         tree_cfg = cfg["cot_tree_assembler"]
+        c1 = draft_cots[0][:250] if len(draft_cots) > 0 else ""
+        c2 = draft_cots[1][:250] if len(draft_cots) > 1 else ""
         tree_res = query_local_ollama(
             model=tree_cfg["model"],
-            prompt=f"Fusionne et ordonne cet arbre de raisonnement CoT pas-à-pas :\n1. {draft_cots[0][:250]}\n2. {draft_cots[1][:250]}",
+            prompt=f"Fusionne et ordonne cet arbre de raisonnement CoT pas-à-pas :\n1. {c1}\n2. {c2}",
             temp=tree_cfg.get("temperature", 0.2),
             max_tokens=tree_cfg.get("max_tokens", 300),
         )
@@ -67,24 +73,33 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
 
         # Stage 3: Speculative CoT Editor (Gemma 3n)
         editor_cfg = cfg["speculative_cot_editor"]
+        system_cleaner = (
+            "You are a precise, direct, and helpful expert assistant. "
+            "STRICT RULES:\n"
+            "1. Answer the user prompt directly and comprehensively without any conversational fluff, greetings, self-introductions (e.g. 'I am Qwen/Alibaba'), or meta-announcements (e.g. 'Here is the response', 'Based on CoT').\n"
+            "2. Respond in the EXACT SAME LANGUAGE as the user prompt (English if English, French if French).\n"
+            "3. Do not describe your reasoning steps, outline phases, or internal methodology.\n"
+            "4. Start directly with the answer content."
+        )
         editor_prompt = (
-            f"Tu es l'Éditeur Principal. À partir de ce canevas de raisonnement CoT pas-à-pas validé :\n"
-            f"{cot_scaffold[:350]}\n\n"
-            f"Contexte RAG : {ctx}\n"
-            f"Question : {prompt}\n\n"
-            f"Rédige la réponse définitive exhaustive et formellement exacte :"
+            f"[Raisonnement Préparatoire (Interne)] :\n{cot_scaffold[:350]}\n\n"
+            f"[Contexte Documentaire] :\n{ctx[:300]}\n\n"
+            f"[Question Utilisateur] :\n{prompt}\n\n"
+            f"Réponse directe et complète (dans la langue de la question) :"
         )
         editor_res = query_local_ollama(
             model=editor_cfg["model"],
             prompt=editor_prompt,
+            system_prompt=system_cleaner,
             temp=editor_cfg.get("temperature", 0.2),
-            max_tokens=editor_cfg.get("max_tokens", 450),
+            max_tokens=editor_cfg.get("max_tokens", 800),
         )
-        final_text = editor_res.get("response", "")
+        from local_llm_adk.architectures.base_architecture import clean_model_verbiage
+        final_text = clean_model_verbiage(editor_res.get("response", ""))
 
         # Stage 4: Sentinel Loop
         sent_cfg = cfg.get("sentinel_loop", {})
-        if sent_cfg.get("enabled", True):
+        if sent_cfg.get("enabled", True) and retriever:
             missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
             if missed_final:
                 iterations += 1
@@ -92,9 +107,10 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=f"{final_text}\nComplément: {gap_ctx}\nIntègre les faits omis sans aucun préambule ni méta-texte: {missed_final}",
+                    system_prompt=system_cleaner,
                 )
-                final_text = refine_res.get("response", final_text)
+                final_text = clean_model_verbiage(refine_res.get("response", final_text))
 
         total_lat = round(time.perf_counter() - t0, 2)
         matched = [f for f in required_facts if f.lower() in final_text.lower()]
