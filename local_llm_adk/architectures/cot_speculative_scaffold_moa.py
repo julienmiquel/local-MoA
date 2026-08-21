@@ -18,8 +18,23 @@ from local_llm_adk.architectures.base_architecture import (
 )
 
 
+import os
+
+
 class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
     """Topo CoT 2: Speculative CoT-Scaffold Cascaded MoA."""
+
+    def __init__(self, config_path: Optional[str] = None):
+        if config_path is None:
+            config_path = os.path.join(
+                os.path.dirname(__file__),
+                "configs",
+                "topo_cot_2_speculative_scaffold_moa.json",
+            )
+        super().__init__(
+            config_path=config_path,
+            architecture_tag="topo_cot_2_speculative_scaffold_moa",
+        )
 
     def execute(
         self,

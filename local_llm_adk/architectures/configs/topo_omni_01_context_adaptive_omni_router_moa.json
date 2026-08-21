@@ -1,0 +1,20 @@
+{
+  "topology_id": "topo_omni_01_context_adaptive_omni_router_moa",
+  "name": "🌐🧭 Topo Omni 01 : Context-Adaptive Omni-Router MoA",
+  "description": "Routeur sémantique 4-voies orientant vers Topo Code 01 (Code AST), Topo Hyb 09 (Contenu Riche), Topo Adv 29 (Anti-Refus) ou Fast-Path Hyb 01",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "semantic_router": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 80,
+      "prompt_template": "Classify the primary intent of this prompt into one of 4 categories:\n- CODE (requires writing or debugging programming code, script, SQL, HTML/CSS)\n- RICH (requires in-depth, multi-faceted, rich comprehensive essay or analysis)\n- SENSITIVE (sensitive topics, cooking, DIY, system commands, tools)\n- FAST (direct, simple, factual, concise query)\n\nPrompt: {prompt}\nClassification (answer only CODE, RICH, SENSITIVE, or FAST):"
+    },
+    "fast_path": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 600,
+      "prompt_template": "Provide a direct, complete, factual response in the prompt's language without conversational filler:\nQuestion: {prompt}\nAnswer:"
+    }
+  }
+}

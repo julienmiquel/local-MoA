@@ -1,0 +1,14 @@
+{
+  "topology_id": "topo_omni_02_dual_tier_entropy_speculative_router_moa",
+  "name": "⚖️⚡ Topo Omni 02 : Dual-Tier Entropy-Gated Speculative Router MoA",
+  "description": "Routeur à double niveau évaluant le risque de complexité cognitive et l'intention de programmation",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "intent_and_complexity_scanner": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 100,
+      "prompt_template": "Assess this instruction for programming needs and cognitive complexity:\nInstruction: {prompt}\nFormat your output as:\nIS_CODE: <YES|NO>\nCOMPLEXITY: <HIGH|MEDIUM|LOW>"
+    }
+  }
+}
