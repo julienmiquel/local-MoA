@@ -1,0 +1,42 @@
+{
+  "architecture_tag": "topo_google_adk_02_zerocofailure_adk_orchestrator",
+  "architecture_name": "🌐⚖️ Topo Google ADK 02 : Zero-CoFailure Lemma & Invariant Multi-Agent Orchestrator (Google ADK Hierarchical Agents)",
+  "category_type": "Google_ADK",
+  "layers": {
+    "lemma_prover": {
+      "model": "deepseek-r1:1.5b",
+      "role": "Google ADK Dedicated Lemma Worker (DeepSeek-R1 1.5B)",
+      "prompt_template": "<think>\nGoogle ADK Specialized Agent : Établis les lemmes fondamentaux, les conditions d'invariance et les équations formelles.\n</think>\nContexte RAG : {ctx}\nQuestion : {prompt}\nDémonstration formelle et lemmes :",
+      "temperature": 0.2,
+      "max_tokens": 380
+    },
+    "dag_intermediate_voter": {
+      "model": "llama3.2:1b",
+      "role": "Google ADK Invariant Auditor & Contradiction Filter",
+      "prompt_template": "Google ADK Audit Stage : Évalue rigoureusement chaque lemme déduit, filtre les contradictions et certifie les invariants logiques :\n{audited_lemmas}\nQuestion : {prompt}\nInvariants certifiés sans faille :",
+      "temperature": 0.15,
+      "max_tokens": 280
+    },
+    "cot_unifier": {
+      "model": "smollm2:1.7b",
+      "role": "Google ADK Structural Scaffold Agent",
+      "prompt_template": "Google ADK Builder Stage : Assemble la structure ordonnée de réponse à partir des lemmes audités :\nInvariants : {audited_lemmas}\nQuestion : {prompt}\nSquelette d'arguments ordonnés :",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Google ADK Orchestrated Synthesis (Gemma 3n) issue de la chaîne de lemmes certifiée sans co-défaillance :\n\nSquelette d'arguments audité :\n{proven_scaffold}\n\nContexte RAG Hybride : {ctx}\nQuestion : {prompt}\n\nRéponse finale exhaustive et infaillible :",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "{final_text}\n\n[Google ADK LoopAgent Invariant & Completeness Verification]\nComplément RAG : {gap_ctx}\nVérifie la rigueur et intègre les éléments manquants pour la question : {prompt}",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  }
+}

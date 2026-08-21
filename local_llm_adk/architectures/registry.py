@@ -5,10 +5,13 @@ Architecture Registry: Dynamically loads and instantiates all 10 architectures f
 
 from __future__ import annotations
 
+import json
 import os
-from typing import Dict, List, Type
+import tempfile
+from typing import Any, Dict, List, Optional, Type, Union
 
 from local_llm_adk.architectures.base_architecture import BaseCollectiveArchitecture
+from local_llm_adk.architectures.engines.declarative_moa_engine import DeclarativeMoAEngine
 from local_llm_adk.architectures.credibility_weighted_elastic_moa import CredibilityWeightedElasticMoAArchitecture
 from local_llm_adk.architectures.credibility_weighted_gemma_rag import CredibilityWeightedGemmaRAGArchitecture
 from local_llm_adk.architectures.dag_voting_completeness_elastic_moa import DAGVotingCompletenessElasticMoAArchitecture
@@ -130,11 +133,174 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
 }
 
 
-def load_all_architectures() -> List[BaseCollectiveArchitecture]:
-    """Instantiates and returns all registered architectures with their dedicated JSON configs."""
+def list_available_moa_ids(config_dir: Optional[str] = None) -> List[str]:
+    """Returns a sorted list of all available MoA architecture IDs in the repo."""
+    base_dir = config_dir or CONFIGS_DIR
+    if not os.path.exists(base_dir):
+        return []
+    files = [f for f in os.listdir(base_dir) if f.endswith(".json")]
+    return sorted([os.path.splitext(f)[0] for f in files])
+
+
+def list_available_moa_architectures(config_dir: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Returns detailed metadata (tag, name, category, file path) for all available MoA architectures."""
+    base_dir = config_dir or CONFIGS_DIR
+    if not os.path.exists(base_dir):
+        return []
+    results = []
+    for f in sorted(os.listdir(base_dir)):
+        if f.endswith(".json"):
+            path = os.path.join(base_dir, f)
+            tag = os.path.splitext(f)[0]
+            try:
+                with open(path, "r", encoding="utf-8") as fp:
+                    data = json.load(fp)
+                results.append({
+                    "architecture_tag": data.get("architecture_tag", tag),
+                    "architecture_name": data.get("architecture_name", tag),
+                    "category_type": data.get("category_type", "Declarative"),
+                    "config_path": path,
+                    "is_class_mapped": tag in ARCHITECTURE_CLASS_MAP,
+                })
+            except Exception:
+                results.append({
+                    "architecture_tag": tag,
+                    "architecture_name": tag,
+                    "category_type": "Unknown",
+                    "config_path": path,
+                    "is_class_mapped": tag in ARCHITECTURE_CLASS_MAP,
+                })
+    return results
+
+
+def get_architecture(
+    moa_id_or_config: Union[str, Dict[str, Any], BaseCollectiveArchitecture],
+    config_dir: Optional[str] = None,
+) -> BaseCollectiveArchitecture:
+    """
+    Instantiates an MoA architecture from:
+      1. An existing BaseCollectiveArchitecture instance
+      2. A dict configuration
+      3. An MoA ID (e.g. 'topo_1_elastic_moa_base', 'topo_adv_01_mcts_speculative_reasoning')
+      4. A JSON config file path (e.g. 'path/to/topo.json')
+      5. A URI string ('moa:topo_1_elastic_moa_base', 'local:moa/topo_1_elastic_moa_base')
+    """
+    if isinstance(moa_id_or_config, BaseCollectiveArchitecture):
+        return moa_id_or_config
+
+    base_dir = config_dir or CONFIGS_DIR
+
+    # Dict in-memory config
+    if isinstance(moa_id_or_config, dict):
+        cfg_dict = moa_id_or_config
+        tag = cfg_dict.get("architecture_tag", "custom_moa")
+        if tag in ARCHITECTURE_CLASS_MAP:
+            return ARCHITECTURE_CLASS_MAP[tag](config_path=cfg_dict)
+        elif "titan" in tag.lower():
+            return TitanExtremeMoAEngine(config_path=cfg_dict)
+        else:
+            return DeclarativeMoAEngine(config_path=cfg_dict)
+
+    if not isinstance(moa_id_or_config, str):
+        raise TypeError(
+            f"Expected str, dict, or BaseCollectiveArchitecture, got {type(moa_id_or_config).__name__}"
+        )
+
+    raw_id = moa_id_or_config.strip()
+
+    # Strip prefixes
+    clean_id = raw_id
+    prefixes = [
+        "local:ollama/moa:", "local:ollama/moa/", "ollama:moa:", "ollama:moa/",
+        "local:moa/", "local:moa:", "moa:", "local:ollama/", "ollama:", "local:",
+    ]
+    for p in prefixes:
+        if clean_id.startswith(p):
+            clean_id = clean_id[len(p):]
+            break
+
+    # 1. Direct file path
+    candidate_paths = [
+        clean_id,
+        os.path.abspath(clean_id),
+        os.path.join(base_dir, clean_id),
+        os.path.join(base_dir, f"{clean_id}.json" if not clean_id.endswith(".json") else clean_id),
+    ]
+    found_file = None
+    for cp in candidate_paths:
+        if os.path.isfile(cp):
+            found_file = os.path.abspath(cp)
+            break
+
+    if found_file:
+        try:
+            with open(found_file, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            tag = cfg.get("architecture_tag", os.path.splitext(os.path.basename(found_file))[0])
+        except Exception:
+            tag = os.path.splitext(os.path.basename(found_file))[0]
+
+        if tag in ARCHITECTURE_CLASS_MAP:
+            return ARCHITECTURE_CLASS_MAP[tag](config_path=found_file)
+        elif "titan" in tag.lower() or "titan" in os.path.basename(found_file).lower():
+            return TitanExtremeMoAEngine(config_path=found_file)
+        else:
+            return DeclarativeMoAEngine(config_path=found_file)
+
+    # 2. Tag lookup in ARCHITECTURE_CLASS_MAP
+    tag = clean_id.replace(".json", "")
+    if tag in ARCHITECTURE_CLASS_MAP:
+        cfg_file = os.path.join(base_dir, f"{tag}.json")
+        if os.path.exists(cfg_file):
+            return ARCHITECTURE_CLASS_MAP[tag](config_path=cfg_file)
+
+    # 3. Exact stem lookup in configs dir
+    available_files = [f for f in os.listdir(base_dir) if f.endswith(".json")] if os.path.exists(base_dir) else []
+    stem_map = {os.path.splitext(f)[0]: f for f in available_files}
+
+    if tag in stem_map:
+        cfg_file = os.path.join(base_dir, stem_map[tag])
+        if tag in ARCHITECTURE_CLASS_MAP:
+            return ARCHITECTURE_CLASS_MAP[tag](config_path=cfg_file)
+        elif "titan" in tag.lower():
+            return TitanExtremeMoAEngine(config_path=cfg_file)
+        else:
+            return DeclarativeMoAEngine(config_path=cfg_file)
+
+    # 4. Partial / fuzzy match in configs dir (e.g. "adv_01", "titan_01", "topo_1")
+    matches = [s for s in stem_map.keys() if tag.lower() == s.lower() or tag.lower() in s.lower() or s.lower().startswith(tag.lower())]
+    if len(matches) == 1:
+        matched_stem = matches[0]
+        cfg_file = os.path.join(base_dir, stem_map[matched_stem])
+        if matched_stem in ARCHITECTURE_CLASS_MAP:
+            return ARCHITECTURE_CLASS_MAP[matched_stem](config_path=cfg_file)
+        elif "titan" in matched_stem.lower():
+            return TitanExtremeMoAEngine(config_path=cfg_file)
+        else:
+            return DeclarativeMoAEngine(config_path=cfg_file)
+
+    available_ids = sorted(list(stem_map.keys()))
+    sample_ids = ", ".join(available_ids[:6])
+    raise ValueError(
+        f"MoA architecture '{moa_id_or_config}' not found. "
+        f"Available ({len(available_ids)} total in repo): {sample_ids}, ... "
+        f"Use list_available_moa_ids() to inspect all available IDs."
+    )
+
+
+def get_moa_config(moa_id_or_path: str, config_dir: Optional[str] = None) -> Dict[str, Any]:
+    """Loads and returns the raw JSON configuration dict for a given MoA ID or file path."""
+    arch = get_architecture(moa_id_or_path, config_dir=config_dir)
+    return arch.config
+
+
+def load_all_architectures(config_dir: Optional[str] = None) -> List[BaseCollectiveArchitecture]:
+    """Instantiates and returns all registered and available MoA architectures from the configs directory."""
+    base_dir = config_dir or CONFIGS_DIR
     instances = []
+    # Load mapped classes first
     for tag, arch_cls in ARCHITECTURE_CLASS_MAP.items():
-        cfg_file = os.path.join(CONFIGS_DIR, f"{tag}.json")
+        cfg_file = os.path.join(base_dir, f"{tag}.json")
         if os.path.exists(cfg_file):
             instances.append(arch_cls(config_path=cfg_file))
         else:

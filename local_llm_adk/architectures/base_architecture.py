@@ -24,7 +24,7 @@ class ArchitectureOutput:
     """Standardized output produced by any collective agent architecture execution."""
 
     architecture_tag: str
-    synthesized_text: str
+    synthesized_text: str = ""
     citations: List[str] = field(default_factory=list)
     latency_seconds: float = 0.0
     iterations_count: int = 1
@@ -37,6 +37,20 @@ class ArchitectureOutput:
     hallucination_rate_percent: float = 0.0
     co_failure_rate: float = 0.0
     task_id: str = "default_task"
+    final_text: str = ""
+    total_tokens: int = 0
+    iterations: int = 1
+    final_score: float = 100.0
+    completeness_rate: float = 100.0
+    hallucination_rate: float = 0.0
+    memory_footprint: str = "11.0 GB VRAM"
+
+    def __post_init__(self):
+        if not self.final_text and self.synthesized_text:
+            self.final_text = self.synthesized_text
+        elif not self.synthesized_text and self.final_text:
+            self.synthesized_text = self.final_text
+
 
 
 @dataclass
@@ -207,6 +221,22 @@ def clean_model_verbiage(text: str) -> str:
     return cleaned if cleaned else text.strip()
 
 
+def safe_format(template_str: str, **kwargs) -> str:
+    """Safe format template handling missing keys without throwing KeyError."""
+    class SafeDict(dict):
+        def __missing__(self, key):
+            return "{" + key + "}"
+
+    clean_kwargs = {k: ("" if v is None else str(v)) for k, v in kwargs.items()}
+    try:
+        return template_str.format_map(SafeDict(**clean_kwargs))
+    except Exception:
+        out = template_str
+        for k, v in clean_kwargs.items():
+            out = out.replace(f"{{{k}}}", v)
+        return out
+
+
 def query_local_ollama(
     model: str,
     prompt: str,
@@ -318,12 +348,13 @@ def query_local_ollama(
 class BaseCollectiveArchitecture(ABC):
     """Abstract Base Class for all Modular Agent Architectures."""
 
-    def __init__(self, config_path: Union[str, Dict[str, Any]]):
+    def __init__(self, config_path: Union[str, Dict[str, Any]], **kwargs):
         self.config_path = config_path if isinstance(config_path, str) else "in_memory_config"
         self.config = self.load_config(config_path)
-        self.architecture_tag = self.config.get("architecture_tag", "unknown")
-        self.architecture_name = self.config.get("architecture_name", "Unknown Architecture")
+        self.architecture_tag = kwargs.get("architecture_tag", self.config.get("topology_id", self.config.get("architecture_tag", "unknown")))
+        self.architecture_name = self.config.get("name", self.config.get("architecture_name", "Unknown Architecture"))
         self.category_type = self.config.get("category_type", "Base")
+        self.memory_footprint = self.config.get("memory_footprint", "11.0 GB VRAM")
 
     def load_config(self, path: Union[str, Dict[str, Any]]) -> Dict[str, Any]:
         if isinstance(path, dict):
@@ -331,7 +362,6 @@ class BaseCollectiveArchitecture(ABC):
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    @abstractmethod
     def execute(
         self,
         *args,
@@ -343,4 +373,30 @@ class BaseCollectiveArchitecture(ABC):
         **kwargs,
     ) -> Union[ArchitectureOutput, ArchitectureExecutionResult]:
         """Executes the specific multi-agent pipeline on the given user prompt."""
-        pass
+        if prompt is None and args:
+            prompt = args[0] if isinstance(args[0], str) else ""
+        retriever = (retrievers or {}).get("dense") or (retrievers or {}).get("hybrid")
+        return self._execute(prompt or "", retriever=retriever, required_facts=required_facts or [])
+
+    def _execute(self, prompt: str, retriever: Optional[Any] = None, required_facts: Optional[List[str]] = None) -> ArchitectureOutput:
+        """Default fallback implementation for _execute calling execute."""
+        res = self.execute(task_id="bench", prompt=prompt, required_facts=required_facts or [], complexity="medium", retrievers={"dense": retriever} if retriever else {})
+        if isinstance(res, ArchitectureOutput):
+            return res
+        return ArchitectureOutput(
+            architecture_tag=getattr(res, "architecture_tag", self.architecture_tag),
+            final_text=getattr(res, "final_text", ""),
+            latency_seconds=getattr(res, "latency_seconds", 0.0),
+            total_tokens=getattr(res, "total_tokens", 0),
+            iterations=getattr(res, "iterations", 1),
+            final_score=getattr(res, "final_score", 0.0),
+            completeness_rate=getattr(res, "completeness_rate", 0.0),
+            hallucination_rate=getattr(res, "hallucination_rate", 0.0),
+            co_failure_rate=getattr(res, "co_failure_rate", 0.0),
+            memory_footprint=self.memory_footprint,
+        )
+
+
+BaseArchitecture = BaseCollectiveArchitecture
+
+

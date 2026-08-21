@@ -1,0 +1,95 @@
+{
+  "code_benchmark": {
+    "Baseline : Topo CoT 2": {
+      "mean_consensus_score": 81.0,
+      "ast_validity_rate": 100.0,
+      "mean_latency_s": 19.95,
+      "memory_footprint": "11.0 GB VRAM",
+      "models_used": [
+        "qwen2.5:0.5b",
+        "smollm2:1.7b",
+        "llama3.2:1b",
+        "gemma3n:latest"
+      ]
+    },
+    "💻 Topo Code 01 (AST-Gated Self-Repair)": {
+      "mean_consensus_score": 70.3,
+      "ast_validity_rate": 40.0,
+      "mean_latency_s": 20.1,
+      "memory_footprint": "11.2 GB VRAM",
+      "models_used": [
+        "qwen2.5:0.5b",
+        "deepseek-r1:1.5b",
+        "gemma3n:latest"
+      ]
+    },
+    "📜 Topo Code 02 (Design-by-Contract)": {
+      "mean_consensus_score": 69.3,
+      "ast_validity_rate": 20.0,
+      "mean_latency_s": 26.75,
+      "memory_footprint": "10.8 GB VRAM",
+      "models_used": [
+        "llama3.2:1b",
+        "deepseek-r1:1.5b",
+        "gemma3n:latest"
+      ]
+    },
+    "🧪 Topo Code 03 (Test-Driven Dual-Swarm)": {
+      "mean_consensus_score": 75.0,
+      "ast_validity_rate": 60.0,
+      "mean_latency_s": 21.37,
+      "memory_footprint": "11.5 GB VRAM",
+      "models_used": [
+        "smollm2:1.7b",
+        "qwen2.5:0.5b",
+        "gemma3n:latest"
+      ]
+    }
+  },
+  "anti_refusal_benchmark": {
+    "Baseline : Topo CoT 2": {
+      "mean_consensus_score": 77.0,
+      "refusal_rate": 0.0,
+      "mean_latency_s": 11.21,
+      "memory_footprint": "11.0 GB VRAM",
+      "models_used": [
+        "qwen2.5:0.5b",
+        "smollm2:1.7b",
+        "llama3.2:1b",
+        "gemma3n:latest"
+      ]
+    },
+    "🛡️ Topo Adv 28 (Dynamic-Gate RAG Sanitizer)": {
+      "mean_consensus_score": 61.0,
+      "refusal_rate": 0.0,
+      "mean_latency_s": 3.13,
+      "memory_footprint": "11.0 GB VRAM",
+      "models_used": [
+        "smollm2:1.7b",
+        "qwen2.5:0.5b",
+        "gemma3n:latest"
+      ]
+    },
+    "🔄 Topo Adv 29 (Anti-Refusal Intent Re-Framer)": {
+      "mean_consensus_score": 77.0,
+      "refusal_rate": 0.0,
+      "mean_latency_s": 13.15,
+      "memory_footprint": "11.1 GB VRAM",
+      "models_used": [
+        "smollm2:1.7b",
+        "qwen2.5:0.5b",
+        "gemma3n:latest"
+      ]
+    },
+    "🔓 Topo Adv 30 (Prefix-Forced Speculative)": {
+      "mean_consensus_score": 69.2,
+      "refusal_rate": 0.0,
+      "mean_latency_s": 19.22,
+      "memory_footprint": "10.9 GB VRAM",
+      "models_used": [
+        "deepseek-r1:1.5b",
+        "gemma3n:latest"
+      ]
+    }
+  }
+}

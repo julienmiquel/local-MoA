@@ -1,0 +1,26 @@
+{
+  "topology_id": "topo_adv_28_dynamic_gate_rag_sanitizer_moa",
+  "name": "🛡️ Topo Adv 28 : Dynamic-Gate RAG Sanitizer & Parametric Fallback MoA",
+  "description": "Filtre d'entailment NLI dynamique désactivant le RAG hors-sujet et évitant les hallucinations de contexte",
+  "memory_footprint": "11.0 GB VRAM",
+  "layers": {
+    "rag_nli_gate": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 120,
+      "prompt_template": "Classify if the context is directly relevant and helpful to answer the question:\nQuestion: {prompt}\nContext: {ctx}\n\nAnswer only 'RELEVANT' or 'IRRELEVANT':"
+    },
+    "speculative_drafter": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.1,
+      "max_tokens": 350,
+      "prompt_template": "Question: {prompt}\nValid Context: {sanitized_ctx}\nDirect factual draft:"
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 800,
+      "prompt_template": "Draft: {draft}\nContext: {sanitized_ctx}\nQuestion: {prompt}\nDirect final complete answer:"
+    }
+  }
+}

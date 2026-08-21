@@ -42,9 +42,9 @@ class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
             m_id = prop["model"]
             role = prop["role"]
             ret_type = prop["retriever_type"]
-            retriever = retrievers.get(ret_type, retrievers.get("dense"))
+            retriever = retrievers.get(ret_type, retrievers.get("dense")) if retrievers else None
 
-            c = retriever.retrieve(prompt, top_k=1)
+            c = retriever.retrieve(prompt, top_k=1) if retriever else []
             ctx = c[0].chunk.content if c else ""
             if c:
                 citations.append(c[0].chunk.chunk_id)
@@ -82,7 +82,8 @@ class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
             if missed_final:
                 iterations += 1
                 ret_type = comp_cfg.get("retriever_type", "hybrid")
-                gap_chunks = retrievers.get(ret_type, retrievers["dense"]).retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_ret = retrievers.get(ret_type, retrievers.get("dense")) if retrievers else None
+                gap_chunks = gap_ret.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1) if gap_ret else []
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=comp_cfg.get("refiner_model", "gemma3n:latest"),

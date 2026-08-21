@@ -1,0 +1,26 @@
+{
+  "topology_id": "topo_code_02_design_by_contract_moa",
+  "name": "📜 Topo Code 02 : Design-by-Contract & Invariant-Driven Speculative Code MoA",
+  "description": "Spécification formelle des types, pré/post-conditions et génération d'invariants avant synthèse certifiée",
+  "memory_footprint": "10.8 GB VRAM",
+  "layers": {
+    "contract_specifier": {
+      "model": "llama3.2:1b",
+      "temperature": 0.1,
+      "max_tokens": 350,
+      "prompt_template": "Analyze the technical requirements and formalize the function contract:\n1. Input/Output Types and Signatures\n2. Preconditions & Postconditions\n3. Algorithmic Complexity Goal\n\nTask: {prompt}\n\nContract Specification:"
+    },
+    "invariant_deductive_coder": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.1,
+      "max_tokens": 550,
+      "prompt_template": "<think>Développer l'implémentation formelle respectant strictement le contrat et tous les invariants.</think>\nContract:\n{contract}\n\nTask: {prompt}\n\nCertified Implementation:"
+    },
+    "contract_auditor_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 800,
+      "prompt_template": "You are the Senior Technical Lead. Format the final documented solution adhering to the contract:\n\nContract:\n{contract}\n\nImplementation:\n{implementation}\n\nTask: {prompt}\n\nFinal response with clean code and explanations:"
+    }
+  }
+}

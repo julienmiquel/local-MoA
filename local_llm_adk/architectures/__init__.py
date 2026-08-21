@@ -12,6 +12,10 @@ from local_llm_adk.architectures.base_architecture import (
 )
 from local_llm_adk.architectures.registry import (
     ARCHITECTURE_CLASS_MAP,
+    get_architecture,
+    get_moa_config,
+    list_available_moa_architectures,
+    list_available_moa_ids,
     load_all_architectures,
 )
 
@@ -23,4 +27,8 @@ __all__ = [
     "query_local_ollama",
     "ARCHITECTURE_CLASS_MAP",
     "load_all_architectures",
+    "get_architecture",
+    "get_moa_config",
+    "list_available_moa_ids",
+    "list_available_moa_architectures",
 ]

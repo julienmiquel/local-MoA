@@ -1,0 +1,26 @@
+{
+  "topology_id": "topo_code_03_test_driven_dual_swarm_moa",
+  "name": "🧪 Topo Code 03 : Test-Driven Dual-Swarm Code Assembler MoA",
+  "description": "Génération simultanée de cas de tests unitaires et de code source avec vérification en sandbox",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "test_generator": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 300,
+      "prompt_template": "Generate 3 crucial unit test assertions / edge cases for the following coding task:\n\nTask: {prompt}\n\nUnit tests & edge cases:"
+    },
+    "swarm_developer": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.1,
+      "max_tokens": 500,
+      "prompt_template": "Write the clean code implementation satisfying these requirements:\n\nTask: {prompt}\nTarget Test Invariants:\n{tests}\n\nCode:"
+    },
+    "unified_code_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 800,
+      "prompt_template": "You are a Principal Software Engineer. Deliver the documented production code with tests:\n\nImplementation:\n{code}\n\nEdge Cases Considered:\n{tests}\n\nTask: {prompt}\n\nFinal complete code response:"
+    }
+  }
+}

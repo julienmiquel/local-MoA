@@ -24,10 +24,28 @@ class DAGVotingMoAEngine(BaseCollectiveArchitecture):
 
     def execute(
         self,
-        prompt: str,
+        *args,
+        prompt: Optional[str] = None,
+        task_id: str = "default_task",
+        required_facts: Optional[List[str]] = None,
         complexity: str = "Medium",
         retrievers: Optional[Dict[str, Any]] = None,
+        **kwargs,
     ) -> ArchitectureOutput:
+        if len(args) == 1:
+            prompt = args[0]
+        elif len(args) == 2:
+            task_id, prompt = args[0], args[1]
+        elif len(args) == 3:
+            task_id, prompt, required_facts = args[0], args[1], args[2]
+        elif len(args) == 4:
+            task_id, prompt, required_facts, complexity = args[0], args[1], args[2], args[3]
+        elif len(args) >= 5:
+            task_id, prompt, required_facts, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
+
+        prompt = prompt or ""
+        required_facts = required_facts or []
+
         t0 = time.perf_counter()
         citations: List[str] = []
         iterations = 1
