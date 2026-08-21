@@ -28,9 +28,13 @@ from local_llm_adk.benchmarks.alpacaeval_expanded_dataset import (
 )
 from local_llm_adk.rag.retrievers import (
     BM25Retriever,
+    ContextualCompressionRerankRetriever,
     DenseVectorRetriever,
     GraphEntityRetriever,
+    HierarchicalParentChunkRetriever,
+    HyDEContextualRerankRetriever,
     HybridRRFRetriever,
+    SelfReflectiveAgenticRetriever,
 )
 
 
@@ -39,17 +43,29 @@ def build_retrievers():
     bm25_retriever = BM25Retriever()
     graph_retriever = GraphEntityRetriever()
     hybrid_retriever = HybridRRFRetriever()
+    hyde_retriever = HyDEContextualRerankRetriever()
+    contextual_retriever = ContextualCompressionRerankRetriever()
+    hierarchical_retriever = HierarchicalParentChunkRetriever()
+    self_reflective_retriever = SelfReflectiveAgenticRetriever()
 
     dense_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
     bm25_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
     graph_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
     hybrid_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    hyde_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    contextual_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    hierarchical_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
+    self_reflective_retriever.index(EXPANDED_35_KNOWLEDGE_BASE)
 
     return {
         "dense": dense_retriever,
         "bm25": bm25_retriever,
         "graph": graph_retriever,
         "hybrid": hybrid_retriever,
+        "hyde_rerank": hyde_retriever,
+        "contextual_rerank": contextual_retriever,
+        "parent_hierarchical": hierarchical_retriever,
+        "self_reflective": self_reflective_retriever,
     }
 
 

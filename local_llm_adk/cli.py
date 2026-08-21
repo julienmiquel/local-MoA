@@ -79,12 +79,37 @@ def main():
         help="Lancer la suite de vérification automatique multi-nœuds (2, 3, 5 nœuds)",
     )
     parser.add_argument(
+        "--moa",
+        type=str,
+        default=None,
+        help="ID de l'architecture MoA (ex: topo_1_elastic_moa_base, topo_adv_01_...) ou chemin d'un fichier de config JSON à instancier avec Ollama",
+    )
+    parser.add_argument(
+        "--list-moa",
+        action="store_true",
+        help="Lister toutes les architectures MoA disponibles dans le repo",
+    )
+    parser.add_argument(
         "--collective-agents", "--treatise", "-m",
         action="store_true",
         help="Générer le Traité académique complet sur l'Intelligence Collective des LLMs",
     )
 
     args = parser.parse_args()
+
+    if args.list_moa:
+        from local_llm_adk.models.ollama import OllamaMixtureOfAgents
+        print_banner()
+        print(f"📋 \033[1;96mARCHITECTURES MIXTURE-OF-AGENTS (MoA) DISPONIBLES DANS LE REPO\033[0m\n")
+        details = OllamaMixtureOfAgents.list_moa_details()
+        print(f"{'ID / TAG':<55} | {'CATÉGORIE':<20} | {'STATUT CLASSE'}")
+        print("-" * 95)
+        for item in details:
+            mapped_str = "Dédiée" if item.get("is_class_mapped") else "Déclarative"
+            print(f"• \033[92m{item['architecture_tag']:<53}\033[0m | {item.get('category_type', 'MoA'):<20} | {mapped_str}")
+        print(f"\nTotal : \033[1;93m{len(details)}\033[0m architectures prêtes à l'emploi.")
+        print(f"Exécution directe : \033[94mpython -m local_llm_adk.cli --moa <ID_OU_FICHIER_JSON> --query \"Votre question\"\033[0m\n")
+        sys.exit(0)
 
     if args.verify:
         from tests.verify_adk import run_all_verifications
@@ -99,6 +124,37 @@ def main():
         engine = TreatiseEngine(backend=args.backend, num_nodes=args.nodes, output_path=output_path)
         engine.generate_full_treatise()
         print(f"✅ Traité sauvegardé avec succès dans : \033[94m{output_path}\033[0m\n")
+        sys.exit(0)
+
+    if args.moa:
+        from local_llm_adk.models.ollama import OllamaMixtureOfAgents
+        print_banner()
+        print(f"⚡ \033[1;96mEXÉCUTION MIXTURE-OF-AGENTS VIA OLLAMA\033[0m")
+        print(f"🧬 Architecture : \033[93m{args.moa}\033[0m")
+        print(f"📌 Requête : « {args.query} »\n")
+
+        moa_model = OllamaMixtureOfAgents.from_moa(args.moa)
+        print(f"✅ Architecture MoA instanciée : \033[92m{moa_model.architecture.architecture_name}\033[0m")
+        print(f"🏷️  Tag : \033[94m{moa_model.moa_id}\033[0m | Type : {getattr(moa_model.architecture, 'category_type', 'MoA')}\n")
+
+        print("\033[96m🚀 Exécution du pipeline multi-agents...\033[0m\n")
+        t0 = time.perf_counter()
+        out = moa_model.execute_moa(prompt=args.query)
+        elapsed = time.perf_counter() - t0
+
+        if hasattr(out, "proposals") and out.proposals:
+            p_text = ""
+            for idx, p in enumerate(out.proposals, 1):
+                p_text += f"🔹 [Proposition {idx}]\n{p}\n\n"
+            format_section(f"🌐 PROPOSITIONS INTERMÉDIAIRES ({len(out.proposals)} flux)", p_text.strip(), "\033[94m")
+
+        resp_text = getattr(out, "synthesized_text", str(out))
+        format_section("🌟 SYNTHÈSE FINALE AGRÉGÉE", resp_text, "\033[92m")
+
+        print(f"⏱️  Temps total : \033[93m{elapsed:.2f}s\033[0m | Proposers : {getattr(out, 'proposers_count', 1)} | Itérations : {getattr(out, 'iterations_count', 1)}")
+        if getattr(out, "citations", None):
+            print(f"📚 Citations RAG : {', '.join(out.citations)}")
+        print()
         sys.exit(0)
 
     print_banner()

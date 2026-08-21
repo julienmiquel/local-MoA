@@ -23,7 +23,7 @@ from local_llm_adk.models.base import BaseLocalLlm
 from local_llm_adk.models.diffusion_gemma import DiffusionGemmaLocalLlm
 from local_llm_adk.models.emulated import EmulatedLocalLlm
 from local_llm_adk.models.llama_cpp import LlamaCppLocalLlm
-from local_llm_adk.models.ollama import OllamaLocalLlm
+from local_llm_adk.models.ollama import OllamaLocalLlm, OllamaMixtureOfAgents
 from local_llm_adk.models.transformers_hf import TransformersLocalLlm
 from local_llm_adk.models.vllm_server import VllmLocalLlm
 
@@ -39,15 +39,17 @@ class UnifiedLocalLlmDispatcher(BaseLocalLlm):
     @classmethod
     def supported_models(cls) -> list[str]:
         return [
-            r"^local:(?!vllm/|ollama/|gguf/|hf/|diffusion/|emulated/).*",
+            r"^local:(?!vllm/|ollama/|gguf/|hf/|diffusion/|emulated/|moa/).*",
         ]
 
     def _resolve_backend_instance(self) -> BaseLocalLlm:
         m = self.model.lower()
-        if "vllm" in m:
+        if "moa" in m or m.startswith("topo_") or m.endswith(".json"):
+            return OllamaMixtureOfAgents(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
+        elif "vllm" in m:
             return VllmLocalLlm(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
         elif "ollama" in m:
-            return OllamaLocalLlm(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
+            return OllamaMixtureOfAgents(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
         elif "gguf" in m or "gemma4" in m:
             return LlamaCppLocalLlm(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
         elif "hf" in m or "gemma-2" in m or "gemma-3" in m:
@@ -65,7 +67,7 @@ class UnifiedLocalLlmDispatcher(BaseLocalLlm):
 def register_local_models() -> None:
     """Registers all local LLM classes with ADK LLMRegistry in explicit priority order."""
     LLMRegistry.register(VllmLocalLlm)
-    LLMRegistry.register(OllamaLocalLlm)
+    LLMRegistry.register(OllamaMixtureOfAgents)
     LLMRegistry.register(LlamaCppLocalLlm)
     LLMRegistry.register(TransformersLocalLlm)
     LLMRegistry.register(DiffusionGemmaLocalLlm)

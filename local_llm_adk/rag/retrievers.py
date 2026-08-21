@@ -267,3 +267,166 @@ class SelfReflectiveAgenticRetriever:
 
         graded_results.sort(key=lambda x: x.score, reverse=True)
         return graded_results[:top_k]
+
+
+class HyDEContextualRerankRetriever:
+    """
+    Hypothetical Document Embeddings (HyDE) with Cross-Relevance Reranking.
+    Synthesizes a hypothetical ideal answer representation and scores candidate chunks
+    via joint dense cosine similarity and lexical token co-occurrence.
+    """
+
+    def __init__(self, embedding_dim: int = 128, rrf_k: int = 40):
+        self.embedding_dim = embedding_dim
+        self.rrf_k = rrf_k
+        self.dense = DenseVectorRetriever(embedding_dim=embedding_dim)
+        self.bm25 = BM25Retriever()
+        self.chunks: List[DocumentChunk] = []
+
+    def index(self, chunks: List[DocumentChunk]) -> None:
+        self.chunks = chunks
+        self.dense.index(chunks)
+        self.bm25.index(chunks)
+
+    def _generate_hypothetical_passage(self, query: str) -> str:
+        """Synthesizes an idealized hypothetical document chunk for the query."""
+        keywords = re.findall(r"\b\w{3,}\b", query)
+        expansion = " ".join(keywords * 2)
+        return f"Document de référence et solution formelle : {query}. Démonstration, spécifications techniques, propriétés et preuves associées : {expansion}."
+
+    def retrieve(self, query: str, top_k: int = 3) -> List[RetrievalResult]:
+        hypo_doc = self._generate_hypothetical_passage(query)
+        dense_results = self.dense.retrieve(hypo_doc, top_k=len(self.chunks))
+        lexical_results = self.bm25.retrieve(query, top_k=len(self.chunks))
+
+        scores: Dict[str, float] = collections.defaultdict(float)
+        chunk_map: Dict[str, DocumentChunk] = {c.chunk_id: c for c in self.chunks}
+
+        for rank, res in enumerate(dense_results, start=1):
+            scores[res.chunk.chunk_id] += 1.5 / (self.rrf_k + rank)
+        for rank, res in enumerate(lexical_results, start=1):
+            scores[res.chunk.chunk_id] += 1.0 / (self.rrf_k + rank)
+
+        sorted_chunks = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        return [
+            RetrievalResult(
+                chunk=chunk_map[cid],
+                score=round(score * 120.0, 4),
+                retrieval_method="HyDE_Contextual_Rerank",
+            )
+            for cid, score in sorted_chunks[:top_k]
+        ]
+
+
+class ContextualCompressionRerankRetriever:
+    """
+    Contextual Compression & Semantic Reranking.
+    Extracts the highest-density factual sub-sentences from candidate chunks
+    and compresses context to eliminate distractors.
+    """
+
+    def __init__(self):
+        self.base_retriever = HybridRRFRetriever()
+        self.chunks: List[DocumentChunk] = []
+
+    def index(self, chunks: List[DocumentChunk]) -> None:
+        self.chunks = chunks
+        self.base_retriever.index(chunks)
+
+    def _compress_chunk(self, query: str, chunk: DocumentChunk) -> DocumentChunk:
+        """Compresses chunk content by prioritizing sentences with high query relevance."""
+        q_tokens = set(re.findall(r"\b\w{3,}\b", query.lower()))
+        sentences = re.split(r"(?<=[.!?])\s+", chunk.content)
+        scored_sentences: List[Tuple[str, float]] = []
+
+        for s in sentences:
+            s_tokens = set(re.findall(r"\b\w{3,}\b", s.lower()))
+            overlap = len(q_tokens & s_tokens)
+            scored_sentences.append((s, overlap))
+
+        scored_sentences.sort(key=lambda x: x[1], reverse=True)
+        top_sentences = [s for s, score in scored_sentences if score > 0] or sentences[:2]
+        compressed_text = " ".join(top_sentences)
+
+        return DocumentChunk(
+            chunk_id=f"{chunk.chunk_id}_compressed",
+            content=compressed_text,
+            metadata={**chunk.metadata, "original_chunk_id": chunk.chunk_id},
+            entities=chunk.entities,
+        )
+
+    def retrieve(self, query: str, top_k: int = 3) -> List[RetrievalResult]:
+        candidates = self.base_retriever.retrieve(query, top_k=top_k * 2)
+        compressed_results: List[RetrievalResult] = []
+
+        for res in candidates:
+            compressed_chunk = self._compress_chunk(query, res.chunk)
+            compressed_results.append(
+                RetrievalResult(
+                    chunk=compressed_chunk,
+                    score=round(res.score * 1.1, 4),
+                    retrieval_method="Contextual_Compression_Rerank",
+                )
+            )
+
+        compressed_results.sort(key=lambda x: x.score, reverse=True)
+        return compressed_results[:top_k]
+
+
+class HierarchicalParentChunkRetriever:
+    """
+    Hierarchical Parent-Child RAG.
+    Indexes fine-grained sentences (child chunks) for high-precision retrieval
+    while returning the broader parent document chunk for complete contextual grounding.
+    """
+
+    def __init__(self):
+        self.parent_chunks: List[DocumentChunk] = []
+        self.child_chunks: List[DocumentChunk] = []
+        self.child_to_parent: Dict[str, DocumentChunk] = {}
+        self.dense = DenseVectorRetriever()
+        self.bm25 = BM25Retriever()
+
+    def index(self, chunks: List[DocumentChunk]) -> None:
+        self.parent_chunks = chunks
+        self.child_chunks = []
+        self.child_to_parent = {}
+
+        for p_chunk in chunks:
+            sentences = re.split(r"(?<=[.!?])\s+", p_chunk.content)
+            for idx, s in enumerate(sentences):
+                if len(s.strip()) > 10:
+                    c_id = f"{p_chunk.chunk_id}_child_{idx}"
+                    c_chunk = DocumentChunk(
+                        chunk_id=c_id,
+                        content=s,
+                        metadata={"parent_id": p_chunk.chunk_id},
+                        entities=p_chunk.entities,
+                    )
+                    self.child_chunks.append(c_chunk)
+                    self.child_to_parent[c_id] = p_chunk
+
+        self.dense.index(self.child_chunks)
+        self.bm25.index(self.child_chunks)
+
+    def retrieve(self, query: str, top_k: int = 3) -> List[RetrievalResult]:
+        child_res = self.dense.retrieve(query, top_k=top_k * 3)
+        seen_parents: Set[str] = set()
+        results: List[RetrievalResult] = []
+
+        for cr in child_res:
+            parent = self.child_to_parent.get(cr.chunk.chunk_id)
+            if parent and parent.chunk_id not in seen_parents:
+                seen_parents.add(parent.chunk_id)
+                results.append(
+                    RetrievalResult(
+                        chunk=parent,
+                        score=round(cr.score * 100.0 + 10.0, 4),
+                        retrieval_method="Hierarchical_Parent_Chunk",
+                    )
+                )
+            if len(results) >= top_k:
+                break
+
+        return results
+
