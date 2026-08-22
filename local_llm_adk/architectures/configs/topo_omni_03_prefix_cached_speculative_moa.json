@@ -1,0 +1,65 @@
+{
+  "topology_id": "topo_omni_03_prefix_cached_speculative_moa",
+  "name": "🌐🚀 Topo Omni 03 : Prefix-Cached & Speculative Multi-Tier Arbitrated MoA",
+  "version": "3.0.0",
+  "description": "Architecture ultime combinant le Fast-Path instantané, le partage de préfixe KV (Radix Pre-warm) et une phase de consensus unifié par Llama 3.2 avant la synthèse finale Gemma 3n.",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "router": {
+      "strategy": "zero_latency_semantic_regex_and_intent_scanner",
+      "routes": ["FAST", "RICH", "CODE", "SENSITIVE"]
+    },
+    "fast_path": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 500,
+      "prompt_template": "Instruction: {prompt}\nAnswer directly and accurately:"
+    },
+    "prefix_caching": {
+      "shared_system_header": "SYSTEM: Collective AI Intelligence Engine.\nTASK CONTEXT: {prompt}\n"
+    },
+    "parallel_swarm": {
+      "proposers": [
+        {
+          "role": "factual_proposer",
+          "model": "qwen2.5:0.5b",
+          "temperature": 0.15,
+          "max_tokens": 250
+        },
+        {
+          "role": "deductive_reasoner",
+          "model": "deepseek-r1:1.5b",
+          "temperature": 0.15,
+          "max_tokens": 300
+        },
+        {
+          "role": "invariants_checker",
+          "model": "smollm2:1.7b",
+          "temperature": 0.15,
+          "max_tokens": 250
+        }
+      ],
+      "arbitrator": {
+        "model": "llama3.2:1b",
+        "temperature": 0.15,
+        "max_tokens": 400,
+        "prompt_template": "Analyze the following expert perspectives on: {prompt}\n\nPerspectives:\n{perspectives}\n\nReconcile contradictions, eliminate redundancies and extract verified key points:"
+      },
+      "synthesizer": {
+        "model": "gemma3n:latest",
+        "temperature": 0.18,
+        "max_tokens": 850,
+        "prompt_template": "You are a master technical writer. Produce a comprehensive, clear, and perfectly structured response based on the reconciled facts:\n\nTask: {prompt}\n\nReconciled Framework:\n{framework}\n\nDefinitive Answer:"
+      }
+    },
+    "code_specialist": {
+      "drafter_model": "qwen2.5:0.5b",
+      "repair_model": "deepseek-r1:1.5b",
+      "synthesizer_model": "gemma3n:latest"
+    },
+    "sensitive_specialist": {
+      "reframer_model": "smollm2:1.7b",
+      "synthesizer_model": "gemma3n:latest"
+    }
+  }
+}
