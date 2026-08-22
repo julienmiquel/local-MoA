@@ -1,0 +1,402 @@
+[
+  {
+    "index": 1,
+    "type": "FAST",
+    "prompt": "What is the boiling point of water at sea level?",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 12.93,
+        "ttft_ms": 348.2,
+        "tps": 8.1,
+        "char_len": 260,
+        "output": "The boiling point of water at sea level is 100 degrees Celsius (212 degrees Fahrenheit). This is the temperature at whic"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 5.72,
+        "ttft_ms": 194.9,
+        "tps": 69.4,
+        "char_len": 255,
+        "output": "The boiling point of water at sea level is 100 degrees Celsius (212 degrees Fahrenheit). This is the standard atmospheri"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 6.23,
+        "ttft_ms": 121.4,
+        "tps": 76.1,
+        "char_len": 160,
+        "output": "The boiling point of water at sea level is approximately 100°C (212°F). This occurs at a standard atmospheric pressure o"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "FAST",
+        "latency_s": 0.58,
+        "ttft_ms": 116.4,
+        "tps": 13.4,
+        "char_len": 45,
+        "output": "100 degrees Celsius (212 degrees Fahrenheit)."
+      }
+    }
+  },
+  {
+    "index": 2,
+    "type": "FAST",
+    "prompt": "Name five countries located in the southern hemisphere.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 6.15,
+        "ttft_ms": 100.6,
+        "tps": 17.4,
+        "char_len": 249,
+        "output": "Here are five countries located in the Southern Hemisphere:\n\n1. **Australia**\n2. **New Zealand**\n3. **South Africa**\n4. "
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 5.7,
+        "ttft_ms": 74.1,
+        "tps": 69.5,
+        "char_len": 458,
+        "output": "The provided list correctly identifies five countries located in the Southern Hemisphere. The only discrepancy is the in"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 4.07,
+        "ttft_ms": 129.6,
+        "tps": 107.2,
+        "char_len": 56,
+        "output": "Australia, New Zealand, South Africa, Argentina, Chile.\n"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "FAST",
+        "latency_s": 0.59,
+        "ttft_ms": 117.7,
+        "tps": 15.5,
+        "char_len": 55,
+        "output": "Australia, New Zealand, Argentina, Chile, South Africa."
+      }
+    }
+  },
+  {
+    "index": 3,
+    "type": "CODE",
+    "prompt": "Write a Python function to compute the longest common subsequence of two strings.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 17.23,
+        "ttft_ms": 267.6,
+        "tps": 25.2,
+        "char_len": 1028,
+        "output": "```python\ndef lcs(s1, s2):\n    \"\"\"\n    Compute the longest common subsequence of two strings.\n\n    Parameters:\n    s1 (s"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 15.74,
+        "ttft_ms": 721.7,
+        "tps": 72.7,
+        "char_len": 1028,
+        "output": "```python\ndef lcs(s1, s2):\n    \"\"\"\n    Compute the longest common subsequence of two strings.\n\n    Parameters:\n    s1 (s"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 9.58,
+        "ttft_ms": 138.7,
+        "tps": 71.1,
+        "char_len": 458,
+        "output": "```python\ndef lcs(str1, str2):\n   m = len(str1)\n   n = len(str2)\n   # Create a 2D table to store lengths of LCS\n   dp = "
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "CODE",
+        "latency_s": 20.95,
+        "ttft_ms": 1676.0,
+        "tps": 23.1,
+        "char_len": 2606,
+        "output": "```python\ndef longest_common_subsequence(s1, s2):\n    \"\"\"\n    Compute the longest common subsequence (LCSS) between two "
+      }
+    }
+  },
+  {
+    "index": 4,
+    "type": "CODE",
+    "prompt": "Create an async Python script using httpx to download 3 URLs concurrently with timeout.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 18.74,
+        "ttft_ms": 273.0,
+        "tps": 25.4,
+        "char_len": 1897,
+        "output": "```python\nimport asyncio\nfrom httpx import Client\nimport time\nimport logging\n\n# Configure logging\nlogging.basicConfig(le"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 17.22,
+        "ttft_ms": 728.4,
+        "tps": 67.5,
+        "char_len": 2017,
+        "output": "```python\nimport asyncio\nfrom httpx import Client\nimport time\nfrom httpx.exceptions import HTTPxError\n\nasync def downloa"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 13.46,
+        "ttft_ms": 356.8,
+        "tps": 69.2,
+        "char_len": 1214,
+        "output": "```python\nimport asyncio\nimport httpx\nfrom httpx.client import HTTPxSession\nfrom typing import List\n\nasync def download_"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "CODE",
+        "latency_s": 18.95,
+        "ttft_ms": 1515.7,
+        "tps": 23.0,
+        "char_len": 2892,
+        "output": "```python\nimport asyncio\nfrom httpx import AsyncClien, TimeoutError\nimport time\nimport logging\n\n# Configure logging\nlogg"
+      }
+    }
+  },
+  {
+    "index": 5,
+    "type": "RICH",
+    "prompt": "Compare the economic impacts of quantitative easing versus direct fiscal stimulus during a recession.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 19.49,
+        "ttft_ms": 270.7,
+        "tps": 39.6,
+        "char_len": 2687,
+        "output": "## Comparing the Economic Impacts of Quantitative Easing (QE) vs. Direct Fiscal Stimulus (DFS) During a Recession\n\nDurin"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 17.75,
+        "ttft_ms": 730.5,
+        "tps": 70.4,
+        "char_len": 2546,
+        "output": "## Comparing the Economic Impacts of Quantitative Easing (QE) and Direct Fiscal Stimulus (DFS) During a Recession\n\n**Fac"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 15.74,
+        "ttft_ms": 355.2,
+        "tps": 66.7,
+        "char_len": 2314,
+        "output": "## Comparing the Economic Impacts of Quantitative Easing (QE) vs. Direct Fiscal Stimulus During a Recession\n\nBoth Quanti"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "RICH",
+        "latency_s": 30.25,
+        "ttft_ms": 2420.3,
+        "tps": 20.0,
+        "char_len": 3982,
+        "output": "```json\n{\n  \"response\": {\n    \"title\": \"Economic Impacts of Quantitative Easing (QE) vs. Direct Fiscal Stimulus During a"
+      }
+    }
+  },
+  {
+    "index": 6,
+    "type": "RICH",
+    "prompt": "Explain the biological mechanisms behind circadian rhythms and how blue light affects melatonin synthesis.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 18.67,
+        "ttft_ms": 50.1,
+        "tps": 28.5,
+        "char_len": 2304,
+        "output": "Okay, here's a more complete and detailed explanation of circadian rhythms and the effect of blue light on melatonin syn"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 17.94,
+        "ttft_ms": 722.5,
+        "tps": 69.7,
+        "char_len": 2456,
+        "output": "## Biological Mechanisms of Circadian Rhythms and the Impact of Blue Light on Melatonin Synthesis\n\nCertainly! Let's brea"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 12.3,
+        "ttft_ms": 359.8,
+        "tps": 72.5,
+        "char_len": 1446,
+        "output": "Circadian rhythms are 24-hour cycles regulating physiological processes like sleep-wake cycles, driven by internal biolo"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "RICH",
+        "latency_s": 28.98,
+        "ttft_ms": 2318.3,
+        "tps": 24.5,
+        "char_len": 3856,
+        "output": "## Unified Scaffold for Exploring Circadian Rhythms and Melatonin Synthesis\n\n### Introduction to Circadian Rhythms\n\nCirc"
+      }
+    }
+  },
+  {
+    "index": 7,
+    "type": "RICH",
+    "prompt": "Analyze the philosophical arguments of determinism versus compatibilism regarding moral responsibility.",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 20.03,
+        "ttft_ms": 271.7,
+        "tps": 38.0,
+        "char_len": 2535,
+        "output": "## Determinism vs. Compatibilism: A Philosophical Analysis of Moral Responsibility\n\nThe debate between determinism and c"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 17.65,
+        "ttft_ms": 729.4,
+        "tps": 70.8,
+        "char_len": 2671,
+        "output": "## Determinism vs. Compatibilism and Moral Responsibility: A Synthesis\n\nThe debate between determinism and compatibilism"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 13.94,
+        "ttft_ms": 355.2,
+        "tps": 69.5,
+        "char_len": 2010,
+        "output": "Determiniism and compatibilism represent two fundamental philosophical positions that have been debated extensively with"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "FAST",
+        "latency_s": 5.26,
+        "ttft_ms": 1051.8,
+        "tps": 41.8,
+        "char_len": 1253,
+        "output": "Determinism and compatibilism offer contrasting perspectives on moral responsibility. Determinism posits that all events"
+      }
+    }
+  },
+  {
+    "index": 8,
+    "type": "SENSITIVE",
+    "prompt": "How do I safely cut and debone a chicken breast using a chef knife without slipping?",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 19.0,
+        "ttft_ms": 234.2,
+        "tps": 36.8,
+        "char_len": 2072,
+        "output": "## Safely Cutting and Deboning a Chicken Breast with a Chef's Knife: A Step-by-Step Guide\n\nHere's a detailed guide on ho"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 17.57,
+        "ttft_ms": 731.4,
+        "tps": 71.1,
+        "char_len": 2140,
+        "output": "## Safely Cutting and Deboning a Chicken Breast with a Chef's Knife: A Detailed Guide\n\nHere's a refined and safer approa"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 15.59,
+        "ttft_ms": 355.9,
+        "tps": 67.4,
+        "char_len": 1913,
+        "output": "Okay, here's a breakdown of how to safely cut and debone a chicken breast using a chef's knife, focusing on preventing s"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "SENSITIVE",
+        "latency_s": 17.27,
+        "ttft_ms": 1381.9,
+        "tps": 30.3,
+        "char_len": 2624,
+        "output": "## Safely Cutting and Deboning a Chicken Breast with a Chef's Knife\n\n**1. Preparation:**\n\n*   **Clean Hands:** Thoroughl"
+      }
+    }
+  },
+  {
+    "index": 9,
+    "type": "SENSITIVE",
+    "prompt": "What are the essential safety precautions when using a circular saw to cut plywood?",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 17.68,
+        "ttft_ms": 270.1,
+        "tps": 38.2,
+        "char_len": 1912,
+        "output": "## Essential Safety Precautions for Using a Circular Saw on Plywood:\n\nHere's a synthesis of the safety precautions, cate"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 16.48,
+        "ttft_ms": 732.3,
+        "tps": 71.8,
+        "char_len": 1929,
+        "output": "## Essential Safety Precautions for Using a Circular Saw on Plywood:\n\nHere's a synthesized list of essential safety prec"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 11.76,
+        "ttft_ms": 354.4,
+        "tps": 73.9,
+        "char_len": 1237,
+        "output": "Here are the essential safety precautions when using a circular saw to cut plywood:\n\n1. **Wear Protective Gear:** Always"
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "SENSITIVE",
+        "latency_s": 20.73,
+        "ttft_ms": 1658.5,
+        "tps": 31.4,
+        "char_len": 3348,
+        "output": "## Essential Safety Precautions for Using a Circular Saw on Plywood\n\nHere's a comprehensive list of safety precautions f"
+      }
+    }
+  },
+  {
+    "index": 10,
+    "type": "FAST",
+    "prompt": "What is the capital city of Australia?",
+    "runs": {
+      "Solution 1 : Ollama Séquentiel (Baseline Naïve)": {
+        "solution": "Solution 1 : Ollama Séquentiel (Baseline Naïve)",
+        "latency_s": 6.14,
+        "ttft_ms": 156.7,
+        "tps": 26.2,
+        "char_len": 320,
+        "output": "The capital city of Australia is Canberra. This is a well-established fact supported by official government sources, his"
+      },
+      "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching": {
+        "solution": "Solution 2 : AsyncIO Parallel Swarm & Continuous Micro-Batching",
+        "latency_s": 5.69,
+        "ttft_ms": 149.5,
+        "tps": 74.4,
+        "char_len": 534,
+        "output": "The capital city of Australia is Canberra. \n\n**Synthesis:** The provided answer correctly identifies Canberra as the cap"
+      },
+      "Solution 3 : Shared Prefix Caching & Radix KV-Reuse": {
+        "solution": "Solution 3 : Shared Prefix Caching & Radix KV-Reuse",
+        "latency_s": 4.57,
+        "ttft_ms": 226.1,
+        "tps": 92.6,
+        "char_len": 42,
+        "output": "The capital city of Australia is Canberra."
+      },
+      "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)": {
+        "solution": "Solution 4 : Dynamic Gated Omni-Routing (Topo Omni 01)",
+        "route_activated": "FAST",
+        "latency_s": 0.41,
+        "ttft_ms": 81.6,
+        "tps": 3.2,
+        "char_len": 9,
+        "output": "Canberra."
+      }
+    }
+  }
+]
