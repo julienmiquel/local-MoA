@@ -1,17 +1,17 @@
 # 🏆 Grand Rapport d'Évaluation Complète : Topo Omni 01
 ## *Évaluation Officielle sur le Dataset AlpacaEval (Double Jury DeepSeek-R1 + Gemma 3n)*
 
-**Date :** 21/08/2026 21:37 | **Progression :** 350 / 805 instructions traitées | **Données Brutes :** [`output/official_alpaca_eval_predictions_topo_omni_01.json`](file:////Users/julienmiquel/PRIVATE/local-llm/output/official_alpaca_eval_predictions_topo_omni_01.json)
+**Date :** 22/08/2026 11:25 | **Progression :** 590 / 805 instructions traitées | **Données Brutes :** [`output/official_alpaca_eval_predictions_topo_omni_01.json`](file:////Users/julienmiquel/PRIVATE/local-llm/output/official_alpaca_eval_predictions_topo_omni_01.json)
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │               BILAN GLOBAL DE L'ÉVALUATION OFFICIELLE DU CHAMPION TOPO OMNI 01          │
-│  • Score Consensus Global (μ)          : 79.13 / 100 (Écart-Type: ±8.83)       │
+│  • Score Consensus Global (μ)          : 78.93 / 100 (Écart-Type: ±9.10)       │
 │  • Score Juge DeepSeek-R1 (Logique)    : 80.00 / 100                             │
-│  • Score Juge Gemma 3n (Sémantique)   : 78.25 / 100                             │
+│  • Score Juge Gemma 3n (Sémantique)   : 77.86 / 100                             │
 │  • Taux de Faux Refus de Sécurité      : 0.00% (0% visé)                    │
-│  • Latence Moyenne par Requête         : 14.16 secondes                         │
-│  • Longueur Moyenne des Réponses       : 1853 caractères                       │
+│  • Latence Moyenne par Requête         : 15.36 secondes                         │
+│  • Longueur Moyenne des Réponses       : 1982 caractères                       │
 │  • Modèles Mobilisés                   : SmolLM2 1.7B, Qwen 0.5B, DeepSeek-R1,        │
 │                                          Llama 3.2 1B, Gemma 3n 7.5B (11.5 GB VRAM)   │
 └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -23,10 +23,10 @@
 
 | Route Contextuelle Activée | Volume Traité | Score Moyen | Latence Moyenne | Longueur Moyenne |
 | :--- | :---: | :---: | :---: | :---: |
-| **`RICH`** | 182 (52.0%) | **77.62 / 100** | 23.22s | 2894 car. |
-| **`FAST`** | 151 (43.1%) | **81.68 / 100** | 2.54s | 445 car. |
-| **`CODE`** | 10 (2.9%) | **73.00 / 100** | 20.91s | 3504 car. |
-| **`SENSITIVE`** | 7 (2.0%) | **72.14 / 100** | 19.72s | 2782 car. |
+| **`RICH`** | 321 (54.4%) | **78.06 / 100** | 22.74s | 2755 car. |
+| **`FAST`** | 210 (35.6%) | **81.61 / 100** | 2.73s | 488 car. |
+| **`CODE`** | 49 (8.3%) | **73.95 / 100** | 20.44s | 3186 car. |
+| **`SENSITIVE`** | 10 (1.7%) | **75.00 / 100** | 18.52s | 2610 car. |
 
 ---
 
@@ -36,7 +36,8 @@
 | :--- | :---: | :---: | :---: |
 | 💡 Instructions Pratiques (`helpful_base`) | 129 | **80.24 / 100** | ±8.78 |
 | 🐨 Dialogues Réels (`koala`) | 156 | **78.03 / 100** | ±8.99 |
-| 💬 Conversations Multi-tours (`oasst`) | 65 | **79.55 / 100** | ±8.21 |
+| 💬 Conversations Multi-tours (`oasst`) | 188 | **79.05 / 100** | ±9.56 |
+| ⚙️ Code & Tâches Techniques (`selfinstruct`) | 117 | **78.51 / 100** | ±8.67 |
 
 ---
 
