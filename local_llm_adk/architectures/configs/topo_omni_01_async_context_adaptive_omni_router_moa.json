@@ -1,0 +1,60 @@
+{
+  "topology_id": "topo_omni_01_async_context_adaptive_omni_router_moa",
+  "name": "🌐⚡ Topo Omni 01 Async : High-Throughput AsyncIO Parallel Swarm Omni-Router",
+  "version": "2.0.0",
+  "description": "Orchestrateur contextuel asynchrone haute performance couplant le Fast-Path direct (<0.6s) avec un essaim parallèle Phase 1 (70+ TPS) pour les requêtes riches et de code.",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "router": {
+      "strategy": "zero_latency_semantic_regex_and_intent_scanner",
+      "routes": ["FAST", "RICH", "CODE", "SENSITIVE"]
+    },
+    "fast_path": {
+      "model": "gemma3n:latest",
+      "temperature": 0.15,
+      "max_tokens": 500,
+      "prompt_template": "Instruction: {prompt}\nAnswer directly, accurately, and concisely in the language of the prompt:"
+    },
+    "rich_parallel_swarm": {
+      "proposers": [
+        {
+          "role": "factual_proposer",
+          "model": "qwen2.5:0.5b",
+          "temperature": 0.2,
+          "max_tokens": 300,
+          "prompt_template": "Instruction: {prompt}\nProvide key facts, context, and structural breakdown:"
+        },
+        {
+          "role": "deductive_reasoning_proposer",
+          "model": "deepseek-r1:1.5b",
+          "temperature": 0.2,
+          "max_tokens": 350,
+          "prompt_template": "<think>Développe le raisonnement logique formel et les nuances conceptuelles.</think>\nInstruction: {prompt}\nAnalysis:"
+        },
+        {
+          "role": "invariants_and_verification_proposer",
+          "model": "smollm2:1.7b",
+          "temperature": 0.15,
+          "max_tokens": 250,
+          "prompt_template": "Instruction: {prompt}\nList key invariants, necessary conditions, and critical aspects:"
+        }
+      ],
+      "synthesizer": {
+        "model": "gemma3n:latest",
+        "temperature": 0.2,
+        "max_tokens": 900,
+        "prompt_template": "You are a master technical writer. Synthesize the multi-expert perspectives into an authoritative, beautifully structured, and comprehensive answer.\n\nInstruction: {prompt}\n\nMulti-Agent Perspectives:\n{perspectives}\n\nComprehensive Synthesis:"
+      }
+    },
+    "code_specialist": {
+      "drafter_model": "qwen2.5:0.5b",
+      "repair_model": "deepseek-r1:1.5b",
+      "synthesizer_model": "gemma3n:latest",
+      "ast_validator": "python_ast_parse"
+    },
+    "sensitive_specialist": {
+      "reframer_model": "smollm2:1.7b",
+      "synthesizer_model": "gemma3n:latest"
+    }
+  }
+}
