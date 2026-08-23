@@ -1,0 +1,33 @@
+{
+  "topology_id": "topo_long_01_hierarchical_recursive_moa",
+  "name": "📚 Topo Long 01 : Hierarchical Recursive Tree MoA (10k-100k Tokens)",
+  "version": "1.0.0",
+  "description": "Architecture MoA récursive hiérarchique conçue pour la génération de documents ultra-longs (livres, manuels, rapports, thèses) de 10 000 à 100 000 tokens sans essoufflement ni perte de cohérence contextuelle.",
+  "memory_footprint": "11.5 GB VRAM",
+  "layers": {
+    "tree_architect": {
+      "model": "deepseek-r1:1.5b",
+      "temperature": 0.15,
+      "max_tokens": 700,
+      "prompt_template": "<think>Définis un plan de document ultra-détaillé et rigoureux.</think>\nTask: {prompt}\n\nGenerate a structured JSON outline with a list of sections. Output valid JSON in format:\n{{\"title\": \"...\", \"sections\": [{{\"section_id\": 1, \"title\": \"...\", \"key_points\": [\"...\", \"...\"]}}]}}"
+    },
+    "section_drafter": {
+      "model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 1200,
+      "prompt_template": "Document Title: {doc_title}\nOverall Outline: {outline_summary}\n\nPreceding Context Summary:\n{preceding_summary}\n\nNow, write the COMPLETE, in-depth, highly technical and comprehensive content for SECTION {section_num}: '{section_title}'.\nKey Points to cover:\n{key_points}\n\nWrite extensive, structured Markdown paragraphs without skipping details:"
+    },
+    "stateful_summarizer": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.1,
+      "max_tokens": 150,
+      "prompt_template": "Summarize the key events, facts, and conclusions of this section in 3 bullet points for the next writer:\n\nSection Content:\n{section_content}\n\nSummary:"
+    },
+    "stitcher": {
+      "model": "llama3.2:1b",
+      "temperature": 0.15,
+      "max_tokens": 400,
+      "prompt_template": "Verify transitions between Section {prev_num} and Section {curr_num}. Ensure terminology consistency and fluid narrative flow."
+    }
+  }
+}

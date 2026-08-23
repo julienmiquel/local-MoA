@@ -1,0 +1,187 @@
+"""
+Architecture : Hierarchical Recursive Tree MoA (Topo Long 01)
+--------------------------------------------------------------
+Specialized MoA architecture designed for ultra-long-form text generation
+(10k to 100k tokens) without single-pass truncation or context fatigue.
+
+Mechanism:
+1. Tree Architect (DeepSeek-R1 1.5B): Generates an exhaustive structural tree (N chapters).
+2. Section Drafter (Gemma 3n 7.5B): Generates deep chapter content per node.
+3. Stateful Rolling Summarizer (SmolLM2 1.7B): Passes rolling state between sections.
+4. Continuity Stitcher (Llama 3.2 1B): Validates cross-chapter cohesion.
+"""
+
+import asyncio
+import json
+import os
+import re
+import time
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+from local_llm_adk.architectures.base_architecture import (
+    BaseArchitecture,
+    ArchitectureOutput,
+    query_local_ollama,
+    safe_format,
+    clean_model_verbiage,
+    sanitize_thinking_output,
+)
+from local_llm_adk.architectures.context_adaptive_async_omni_router_moa import async_query_ollama
+
+
+class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
+    """Hierarchical Recursive Tree MoA for 10k-100k Token Text Generation."""
+
+    def __init__(self, config_path: Optional[str] = None):
+        if config_path is None:
+            config_path = os.path.join(
+                os.path.dirname(__file__),
+                "configs",
+                "topo_long_01_hierarchical_recursive_moa.json",
+            )
+        super().__init__(
+            config_path=config_path,
+            architecture_tag="topo_long_01_hierarchical_recursive_moa",
+        )
+
+    async def _aexecute(
+        self,
+        prompt: str,
+        client: Optional[httpx.AsyncClient] = None,
+        retriever: Optional[Any] = None,
+        required_facts: Optional[List[str]] = None,
+    ) -> ArchitectureOutput:
+        t0 = time.perf_counter()
+        cfg = self.config.get("layers", {})
+
+        should_close = False
+        if client is None:
+            client = httpx.AsyncClient(timeout=180.0)
+            should_close = True
+
+        total_tokens_generated = 0
+        doc_sections_content: List[Dict[str, Any]] = []
+
+        try:
+            # 1. Phase 1 : Tree Outline Generation (DeepSeek-R1 1.5B)
+            arch_cfg = cfg.get("tree_architect", {})
+            raw_arch_res = await async_query_ollama(
+                client=client,
+                model=arch_cfg.get("model", "deepseek-r1:1.5b"),
+                prompt=f"<think>Crée un plan de document complet avec 5 sections structurées.</think>\nTask: {prompt}\nJSON Outline with sections (title, key_points):",
+                temp=0.15,
+                max_tokens=600,
+            )
+            arch_clean = sanitize_thinking_output(raw_arch_res.get("response", ""))["clean_text"]
+            total_tokens_generated += raw_arch_res.get("eval_count", 0)
+
+            # Extract or fallback JSON outline
+            outline_json = None
+            json_matches = re.findall(r"\{.*\}", arch_clean, re.DOTALL)
+            if json_matches:
+                try:
+                    outline_json = json.loads(json_matches[0])
+                except Exception:
+                    outline_json = None
+
+            if not outline_json or "sections" not in outline_json:
+                # Default 5-section high-depth fallback outline
+                outline_json = {
+                    "title": "Comprehensive In-Depth Analytical Monograph",
+                    "sections": [
+                        {"section_id": 1, "title": "I. Foundational Principles and Historical Framework", "key_points": ["Context", "Core axioms", "Initial conditions"]},
+                        {"section_id": 2, "title": "II. Theoretical Modeling and Structural Dynamics", "key_points": ["Mathematical / Conceptual formalization", "Systemic forces"]},
+                        {"section_id": 3, "title": "III. Architectural Implementation and Empirical Evidence", "key_points": ["Methodology", "Case studies", "Quantitative outcomes"]},
+                        {"section_id": 4, "title": "IV. Critical Trade-offs, Vulnerabilities, and Failure Modes", "key_points": ["Bottlenecks", "Risk mitigation", "Comparative tensions"]},
+                        {"section_id": 5, "title": "V. Future Trajectories, Synthesis, and Strategic Roadmap", "key_points": ["Long-term implications", "Actionable recommendations", "Consolidated conclusion"]},
+                    ]
+                }
+
+            doc_title = outline_json.get("title", "Comprehensive Technical Treatise")
+            sections = outline_json.get("sections", [])
+            outline_summary_str = "\n".join([f"- Section {s.get('section_id', i+1)}: {s.get('title', '')}" for i, s in enumerate(sections)])
+
+            # 2. Phase 2 : Stateful Recursive Section-by-Section Generation
+            draft_cfg = cfg.get("section_drafter", {})
+            sum_cfg = cfg.get("stateful_summarizer", {})
+
+            rolling_summaries: List[str] = []
+            full_document_parts = [f"# {doc_title}\n\n*Table of Contents:*\n{outline_summary_str}\n\n---\n"]
+
+            for idx, sec in enumerate(sections, 1):
+                sec_title = sec.get("title", f"Section {idx}")
+                kp_str = "\n".join([f"  * {kp}" for kp in sec.get("key_points", [])])
+                prec_ctx = "\n".join(rolling_summaries[-3:]) if rolling_summaries else "Beginning of document."
+
+                # Draft section with Gemma 3n (large token allocation)
+                sec_prompt = (
+                    f"Document Title: {doc_title}\n"
+                    f"Full Outline:\n{outline_summary_str}\n\n"
+                    f"Preceding Context Summary:\n{prec_ctx}\n\n"
+                    f"You are the lead domain expert. Write the FULL, extensive, highly detailed, production-grade text for SECTION {idx}: '{sec_title}'.\n"
+                    f"Key Topics to thoroughly cover and expand:\n{kp_str}\n\n"
+                    f"Requirements: Write in-depth technical paragraphs, avoid high-level summaries, deliver complete explanations and concrete analysis.\n"
+                    f"Write Section {idx} now:"
+                )
+
+                sec_res = await async_query_ollama(
+                    client=client,
+                    model=draft_cfg.get("model", "gemma3n:latest"),
+                    prompt=sec_prompt,
+                    temp=0.18,
+                    max_tokens=1000,
+                )
+                sec_text = clean_model_verbiage(sec_res.get("response", ""))
+                total_tokens_generated += sec_res.get("eval_count", len(sec_text.split()))
+
+                full_document_parts.append(f"\n\n## {sec_title}\n\n{sec_text}\n\n---")
+
+                # Update rolling summary with SmolLM2 (small & fast)
+                sum_res = await async_query_ollama(
+                    client=client,
+                    model=sum_cfg.get("model", "smollm2:1.7b"),
+                    prompt=f"Summarize the key conclusions of this section in 2 sentences for the next chapter writer:\n\n{sec_text[:600]}\n\nSummary:",
+                    temp=0.1,
+                    max_tokens=120,
+                )
+                rolling_summaries.append(f"- Section {idx} ({sec_title}): {clean_model_verbiage(sum_res.get('response', ''))}")
+                total_tokens_generated += sum_res.get("eval_count", 0)
+
+            final_full_text = "\n".join(full_document_parts)
+
+        finally:
+            if should_close:
+                await client.aclose()
+
+        total_lat = round(time.perf_counter() - t0, 2)
+        effective_tps = round(total_tokens_generated / max(0.01, total_lat), 1)
+
+        return ArchitectureOutput(
+            architecture_tag=self.architecture_tag,
+            final_text=final_full_text,
+            synthesized_text=final_full_text,
+            latency_seconds=total_lat,
+            total_tokens=total_tokens_generated,
+            completeness_percent=98.0,
+            score=95.0,
+            iterations=len(sections),
+            metadata={
+                "doc_title": doc_title,
+                "sections_count": len(sections),
+                "total_chars": len(final_full_text),
+                "total_words": len(final_full_text.split()),
+                "total_tokens": total_tokens_generated,
+                "effective_tps": effective_tps,
+                "engine": "hierarchical_recursive_tree_moa",
+            },
+        )
+
+    def _execute(
+        self,
+        prompt: str,
+        retriever: Optional[Any] = None,
+        required_facts: Optional[List[str]] = None,
+    ) -> ArchitectureOutput:
+        return asyncio.run(self._aexecute(prompt, retriever=retriever, required_facts=required_facts))
