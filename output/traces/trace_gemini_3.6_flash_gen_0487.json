@@ -1,0 +1,17 @@
+{
+  "generation_id": 487,
+  "timestamp": "2026-08-24T13:26:40.365723",
+  "model": "gemini-3.6-flash",
+  "dataset": "selfinstruct",
+  "instruction": "You are provided with a description of the code, specifications, or prompts. Your help is needed in automating code generation to speed up the development process.\n\npython function to determine whether a number is prime.",
+  "latency_s": 6.945,
+  "char_len": 1733,
+  "word_len": 305,
+  "status": "success",
+  "evaluation": {
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a highly efficient and well-structured Python function to determine if a number is prime. It correctly implements the $6k \\pm 1$ optimization, which is more advanced than the basic odd-divisor check in the reference gold output, leading to better performance for larger numbers. The code includes excellent documentation with a clear docstring, type hints, and practical example usage. Furthermore, the detailed explanation of 'How It Works' is very helpful for understanding the logic and optimizations applied. The response fully meets the user's instruction and exceeds the quality of the reference gold output by offering a more optimized and thoroughly explained solution."
+  },
+  "output": "Here is an efficient Python function to check if a number is prime, utilizing the **$6k \\pm 1$ optimization** to achieve an $O(\\sqrt{n})$ time complexity.\n\n### Python Code\n\n```python\nimport math\n\n\ndef is_prime(n: int) -> bool:\n    \"\"\"Determines whether a given integer is a prime number.\n\n    Args:\n        n (int): The number to check.\n\n    Returns:\n        bool: True if n is prime, False otherwise.\n    \"\"\"\n    # Numbers less than or equal to 1 are not prime\n    if n <= 1:\n        return False\n\n    # 2 and 3 are prime numbers\n    if n <= 3:\n        return True\n\n    # Eliminate even numbers and multiples of 3\n    if n % 2 == 0 or n % 3 == 0:\n        return False\n\n    # All primes greater than 3 can be written in the form 6k +/- 1.\n    # We only need to check factors up to the square root of n.\n    limit = math.isqrt(n)\n    for i in range(5, limit + 1, 6):\n        if n % i == 0 or n % (i + 2) == 0:\n            return False\n\n    return True\n\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    test_numbers = [-5, 0, 1, 2, 3, 4, 17, 25, 29, 97, 100]\n\n    for num in test_numbers:\n        print(f\"{num}: {is_prime(num)}\")\n```\n\n### How It Works:\n1. **Base Cases**:\n   * Numbers $\\le 1$ are not prime.\n   * `2` and `3` are prime numbers.\n2. **Early Filtering**:\n   * Quickly rejects any even number $> 2$ and any multiple of $3$ $> 3$.\n3. **$6k \\pm 1$ Optimization**:\n   * Every prime number greater than $3$ can be expressed as $6k - 1$ or $6k + 1$. \n   * The loop checks potential factors starting at `5` (`6k - 1`) and `7` (`6k + 1`), stepping by `6` each time.\n4. **Square Root Limit**:\n   * Uses `math.isqrt(n)` to only test factors up to $\\lfloor\\sqrt{n}\\rfloor$, drastically improving performance for large numbers."
+}

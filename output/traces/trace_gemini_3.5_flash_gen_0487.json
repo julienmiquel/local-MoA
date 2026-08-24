@@ -1,0 +1,17 @@
+{
+  "generation_id": 487,
+  "timestamp": "2026-08-24T13:23:18.811851",
+  "model": "gemini-3.5-flash",
+  "dataset": "selfinstruct",
+  "instruction": "You are provided with a description of the code, specifications, or prompts. Your help is needed in automating code generation to speed up the development process.\n\npython function to determine whether a number is prime.",
+  "latency_s": 5.092,
+  "char_len": 1399,
+  "word_len": 242,
+  "status": "success",
+  "evaluation": {
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an excellent Python function to determine if a number is prime. The code is correct, efficient (implementing the O(sqrt(n)) trial division method), and well-structured. It includes type hints, a docstring, and clear comments, which are all best practices for production-ready code.\n\nThe logic perfectly matches the reference gold output, handling edge cases (numbers <= 1, number 2), even numbers, and efficiently checking odd factors up to the square root of the number.\n\nBeyond the core function, the candidate provides a useful `if __name__ == \"__main__\":` block with example usage, which is highly beneficial for testing and understanding the function. The detailed explanation of 'How it works' further enhances the response, making it very helpful for speeding up the development process as requested in the user instruction. The response is comprehensive without being overly verbose, striking an excellent balance between conciseness and utility."
+  },
+  "output": "Here is an efficient Python function to determine if a number is prime, using the $O(\\sqrt{n})$ trial division method:\n\n```python\ndef is_prime(n: int) -> bool:\n    \"\"\"Returns True if n is prime, False otherwise.\"\"\"\n    # Numbers less than or equal to 1 are not prime\n    if n <= 1:\n        return False\n\n    # 2 is the only even prime number\n    if n == 2:\n        return True\n\n    # Exclude all other even numbers\n    if n % 2 == 0:\n        return False\n\n    # Check odd factors up to the square root of n\n    limit = int(n**0.5) + 1\n    for i in range(3, limit, 2):\n        if n % i == 0:\n            return False\n\n    return True\n\n\n# --- Examples of usage ---\nif __name__ == \"__main__\":\n    test_numbers = [1, 2, 3, 4, 17, 20, 97, 100]\n    for num in test_numbers:\n        print(f\"{num} is prime: {is_prime(num)}\")\n```\n\n### How it works:\n1. **Edge Cases**: It immediately returns `False` for numbers $\\le 1$.\n2. **Even Numbers**: It handles `2` as a special case (returning `True`) and immediately filters out all other even numbers.\n3. **Square Root Limit**: Instead of checking all numbers up to $n$, it only checks up to $\\sqrt{n}$. If a number $n$ has a factor, at least one of its factor pairs must be less than or equal to $\\sqrt{n}$.\n4. **Step of 2**: By starting the loop at `3` and incrementing by `2` (`range(3, limit, 2)`), it only tests odd divisors, cutting the search space in half."
+}
