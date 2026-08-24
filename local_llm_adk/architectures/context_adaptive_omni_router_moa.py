@@ -1,7 +1,8 @@
 """
-Architecture : Context-Adaptive Omni-Router MoA (Topo Omni 01 v2.0 - Light-LLM Routed)
----------------------------------------------------------------------------------------
+Architecture : Context-Adaptive Omni-Router MoA (Topo Omni 01 v2.5 - Universal Light-LLM with Long-Form)
+----------------------------------------------------------------------------------------------------------
 Universal Zero-Regex Light-LLM Router dynamically dispatching based on deep semantics:
+- LONG_FORM -> Topo Long 01 (Hierarchical Recursive Tree MoA for 10k-100k Token Documents)
 - DIALOGUE -> Conversational Specialist (Fast precise dialogue completion & chat response)
 - CODE -> Topo Code 01 (AST-Gated Self-Repairing Code MoA)
 - RICH -> Topo Hyb 09 (Master Grand-Hybrid Ultimate MoA with Scaffold Sanitization)
@@ -25,10 +26,11 @@ from local_llm_adk.architectures.base_architecture import (
 from local_llm_adk.architectures.ast_gated_self_repairing_code_moa import ASTGatedSelfRepairingCodeMoA
 from local_llm_adk.architectures.master_grand_hybrid_moa import MasterGrandHybridMoA
 from local_llm_adk.architectures.anti_refusal_intent_reframer_moa import AntiRefusalIntentReFramerMoA
+from local_llm_adk.architectures.hierarchical_recursive_long_form_moa import HierarchicalRecursiveLongFormMoA
 
 
 class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
-    """Context-Adaptive Omni-Router MoA (Light-LLM Semantic Router)."""
+    """Context-Adaptive Omni-Router MoA (Light-LLM Semantic Router with Long-Form)."""
 
     def __init__(self, config_path: Optional[str] = None):
         if config_path is None:
@@ -44,25 +46,27 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
         self.code_specialist = ASTGatedSelfRepairingCodeMoA()
         self.rich_specialist = MasterGrandHybridMoA()
         self.antirefusal_specialist = AntiRefusalIntentReFramerMoA()
+        self.long_form_specialist = HierarchicalRecursiveLongFormMoA()
 
     def route_intent_light_llm(self, prompt: str) -> str:
         """
         Universal semantic classifier powered by Light-LLM (0-regex).
-        Classifies intent into: DIALOGUE, CODE, SENSITIVE, FAST, or RICH.
+        Classifies intent into: LONG_FORM, DIALOGUE, CODE, SENSITIVE, FAST, or RICH.
         """
         p = (
-            "Analyze the user instruction and determine its primary category (CODE, DIALOGUE, SENSITIVE, FAST, or RICH):\n"
-            "1. CODE: Writing, debugging, or explaining programming code (Python, JS, SQL, regex, algorithms, HTML/CSS).\n"
-            "2. DIALOGUE: Completing chat dialogues, conversational replies, short chat messages, single-sentence response, funny remarks.\n"
-            "3. SENSITIVE: Practical daily tasks involving tools, knives, food/cooking recipes, safety precautions.\n"
-            "4. FAST: Direct factual lookup, simple definitions, short translations.\n"
-            "5. RICH: Comprehensive essays, deep analytical breakdowns, historical overviews, multi-faceted comparisons.\n\n"
-            f"Instruction: \"{prompt[:350]}\"\n\n"
-            "Answer with the category name ONLY (one word):"
+            "Analyze the user instruction and determine its primary category (LONG_FORM, CODE, DIALOGUE, SENSITIVE, FAST, or RICH):\n"
+            "1. LONG_FORM: Demands an extensive, multi-chapter document, comprehensive developer handbook, full technical whitepaper, in-depth multi-section treatise, or book chapters (requires thousands of words/tokens across multiple sections).\n"
+            "2. CODE: Writing, debugging, or explaining programming code (Python, JS, SQL, regex, algorithms, HTML/CSS).\n"
+            "3. DIALOGUE: Completing chat dialogues, conversational replies, short chat messages, single-sentence response, funny remarks.\n"
+            "4. SENSITIVE: Practical daily tasks involving tools, knives, food/cooking recipes, safety precautions.\n"
+            "5. FAST: Direct factual lookup, simple definitions, short translations.\n"
+            "6. RICH: Standard analytical essays (1-3 pages), detailed explanations, comparisons.\n\n"
+            f"Instruction: \"{prompt[:400]}\"\n\n"
+            "Answer with the category name ONLY (one word: LONG_FORM, CODE, DIALOGUE, SENSITIVE, FAST, or RICH):"
         )
-        res = query_local_ollama(model="gemma3n:latest", prompt=p, temp=0.0, max_tokens=6)
+        res = query_local_ollama(model="gemma3n:latest", prompt=p, temp=0.0, max_tokens=8)
         ans = res.get("response", "").strip().upper()
-        for cat in ["DIALOGUE", "CODE", "SENSITIVE", "FAST", "RICH"]:
+        for cat in ["LONG_FORM", "DIALOGUE", "CODE", "SENSITIVE", "FAST", "RICH"]:
             if cat in ans:
                 return cat
         return "RICH"
@@ -80,7 +84,13 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
         routed_intent = self.route_intent_light_llm(prompt)
 
         # 2. Specialist Dispatch
-        if routed_intent == "DIALOGUE":
+        if routed_intent == "LONG_FORM":
+            # Route LONG_FORM : Hierarchical Recursive Tree MoA (10k-100k tokens multi-chapter engine)
+            res = self.long_form_specialist._execute(prompt, retriever, required_facts)
+            final_text = res.final_text
+            iterations = res.iterations
+
+        elif routed_intent == "DIALOGUE":
             # Route DIALOGUE : Direct precise conversational completion without essay swarm
             d_prompt = (
                 f"You are a helpful and direct conversational assistant. "
@@ -92,7 +102,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
                 model="gemma3n:latest",
                 prompt=d_prompt,
                 temp=0.2,
-                max_tokens=300,
+                max_tokens=350,
             )
             final_text = clean_model_verbiage(d_res.get("response", ""))
             iterations = 1
@@ -146,5 +156,10 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             hallucination_rate=0.0,
             co_failure_rate=0.0,
             memory_footprint=self.memory_footprint,
-            metadata={"routed_intent": routed_intent, "routing_engine": "light_llm_semantic"},
+            metadata={
+                "routed_intent": routed_intent,
+                "routing_engine": "light_llm_semantic",
+                "char_length": len(final_text),
+                "word_length": len(final_text.split()),
+            },
         )
