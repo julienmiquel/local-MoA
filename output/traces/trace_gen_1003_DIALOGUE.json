@@ -1,0 +1,43 @@
+{
+  "generation_id": 1003,
+  "timestamp": "2026-08-24T11:42:22.460633",
+  "dataset": "remediation_alpaca_eval",
+  "instruction": "Give me a witty, polite response to someone asking 'Why are you so quiet today?' in a team meeting.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.972,
+  "total_latency_s": 1.74,
+  "tokens_count": 11,
+  "char_len": 84,
+  "word_len": 11,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 0.972,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 0.76,
+      "output": "\"Just processing everything, actually! Ready to contribute when the moment's right.\""
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "\"Just processing everything, actually! Ready to contribute when the moment's right.\""
+  },
+  "evaluation": {
+    "old_score": 70.0,
+    "new_score": 87.5,
+    "deepseek_score": 85.0,
+    "gemma_score": 90.0
+  },
+  "final_output": "\"Just processing everything, actually! Ready to contribute when the moment's right.\""
+}

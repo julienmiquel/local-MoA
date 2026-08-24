@@ -1,16 +1,16 @@
 {
   "generation_id": 629,
-  "timestamp": "2026-08-24T11:34:45.840794",
+  "timestamp": "2026-08-24T11:40:12.022691",
   "dataset": "remediation_alpaca_eval",
   "instruction": "The last message in the chat is a partial response. You should complete and rewrite it.\n\n+ What are going to do now?\n- I don't know. I had to give up my dream of being a mathematician.\n+ Why",
   "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
   "routed_intent": "DIALOGUE",
   "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
-  "routing_latency_s": 1.04,
-  "total_latency_s": 2.59,
-  "tokens_count": 39,
-  "char_len": 211,
-  "word_len": 39,
+  "routing_latency_s": 1.029,
+  "total_latency_s": 2.58,
+  "tokens_count": 36,
+  "char_len": 182,
+  "word_len": 36,
   "intermediate_stages_count": 2,
   "intermediate_traces": [
     {
@@ -18,7 +18,7 @@
       "model": "gemma3n:latest",
       "role": "universal_semantic_router",
       "routed_intent": "DIALOGUE",
-      "latency_s": 1.04,
+      "latency_s": 1.029,
       "confidence": "deterministic_zero_temperature"
     },
     {
@@ -26,18 +26,18 @@
       "model": "gemma3n:latest",
       "role": "conversational_specialist",
       "latency_s": 1.55,
-      "output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. It just wasn't clicking for me, and I felt like I was constantly falling behind. I decided to pursue something else that felt more natural."
+      "output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. I just wasn't good enough, and it was discouraging. Now I'm trying to figure out what else I might be good at."
     }
   ],
   "decomposed_reasoning_tokens": {
     "route_decision": "DIALOGUE",
-    "dialogue_output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. It just wasn't clicking for me, and I felt like I was constantly falling behind. I decided to pursue something else that felt more natural."
+    "dialogue_output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. I just wasn't good enough, and it was discouraging. Now I'm trying to figure out what else I might be good at."
   },
   "evaluation": {
     "old_score": 79.0,
-    "new_score": 85.0,
+    "new_score": 87.5,
     "deepseek_score": 85.0,
-    "gemma_score": 85.0
+    "gemma_score": 90.0
   },
-  "final_output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. It just wasn't clicking for me, and I felt like I was constantly falling behind. I decided to pursue something else that felt more natural."
+  "final_output": "+ Why?\n- It's a long story, but I struggled with the abstract concepts. I just wasn't good enough, and it was discouraging. Now I'm trying to figure out what else I might be good at."
 }
