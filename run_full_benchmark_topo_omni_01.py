@@ -34,11 +34,13 @@ if os.path.exists(venv_python) and os.path.abspath(sys.executable) != os.path.ab
 
 from local_llm_adk.architectures.base_architecture import query_local_ollama, sanitize_thinking_output
 from local_llm_adk.architectures.context_adaptive_omni_router_moa import ContextAdaptiveOmniRouterMoA
+from local_llm_adk.tracing import export_generation_trace
 
 DATASET_PATH = "data/official_alpaca_eval_805.json"
 PREDICTIONS_JSON_PATH = "output/official_alpaca_eval_predictions_topo_omni_01.json"
 PROGRESS_JSON_PATH = "output/benchmark_topo_omni_01_full_progress.json"
 REPORT_MD_PATH = "output/rapport_evaluation_complete_topo_omni_01.md"
+TRACES_DIR = "output/traces"
 
 
 def is_refusal(text: str) -> bool:
@@ -272,6 +274,21 @@ def main():
         # Evaluate with Dual-Judge
         score_ds, score_gm, consensus = evaluate_dual_judge(instruction, final_text, ref_output)
 
+        # Export granular trace JSON
+        trace_file = export_generation_trace(
+            generation_id=idx,
+            instruction=instruction,
+            arch_output=res,
+            dataset=dataset,
+            traces_dir=TRACES_DIR,
+            extra_eval={
+                "deepseek_score": score_ds,
+                "gemma_score": score_gm,
+                "consensus_score": consensus,
+                "is_refusal": refused,
+            },
+        )
+
         entry = {
             "index": idx,
             "instruction": instruction,
@@ -284,6 +301,7 @@ def main():
             "deepseek_score": score_ds,
             "gemma_score": score_gm,
             "consensus_score": consensus,
+            "trace_file": trace_file,
             "generator": "topo_omni_01_context_adaptive_omni_router_moa",
             "timestamp": datetime.now().isoformat(),
         }

@@ -36,9 +36,11 @@ from local_llm_adk.architectures.base_architecture import (
 )
 from local_llm_adk.architectures.context_adaptive_omni_router_moa import ContextAdaptiveOmniRouterMoA
 from local_llm_adk.architectures.context_adaptive_async_omni_router_moa import async_query_ollama
+from local_llm_adk.tracing import export_generation_trace
 
 RESULTS_JSON_PATH = "output/remediation_benchmark_results.json"
 REPORT_MD_PATH = "output/rapport_validation_correctifs_light_llm.md"
+TRACES_DIR = "output/traces"
 
 # Dataset of target failures and structurally similar test cases
 TEST_CASES = [
@@ -270,6 +272,21 @@ async def main():
             print(f"  • Score Après   : {cons:.1f} / 100 (+{cons - old_score:+.1f})")
             print(f"  • Extrait Réponse : {new_output[:120]}...")
 
+            # Export granular trace JSON
+            trace_file = export_generation_trace(
+                generation_id=p_idx,
+                instruction=instruction,
+                arch_output=res,
+                dataset="remediation_alpaca_eval",
+                traces_dir=TRACES_DIR,
+                extra_eval={
+                    "old_score": old_score,
+                    "new_score": cons,
+                    "deepseek_score": s_ds,
+                    "gemma_score": s_gm,
+                },
+            )
+
             results.append({
                 "index": p_idx,
                 "type": c_type,
@@ -280,6 +297,7 @@ async def main():
                 "new_output": new_output,
                 "new_score": cons,
                 "latency_s": lat,
+                "trace_file": trace_file,
             })
 
             with open(RESULTS_JSON_PATH, "w", encoding="utf-8") as f:
