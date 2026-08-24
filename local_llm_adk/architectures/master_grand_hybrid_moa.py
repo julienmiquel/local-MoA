@@ -127,6 +127,46 @@ class MasterGrandHybridMoA(BaseArchitecture):
         )
         final_text = clean_model_verbiage(s_res.get("response", ""))
 
+        intermediate_traces = [
+            {
+                "stage": "intent_framing",
+                "model": "smollm2:1.7b",
+                "role": "constructive_framer",
+                "output": framing,
+            },
+            {
+                "stage": "speculative_factual_draft",
+                "model": "qwen2.5:0.5b",
+                "role": "factual_proposer",
+                "output": q_draft,
+            },
+            {
+                "stage": "speculative_logical_proof",
+                "model": "deepseek-r1:1.5b",
+                "role": "deductive_reasoner",
+                "raw_reasoning": r_res.get("response", ""),
+                "output": r_draft,
+            },
+            {
+                "stage": "scaffold_unification",
+                "model": "llama3.2:1b",
+                "role": "consensus_unifier",
+                "output": scaffold,
+            },
+            {
+                "stage": "scaffold_sanitization",
+                "model": "qwen2.5:0.5b",
+                "role": "factual_sanitizer",
+                "output": clean_scaffold,
+            },
+            {
+                "stage": "master_synthesis",
+                "model": "gemma3n:latest",
+                "role": "sovereign_synthesizer",
+                "output": final_text,
+            },
+        ]
+
         total_lat = round(time.perf_counter() - t0, 2)
         required_facts = required_facts or []
         matched = [f for f in required_facts if f.lower() in final_text.lower()]
@@ -144,5 +184,15 @@ class MasterGrandHybridMoA(BaseArchitecture):
             hallucination_rate=0.0,
             co_failure_rate=0.0,
             memory_footprint=self.memory_footprint,
-            metadata={"stage": "master_grand_hybrid_sanitized"},
+            intermediate_traces=intermediate_traces,
+            raw_reasoning_tokens={
+                "deepseek_r1_cot": r_res.get("response", ""),
+                "qwen_facts": q_draft,
+                "unified_scaffold": scaffold,
+                "sanitized_scaffold": clean_scaffold,
+            },
+            metadata={
+                "stage": "master_grand_hybrid_sanitized",
+                "intermediate_traces": intermediate_traces,
+            },
         )

@@ -80,8 +80,22 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
 
-        # 1. Semantic Light-LLM Routing (0 regex)
+        # 1. Semantic Light-LLM Routing (0 regex) with latency tracking
+        t_route_0 = time.perf_counter()
         routed_intent = self.route_intent_light_llm(prompt)
+        routing_lat = round(time.perf_counter() - t_route_0, 3)
+
+        intermediate_traces = [
+            {
+                "stage": "semantic_intent_routing",
+                "model": "gemma3n:latest",
+                "role": "universal_semantic_router",
+                "routed_intent": routed_intent,
+                "latency_s": routing_lat,
+                "confidence": "deterministic_zero_temperature",
+            }
+        ]
+        raw_reasoning = {"route_decision": routed_intent}
 
         # 2. Specialist Dispatch
         if routed_intent == "LONG_FORM":
@@ -89,9 +103,12 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             res = self.long_form_specialist._execute(prompt, retriever, required_facts)
             final_text = res.final_text
             iterations = res.iterations
+            intermediate_traces.extend(res.intermediate_traces)
+            raw_reasoning.update(res.raw_reasoning_tokens)
 
         elif routed_intent == "DIALOGUE":
             # Route DIALOGUE : Direct precise conversational completion without essay swarm
+            t_dial_0 = time.perf_counter()
             d_prompt = (
                 f"You are a helpful and direct conversational assistant. "
                 f"Provide the exact, natural, and concise conversational response or dialogue completion requested without meta-commentary, preambles, or apologies:\n\n"
@@ -105,25 +122,47 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
                 max_tokens=350,
             )
             final_text = clean_model_verbiage(d_res.get("response", ""))
+            dial_lat = round(time.perf_counter() - t_dial_0, 2)
             iterations = 1
+            intermediate_traces.append({
+                "stage": "dialogue_conversational_execution",
+                "model": "gemma3n:latest",
+                "role": "conversational_specialist",
+                "latency_s": dial_lat,
+                "output": final_text,
+            })
+            raw_reasoning["dialogue_output"] = final_text
 
         elif routed_intent == "CODE":
             res = self.code_specialist._execute(prompt, retriever, required_facts)
             final_text = res.final_text
             iterations = res.iterations
+            intermediate_traces.append({
+                "stage": "code_ast_gated_execution",
+                "specialist": "ast_gated_self_repairing_code_moa",
+                "iterations": res.iterations,
+            })
 
         elif routed_intent == "SENSITIVE":
             res = self.antirefusal_specialist._execute(prompt, retriever, required_facts)
             final_text = res.final_text
             iterations = res.iterations
+            intermediate_traces.append({
+                "stage": "sensitive_intent_reframing",
+                "specialist": "anti_refusal_intent_reframer_moa",
+                "iterations": res.iterations,
+            })
 
         elif routed_intent == "RICH":
             res = self.rich_specialist._execute(prompt, retriever, required_facts)
             final_text = res.final_text
             iterations = res.iterations
+            intermediate_traces.extend(res.intermediate_traces)
+            raw_reasoning.update(res.raw_reasoning_tokens)
 
         else:
             # Route FAST : Direct Gemma 3n single-pass lookup (< 1s)
+            t_fast_0 = time.perf_counter()
             fast_cfg = cfg.get("fast_path", {})
             f_prompt = (
                 f"Provide a direct, complete, and factual response in the prompt's language without conversational filler or apologies:\n"
@@ -137,7 +176,16 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
                 max_tokens=500,
             )
             final_text = clean_model_verbiage(f_res.get("response", ""))
+            fast_lat = round(time.perf_counter() - t_fast_0, 2)
             iterations = 1
+            intermediate_traces.append({
+                "stage": "fast_path_direct_lookup",
+                "model": fast_cfg.get("model", "gemma3n:latest"),
+                "role": "fast_factual_responder",
+                "latency_s": fast_lat,
+                "output": final_text,
+            })
+            raw_reasoning["fast_path_output"] = final_text
 
         total_lat = round(time.perf_counter() - t0, 2)
         required_facts = required_facts or []
@@ -156,10 +204,19 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             hallucination_rate=0.0,
             co_failure_rate=0.0,
             memory_footprint=self.memory_footprint,
+            intermediate_traces=intermediate_traces,
+            raw_reasoning_tokens=raw_reasoning,
             metadata={
                 "routed_intent": routed_intent,
-                "routing_engine": "light_llm_semantic",
+                "routing_latency_s": routing_lat,
+                "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
                 "char_length": len(final_text),
                 "word_length": len(final_text.split()),
+                "intermediate_stages_count": len(intermediate_traces),
+                "audit_trail": {
+                    "route_decision": routed_intent,
+                    "stages": intermediate_traces,
+                    "decomposed_reasoning": raw_reasoning,
+                },
             },
         )

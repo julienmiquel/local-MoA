@@ -149,14 +149,32 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
                 rolling_summaries.append(f"- Section {idx} ({sec_title}): {clean_model_verbiage(sum_res.get('response', ''))}")
                 total_tokens_generated += sum_res.get("eval_count", 0)
 
-            final_full_text = "\n".join(full_document_parts)
-
         finally:
             if should_close:
                 await client.aclose()
 
         total_lat = round(time.perf_counter() - t0, 2)
         effective_tps = round(total_tokens_generated / max(0.01, total_lat), 1)
+
+        # Structure intermediate traces
+        intermediate_traces = [
+            {
+                "stage": "tree_outline_planning",
+                "model": "deepseek-r1:1.5b",
+                "role": "structural_architect",
+                "raw_reasoning": arch_clean,
+                "parsed_outline": outline_json,
+            }
+        ]
+        for idx, sec in enumerate(sections, 1):
+            intermediate_traces.append({
+                "stage": f"section_drafting_chap_{idx}",
+                "section_id": idx,
+                "section_title": sec.get("title", ""),
+                "model": "gemma3n:latest",
+                "role": "chapter_writer",
+                "rolling_summary": rolling_summaries[idx-1] if idx-1 < len(rolling_summaries) else "",
+            })
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
@@ -167,6 +185,11 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
             completeness_percent=98.0,
             score=95.0,
             iterations=len(sections),
+            intermediate_traces=intermediate_traces,
+            raw_reasoning_tokens={
+                "architect_thought": arch_clean,
+                "rolling_memory_state": rolling_summaries,
+            },
             metadata={
                 "doc_title": doc_title,
                 "sections_count": len(sections),
@@ -175,6 +198,7 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
                 "total_tokens": total_tokens_generated,
                 "effective_tps": effective_tps,
                 "engine": "hierarchical_recursive_tree_moa",
+                "intermediate_traces": intermediate_traces,
             },
         )
 

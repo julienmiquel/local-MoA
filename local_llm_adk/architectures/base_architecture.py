@@ -44,6 +44,8 @@ class ArchitectureOutput:
     completeness_rate: float = 100.0
     hallucination_rate: float = 0.0
     memory_footprint: str = "11.0 GB VRAM"
+    intermediate_traces: List[Dict[str, Any]] = field(default_factory=list)
+    raw_reasoning_tokens: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         if not self.final_text and self.synthesized_text:
