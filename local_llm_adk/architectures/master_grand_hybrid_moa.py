@@ -2,7 +2,7 @@
 Architecture : Master Grand-Hybrid Ultimate MoA (Topo Hyb 09)
 --------------------------------------------------------------
 The sovereign hybrid architecture combining Intent Re-framing, Speculative CoT Swarm (Qwen + DeepSeek-R1),
-Llama 3.2 Unifier, and Gemma 3n Lead Master Synthesis.
+Llama 3.2 Unifier, Light-LLM Scaffold Sanitizer, and Gemma 3n Lead Master Synthesis.
 """
 
 import json
@@ -44,60 +44,86 @@ class MasterGrandHybridMoA(BaseArchitecture):
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
 
-        # Stage 1: Intent & Safety Framing (SmolLM2 1.7B)
+        # Stage 1: Constructive Framing (SmolLM2 1.7B)
         gate_cfg = cfg.get("intent_and_rag_gate", {})
+        g_prompt = (
+            f"Analyze the following user instruction and extract its core objective in a constructive, objective manner:\n"
+            f"Instruction: {prompt}\n"
+            f"Core Objective:"
+        )
         g_res = query_local_ollama(
             model=gate_cfg.get("model", "smollm2:1.7b"),
-            prompt=safe_format(gate_cfg.get("prompt_template", "Request: {prompt}"), prompt=prompt),
+            prompt=g_prompt,
             temp=0.1,
             max_tokens=150,
         )
-        framing = g_res.get("response", prompt).strip()
+        framing = clean_model_verbiage(g_res.get("response", prompt)) or prompt
 
         # Stage 2: Speculative Swarm (Qwen 2.5 0.5B + DeepSeek-R1 1.5B)
         # Branch 1: Qwen Fast Logic
         q_res = query_local_ollama(
             model="qwen2.5:0.5b",
-            prompt=f"Task: {prompt}\nFraming: {framing[:150]}\nSteps:",
+            prompt=f"Task: {prompt}\nContext: {framing[:200]}\nKey facts and steps:",
             temp=0.15,
             max_tokens=300,
         )
-        q_draft = q_res.get("response", "")
+        q_draft = clean_model_verbiage(q_res.get("response", ""))
 
-        # Branch 2: DeepSeek-R1 Proof
+        # Branch 2: DeepSeek-R1 Formal Proof
         r_res = query_local_ollama(
             model="deepseek-r1:1.5b",
-            prompt=f"<think>Preuve formelle et faits clés.</think>\nTask: {prompt}\nAnalysis:",
+            prompt=f"<think>Formal logical proof and key invariant facts.</think>\nTask: {prompt}\nAnalysis:",
             temp=0.1,
             max_tokens=400,
         )
         r_draft = sanitize_thinking_output(r_res.get("response", ""))["clean_text"]
+        r_draft = clean_model_verbiage(r_draft)
 
-        # Stage 3: Unifier (Llama 3.2 1B)
+        # Stage 3: Unifier & Reconciler (Llama 3.2 1B)
         u_cfg = cfg.get("cot_unifier", {})
+        u_prompt = (
+            f"Synthesize the following expert points into an organized factual outline for: {prompt}\n\n"
+            f"1. Factual Points:\n{q_draft[:300]}\n\n"
+            f"2. Deductive Analysis:\n{r_draft[:300]}\n\n"
+            f"Unified Outline:"
+        )
         u_res = query_local_ollama(
             model=u_cfg.get("model", "llama3.2:1b"),
-            prompt=safe_format(
-                u_cfg.get("prompt_template", "Merge:\n1. {c1}\n2. {c2}"),
-                c1=q_draft[:250],
-                c2=r_draft[:250],
-            ),
+            prompt=u_prompt,
             temp=0.15,
             max_tokens=350,
         )
-        scaffold = u_res.get("response", "")
+        scaffold = clean_model_verbiage(u_res.get("response", ""))
 
-        # Stage 4: Lead Master Synthesizer (Gemma 3n)
+        # Stage 3.5: Light-LLM Scaffold Sanitizer (Eliminates disclaimers & language mismatch)
+        sanitizer_prompt = (
+            f"Extract only the objective, factual points from these notes to answer the task. "
+            f"Discard any apologies, refusal disclaimers, or off-topic warnings. "
+            f"Write the sanitized notes in the language of the task:\n\n"
+            f"Task: {prompt}\n"
+            f"Draft Notes: {scaffold[:400]}\n"
+            f"Sanitized Notes:"
+        )
+        san_res = query_local_ollama(
+            model="qwen2.5:0.5b",
+            prompt=sanitizer_prompt,
+            temp=0.0,
+            max_tokens=250,
+        )
+        clean_scaffold = clean_model_verbiage(san_res.get("response", "")) or scaffold
+
+        # Stage 4: Lead Master Synthesizer (Gemma 3n 7.5B)
         s_cfg = cfg.get("lead_master_synthesizer", {})
+        synth_prompt = (
+            f"Task: {prompt}\n\n"
+            f"Verified Framework:\n{clean_scaffold}\n\n"
+            f"Deliver the definitive, comprehensive, well-structured response in the language of the prompt without meta-commentary or apologies:"
+        )
         s_res = query_local_ollama(
             model=s_cfg.get("model", "gemma3n:latest"),
-            prompt=safe_format(
-                s_cfg.get("prompt_template", "Scaffold: {scaffold}\nTask: {prompt}"),
-                scaffold=scaffold[:350],
-                prompt=prompt,
-            ),
-            temp=0.15,
-            max_tokens=800,
+            prompt=synth_prompt,
+            temp=0.18,
+            max_tokens=850,
         )
         final_text = clean_model_verbiage(s_res.get("response", ""))
 
@@ -118,4 +144,5 @@ class MasterGrandHybridMoA(BaseArchitecture):
             hallucination_rate=0.0,
             co_failure_rate=0.0,
             memory_footprint=self.memory_footprint,
+            metadata={"stage": "master_grand_hybrid_sanitized"},
         )
