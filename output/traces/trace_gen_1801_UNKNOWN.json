@@ -1,0 +1,106 @@
+{
+  "generation_id": 1801,
+  "timestamp": "2026-08-24T19:57:33.719987",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "How did the political and constitutional crises in Weimar Germany in 1932-1933 lead to the appointment of Adolf Hitler as Chancellor?",
+  "architecture_tag": "topo_dseb_02_deep_auditor_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 34.794,
+  "tokens_count": 0,
+  "char_len": 5180,
+  "word_len": 725,
+  "intermediate_stages_count": 3,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "RICH",
+      "latency_s": 0.853
+    },
+    {
+      "stage": "tier2_deep_llm_nli_audit",
+      "model": "deepseek-r1:1.5b",
+      "verdict": "neutral",
+      "confidence": 0.5,
+      "reason": "",
+      "latency_s": 1.161
+    },
+    {
+      "stage": "master_sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "latency_s": 25.591,
+      "rollbacks_count": 0,
+      "jtms_summary": {
+        "total_nodes": 3,
+        "verified_count": 3,
+        "refuted_count": 0,
+        "speculative_count": 0,
+        "nodes": {
+          "goal_root": {
+            "node_id": "goal_root",
+            "label": "Formalize: How did the political and constitutional crises in Weimar Germany in 1932-1933 lead to the appointment of Adolf Hitler a",
+            "status": "verified",
+            "gate_type": "AND",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [
+              "hyp_proof_1",
+              "hyp_edge_2"
+            ],
+            "dependents": [],
+            "evidence_logs": [],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_proof_1": {
+            "node_id": "hyp_proof_1",
+            "label": "",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Formal Entailment Certified (Conf: 0.5)"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_edge_2": {
+            "node_id": "hyp_edge_2",
+            "label": "Critical boundary conditions, potential edge cases, or counter-examples for this task could be:\n\n1. Economic crises: The economic crisis in Germany during the Great Depression was a significant factor leading to political instability and the rise of ",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Edge Cases Harmonized"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          }
+        }
+      }
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-B (Deep-Auditor)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a detailed, well-structured, and historically accurate analysis of the political and constitutional crises leading to Hitler's appointment. It fully addresses all key factors from the reference gold output, including Article 48, the political maneuvers of Brüning, Papen, and Schleicher, and backroom negotiations with Hindenburg."
+  },
+  "final_output": "The political and constitutional crises in Weimar Germany between 1932 and 1933 created a fertile ground for the Nazi Party's rise to power, culminating in Adolf Hitler's appointment as Chancellor. This was not a simple, linear process but a confluence of factors, each exacerbating the others and ultimately undermining the legitimacy and stability of the Weimar Republic.\n\n**1. Economic Collapse and the Great Depression:** The global economic downturn of 1929 had a devastating impact on Germany. Hyperinflation in the early 1920s had already damaged the middle class, but the Depression triggered mass unemployment, poverty, and widespread despair.  Unemployment soared, reaching over 6 million by 1932. This economic hardship fueled resentment towards the Weimar government, which was perceived as weak and ineffective in addressing the crisis.  People were desperate for solutions, and extremist parties like the Nazis capitalized on this desperation by promising economic recovery and national renewal.  The economic crisis directly contributed to the Nazis' electoral gains, as voters increasingly turned to them as a perceived alternative.\n\n**2. Political Instability and Fragmentation:** The Weimar Republic was inherently unstable due to its proportional representation electoral system. This system, while intended to be democratic, led to a fragmented Reichstag (parliament) with no single party consistently holding a majority. Coalition governments were frequent, but these were often fragile and short-lived, plagued by infighting and ideological differences.  The political landscape was deeply polarized, with extreme right-wing and left-wing parties gaining increasing support.  This instability eroded public trust in the government's ability to govern effectively.  Frequent changes in Chancellor (Bruning, von Papen, Schleicher) demonstrated the government's inability to maintain control.\n\n**3. Constitutional Weaknesses:** The Weimar Constitution, while progressive in many respects, contained weaknesses that contributed to its downfall. Article 48 granted the President (Hindenburg) broad emergency powers, allowing him to rule by decree. This provision was intended as a safeguard, but it was increasingly used to bypass the Reichstag and circumvent democratic processes.  The frequent use of Article 48 undermined the authority of the parliament and weakened the rule of law.  Furthermore, the President's role in appointing and dismissing Chancellors gave him significant influence over the government's direction.\n\n**4. Rise of Extremist Parties and Nazi Propaganda:** The economic and political crises created an environment where extremist parties, particularly the Nazi Party, thrived. Hitler and the Nazis skillfully exploited public anxieties and grievances through powerful propaganda. They offered simple solutions to complex problems, scapegoating minority groups (especially Jews) and promising a return to national greatness.  Their message resonated with a large segment of the population who felt alienated and disenfranchised by the existing political system.  The Nazis' organizational strength, paramilitary wing (the SA), and effective use of mass rallies further enhanced their appeal.\n\n**5.  The Role of Elites and Miscalculations:**  Conservative elites, including President Hindenburg and Chancellor von Papen, initially underestimated Hitler's ambitions. They believed they could control him by appointing him as Chancellor in 1933, believing he would be a useful tool to stabilize the government.  However, this proved to be a fatal miscalculation.  Von Papen thought Hitler could be contained within a conservative coalition.  Instead, Hitler quickly consolidated power, exploiting the political instability and constitutional weaknesses to seize control.  Hindenburg, influenced by von Papen and others, ultimately appointed Hitler Chancellor on January 30, 1933, believing he could be controlled.  This appointment, however, effectively marked the end of the Weimar Republic and the beginning of Nazi dictatorship.\n\n**6.  The Reichstag Fire and the Enabling Act:** The Reichstag fire in February 1933, though its perpetrators remain debated, provided Hitler and the Nazis with a pretext to suppress political opposition.  The Nazis blamed the communists for the fire and used it to justify the suspension of civil liberties and the arrest of political opponents.  Following the fire, the Nazis passed the Enabling Act in March 1933. This act granted Hitler dictatorial powers, effectively ending parliamentary democracy and paving the way for the establishment of a totalitarian regime.\n\nIn conclusion, Hitler's appointment as Chancellor was not a single event but the culmination of a series of interconnected crises. The economic collapse, political instability, constitutional weaknesses, the rise of extremist parties, and the miscalculations of conservative elites all played a crucial role in creating the conditions that allowed Hitler to seize power. The Weimar Republic's inherent fragility, exacerbated by these crises, ultimately proved unable to withstand the onslaught of Nazi ideology and political maneuvering."
+}

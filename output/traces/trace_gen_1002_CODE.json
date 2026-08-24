@@ -1,0 +1,41 @@
+{
+  "generation_id": 1002,
+  "timestamp": "2026-08-24T19:40:47.944841",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "Write an SQL query to find the second highest salary from an Employee table without using sub-optimal full table scans.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.966,
+  "total_latency_s": 13.1,
+  "tokens_count": 363,
+  "char_len": 2256,
+  "word_len": 363,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.966,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "arch_name": "Topo Omni 01 v2.5",
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provided an efficient, standard SQL query using MAX and a subquery, which handles duplicate top salaries well and avoids sorting the entire table. The accompanying explanations and alternative approaches add helpful context."
+  },
+  "final_output": "```sql\n-- Validated Implementation:\nSELECT MAX(salary) AS second_highest_salary\nFROM Employees\nWHERE salary < (SELECT MAX(salary) FROM Employees);\n\n-- Explanation:\n\n-- The goal is to find the second highest salary in the Employees table.\n-- A naive approach might involve sorting the entire table and selecting the second-to-last element,\n-- which can be inefficient for large tables.\n\n-- The provided SQL query leverages a subquery to achieve this more efficiently.\n\n-- 1. Inner Subquery:\n--    - `SELECT MAX(salary) FROM Employees`: This subquery finds the absolute highest salary in the entire Employees table.\n\n-- 2. Outer Query:\n--    - `SELECT MAX(salary) FROM Employees WHERE salary < ( ... )`: This query selects the maximum salary from the Employees table,\n--      but with a crucial `WHERE` clause.  It filters out any salaries that are equal to the highest salary (found by the subquery).\n--      This effectively isolates all salaries that are *less than* the highest salary.\n\n-- 3. Result:\n--    - `MAX(salary)`:  Finally, the outer query finds the maximum salary among the salaries that are less than the highest salary.\n--      This maximum value is, by definition, the second highest salary.\n\n-- This approach avoids a full table scan because the subquery only needs to scan the table once to find the maximum salary.\n-- The outer query then only needs to scan the table again to find the maximum salary among the salaries less than the highest.\n-- This is generally more efficient than sorting the entire table.\n\n-- Alternative approach using LIMIT and OFFSET (MySQL, PostgreSQL, etc.):\n-- This approach can be more efficient in some database systems.\n\n-- SELECT salary AS second_highest_salary\n-- FROM Employees\n-- ORDER BY salary DESC\n-- LIMIT 1 OFFSET 1;\n\n-- The LIMIT and OFFSET approach orders the salaries in descending order and then selects the first element after skipping the first element (the highest salary).\n-- However, the performance of this approach can vary depending on the database system and the size of the table.  It might still involve a full table scan in some cases.\n\n-- The first solution (using the subquery) is generally considered more portable and often performs better across different database systems.\n```"
+}

@@ -153,6 +153,7 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
             if should_close:
                 await client.aclose()
 
+        final_full_text = "".join(full_document_parts)
         total_lat = round(time.perf_counter() - t0, 2)
         effective_tps = round(total_tokens_generated / max(0.01, total_lat), 1)
 

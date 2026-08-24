@@ -1,0 +1,44 @@
+{
+  "generation_id": 2702,
+  "timestamp": "2026-08-24T20:11:04.065631",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "What is the capital city of Australia?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.896,
+  "total_latency_s": 1.29,
+  "tokens_count": 1,
+  "char_len": 9,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.896,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.4,
+      "output": "Canberra."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Canberra."
+  },
+  "evaluation": {
+    "arch_name": "Topo Omni 01 v2.5",
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response is perfectly accurate, concise, and directly answers the user's question."
+  },
+  "final_output": "Canberra."
+}

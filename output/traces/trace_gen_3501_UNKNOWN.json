@@ -1,0 +1,106 @@
+{
+  "generation_id": 3501,
+  "timestamp": "2026-08-24T20:18:44.601065",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "Explain the primary differences between Type 1 and Type 2 diabetes regarding etiology, insulin production, and management.",
+  "architecture_tag": "topo_dseb_02_deep_auditor_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 23.891,
+  "tokens_count": 0,
+  "char_len": 2098,
+  "word_len": 300,
+  "intermediate_stages_count": 3,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "RICH",
+      "latency_s": 0.826
+    },
+    {
+      "stage": "tier2_deep_llm_nli_audit",
+      "model": "deepseek-r1:1.5b",
+      "verdict": "neutral",
+      "confidence": 0.5,
+      "reason": "",
+      "latency_s": 1.295
+    },
+    {
+      "stage": "master_sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "latency_s": 14.524,
+      "rollbacks_count": 0,
+      "jtms_summary": {
+        "total_nodes": 3,
+        "verified_count": 3,
+        "refuted_count": 0,
+        "speculative_count": 0,
+        "nodes": {
+          "goal_root": {
+            "node_id": "goal_root",
+            "label": "Formalize: Explain the primary differences between Type 1 and Type 2 diabetes regarding etiology, insulin production, and managemen",
+            "status": "verified",
+            "gate_type": "AND",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [
+              "hyp_proof_1",
+              "hyp_edge_2"
+            ],
+            "dependents": [],
+            "evidence_logs": [],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_proof_1": {
+            "node_id": "hyp_proof_1",
+            "label": "",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Formal Entailment Certified (Conf: 0.5)"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_edge_2": {
+            "node_id": "hyp_edge_2",
+            "label": "Primary Differences Between Type 1 and Type 2 Diabetes\n\n1. Etiology:\n   - Type 1 diabetes is an autoimmune disease where the immune system attacks and destroys the cells in the pancreas that produce insulin, resulting in little to no insulin producti",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Edge Cases Harmonized"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          }
+        }
+      }
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-B (Deep-Auditor)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The response perfectly addresses all three requested aspects (etiology, insulin production, and management) with accurate medical information, clear structure, and professional formatting."
+  },
+  "final_output": "**Primary Differences Between Type 1 and Type 2 Diabetes**\n\n**1. Etiology:**\n\n*   **Type 1 Diabetes:** An autoimmune disease where the body's immune system mistakenly attacks and destroys the insulin-producing beta cells in the pancreas. This leads to an absolute deficiency of insulin. It typically develops in childhood or adolescence, but can occur at any age.\n*   **Type 2 Diabetes:** A metabolic disorder characterized by two main factors: insulin resistance (the body's cells don't respond effectively to insulin) and relative insulin deficiency (the pancreas doesn't produce enough insulin to overcome the resistance). It typically develops in adulthood, but is increasingly seen in younger populations due to factors like obesity and physical inactivity.\n\n**2. Insulin Production:**\n\n*   **Type 1 Diabetes:** Characterized by a complete or near-complete lack of insulin production. The beta cells in the pancreas are destroyed, so insulin cannot be made.\n*   **Type 2 Diabetes:** Insulin production may be impaired (relative insulin deficiency) or the body's cells may be resistant to the effects of insulin. Initially, the pancreas may produce extra insulin to compensate for resistance, but over time, it may not be able to keep up, leading to insufficient glucose uptake.\n\n**3. Management:**\n\n*   **Type 1 Diabetes:** Requires lifelong insulin therapy (injections or pump) for survival, as the body cannot produce insulin. Management also involves careful monitoring of blood glucose levels, carbohydrate counting, and regular physical activity.\n*   **Type 2 Diabetes:** Management typically begins with lifestyle modifications, including diet and exercise, to improve insulin sensitivity and potentially reduce insulin requirements.  Medications (oral or injectable) may be needed to improve insulin sensitivity, stimulate insulin production, or reduce glucose absorption.  Insulin therapy may be required if lifestyle changes and other medications are insufficient to control blood glucose levels. Regular monitoring of blood glucose, A1c levels, and other health markers is essential."
+}

@@ -1,0 +1,105 @@
+{
+  "generation_id": 300,
+  "timestamp": "2026-08-24T19:29:38.187819",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "A company policy states: 'Remote work is strictly prohibited for all engineering personnel.' An addendum states: 'Staff with approved mobility dispensations are authorized to work remotely.' Synthesize the exact enforceable policy without contradiction.",
+  "architecture_tag": "topo_dseb_01_fast_matrix_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 13.853,
+  "tokens_count": 0,
+  "char_len": 472,
+  "word_len": 63,
+  "intermediate_stages_count": 3,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "RICH",
+      "latency_s": 0.905
+    },
+    {
+      "stage": "tier1_fast_nli_matrix",
+      "verdict": "contradiction",
+      "confidence": 0.92,
+      "reason": "Polarity inversion detected between '\\b(allowed|permitted|authorized|enable[ds]?)\\b' and '\\b(forbidden|prohibited|disabled|banned|denied)\\b'",
+      "latency_s": 0.0001
+    },
+    {
+      "stage": "master_sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "latency_s": 7.329,
+      "rollbacks_count": 1,
+      "jtms_summary": {
+        "total_nodes": 3,
+        "verified_count": 0,
+        "refuted_count": 2,
+        "speculative_count": 1,
+        "nodes": {
+          "goal_root": {
+            "node_id": "goal_root",
+            "label": "Resolve: A company policy states: 'Remote work is strictly prohibited for all engineering personnel.' An addendum states: 'Staff ",
+            "status": "refuted",
+            "gate_type": "AND",
+            "k_threshold": 1,
+            "belief_score": 0.0,
+            "dependencies": [
+              "hyp_1",
+              "hyp_2"
+            ],
+            "dependents": [],
+            "evidence_logs": [],
+            "conflict_notes": [
+              "Cascade invalidation: Premise 'hyp_2' failed under AND gate."
+            ],
+            "metadata": {}
+          },
+          "hyp_1": {
+            "node_id": "hyp_1",
+            "label": "Certainly! Let's synthesize a concrete solution that adheres to the company policy while ensuring compliance and avoiding any contradictions. Here’s how we can approach this:\n\n### Context:\nThe original policy states that remote work is strictly prohi",
+            "status": "speculative",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 0.5,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_2": {
+            "node_id": "hyp_2",
+            "label": "Certainly, let's rephrase it in a more concise manner:\n\nAn alternative technical approach could be for the company to create an addendum that explicitly states the following: \"Staff with approved mobility dispensations are authorized to work remotely",
+            "status": "refuted",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 0.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [],
+            "conflict_notes": [
+              "Polarity inversion detected between '\\b(allowed|permitted|authorized|enable[ds]?)\\b' and '\\b(forbidden|prohibited|disabled|banned|denied)\\b'"
+            ],
+            "metadata": {}
+          }
+        }
+      }
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-A (Fast-Matrix)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 82.0,
+    "is_refusal": false,
+    "critique": "The candidate successfully synthesizes the rule and its exception without logical contradiction. However, it introduces unsubstantiated details not present in the source text, such as regular reviews and formal application processes."
+  },
+  "final_output": "Engineering personnel are strictly prohibited from remote work. However, employees with approved mobility dispensations are authorized to work remotely, subject to the company's established remote work policies and procedures. All remote work requests must be submitted and approved through a formal application process, demonstrating eligibility based on the defined mobility dispensation criteria. Regular reviews will be conducted to ensure compliance with this policy."
+}

@@ -1,0 +1,34 @@
+{
+  "generation_id": 2600,
+  "timestamp": "2026-08-24T20:10:08.125005",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "Translate 'L'intelligence artificielle transforme les méthodes de travail' into natural English.",
+  "architecture_tag": "topo_dseb_01_fast_matrix_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 1.253,
+  "tokens_count": 0,
+  "char_len": 53,
+  "word_len": 6,
+  "intermediate_stages_count": 1,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "FAST",
+      "latency_s": 0.768
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-A (Fast-Matrix)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The translation is accurate, fluent, and conveys the exact meaning of the French sentence in natural English."
+  },
+  "final_output": "Artificial intelligence is transforming work methods."
+}

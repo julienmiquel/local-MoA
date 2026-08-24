@@ -1,0 +1,34 @@
+{
+  "generation_id": 3000,
+  "timestamp": "2026-08-24T20:11:41.657982",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "A customer says: 'My order #48291 arrived with a broken screen. What should I do?'. Provide an empathetic, clear 2-step first response.",
+  "architecture_tag": "topo_dseb_01_fast_matrix_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 3.283,
+  "tokens_count": 0,
+  "char_len": 378,
+  "word_len": 68,
+  "intermediate_stages_count": 1,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 0.885
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-A (Fast-Matrix)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response is highly empathetic, directly addresses the customer's issue, and perfectly adheres to the 2-step format constraint."
+  },
+  "final_output": "Oh no, I'm so sorry to hear your order arrived with a broken screen! That's definitely frustrating. \n\nHere's what we can do:\n\n1. **Please reply to this message with a photo of the damage.** This helps us quickly assess the issue.\n2. **We'll then guide you through the next steps for a replacement or refund.** We'll make sure to get this resolved for you as quickly as possible!"
+}

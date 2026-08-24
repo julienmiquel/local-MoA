@@ -1,0 +1,34 @@
+{
+  "generation_id": 2701,
+  "timestamp": "2026-08-24T20:10:59.405133",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "What is the capital city of Australia?",
+  "architecture_tag": "topo_dseb_02_deep_auditor_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 1.102,
+  "tokens_count": 0,
+  "char_len": 9,
+  "word_len": 1,
+  "intermediate_stages_count": 1,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "FAST",
+      "latency_s": 0.755
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-B (Deep-Auditor)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provided the exact and correct answer concisely, matching the gold reference standard perfectly."
+  },
+  "final_output": "Canberra."
+}

@@ -1,0 +1,34 @@
+{
+  "generation_id": 2501,
+  "timestamp": "2026-08-24T20:09:58.655301",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "What is the boiling point of water in Celsius at sea level standard atmospheric pressure?",
+  "architecture_tag": "topo_dseb_02_deep_auditor_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 1.232,
+  "tokens_count": 0,
+  "char_len": 6,
+  "word_len": 2,
+  "intermediate_stages_count": 1,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "FAST",
+      "latency_s": 0.79
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-B (Deep-Auditor)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response is completely accurate, direct, and provides the exact information requested without unnecessary filler."
+  },
+  "final_output": "100 °C"
+}

@@ -1,0 +1,105 @@
+{
+  "generation_id": 3500,
+  "timestamp": "2026-08-24T20:18:17.940013",
+  "dataset": "dseb_full_benchmark",
+  "instruction": "Explain the primary differences between Type 1 and Type 2 diabetes regarding etiology, insulin production, and management.",
+  "architecture_tag": "topo_dseb_01_fast_matrix_moa",
+  "routed_intent": "UNKNOWN",
+  "routing_engine": "unknown",
+  "routing_latency_s": 0.0,
+  "total_latency_s": 26.565,
+  "tokens_count": 0,
+  "char_len": 3174,
+  "word_len": 402,
+  "intermediate_stages_count": 3,
+  "intermediate_traces": [
+    {
+      "stage": "front_door_semantic_routing",
+      "model": "gemma3n:latest",
+      "routed_intent": "RICH",
+      "latency_s": 0.879
+    },
+    {
+      "stage": "tier1_fast_nli_matrix",
+      "verdict": "neutral",
+      "confidence": 0.5,
+      "reason": "Neutral / requires empirical or deep LLM audit",
+      "latency_s": 0.0006
+    },
+    {
+      "stage": "master_sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "latency_s": 19.396,
+      "rollbacks_count": 0,
+      "jtms_summary": {
+        "total_nodes": 3,
+        "verified_count": 3,
+        "refuted_count": 0,
+        "speculative_count": 0,
+        "nodes": {
+          "goal_root": {
+            "node_id": "goal_root",
+            "label": "Resolve: Explain the primary differences between Type 1 and Type 2 diabetes regarding etiology, insulin production, and managemen",
+            "status": "verified",
+            "gate_type": "AND",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [
+              "hyp_1",
+              "hyp_2"
+            ],
+            "dependents": [],
+            "evidence_logs": [],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_1": {
+            "node_id": "hyp_1",
+            "label": "Sure! I'd be happy to help you with that. Let's break down the differences between Type 1 and Type 2 diabetes:\n\n### Type 1 Diabetes:\n**Etiology:** The primary cause is typically an autoimmune reaction against pancreatic beta cells, leading to insulin",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Hypotheses mutually consistent"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          },
+          "hyp_2": {
+            "node_id": "hyp_2",
+            "label": "Type 1 diabetes, also known as juvenile diabetes or insulin-dependent diabetes, is a chronic condition in which the pancreas produces little to no insulin. This type of diabetes is caused by an autoimmune response where the body's immune system mista",
+            "status": "verified",
+            "gate_type": "OR",
+            "k_threshold": 1,
+            "belief_score": 1.0,
+            "dependencies": [],
+            "dependents": [
+              "goal_root"
+            ],
+            "evidence_logs": [
+              "Hypotheses mutually consistent"
+            ],
+            "conflict_notes": [],
+            "metadata": {}
+          }
+        }
+      }
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH"
+  },
+  "evaluation": {
+    "arch_name": "Topo DSEB-A (Fast-Matrix)",
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an accurate, clear, and comprehensive breakdown of the differences between Type 1 and Type 2 diabetes across all requested dimensions. The inclusion of a summary table enhances readability and organization."
+  },
+  "final_output": "Type 1 and Type 2 diabetes are distinct conditions with key differences in their causes, insulin production, and management.\n\n**Type 1 Diabetes:**\n\n*   **Etiology:** Primarily an autoimmune reaction where the body's immune system attacks and destroys the insulin-producing beta cells in the pancreas. Genetic predisposition and environmental factors (like viral infections) may also play a role.\n*   **Insulin Production:** The pancreas produces little to no insulin due to the destruction of beta cells. This leads to hyperglycemia (high blood sugar). Individuals with Type 1 diabetes are insulin-dependent and require exogenous insulin (injections or pump) for survival.\n*   **Management:**\n    1.  **Insulin Therapy:** Essential for survival, administered via injections or an insulin pump.\n    2.  **Blood Glucose Monitoring:** Frequent monitoring is crucial to adjust insulin doses.\n    3.  **Diet:** A balanced diet with carbohydrate counting is necessary.\n    4.  **Exercise:** Regular physical activity helps regulate blood sugar.\n    5.  **Monitoring for Complications:** Regular checkups to monitor kidney function, eye health, and other potential complications.\n\n**Type 2 Diabetes:**\n\n*   **Etiology:** A combination of genetic predisposition and lifestyle factors (e.g., obesity, poor diet, lack of physical activity) leading to insulin resistance and/or insufficient insulin production.\n*   **Insulin Production:** Initially, the pancreas may produce insulin, but the body's cells don't respond to it effectively (insulin resistance). Over time, the pancreas may not be able to produce enough insulin to overcome this resistance.\n*   **Management:**\n    1.  **Lifestyle Modifications:** Diet and exercise are often the first line of treatment.\n    2.  **Oral Medications:** Various medications are available to improve insulin sensitivity, stimulate insulin production, or reduce glucose absorption.\n    3.  **Insulin Therapy:** May be required if lifestyle changes and oral medications are insufficient.\n    4.  **Blood Glucose Monitoring:** Regular monitoring helps guide treatment adjustments.\n    5.  **Monitoring for Complications:** Regular checkups to monitor kidney function, eye health, nerve health, and cardiovascular risk factors.\n\n**Key Differences Summarized:**\n\n| Feature           | Type 1 Diabetes                               | Type 2 Diabetes                                  |\n| ----------------- | --------------------------------------------- | ------------------------------------------------ |\n| **Etiology**      | Autoimmune destruction of beta cells           | Insulin resistance and/or insufficient insulin production |\n| **Insulin Production** | Little to no insulin production                | Variable; may be insufficient or resistant to insulin |\n| **Insulin Dependence** | Insulin-dependent (requires exogenous insulin) | May or may not require insulin                   |\n| **Typical Onset**   | Often develops in childhood or adolescence     | Typically develops in adulthood                    |\n| **Lifestyle Factors** | Not directly caused by lifestyle              | Strongly influenced by lifestyle factors           |"
+}
