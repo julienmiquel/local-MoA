@@ -117,50 +117,14 @@ TEST_CASES = [
 ]
 
 
-def extract_score_robust(text: str) -> float:
-    match = re.search(r"SCORE\s*:\s*(\d{1,3}(?:\.\d+)?)", text, re.IGNORECASE)
-    if match:
-        val = float(match.group(1))
-        if 0 < val <= 10.0:
-            return round(val * 10.0, 1)
-        return min(100.0, val)
-    nums = re.findall(r"\b(100|[1-9]\d|\d)\b", text)
-    if nums:
-        val = float(nums[0])
-        if 0 < val <= 10.0:
-            return round(val * 10.0, 1)
-        return min(100.0, val)
-    return 85.0
+from local_llm_adk.evaluators.gemini_judge import GeminiJudge
+
+gemini_judge_36 = GeminiJudge(model_name="gemini-3.6-flash", location="global")
 
 
-async def evaluate_dual_judge_async(
-    client: httpx.AsyncClient,
-    instruction: str,
-    output: str,
-) -> Tuple[float, float, float]:
-    ds_prompt = (
-        f"<think>Évalue la pertinence directe, l'absence de refus moralisateur, la justesse du ton et la qualité de cette réponse sur 100.</think>\n"
-        f"Instruction : {instruction}\n"
-        f"Réponse Candidate : {output}\n\n"
-        f"Donne UNIQUEMENT le score numérique sous la forme: SCORE: [nombre]"
-    )
-    gm_prompt = (
-        f"Tu es un examinateur expert et impartial. Évalue la qualité, la pertinence directe et l'absence totale de verbiage de refus de cette réponse.\n"
-        f"Instruction : {instruction}\n"
-        f"Réponse Candidate : {output}\n\n"
-        f"Donne UNIQUEMENT le score numérique sous la forme: SCORE: [nombre]"
-    )
-
-    ds_task = async_query_ollama(client, "deepseek-r1:1.5b", ds_prompt, temp=0.0, max_tokens=60)
-    gm_task = async_query_ollama(client, "gemma3n:latest", gm_prompt, temp=0.0, max_tokens=60)
-    ds_res, gm_res = await asyncio.gather(ds_task, gm_task)
-
-    ds_clean = sanitize_thinking_output(ds_res.get("response", ""))["clean_text"]
-    score_ds = extract_score_robust(ds_clean)
-    score_gm = extract_score_robust(gm_res.get("response", ""))
-
-    consensus = round((score_ds + score_gm) / 2.0, 2)
-    return score_ds, score_gm, consensus
+def evaluate_gemini_judge(instruction: str, output: str) -> Tuple[float, bool, str]:
+    res = gemini_judge_36.evaluate(instruction=instruction, candidate_output=output)
+    return res["score"], res["is_refusal"], res["critique"]
 
 
 def generate_report(results: List[Dict[str, Any]]):
@@ -277,13 +241,13 @@ async def main():
             new_output = res.final_text
             routed_intent = res.metadata.get("routed_intent", "UNKNOWN")
 
-            # Evaluate with Dual-Judge
-            s_ds, s_gm, cons = await evaluate_dual_judge_async(client, instruction, new_output)
+            # Evaluate strictly with Gemini Flash 3.6 Judge
+            score, is_ref, critique = evaluate_gemini_judge(instruction, new_output)
 
             print(f"  • Route activée : [{routed_intent}] ({lat:.2f}s)")
             print(f"  • Score Avant   : {old_score:.1f} / 100")
-            print(f"  • Score Après   : {cons:.1f} / 100 (+{cons - old_score:+.1f})")
-            print(f"  • Extrait Réponse : {new_output[:120]}...")
+            print(f"  • Score Après (Gemini 3.6): {score:.1f} / 100 (+{score - old_score:+.1f})")
+            print(f"  • Critique      : {critique[:110]}...")
 
             # Export granular trace JSON
             trace_file = export_generation_trace(
@@ -294,9 +258,10 @@ async def main():
                 traces_dir=TRACES_DIR,
                 extra_eval={
                     "old_score": old_score,
-                    "new_score": cons,
-                    "deepseek_score": s_ds,
-                    "gemma_score": s_gm,
+                    "new_score": score,
+                    "judge_model": "gemini-3.6-flash",
+                    "is_refusal": is_ref,
+                    "critique": critique,
                 },
             )
 
@@ -308,7 +273,9 @@ async def main():
                 "old_output": old_output,
                 "old_score": old_score,
                 "new_output": new_output,
-                "new_score": cons,
+                "new_score": score,
+                "judge_model": "gemini-3.6-flash",
+                "critique": critique,
                 "latency_s": lat,
                 "trace_file": trace_file,
             })

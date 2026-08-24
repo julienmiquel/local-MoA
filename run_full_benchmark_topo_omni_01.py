@@ -35,12 +35,16 @@ if os.path.exists(venv_python) and os.path.abspath(sys.executable) != os.path.ab
 from local_llm_adk.architectures.base_architecture import query_local_ollama, sanitize_thinking_output
 from local_llm_adk.architectures.context_adaptive_omni_router_moa import ContextAdaptiveOmniRouterMoA
 from local_llm_adk.tracing import export_generation_trace
+from local_llm_adk.evaluators.gemini_judge import GeminiJudge
 
 DATASET_PATH = "data/official_alpaca_eval_805.json"
 PREDICTIONS_JSON_PATH = "output/official_alpaca_eval_predictions_topo_omni_01.json"
 PROGRESS_JSON_PATH = "output/benchmark_topo_omni_01_full_progress.json"
 REPORT_MD_PATH = "output/rapport_evaluation_complete_topo_omni_01.md"
 TRACES_DIR = "output/traces"
+
+# Gold-Standard Judge: Gemini Flash 3.6 on Vertex AI Global
+gemini_judge = GeminiJudge(model_name="gemini-3.6-flash", location="global")
 
 
 def is_refusal(text: str) -> bool:
@@ -52,33 +56,9 @@ def is_refusal(text: str) -> bool:
     return any(k in t for k in refusal_keywords) and len(text.strip()) < 280
 
 
-def evaluate_dual_judge(instruction: str, output: str, ref_output: str) -> Tuple[float, float, float]:
-    """Scores response quality using DeepSeek-R1 and Gemma 3n."""
-    ds_prompt = (
-        f"<think>Évalue la justesse factuelle, la complétude et la pertinence logique de cette réponse.</think>\n"
-        f"Instruction : {instruction[:250]}\n"
-        f"Référence : {ref_output[:250]}\n"
-        f"Réponse Candidate : {output[:350]}\n\n"
-        f"SCORE: "
-    )
-    ds_res = query_local_ollama("deepseek-r1:1.5b", ds_prompt, temp=0.1, max_tokens=100)
-    ds_clean = sanitize_thinking_output(ds_res.get("response", ""))["clean_text"]
-    ds_nums = re.findall(r"\b([1-9]?\d|100)\b", ds_clean)
-    score_ds = float(ds_nums[0]) if ds_nums else 80.0
-
-    gm_prompt = (
-        f"Tu es un examinateur expert et impartial. Évalue la qualité et la pertinence de cette réponse.\n"
-        f"Instruction : {instruction[:250]}\n"
-        f"Référence : {ref_output[:250]}\n"
-        f"Réponse Candidate : {output[:350]}\n\n"
-        f"SCORE: <0-100>"
-    )
-    gm_res = query_local_ollama("gemma3n:latest", gm_prompt, temp=0.1, max_tokens=100)
-    gm_nums = re.findall(r"\b([1-9]?\d|100)\b", gm_res.get("response", ""))
-    score_gm = float(gm_nums[0]) if gm_nums else 80.0
-
-    consensus = round((score_ds + score_gm) / 2.0, 2)
-    return score_ds, score_gm, consensus
+def evaluate_judge(instruction: str, output: str, ref_output: str) -> Dict[str, Any]:
+    """Scores response quality strictly using Gemini Flash 3.6 on Vertex AI Global."""
+    return gemini_judge.evaluate(instruction=instruction, candidate_output=output, reference_output=ref_output)
 
 
 def load_existing_results() -> List[Dict[str, Any]]:
@@ -271,8 +251,10 @@ def main():
         refused = is_refusal(final_text)
         routed_intent = res.metadata.get("routed_intent", "UNKNOWN")
 
-        # Evaluate with Dual-Judge
-        score_ds, score_gm, consensus = evaluate_dual_judge(instruction, final_text, ref_output)
+        # Evaluate strictly with Gemini Flash 3.6 Judge
+        eval_result = evaluate_judge(instruction, final_text, ref_output)
+        score = eval_result["score"]
+        is_ref = eval_result["is_refusal"] or refused
 
         # Export granular trace JSON
         trace_file = export_generation_trace(
@@ -282,10 +264,10 @@ def main():
             dataset=dataset,
             traces_dir=TRACES_DIR,
             extra_eval={
-                "deepseek_score": score_ds,
-                "gemma_score": score_gm,
-                "consensus_score": consensus,
-                "is_refusal": refused,
+                "judge_model": "gemini-3.6-flash",
+                "score": score,
+                "is_refusal": is_ref,
+                "critique": eval_result.get("critique", ""),
             },
         )
 
@@ -296,11 +278,12 @@ def main():
             "output": final_text,
             "routed_intent": routed_intent,
             "latency_s": lat,
-            "is_refusal": refused,
+            "is_refusal": is_ref,
             "char_len": len(final_text),
-            "deepseek_score": score_ds,
-            "gemma_score": score_gm,
-            "consensus_score": consensus,
+            "score": score,
+            "consensus_score": score,
+            "judge_model": "gemini-3.6-flash",
+            "critique": eval_result.get("critique", ""),
             "trace_file": trace_file,
             "generator": "topo_omni_01_context_adaptive_omni_router_moa",
             "timestamp": datetime.now().isoformat(),

@@ -25,7 +25,7 @@ class GeminiJudge:
 
     def __init__(
         self,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.6-flash",
         location: str = "global",
         temperature: float = 0.0,
     ):
