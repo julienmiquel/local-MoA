@@ -31,6 +31,71 @@ from local_llm_adk.architectures.base_architecture import (
 from local_llm_adk.architectures.context_adaptive_async_omni_router_moa import async_query_ollama
 
 
+def extract_clean_document_title(p: str) -> str:
+    """Extracts a pristine document title without prompt leakage or meta-directives."""
+    # 1. Quoted title detection: 'title' or "title"
+    q_match = re.search(r"(?:titled|on|about)\s+['\"«]([^'\"»]+)['\"»]", p, re.IGNORECASE)
+    if q_match:
+        return q_match.group(1).strip()
+
+    # 2. Pattern matching prefix stripping
+    cleaned = re.sub(
+        r"^(?:write|draft|generate|develop|create|provide|produce|compose)\s+(?:an?\s+)?(?:exhaustive|comprehensive|detailed|in-depth|technical|production-grade|thorough)?\s*(?:economic\s+research\s+report|technical\s+whitepaper|developer\s+handbook|research\s+report|whitepaper|handbook|guide|analysis|document|overview|essay|monograph|report|study)?\s*(?:titled|on|about|analyzing|exploring|discussing|evaluating)?\s*[:'\"\s]*",
+        "",
+        p,
+        flags=re.IGNORECASE
+    )
+    # Strip any remaining leading 'analyzing the', 'exploring the', 'on the'
+    cleaned = re.sub(r"^(?:analyzing|exploring|discussing|evaluating|on|about)\s+(?:the\s+)?", "", cleaned, flags=re.IGNORECASE)
+
+    # Strip trailing meta instructions
+    cleaned = re.split(r"(?:\.|\n)\s*(?:Provide|Include|Structure|Across|With|Format|Deliver|Cover)\b", cleaned, flags=re.IGNORECASE)[0]
+    cleaned = re.sub(r"^['\"\s:—-]+|['\"\s:—-]+$", "", cleaned).strip()
+    return cleaned[0].upper() + cleaned[1:] if len(cleaned) > 5 else p[:60]
+
+
+def build_domain_adaptive_fallback_outline(prompt: str, clean_title: str) -> Dict[str, Any]:
+    """Constructs a rigorous 5-chapter outline tailored to the specific domain (Software vs Economics vs General)."""
+    p_lower = prompt.lower()
+
+    is_economic = any(k in p_lower for k in ["economic", "monetary", "dollar", "debt", "inflation", "gdp", "fiscal", "finance", "market", "currency", "cbdc", "bank"])
+    is_software = any(k in p_lower for k in ["microservices", "python", "asyncio", "grpc", "redis", "agent", "hardware", "architecture", "code", "distributed", "edge", "concurrency", "database", "api", "server"])
+
+    if is_economic and not is_software:
+        return {
+            "title": clean_title,
+            "sections": [
+                {"section_id": 1, "title": f"I. Executive Summary & Historical Monetary Framework (1971–Present)", "key_points": ["Historical evolution", "Core macroeconomic drivers", "Initial structural conditions"]},
+                {"section_id": 2, "title": "II. Theoretical Macroeconomic Modeling & Inflation Transmission Mechanisms", "key_points": ["Monetary theory & exchange rate dynamics", "Transmission channels", "Sovereign balance sheet effects"]},
+                {"section_id": 3, "title": "III. Empirical Analysis: Cross-Border Flows, Reserves & Trade De-dollarization", "key_points": ["Empirical trade flow data", "Reserve currency diversification", "Regional impact assessments"]},
+                {"section_id": 4, "title": "IV. Systemic Vulnerabilities, Financial Stability & CBDC Currency Innovations", "key_points": ["Sovereign debt risks", "Digital currency settlement architectures", "Liquidity shock resilience"]},
+                {"section_id": 5, "title": "V. Strategic Policy Outlook, Forward Projections & 2035 Global Roadmap", "key_points": ["Macroeconomic scenario modeling", "Central bank policy trade-offs", "Strategic global outlook"]}
+            ]
+        }
+    elif is_software:
+        return {
+            "title": clean_title,
+            "sections": [
+                {"section_id": 1, "title": f"I. Executive Summary & Core Architectural Principles", "key_points": ["System overview", "Design philosophy", "Core prerequisites & hardware models"]},
+                {"section_id": 2, "title": "II. Theoretical Protocols, Concurrency & Component Specifications", "key_points": ["Protocol specifications", "Memory allocation & async data flow", "Interface design"]},
+                {"section_id": 3, "title": "III. Production Implementation & High-Throughput Engineering Patterns", "key_points": ["Concrete implementations", "Error handling & thread safety", "High-throughput algorithms"]},
+                {"section_id": 4, "title": "IV. Resiliency, Fault Tolerance, Observability & Performance Benchmarks", "key_points": ["Failure recovery & circuit breakers", "Distributed locking & telemetry", "Empirical stress testing"]},
+                {"section_id": 5, "title": "V. Production Deployment Strategy, Hardening & Long-Term Roadmap", "key_points": ["Deployment topology", "Security hardening & CI/CD", "Scalability & future evolution"]}
+            ]
+        }
+    else:
+        return {
+            "title": clean_title,
+            "sections": [
+                {"section_id": 1, "title": f"I. Executive Summary & Foundational Framework", "key_points": ["Context & core axioms", "Fundamental premises", "Scope & methodology"]},
+                {"section_id": 2, "title": "II. Theoretical Modeling & Core Analytical Framework", "key_points": ["Conceptual formalization", "Systemic forces & dynamics", "Mathematical models"]},
+                {"section_id": 3, "title": "III. Empirical Evidence, Implementations & Case Studies", "key_points": ["Experimental data", "Real-world case analysis", "Quantitative findings"]},
+                {"section_id": 4, "title": "IV. Critical Trade-offs, Vulnerabilities & Risk Mitigation", "key_points": ["System bottlenecks", "Risk vectors & security", "Mitigation strategies"]},
+                {"section_id": 5, "title": "V. Strategic Synthesis, Future Trajectories & Recommendations", "key_points": ["Long-term implications", "Actionable recommendations", "Consolidated conclusions"]}
+            ]
+        }
+
+
 class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
     """Hierarchical Recursive Tree MoA for 10k-100k Token Text Generation."""
 
@@ -64,6 +129,9 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
         total_tokens_generated = 0
         doc_sections_content: List[Dict[str, Any]] = []
 
+        # 0. Clean Title Extraction & Domain Modeling
+        clean_title = extract_clean_document_title(prompt)
+
         try:
             # 1. Phase 1 : Tree Outline Generation (Light-LLM / DeepSeek)
             arch_cfg = cfg.get("tree_architect", {})
@@ -71,10 +139,11 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
                 client=client,
                 model=arch_cfg.get("model", "gemma3n:latest"),
                 prompt=(
-                    f"Create a comprehensive 5-chapter outline for the following technical document topic:\n\n"
-                    f"Topic: {prompt}\n\n"
+                    f"You are a lead technical document architect.\n"
+                    f"Create a comprehensive 5-chapter outline for a publication titled: \"{clean_title}\".\n\n"
+                    f"Topic Requirement: {prompt}\n\n"
                     f"Return a strict JSON object with this exact structure:\n"
-                    f'{{\n  "title": "Specific Document Title",\n  "sections": [\n    {{"section_id": 1, "title": "Chapter 1 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 2, "title": "Chapter 2 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 3, "title": "Chapter 3 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 4, "title": "Chapter 4 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 5, "title": "Chapter 5 Specific Title", "key_points": ["point 1", "point 2"]}}\n  ]\n}}\n\n'
+                    f'{{\n  "title": "{clean_title}",\n  "sections": [\n    {{"section_id": 1, "title": "Chapter 1 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 2, "title": "Chapter 2 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 3, "title": "Chapter 3 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 4, "title": "Chapter 4 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 5, "title": "Chapter 5 Specific Title", "key_points": ["point 1", "point 2"]}}\n  ]\n}}\n\n'
                     f"JSON:"
                 ),
                 temp=0.1,
@@ -93,21 +162,17 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
                     outline_json = None
 
             if not outline_json or "sections" not in outline_json or not outline_json["sections"]:
-                # Tailored fallback outline incorporating prompt keywords
-                topic_snippet = prompt[:100].replace('"', '').strip()
-                outline_json = {
-                    "title": f"Comprehensive Treatise: {topic_snippet}",
-                    "sections": [
-                        {"section_id": 1, "title": f"I. Foundations and Architectural Overview of {topic_snippet}", "key_points": ["Core concepts", "System axioms", "Prerequisites"]},
-                        {"section_id": 2, "title": f"II. Core Technical Mechanisms and Detailed Specifications", "key_points": ["Detailed engineering", "Component interactions", "Data flow"]},
-                        {"section_id": 3, "title": f"III. Implementation Architecture and Concrete Design Patterns", "key_points": ["System design", "Code / Component models", "Execution workflow"]},
-                        {"section_id": 4, "title": f"IV. Performance Benchmarks, Resiliency, and Failure Modes", "key_points": ["Fault tolerance", "Latency/Throughput", "Bottleneck mitigation"]},
-                        {"section_id": 5, "title": f"V. Production Deployment Strategy and Long-Term Evolution", "key_points": ["Deployment pipeline", "Best practices", "Future roadmap"]},
-                    ]
-                }
+                outline_json = build_domain_adaptive_fallback_outline(prompt, clean_title)
 
-            doc_title = outline_json.get("title", f"Comprehensive Analysis on {prompt[:60]}")
+            doc_title = extract_clean_document_title(outline_json.get("title", clean_title))
             sections = outline_json.get("sections", [])
+
+            # Sanitize each section title to remove any accidental prompt leakage
+            for s in sections:
+                raw_st = s.get("title", "")
+                st_clean = re.sub(r"^(?:I|II|III|IV|V|\d+)\.?\s*(?:Foundations and Architectural Overview of\s+|Foundations of\s+)?(?:Write|Draft|Create|Provide)\s+an?\s+[^:]+:\s*", "", raw_st, flags=re.IGNORECASE)
+                s["title"] = st_clean.strip() if st_clean.strip() else raw_st
+
             outline_summary_str = "\n".join([f"- Chapter {s.get('section_id', i+1)}: {s.get('title', '')}" for i, s in enumerate(sections)])
 
             # 2. Phase 2 : Stateful Recursive Section-by-Section Generation
