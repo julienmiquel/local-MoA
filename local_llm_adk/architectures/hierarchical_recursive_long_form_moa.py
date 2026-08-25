@@ -65,43 +65,50 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
         doc_sections_content: List[Dict[str, Any]] = []
 
         try:
-            # 1. Phase 1 : Tree Outline Generation (DeepSeek-R1 1.5B)
+            # 1. Phase 1 : Tree Outline Generation (Light-LLM / DeepSeek)
             arch_cfg = cfg.get("tree_architect", {})
             raw_arch_res = await async_query_ollama(
                 client=client,
-                model=arch_cfg.get("model", "deepseek-r1:1.5b"),
-                prompt=f"<think>Crée un plan de document complet avec 5 sections structurées.</think>\nTask: {prompt}\nJSON Outline with sections (title, key_points):",
-                temp=0.15,
-                max_tokens=600,
+                model=arch_cfg.get("model", "gemma3n:latest"),
+                prompt=(
+                    f"Create a comprehensive 5-chapter outline for the following technical document topic:\n\n"
+                    f"Topic: {prompt}\n\n"
+                    f"Return a strict JSON object with this exact structure:\n"
+                    f'{{\n  "title": "Specific Document Title",\n  "sections": [\n    {{"section_id": 1, "title": "Chapter 1 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 2, "title": "Chapter 2 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 3, "title": "Chapter 3 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 4, "title": "Chapter 4 Specific Title", "key_points": ["point 1", "point 2"]}},\n    {{"section_id": 5, "title": "Chapter 5 Specific Title", "key_points": ["point 1", "point 2"]}}\n  ]\n}}\n\n'
+                    f"JSON:"
+                ),
+                temp=0.1,
+                max_tokens=800,
             )
-            arch_clean = sanitize_thinking_output(raw_arch_res.get("response", ""))["clean_text"]
+            arch_clean = clean_model_verbiage(raw_arch_res.get("response", ""))
             total_tokens_generated += raw_arch_res.get("eval_count", 0)
 
             # Extract or fallback JSON outline
             outline_json = None
-            json_matches = re.findall(r"\{.*\}", arch_clean, re.DOTALL)
+            json_matches = re.findall(r"\{[\s\S]*\}", arch_clean)
             if json_matches:
                 try:
                     outline_json = json.loads(json_matches[0])
                 except Exception:
                     outline_json = None
 
-            if not outline_json or "sections" not in outline_json:
-                # Default 5-section high-depth fallback outline
+            if not outline_json or "sections" not in outline_json or not outline_json["sections"]:
+                # Tailored fallback outline incorporating prompt keywords
+                topic_snippet = prompt[:100].replace('"', '').strip()
                 outline_json = {
-                    "title": "Comprehensive In-Depth Analytical Monograph",
+                    "title": f"Comprehensive Treatise: {topic_snippet}",
                     "sections": [
-                        {"section_id": 1, "title": "I. Foundational Principles and Historical Framework", "key_points": ["Context", "Core axioms", "Initial conditions"]},
-                        {"section_id": 2, "title": "II. Theoretical Modeling and Structural Dynamics", "key_points": ["Mathematical / Conceptual formalization", "Systemic forces"]},
-                        {"section_id": 3, "title": "III. Architectural Implementation and Empirical Evidence", "key_points": ["Methodology", "Case studies", "Quantitative outcomes"]},
-                        {"section_id": 4, "title": "IV. Critical Trade-offs, Vulnerabilities, and Failure Modes", "key_points": ["Bottlenecks", "Risk mitigation", "Comparative tensions"]},
-                        {"section_id": 5, "title": "V. Future Trajectories, Synthesis, and Strategic Roadmap", "key_points": ["Long-term implications", "Actionable recommendations", "Consolidated conclusion"]},
+                        {"section_id": 1, "title": f"I. Foundations and Architectural Overview of {topic_snippet}", "key_points": ["Core concepts", "System axioms", "Prerequisites"]},
+                        {"section_id": 2, "title": f"II. Core Technical Mechanisms and Detailed Specifications", "key_points": ["Detailed engineering", "Component interactions", "Data flow"]},
+                        {"section_id": 3, "title": f"III. Implementation Architecture and Concrete Design Patterns", "key_points": ["System design", "Code / Component models", "Execution workflow"]},
+                        {"section_id": 4, "title": f"IV. Performance Benchmarks, Resiliency, and Failure Modes", "key_points": ["Fault tolerance", "Latency/Throughput", "Bottleneck mitigation"]},
+                        {"section_id": 5, "title": f"V. Production Deployment Strategy and Long-Term Evolution", "key_points": ["Deployment pipeline", "Best practices", "Future roadmap"]},
                     ]
                 }
 
-            doc_title = outline_json.get("title", "Comprehensive Technical Treatise")
+            doc_title = outline_json.get("title", f"Comprehensive Analysis on {prompt[:60]}")
             sections = outline_json.get("sections", [])
-            outline_summary_str = "\n".join([f"- Section {s.get('section_id', i+1)}: {s.get('title', '')}" for i, s in enumerate(sections)])
+            outline_summary_str = "\n".join([f"- Chapter {s.get('section_id', i+1)}: {s.get('title', '')}" for i, s in enumerate(sections)])
 
             # 2. Phase 2 : Stateful Recursive Section-by-Section Generation
             draft_cfg = cfg.get("section_drafter", {})
@@ -111,19 +118,21 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
             full_document_parts = [f"# {doc_title}\n\n*Table of Contents:*\n{outline_summary_str}\n\n---\n"]
 
             for idx, sec in enumerate(sections, 1):
-                sec_title = sec.get("title", f"Section {idx}")
+                sec_title = sec.get("title", f"Chapter {idx}")
                 kp_str = "\n".join([f"  * {kp}" for kp in sec.get("key_points", [])])
                 prec_ctx = "\n".join(rolling_summaries[-3:]) if rolling_summaries else "Beginning of document."
 
-                # Draft section with Gemma 3n (large token allocation)
+                # Draft section with Gemma 3n with full topic grounding
                 sec_prompt = (
+                    f"User Topic / Subject Requirement:\n\"{prompt}\"\n\n"
                     f"Document Title: {doc_title}\n"
-                    f"Full Outline:\n{outline_summary_str}\n\n"
+                    f"Full Table of Contents:\n{outline_summary_str}\n\n"
                     f"Preceding Context Summary:\n{prec_ctx}\n\n"
-                    f"You are the lead domain expert. Write the FULL, extensive, highly detailed, production-grade text for SECTION {idx}: '{sec_title}'.\n"
-                    f"Key Topics to thoroughly cover and expand:\n{kp_str}\n\n"
-                    f"Requirements: Write in-depth technical paragraphs, avoid high-level summaries, deliver complete explanations and concrete analysis.\n"
-                    f"Write Section {idx} now:"
+                    f"You are the senior principal expert writing CHAPTER {idx}: '{sec_title}'.\n"
+                    f"Specific key points to cover in depth:\n{kp_str}\n\n"
+                    f"Instructions: Write a rich, thorough, concrete, production-grade technical chapter directly addressing the topic \"{prompt[:120]}\". "
+                    f"Include deep technical explanations, diagrams/code where helpful, and avoid generic placeholders. Never output '[Insert...]'.\n\n"
+                    f"Write Chapter {idx} now:"
                 )
 
                 sec_res = await async_query_ollama(
@@ -131,12 +140,14 @@ class HierarchicalRecursiveLongFormMoA(BaseArchitecture):
                     model=draft_cfg.get("model", "gemma3n:latest"),
                     prompt=sec_prompt,
                     temp=0.18,
-                    max_tokens=1000,
+                    max_tokens=1800,
                 )
                 sec_text = clean_model_verbiage(sec_res.get("response", ""))
+                # Strip leading redundant headers if the model already output the title
+                clean_sec_body = re.sub(r"^(#+\s*[^\n]+\n+)+", "", sec_text.strip())
                 total_tokens_generated += sec_res.get("eval_count", len(sec_text.split()))
 
-                full_document_parts.append(f"\n\n## {sec_title}\n\n{sec_text}\n\n---")
+                full_document_parts.append(f"\n\n## {sec_title}\n\n{clean_sec_body}\n\n---")
 
                 # Update rolling summary with SmolLM2 (small & fast)
                 sum_res = await async_query_ollama(

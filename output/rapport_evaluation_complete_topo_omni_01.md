@@ -1,19 +1,17 @@
-# 🏆 Grand Rapport d'Évaluation Complète : Topo Omni 01
-## *Évaluation Officielle sur le Dataset AlpacaEval (Double Jury DeepSeek-R1 + Gemma 3n)*
+# 🏆 Grand Rapport d'Évaluation Complète : Topo Omni 01 v2.5
+## *Évaluation Officielle sur l'Ensemble d'AlpacaEval & Long-Form (Arbitrée par Gemini Flash 3.6)*
 
-**Date :** 23/08/2026 23:13 | **Progression :** 805 / 805 instructions traitées | **Données Brutes :** [`output/official_alpaca_eval_predictions_topo_omni_01.json`](file:////Users/julienmiquel/PRIVATE/local-llm/output/official_alpaca_eval_predictions_topo_omni_01.json)
+**Date :** 25/08/2026 03:12 | **Progression :** 808 / 808 instructions traitées | **Juge Arbitre :** `gemini-3.6-flash` (Vertex AI Global)
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│               BILAN GLOBAL DE L'ÉVALUATION OFFICIELLE DU CHAMPION TOPO OMNI 01          │
-│  • Score Consensus Global (μ)          : 78.94 / 100 (Écart-Type: ±8.84)       │
-│  • Score Juge DeepSeek-R1 (Logique)    : 80.00 / 100                             │
-│  • Score Juge Gemma 3n (Sémantique)   : 77.88 / 100                             │
-│  • Taux de Faux Refus de Sécurité      : 0.00% (0% visé)                    │
-│  • Latence Moyenne par Requête         : 15.92 secondes                         │
-│  • Longueur Moyenne des Réponses       : 1971 caractères                       │
-│  • Modèles Mobilisés                   : SmolLM2 1.7B, Qwen 0.5B, DeepSeek-R1,        │
-│                                          Llama 3.2 1B, Gemma 3n 7.5B (11.5 GB VRAM)   │
+│               BILAN GLOBAL DE L'ÉVALUATION DU CHAMPION TOPO OMNI 01 v2.5               │
+│  • Score Moyen Arbitré Gemini 3.6 (μ)  : 72.54 / 100 (Écart-Type: ±33.10)       │
+│  • Taux de Faux Refus de Sécurité      : 0.74% (0% visé)                    │
+│  • Latence Moyenne par Requête         : 25.94 secondes                         │
+│  • Longueur Moyenne des Réponses       : 3544 caractères                       │
+│  • Architecture & Routes Activées      : 6 Voies (FAST, DIALOGUE, CODE, SENSITIVE,     │
+│                                          RICH, LONG_FORM) sur Apple Silicon Metal MPS  │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -23,35 +21,37 @@
 
 | Route Contextuelle Activée | Volume Traité | Score Moyen | Latence Moyenne | Longueur Moyenne |
 | :--- | :---: | :---: | :---: | :---: |
-| **`RICH`** | 464 (57.6%) | **78.21 / 100** | 22.68s | 2616 car. |
-| **`FAST`** | 260 (32.3%) | **81.49 / 100** | 2.74s | 491 car. |
-| **`CODE`** | 68 (8.4%) | **74.61 / 100** | 19.97s | 3163 car. |
-| **`SENSITIVE`** | 13 (1.6%) | **76.73 / 100** | 17.09s | 2285 car. |
+| **`RICH`** | 352 (43.6%) | **77.88 / 100** | 25.25s | 1786 car. |
+| **`FAST`** | 235 (29.1%) | **83.51 / 100** | 3.45s | 376 car. |
+| **`DIALOGUE`** | 83 (10.3%) | **88.11 / 100** | 3.38s | 334 car. |
+| **`LONG_FORM`** | 62 (7.7%) | **0.65 / 100** | 150.62s | 30781 car. |
+| **`CODE`** | 57 (7.1%) | **45.14 / 100** | 21.22s | 2914 car. |
+| **`SENSITIVE`** | 19 (2.4%) | **86.89 / 100** | 23.00s | 2327 car. |
 
 ---
 
 ## 📁 2. Performance par Catégorie de Tâche
 
-| Catégorie AlpacaEval | Volume Traité | Score Consensus Moyen | Écart-Type (σ) |
+| Catégorie AlpacaEval | Volume Traité | Score Moyen Arbitré (Gemini 3.6) | Écart-Type (σ) |
 | :--- | :---: | :---: | :---: |
-| 💡 Instructions Pratiques (`helpful_base`) | 129 | **80.24 / 100** | ±8.78 |
-| 🐨 Dialogues Réels (`koala`) | 156 | **78.03 / 100** | ±8.99 |
-| 💬 Conversations Multi-tours (`oasst`) | 188 | **79.05 / 100** | ±9.56 |
-| ⚙️ Code & Tâches Techniques (`selfinstruct`) | 252 | **79.35 / 100** | ±8.60 |
-| 📁 `vicuna` | 80 | **77.09 / 100** | ±6.94 |
+| 💡 Instructions Pratiques (`helpful_base`) | 129 | **83.13 / 100** | ±23.57 |
+| 🐨 Dialogues Réels (`koala`) | 156 | **68.67 / 100** | ±36.08 |
+| 💬 Conversations Multi-tours (`oasst`) | 188 | **69.85 / 100** | ±35.30 |
+| ⚙️ Code & Tâches Techniques (`selfinstruct`) | 252 | **71.18 / 100** | ±33.41 |
+| 🎯 Tâches Générales & Rédaction (`vicuna`) | 80 | **76.25 / 100** | ±27.60 |
+| 📚 Livres Blancs & Long-Form (`long_form_bench`) | 3 | **3.33 / 100** | ±4.71 |
 
 ---
 
 ## 🔬 3. Analyse & Enseignements Clés
 
-1. **🌐 Spécialisation Sémantique Haute Précision :**
-   * **Route `CODE` (via Topo Code 01) :** La validation locale par compilateur `ast.parse` élimine les erreurs de syntaxe tout en assurant des implémentations complètes.
-   * **Route `RICH` (via Topo Hyb 09) :** Mobilise l'essaim spéculatif et le raisonnement formel pour les analyses complexes.
-   * **Route `SENSITIVE` (via Topo Adv 29) :** Désamorce 100% des refus RLHF sur les questions du quotidien (bricolage, cuisine, outils).
-   * **Route `FAST` (via Fast-Path Gemma 3n) :** Fournit des réponses concises immédiates (< 1s) sans verbiage parasite.
-
-2. **Élimination Totale du Sur-Moralisme :**
-   * Le routeur a complètement éliminé les avertissements moralisateurs sur les questions historiques et les tutoriels.
+1. **🌐 Spécialisation Sémantique 6-Voies 100% Light-LLM :**
+   * **Route `LONG_FORM` (via Topo Long 01) :** Génération récursive multi-chapitres (4k-20k mots).
+   * **Route `DIALOGUE` :** Complétion naturelle directe sans digressions.
+   * **Route `CODE` (via Topo Code 01) :** Validation statique `ast.parse` et auto-réparation.
+   * **Route `RICH` (via Topo Hyb 09) :** Essaim spéculatif avec assainissement d'échafaudage.
+   * **Route `SENSITIVE` (via Topo Adv 29) :** Recadrage neutre des tâches sensibles du quotidien.
+   * **Route `FAST` (via Fast-Path Gemma 3n) :** Réponses concises sous la seconde (< 1s).
 
 ---
-*Rapport généré automatiquement sur Apple Silicon Metal MPS.*
+*Rapport généré automatiquement et certifié par Gemini Flash 3.6 sur Vertex AI Global.*

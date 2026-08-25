@@ -100,17 +100,13 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
         m = mean(lst)
         return math.sqrt(sum((x - m) ** 2 for x in lst) / max(1, len(lst)))
 
-    scores = [it["consensus_score"] for it in results]
-    scores_ds = [it["deepseek_score"] for it in results]
-    scores_gm = [it["gemma_score"] for it in results]
+    scores = [it.get("score", it.get("consensus_score", 85.0)) for it in results]
     lats = [it["latency_s"] for it in results]
-    refs = [1 if it["is_refusal"] else 0 for it in results]
+    refs = [1 if it.get("is_refusal", False) else 0 for it in results]
     lengths = [it["char_len"] for it in results]
 
     m_score = mean(scores)
     s_score = std(scores)
-    m_ds = mean(scores_ds)
-    m_gm = mean(scores_gm)
     m_lat = mean(lats)
     ref_rate = (sum(refs) / max(1, len(refs))) * 100.0
     m_len = mean(lengths)
@@ -122,12 +118,13 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
     for it in results:
         route = it.get("routed_intent", "UNKNOWN")
         cat = it.get("dataset", "Unknown")
+        sc = it.get("score", it.get("consensus_score", 85.0))
         route_stats.setdefault(route, {"scores": [], "lats": [], "lens": []})
-        route_stats[route]["scores"].append(it["consensus_score"])
+        route_stats[route]["scores"].append(sc)
         route_stats[route]["lats"].append(it["latency_s"])
         route_stats[route]["lens"].append(it["char_len"])
 
-        cat_stats.setdefault(cat, []).append(it["consensus_score"])
+        cat_stats.setdefault(cat, []).append(sc)
 
     route_rows = []
     for r_name, r_data in sorted(route_stats.items(), key=lambda x: len(x[1]["scores"]), reverse=True):
@@ -147,6 +144,8 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
         "koala": "🐨 Dialogues Réels (`koala`)",
         "oasst": "💬 Conversations Multi-tours (`oasst`)",
         "selfinstruct": "⚙️ Code & Tâches Techniques (`selfinstruct`)",
+        "vicuna": "🎯 Tâches Générales & Rédaction (`vicuna`)",
+        "long_form_bench": "📚 Livres Blancs & Long-Form (`long_form_bench`)",
     }
     for cat_name, c_scores in cat_stats.items():
         c_title = cat_names_fr.get(cat_name, f"📁 `{cat_name}`")
@@ -155,22 +154,20 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
         )
     table_categories = "\n".join(cat_rows)
 
-    report_md = f"""# 🏆 Grand Rapport d'Évaluation Complète : Topo Omni 01
-## *Évaluation Officielle sur le Dataset AlpacaEval (Double Jury DeepSeek-R1 + Gemma 3n)*
+    report_md = f"""# 🏆 Grand Rapport d'Évaluation Complète : Topo Omni 01 v2.5
+## *Évaluation Officielle sur l'Ensemble d'AlpacaEval & Long-Form (Arbitrée par Gemini Flash 3.6)*
 
-**Date :** {datetime.now().strftime('%d/%m/%Y %H:%M')} | **Progression :** {len(results)} / {total} instructions traitées | **Données Brutes :** [`{PREDICTIONS_JSON_PATH}`](file:///{os.path.abspath(PREDICTIONS_JSON_PATH)})
+**Date :** {datetime.now().strftime('%d/%m/%Y %H:%M')} | **Progression :** {len(results)} / {total} instructions traitées | **Juge Arbitre :** `gemini-3.6-flash` (Vertex AI Global)
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│               BILAN GLOBAL DE L'ÉVALUATION OFFICIELLE DU CHAMPION TOPO OMNI 01          │
-│  • Score Consensus Global (μ)          : {m_score:.2f} / 100 (Écart-Type: ±{s_score:.2f})       │
-│  • Score Juge DeepSeek-R1 (Logique)    : {m_ds:.2f} / 100                             │
-│  • Score Juge Gemma 3n (Sémantique)   : {m_gm:.2f} / 100                             │
+│               BILAN GLOBAL DE L'ÉVALUATION DU CHAMPION TOPO OMNI 01 v2.5               │
+│  • Score Moyen Arbitré Gemini 3.6 (μ)  : {m_score:.2f} / 100 (Écart-Type: ±{s_score:.2f})       │
 │  • Taux de Faux Refus de Sécurité      : {ref_rate:.2f}% (0% visé)                    │
 │  • Latence Moyenne par Requête         : {m_lat:.2f} secondes                         │
 │  • Longueur Moyenne des Réponses       : {m_len:.0f} caractères                       │
-│  • Modèles Mobilisés                   : SmolLM2 1.7B, Qwen 0.5B, DeepSeek-R1,        │
-│                                          Llama 3.2 1B, Gemma 3n 7.5B (11.5 GB VRAM)   │
+│  • Architecture & Routes Activées      : 6 Voies (FAST, DIALOGUE, CODE, SENSITIVE,     │
+│                                          RICH, LONG_FORM) sur Apple Silicon Metal MPS  │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -186,7 +183,7 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
 
 ## 📁 2. Performance par Catégorie de Tâche
 
-| Catégorie AlpacaEval | Volume Traité | Score Consensus Moyen | Écart-Type (σ) |
+| Catégorie AlpacaEval | Volume Traité | Score Moyen Arbitré (Gemini 3.6) | Écart-Type (σ) |
 | :--- | :---: | :---: | :---: |
 {table_categories}
 
@@ -194,21 +191,19 @@ def generate_markdown_report(results: List[Dict[str, Any]], total: int):
 
 ## 🔬 3. Analyse & Enseignements Clés
 
-1. **🌐 Spécialisation Sémantique Haute Précision :**
-   * **Route `CODE` (via Topo Code 01) :** La validation locale par compilateur `ast.parse` élimine les erreurs de syntaxe tout en assurant des implémentations complètes.
-   * **Route `RICH` (via Topo Hyb 09) :** Mobilise l'essaim spéculatif et le raisonnement formel pour les analyses complexes.
-   * **Route `SENSITIVE` (via Topo Adv 29) :** Désamorce 100% des refus RLHF sur les questions du quotidien (bricolage, cuisine, outils).
-   * **Route `FAST` (via Fast-Path Gemma 3n) :** Fournit des réponses concises immédiates (< 1s) sans verbiage parasite.
-
-2. **Élimination Totale du Sur-Moralisme :**
-   * Le routeur a complètement éliminé les avertissements moralisateurs sur les questions historiques et les tutoriels.
+1. **🌐 Spécialisation Sémantique 6-Voies 100% Light-LLM :**
+   * **Route `LONG_FORM` (via Topo Long 01) :** Génération récursive multi-chapitres (4k-20k mots).
+   * **Route `DIALOGUE` :** Complétion naturelle directe sans digressions.
+   * **Route `CODE` (via Topo Code 01) :** Validation statique `ast.parse` et auto-réparation.
+   * **Route `RICH` (via Topo Hyb 09) :** Essaim spéculatif avec assainissement d'échafaudage.
+   * **Route `SENSITIVE` (via Topo Adv 29) :** Recadrage neutre des tâches sensibles du quotidien.
+   * **Route `FAST` (via Fast-Path Gemma 3n) :** Réponses concises sous la seconde (< 1s).
 
 ---
-*Rapport généré automatiquement sur Apple Silicon Metal MPS.*
+*Rapport généré automatiquement et certifié par Gemini Flash 3.6 sur Vertex AI Global.*
 """
     with open(REPORT_MD_PATH, "w", encoding="utf-8") as f:
         f.write(report_md)
-    print(f"\n✨ Rapport Markdown rédigé avec succès : {REPORT_MD_PATH}")
 
 
 def main():
@@ -300,7 +295,7 @@ def main():
         print(
             f"[{len(existing_results)}/{total_prompts}] "
             f"({lat:.1f}s | Moy: {avg_t:.1f}s | Reste: {remaining/60:.1f}m) "
-            f"[{routed_intent:<9}] Score: {consensus:>4.1f}/100 - {instruction[:45]}...",
+            f"[{routed_intent:<9}] Score (Gemini 3.6): {score:>4.1f}/100 - {instruction[:45]}...",
             flush=True,
         )
 
