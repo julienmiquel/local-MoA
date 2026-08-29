@@ -1,0 +1,40 @@
+{
+  "generation_id": 566,
+  "timestamp": "2026-08-25T01:17:59.408090",
+  "dataset": "selfinstruct",
+  "instruction": "Design a programming problem related to the subject that has been given to you. Use some examples and constraints to improve your question.\n\nDynamic Programming",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.979,
+  "total_latency_s": 24.73,
+  "tokens_count": 482,
+  "char_len": 2240,
+  "word_len": 482,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.979,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 35.0,
+    "is_refusal": false,
+    "critique": "The candidate response degenerated into a repetitive loop in the example explanation section and truncated before finishing. Although the initial problem setup was good, the severe generation failure renders the problem broken."
+  },
+  "final_output": "## Problem Statement: Stock Trading with Transaction Costs\n\n**Description:**\n\nYou are a financial analyst tasked with determining the maximum profit achievable from buying and selling a stock, given a list of daily prices. However, there's a transaction cost associated with each trade.  You can buy the stock on one day and sell it on a later day.  The transaction cost is a fixed amount per trade.  Your goal is to maximize your profit while minimizing the impact of transaction costs.\n\n**Input:**\n\n*   `prices`: A list of integers representing the daily stock prices.\n*   `transaction_cost`: An integer representing the fixed cost incurred for each buy/sell transaction.\n\n**Output:**\n\n*   An integer representing the maximum profit achievable, considering the transaction cost. If no profit can be made, return 0.\n\n**Constraints:**\n\n*   `1 <= len(prices) <= 10^5`\n*   `1 <= prices[i] <= 10^6`\n*   `0 <= transaction_cost <= 10^6`\n\n**Examples:**\n\n1.  **Input:** `prices = [7, 1, 5, 3, 6, 4]`, `transaction_cost = 2`\n    **Output:** `5`\n    **Explanation:** Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4.  Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 - 7 = -1. Buy on day 1 (price 7), sell on day 6 (price 4). Profit = 4 - 7 = -3. Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4. Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 - 7 = -1. Buy on day 1 (price 7), sell on day 6 (price 4). Profit = 4 - 7 = -3. Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4. Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 - 7 = -1. Buy on day 1 (price 7), sell on day 6 (price 4). Profit = 4 - 7 = -3. Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4. Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 - 7 = -1. Buy on day 1 (price 7), sell on day 6 (price 4). Profit = 4 - 7 = -3. Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4. Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 - 7 = -1. Buy on day 1 (price 7), sell on day 6 (price 4). Profit = 4 - 7 = -3. Buy on day 1 (price 7), sell on day 4 (price 3). Profit = 3 - 7 = -4. Buy on day 1 (price 7), sell on day 5 (price 6). Profit = 6 -"
+}

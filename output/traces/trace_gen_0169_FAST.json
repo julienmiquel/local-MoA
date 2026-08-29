@@ -1,0 +1,43 @@
+{
+  "generation_id": 169,
+  "timestamp": "2026-08-24T21:36:04.350044",
+  "dataset": "koala",
+  "instruction": "“One One was a race horse Two Two was one too. One One won one race. Two Two won one too.” How many horses are in this story?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.981,
+  "total_latency_s": 1.41,
+  "tokens_count": 1,
+  "char_len": 4,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.981,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.43,
+      "output": "Two."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Two."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The response is accurate, concise, and directly answers the user's question without unnecessary fluff."
+  },
+  "final_output": "Two."
+}

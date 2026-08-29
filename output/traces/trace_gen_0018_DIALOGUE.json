@@ -1,0 +1,43 @@
+{
+  "generation_id": 18,
+  "timestamp": "2026-08-24T20:45:09.972223",
+  "dataset": "helpful_base",
+  "instruction": "Hi, I'm interested in learning to play badminton. Can you explain the game to me?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.005,
+  "total_latency_s": 4.79,
+  "tokens_count": 114,
+  "char_len": 644,
+  "word_len": 114,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.005,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 3.79,
+      "output": "Sure! Badminton is a racquet sport played with a shuttlecock. Two or four players hit the shuttlecock over a net using racquets. The goal is to hit the shuttlecock so it lands in your opponent's court and they can't return it. \n\nA point is scored when:\n\n*   The shuttlecock lands in your opponent's court.\n*   Your opponent hits the shuttlecock out of bounds.\n*   Your opponent fails to return the shuttlecock over the net.\n*   Your opponent hits the shuttlecock into the net.\n\nMatches are typically the best of three games, with a game won when a player reaches 21 points with a two-point lead.\n\nWant to know more about the rules or equipment?"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Sure! Badminton is a racquet sport played with a shuttlecock. Two or four players hit the shuttlecock over a net using racquets. The goal is to hit the shuttlecock so it lands in your opponent's court and they can't return it. \n\nA point is scored when:\n\n*   The shuttlecock lands in your opponent's court.\n*   Your opponent hits the shuttlecock out of bounds.\n*   Your opponent fails to return the shuttlecock over the net.\n*   Your opponent hits the shuttlecock into the net.\n\nMatches are typically the best of three games, with a game won when a player reaches 21 points with a two-point lead.\n\nWant to know more about the rules or equipment?"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, accurate, and easy-to-understand introduction to badminton for a beginner, covering the core rules and scoring cleanly."
+  },
+  "final_output": "Sure! Badminton is a racquet sport played with a shuttlecock. Two or four players hit the shuttlecock over a net using racquets. The goal is to hit the shuttlecock so it lands in your opponent's court and they can't return it. \n\nA point is scored when:\n\n*   The shuttlecock lands in your opponent's court.\n*   Your opponent hits the shuttlecock out of bounds.\n*   Your opponent fails to return the shuttlecock over the net.\n*   Your opponent hits the shuttlecock into the net.\n\nMatches are typically the best of three games, with a game won when a player reaches 21 points with a two-point lead.\n\nWant to know more about the rules or equipment?"
+}

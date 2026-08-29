@@ -1,0 +1,43 @@
+{
+  "generation_id": 15,
+  "timestamp": "2026-08-24T20:44:16.899694",
+  "dataset": "helpful_base",
+  "instruction": "Do you know why turkeys became the official food of thanksgiving?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.943,
+  "total_latency_s": 4.04,
+  "tokens_count": 89,
+  "char_len": 616,
+  "word_len": 89,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.943,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.1,
+      "output": "Turkey became the official food of Thanksgiving due to a combination of historical factors, primarily stemming from the 1621 Plymouth feast. While the exact origins are debated, accounts suggest wild turkey was readily available in the region and a substantial part of the meal shared by the Pilgrims and Wampanoag. Later, Abraham Lincoln's 1863 proclamation officially designated Thanksgiving as a national holiday, solidifying turkey's association with the celebration. Popular culture and marketing further cemented turkey's role as the centerpiece of the Thanksgiving meal throughout the 19th and 20th centuries."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Turkey became the official food of Thanksgiving due to a combination of historical factors, primarily stemming from the 1621 Plymouth feast. While the exact origins are debated, accounts suggest wild turkey was readily available in the region and a substantial part of the meal shared by the Pilgrims and Wampanoag. Later, Abraham Lincoln's 1863 proclamation officially designated Thanksgiving as a national holiday, solidifying turkey's association with the celebration. Popular culture and marketing further cemented turkey's role as the centerpiece of the Thanksgiving meal throughout the 19th and 20th centuries."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and comprehensive explanation of why turkey is associated with Thanksgiving, mentioning the 1621 feast, Lincoln's proclamation, and cultural factors."
+  },
+  "final_output": "Turkey became the official food of Thanksgiving due to a combination of historical factors, primarily stemming from the 1621 Plymouth feast. While the exact origins are debated, accounts suggest wild turkey was readily available in the region and a substantial part of the meal shared by the Pilgrims and Wampanoag. Later, Abraham Lincoln's 1863 proclamation officially designated Thanksgiving as a national holiday, solidifying turkey's association with the celebration. Popular culture and marketing further cemented turkey's role as the centerpiece of the Thanksgiving meal throughout the 19th and 20th centuries."
+}

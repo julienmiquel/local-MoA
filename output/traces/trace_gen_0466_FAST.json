@@ -1,0 +1,43 @@
+{
+  "generation_id": 466,
+  "timestamp": "2026-08-25T00:17:52.601391",
+  "dataset": "oasst",
+  "instruction": "What is the Balfour Declaration?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.92,
+  "total_latency_s": 3.19,
+  "tokens_count": 72,
+  "char_len": 461,
+  "word_len": 72,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.92,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.27,
+      "output": "The Balfour Declaration was a letter from the British Foreign Secretary Arthur Balfour to the British Zionist Association, dated November 2, 1917. It expressed the British government's support for the establishment of a \"national home for the Jewish people\" in Palestine, subject to the condition that the development of the national home should be compatible with the full and unfettered enjoyment of the civil and political rights of all persons in Palestine."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The Balfour Declaration was a letter from the British Foreign Secretary Arthur Balfour to the British Zionist Association, dated November 2, 1917. It expressed the British government's support for the establishment of a \"national home for the Jewish people\" in Palestine, subject to the condition that the development of the national home should be compatible with the full and unfettered enjoyment of the civil and political rights of all persons in Palestine."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an accurate, informative, and concise explanation of the Balfour Declaration, capturing the key historical context and main content of the letter."
+  },
+  "final_output": "The Balfour Declaration was a letter from the British Foreign Secretary Arthur Balfour to the British Zionist Association, dated November 2, 1917. It expressed the British government's support for the establishment of a \"national home for the Jewish people\" in Palestine, subject to the condition that the development of the national home should be compatible with the full and unfettered enjoyment of the civil and political rights of all persons in Palestine."
+}

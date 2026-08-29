@@ -1,0 +1,43 @@
+{
+  "generation_id": 49,
+  "timestamp": "2026-08-24T20:52:36.164480",
+  "dataset": "helpful_base",
+  "instruction": "Why can I see the moon during the day?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.925,
+  "total_latency_s": 2.7,
+  "tokens_count": 57,
+  "char_len": 323,
+  "word_len": 57,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.925,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.78,
+      "output": "The moon is visible during the day because it is often bright enough to be seen against the daytime sky. Its brightness allows it to compete with the sun's light, especially when the sun is lower on the horizon. The moon's phase also affects visibility; fuller moons are more easily seen during the day than crescent moons."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The moon is visible during the day because it is often bright enough to be seen against the daytime sky. Its brightness allows it to compete with the sun's light, especially when the sun is lower on the horizon. The moon's phase also affects visibility; fuller moons are more easily seen during the day than crescent moons."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response accurately and clearly explains why the moon is visible during the day, expanding slightly on the reference answer with helpful context about lunar phases and brightness."
+  },
+  "final_output": "The moon is visible during the day because it is often bright enough to be seen against the daytime sky. Its brightness allows it to compete with the sun's light, especially when the sun is lower on the horizon. The moon's phase also affects visibility; fuller moons are more easily seen during the day than crescent moons."
+}

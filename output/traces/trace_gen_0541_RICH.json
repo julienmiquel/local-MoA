@@ -1,0 +1,76 @@
+{
+  "generation_id": 541,
+  "timestamp": "2026-08-25T00:55:22.915286",
+  "dataset": "selfinstruct",
+  "instruction": "You should choose a YouTube video title based on the video's content. A video's title tells viewers what to expect from it. It should be direct, honest, and clear. The title of the video needs to capture the attention of viewers, so do not use an unclear or ambiguous one.\n\nA research study has been conducted to determine if exercise really can \"boost\" your metabolism.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.073,
+  "total_latency_s": 15.78,
+  "tokens_count": 9,
+  "char_len": 62,
+  "word_len": 9,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.073,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective in this instruction is to choose a YouTube video title that accurately represents the content and effectively captures the viewer's attention, ensuring it is direct, honest, and clear about what viewers should expect from the video. The focus is on creating an engaging and informative title that can draw viewers into the topic of the research study on exercise and metabolism."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Certainly! Here’s a suitable YouTube video title based on the provided context:\n\n\"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nThis title directly addresses the core objective of the research study by mentioning \"Boost Your Metabolism,\" which summarizes the main focus of the video. It also hints at the scientific aspect, making it clear and engaging for viewers.\n\nKey points:\n- Direct (focuses on the content)\n- Honest (clearly states the purpose)\n- Clear (easily understandable)\n\nThis title effectively captures the viewer's attention by highlighting the key aspects of the research study without being overly complex or ambiguous."
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "\"Get Power with Exercise – Boost Your Metabolism Today!\"",
+      "output": "\"Get Power with Exercise – Boost Your Metabolism Today!\""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here's a synthesized outline based on the provided expert points:\n\nI. **Introduction**\n\n* Factual Point 1: A research study has been conducted to determine if exercise really can \"boost\" your metabolism.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nII. **Direct and Honest Explanation of the Study's Objective**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Summary of the study's objective: To determine if exercise can boost metabolism.\n\nIII. **Key Findings from the Research Study**\n\n* Factual Point 2: The research study found that regular exercise can increase resting metabolic rate (RMR) and enhance fat oxidation.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nIV. **Explanation of How Exercise Affects Metabolism**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Explanation of how exercise affects metabolism:\n\t+ Increases RMR\n\t+ Enhances fat oxidation\n\nV. **Conclusion and Takeaway**\n\n* Factual Point 3: Regular exercise can be an effective way to boost metabolism.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nVI. **Additional Tips or Recommendations**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Additional tips or recommendations for boosting metabolism through exercise:\n\t+ Incorporate physical activity into daily routine\n\t+ Aim for regular and consistent exercise\n\nThis outline provides a clear and direct summary of the research study's findings, explaining how exercise can boost metabolism and providing actionable tips for viewers to get started."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "**Boost Your Metabolism with Exercise: The Science Behind It**"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "**Boost Your Metabolism with Exercise: The Science Behind It**"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "\"Get Power with Exercise – Boost Your Metabolism Today!\"",
+    "qwen_facts": "Certainly! Here’s a suitable YouTube video title based on the provided context:\n\n\"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nThis title directly addresses the core objective of the research study by mentioning \"Boost Your Metabolism,\" which summarizes the main focus of the video. It also hints at the scientific aspect, making it clear and engaging for viewers.\n\nKey points:\n- Direct (focuses on the content)\n- Honest (clearly states the purpose)\n- Clear (easily understandable)\n\nThis title effectively captures the viewer's attention by highlighting the key aspects of the research study without being overly complex or ambiguous.",
+    "unified_scaffold": "Here's a synthesized outline based on the provided expert points:\n\nI. **Introduction**\n\n* Factual Point 1: A research study has been conducted to determine if exercise really can \"boost\" your metabolism.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nII. **Direct and Honest Explanation of the Study's Objective**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Summary of the study's objective: To determine if exercise can boost metabolism.\n\nIII. **Key Findings from the Research Study**\n\n* Factual Point 2: The research study found that regular exercise can increase resting metabolic rate (RMR) and enhance fat oxidation.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nIV. **Explanation of How Exercise Affects Metabolism**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Explanation of how exercise affects metabolism:\n\t+ Increases RMR\n\t+ Enhances fat oxidation\n\nV. **Conclusion and Takeaway**\n\n* Factual Point 3: Regular exercise can be an effective way to boost metabolism.\n* Title suggestion: \"Boost Your Metabolism with Exercise: The Science Behind It\"\n\nVI. **Additional Tips or Recommendations**\n\n* Deductive Analysis: \"Get Power with Exercise – Boost Your Metabolism Today!\"\n* Additional tips or recommendations for boosting metabolism through exercise:\n\t+ Incorporate physical activity into daily routine\n\t+ Aim for regular and consistent exercise\n\nThis outline provides a clear and direct summary of the research study's findings, explaining how exercise can boost metabolism and providing actionable tips for viewers to get started.",
+    "sanitized_scaffold": "**Boost Your Metabolism with Exercise: The Science Behind It**"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a catchy and relevant YouTube title. However, framing it as a question or addressing whether exercise 'really' boosts metabolism would align slightly better with the research study premise."
+  },
+  "final_output": "**Boost Your Metabolism with Exercise: The Science Behind It**"
+}

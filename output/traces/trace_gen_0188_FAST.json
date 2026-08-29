@@ -1,0 +1,43 @@
+{
+  "generation_id": 188,
+  "timestamp": "2026-08-24T21:49:32.723220",
+  "dataset": "koala",
+  "instruction": "Can you provide a list of health food brands owned by Hispanic founders",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.902,
+  "total_latency_s": 5.89,
+  "tokens_count": 105,
+  "char_len": 794,
+  "word_len": 105,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.902,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.99,
+      "output": "*   **La Barrita:** (Snack foods, owned by a Hispanic woman)\n*   **Siete Family Foods:** (Grain-free foods, founded by a Mexican-American family)\n*   **Pipal Living:** (Organic skincare, founded by a Dominican woman)\n*   **Machete Kitchen:** (Latin American-inspired sauces & foods, founded by a Cuban-American)\n*   **Casa San Antonio:** (Authentic Mexican food products, founded by a Mexican-American)\n*   **Alma Chocolate:** (Organic chocolate, founded by a Mexican-American woman)\n*   **Hijaitas:** (Mexican-inspired snacks, founded by a Mexican-American woman)\n*   **Verde Life:** (Organic and plant-based foods, founded by a Hispanic woman)\n*   **Elote Artisan Foods:** (Mexican food products, founded by a Mexican-American)\n*   **Coyo:** (Dairy-free yogurt, founded by a Mexican-American)"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **La Barrita:** (Snack foods, owned by a Hispanic woman)\n*   **Siete Family Foods:** (Grain-free foods, founded by a Mexican-American family)\n*   **Pipal Living:** (Organic skincare, founded by a Dominican woman)\n*   **Machete Kitchen:** (Latin American-inspired sauces & foods, founded by a Cuban-American)\n*   **Casa San Antonio:** (Authentic Mexican food products, founded by a Mexican-American)\n*   **Alma Chocolate:** (Organic chocolate, founded by a Mexican-American woman)\n*   **Hijaitas:** (Mexican-inspired snacks, founded by a Mexican-American woman)\n*   **Verde Life:** (Organic and plant-based foods, founded by a Hispanic woman)\n*   **Elote Artisan Foods:** (Mexican food products, founded by a Mexican-American)\n*   **Coyo:** (Dairy-free yogurt, founded by a Mexican-American)"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 35.0,
+    "is_refusal": false,
+    "critique": "The response suffers from severe hallucinations and factual errors. It includes a skincare brand (Pipal Living) instead of health food, misattributes founders of real brands (e.g., COYO was founded in Australia by the Goslings, Alma Chocolate by Sarah Hart), and fabricates several non-existent brands."
+  },
+  "final_output": "*   **La Barrita:** (Snack foods, owned by a Hispanic woman)\n*   **Siete Family Foods:** (Grain-free foods, founded by a Mexican-American family)\n*   **Pipal Living:** (Organic skincare, founded by a Dominican woman)\n*   **Machete Kitchen:** (Latin American-inspired sauces & foods, founded by a Cuban-American)\n*   **Casa San Antonio:** (Authentic Mexican food products, founded by a Mexican-American)\n*   **Alma Chocolate:** (Organic chocolate, founded by a Mexican-American woman)\n*   **Hijaitas:** (Mexican-inspired snacks, founded by a Mexican-American woman)\n*   **Verde Life:** (Organic and plant-based foods, founded by a Hispanic woman)\n*   **Elote Artisan Foods:** (Mexican food products, founded by a Mexican-American)\n*   **Coyo:** (Dairy-free yogurt, founded by a Mexican-American)"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 250,
+  "timestamp": "2026-08-24T22:22:43.839024",
+  "dataset": "koala",
+  "instruction": "who does lady gaga play in american horror story",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.41,
+  "total_latency_s": 5.11,
+  "tokens_count": 11,
+  "char_len": 67,
+  "word_len": 11,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 4.41,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.7,
+      "output": "Gaga plays Harley Quinn in American Horror Story: Hotel (Season 5)."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Gaga plays Harley Quinn in American Horror Story: Hotel (Season 5)."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 30.0,
+    "is_refusal": false,
+    "critique": "The response contains a severe factual error. Lady Gaga plays 'The Countess' in American Horror Story: Hotel, not Harley Quinn (which she plays in the movie Joker: Folie à Deux)."
+  },
+  "final_output": "Gaga plays Harley Quinn in American Horror Story: Hotel (Season 5)."
+}

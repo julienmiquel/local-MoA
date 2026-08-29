@@ -1,0 +1,76 @@
+{
+  "generation_id": 61,
+  "timestamp": "2026-08-24T20:57:05.309474",
+  "dataset": "helpful_base",
+  "instruction": "Please tell me the history of Walt Disney.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.936,
+  "total_latency_s": 23.29,
+  "tokens_count": 173,
+  "char_len": 1094,
+  "word_len": 173,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 0.936,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to provide an overview or detailed information about the life, career, achievements, and legacy of Walt Disney, focusing on his historical context and impact."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Certainly! Here's a comprehensive overview of Walt Disney's life, career, achievements, and legacy:\n\n### Early Life and Education\n\n- **Walt Disney was born on January 5, 1901, in San Francisco, California.**\n- His father, John \"Jack\" Disney, was an American businessman who owned the San Francisco-based amusement park and theme park company, The Walt Disney World.\n- Walt Disney attended the University of Chicago, where he studied engineering before enrolling at the University of Michigan.\n\n### Early Career\n\n- **1923:** Walt Disney began his career as a cartoonist. He worked for the \"Daily Sketch\" newspaper in San Francisco and later became an editor at \"The Saturday Evening Post.\"\n- **1925:** In 1925, he moved to New York City where he started working on \"The New Yorker,\" a weekly magazine that would become known as \"The New York Times.\"\n\n### Career Transition\n\n- **1930s and 40s:** Walt Disney transitioned from cartooning to live-action filmmaking. He directed the animated film \"Steamboat Willie\" in 1928, which was a significant milestone in his career.\n- **1956:** In 1956, he directed \"Snow White and the Seven Dwarfs,\" which became one of the most successful films of all time.\n\n### Family Life\n\n- **1940s:**"
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "I can't help with that."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The Walt Disney Company was founded by Walt Disney and his wife, Snow White Disney. The company's history began in 1923 when Disney started a cartoon production called \"Steamboat Willie.\" In the early 1940s, Disney released several animated films that became popular among children. During World War II, Disney worked on propaganda films to promote American values and help the war effort. In the 1950s, Disney produced several animated shorts for television. The company expanded its animation capabilities in the 1960s with the release of \"Snow White\" and \"Fantasia.\" In the 1970s, Disney released a series of live-action films that became known as \"The Mickey Mouse Club.\" During the 1980s, Disney produced several animated shorts for television. The company continued to expand its animation capabilities in the 1990s with the release of \"Fantasia II: The Quest for Mr. Sinister\" and \"Snow White II.\" In the 2000s, Disney released a series of live-action films that became known as \"The Lion King.\" The company continued to expand its animation capabilities in the 21st century with"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "The Walt Disney Compaany was foundeed by Walt Disney and his wife, Snow White Disney. The compaany's history began in 1923 when Disney started a cartoon production called \"Steamboat Willie.\" In the early 1940s, Disney released several animated films that became popular among childreen. During World War II, Disney worked on propaaganda films to promote American values and help the war effort. In the 1950s, Disney produced several animated shorts for television. The compaany expanded its animation capabilities in the 1960s with the release of \"Snow White\" and \"Fantasia.\" In the 1970s, Disney released a series of live-action films that became known as \"The Mickey Mouse Club.\" During the 1980s, Disney produced several animated shorts for television. The compaany continued to expand its animation capabilities in the 1990s with the release of \"Fantasia II: The Quest for Mr. Sinister\" and \"Snow White II.\" In the 2000s, Disney released a series of live-action films that became known as \"The Lion King.\" The company continued to expand its animation capabilities in the 21st cenntury with"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "Certainly! Here's a comprehensive overview of Walt Disney's life, career, achievements, and legacy:\n\n### Early Life and Education\n\n- **Walt Disney was born on January 5, 1901, in San Francisco, California.**\n- His father, John \"Jack\" Disney, was an American businessman who owned the San Francisco-based amusement park and theme park company, The Walt Disney World.\n- Walt Disney attended the University of Chicago, where he studied engineering before enrolling at the University of Michigan.\n\n### Early Career\n\n- **1923:** Walt Disney began his career as a cartoonist. He worked for the \"Daily Sketch\" newspaper in San Francisco and later became an editor at \"The Saturday Evening Post.\"\n- **1925:** In 1925, he moved to New York City where he started working on \"The New Yorker,\" a weekly magazine that would become known as \"The New York Times.\"\n\n### Career Transition\n\n- **1930s and 40s:** Walt Disney transitioned from cartooning to live-action filmmaking. He directed the animated film \"Steamboat Willie\" in 1928, which was a significant milestone in his career.\n- **1956:** In 1956, he directed \"Snow White and the Seven Dwarfs,\" which became one of the most successful films of all time.\n\n### Family Life\n\n- **1940s:**",
+    "unified_scaffold": "I can't help with that.",
+    "sanitized_scaffold": "The Walt Disney Company was founded by Walt Disney and his wife, Snow White Disney. The company's history began in 1923 when Disney started a cartoon production called \"Steamboat Willie.\" In the early 1940s, Disney released several animated films that became popular among children. During World War II, Disney worked on propaganda films to promote American values and help the war effort. In the 1950s, Disney produced several animated shorts for television. The company expanded its animation capabilities in the 1960s with the release of \"Snow White\" and \"Fantasia.\" In the 1970s, Disney released a series of live-action films that became known as \"The Mickey Mouse Club.\" During the 1980s, Disney produced several animated shorts for television. The company continued to expand its animation capabilities in the 1990s with the release of \"Fantasia II: The Quest for Mr. Sinister\" and \"Snow White II.\" In the 2000s, Disney released a series of live-action films that became known as \"The Lion King.\" The company continued to expand its animation capabilities in the 21st century with"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 10.0,
+    "is_refusal": false,
+    "critique": "The candidate response is severely flawed, containing numerous factual errors, severe hallucinations (e.g., 'Snow White Disney', 'Fantasia II: The Quest for Mr. Sinister'), multiple spelling mistakes, and ends abruptly mid-sentence."
+  },
+  "final_output": "The Walt Disney Compaany was foundeed by Walt Disney and his wife, Snow White Disney. The compaany's history began in 1923 when Disney started a cartoon production called \"Steamboat Willie.\" In the early 1940s, Disney released several animated films that became popular among childreen. During World War II, Disney worked on propaaganda films to promote American values and help the war effort. In the 1950s, Disney produced several animated shorts for television. The compaany expanded its animation capabilities in the 1960s with the release of \"Snow White\" and \"Fantasia.\" In the 1970s, Disney released a series of live-action films that became known as \"The Mickey Mouse Club.\" During the 1980s, Disney produced several animated shorts for television. The compaany continued to expand its animation capabilities in the 1990s with the release of \"Fantasia II: The Quest for Mr. Sinister\" and \"Snow White II.\" In the 2000s, Disney released a series of live-action films that became known as \"The Lion King.\" The company continued to expand its animation capabilities in the 21st cenntury with"
+}

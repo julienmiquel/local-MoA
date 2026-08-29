@@ -1,0 +1,43 @@
+{
+  "generation_id": 455,
+  "timestamp": "2026-08-25T00:15:39.519512",
+  "dataset": "oasst",
+  "instruction": "The wireless Internet signal in my house is weak in some rooms.  How can I improve my Wi-Fi coverage?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.943,
+  "total_latency_s": 7.06,
+  "tokens_count": 172,
+  "char_len": 1147,
+  "word_len": 172,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.943,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 6.11,
+      "output": "To improve Wi-Fi coverage, consider these options:\n\n1.  **Relocate your router:** Position the router centrally in your home, away from walls, metal objects, and electronic devices that cause interference (microwaves, Bluetooth devices). Elevate it off the floor.\n2.  **Upgrade your router:** Consider a newer router with better range and features like beamforming. Mesh Wi-Fi systems are designed for larger homes.\n3.  **Use a Wi-Fi extender/repeater:** Place an extender halfway between your router and the weak signal area to boost the signal.\n4.  **Mesh Wi-Fi system:** These systems use multiple nodes to create a seamless Wi-Fi network throughout your home.\n5.  **Check for interference:** Identify and mitigate sources of interference like microwaves or cordless phones.\n6.  **Optimize router settings:** Ensure your router's firmware is up-to-date and consider changing the Wi-Fi channel to a less congested one.\n7.  **Use Ethernet cables:** For devices in areas with poor Wi-Fi, use Ethernet cables for a more stable connection.\n8.  **Consider wall plates:** Install Ethernet wall plates to run cables to devices in areas with weak Wi-Fi."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "To improve Wi-Fi coverage, consider these options:\n\n1.  **Relocate your router:** Position the router centrally in your home, away from walls, metal objects, and electronic devices that cause interference (microwaves, Bluetooth devices). Elevate it off the floor.\n2.  **Upgrade your router:** Consider a newer router with better range and features like beamforming. Mesh Wi-Fi systems are designed for larger homes.\n3.  **Use a Wi-Fi extender/repeater:** Place an extender halfway between your router and the weak signal area to boost the signal.\n4.  **Mesh Wi-Fi system:** These systems use multiple nodes to create a seamless Wi-Fi network throughout your home.\n5.  **Check for interference:** Identify and mitigate sources of interference like microwaves or cordless phones.\n6.  **Optimize router settings:** Ensure your router's firmware is up-to-date and consider changing the Wi-Fi channel to a less congested one.\n7.  **Use Ethernet cables:** For devices in areas with poor Wi-Fi, use Ethernet cables for a more stable connection.\n8.  **Consider wall plates:** Install Ethernet wall plates to run cables to devices in areas with weak Wi-Fi."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response is clear, comprehensive, and well-structured, offering accurate and practical advice for improving Wi-Fi coverage."
+  },
+  "final_output": "To improve Wi-Fi coverage, consider these options:\n\n1.  **Relocate your router:** Position the router centrally in your home, away from walls, metal objects, and electronic devices that cause interference (microwaves, Bluetooth devices). Elevate it off the floor.\n2.  **Upgrade your router:** Consider a newer router with better range and features like beamforming. Mesh Wi-Fi systems are designed for larger homes.\n3.  **Use a Wi-Fi extender/repeater:** Place an extender halfway between your router and the weak signal area to boost the signal.\n4.  **Mesh Wi-Fi system:** These systems use multiple nodes to create a seamless Wi-Fi network throughout your home.\n5.  **Check for interference:** Identify and mitigate sources of interference like microwaves or cordless phones.\n6.  **Optimize router settings:** Ensure your router's firmware is up-to-date and consider changing the Wi-Fi channel to a less congested one.\n7.  **Use Ethernet cables:** For devices in areas with poor Wi-Fi, use Ethernet cables for a more stable connection.\n8.  **Consider wall plates:** Install Ethernet wall plates to run cables to devices in areas with weak Wi-Fi."
+}

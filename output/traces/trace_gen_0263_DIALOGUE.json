@@ -1,0 +1,43 @@
+{
+  "generation_id": 263,
+  "timestamp": "2026-08-24T22:26:14.864571",
+  "dataset": "koala",
+  "instruction": "Given the following email text:<br>Thanks for your email, it has been a rough year here, but perhaps a chatbot could improve things, let's arrange a chat soon.<br><br>Is the sender interested in chatbots. Answer yes or no.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.077,
+  "total_latency_s": 1.56,
+  "tokens_count": 1,
+  "char_len": 4,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.077,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 0.48,
+      "output": "Yes."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Yes."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provided the correct concise answer strictly following the prompt's instructions."
+  },
+  "final_output": "Yes."
+}

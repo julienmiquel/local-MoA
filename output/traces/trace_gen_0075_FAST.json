@@ -1,0 +1,43 @@
+{
+  "generation_id": 75,
+  "timestamp": "2026-08-24T21:00:10.008625",
+  "dataset": "helpful_base",
+  "instruction": "What are some toys I can buy my kids for imaginative play?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.909,
+  "total_latency_s": 2.33,
+  "tokens_count": 29,
+  "char_len": 225,
+  "word_len": 29,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.909,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.42,
+      "output": "Building blocks, dolls, action figures, dress-up clothes, play kitchen sets, tool benches, art supplies (paints, crayons, clay), puppets, play food, animal figurines, costumes, and outdoor play equipment (playhouses, slides)."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Building blocks, dolls, action figures, dress-up clothes, play kitchen sets, tool benches, art supplies (paints, crayons, clay), puppets, play food, animal figurines, costumes, and outdoor play equipment (playhouses, slides)."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a comprehensive and appropriate list of toys for imaginative play, closely matching the gold output in a clear and concise format."
+  },
+  "final_output": "Building blocks, dolls, action figures, dress-up clothes, play kitchen sets, tool benches, art supplies (paints, crayons, clay), puppets, play food, animal figurines, costumes, and outdoor play equipment (playhouses, slides)."
+}

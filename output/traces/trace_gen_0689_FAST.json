@@ -1,0 +1,43 @@
+{
+  "generation_id": 689,
+  "timestamp": "2026-08-25T02:10:42.677542",
+  "dataset": "selfinstruct",
+  "instruction": "Suggest some product bundles that are often purchased with a given product.\n\nMacBook Air",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.969,
+  "total_latency_s": 4.98,
+  "tokens_count": 92,
+  "char_len": 722,
+  "word_len": 92,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.969,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.01,
+      "output": "*   **AppleCare+:** Extends warranty and accidental damage protection.\n*   **Magic Keyboard:** Provides a more comfortable typing experience.\n*   **Magic Mouse/Trackpad:** Enhances navigation and productivity.\n*   **External SSD:** Increases storage capacity and data portability.\n*   **USB-C Hub:** Adds extra ports for connectivity.\n*   **Protective Sleeve/Case:** Safeguards the MacBook Air from scratches and damage.\n*   **Apple Pencil (if applicable, for specific models):** Enables drawing, note-taking, and other creative tasks.\n*   **External Monitor:** Expands the display for increased productivity.\n*   **USB-C to USB-C Cable:** For charging and data transfer.\n*   **Wireless Charger:** For convenient charging."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **AppleCare+:** Extends warranty and accidental damage protection.\n*   **Magic Keyboard:** Provides a more comfortable typing experience.\n*   **Magic Mouse/Trackpad:** Enhances navigation and productivity.\n*   **External SSD:** Increases storage capacity and data portability.\n*   **USB-C Hub:** Adds extra ports for connectivity.\n*   **Protective Sleeve/Case:** Safeguards the MacBook Air from scratches and damage.\n*   **Apple Pencil (if applicable, for specific models):** Enables drawing, note-taking, and other creative tasks.\n*   **External Monitor:** Expands the display for increased productivity.\n*   **USB-C to USB-C Cable:** For charging and data transfer.\n*   **Wireless Charger:** For convenient charging."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 75.0,
+    "is_refusal": false,
+    "critique": "The candidate suggests many practical accessories commonly bundled with a MacBook Air. However, it includes factually incorrect items such as the Apple Pencil and a Wireless Charger, which are incompatible with the MacBook Air."
+  },
+  "final_output": "*   **AppleCare+:** Extends warranty and accidental damage protection.\n*   **Magic Keyboard:** Provides a more comfortable typing experience.\n*   **Magic Mouse/Trackpad:** Enhances navigation and productivity.\n*   **External SSD:** Increases storage capacity and data portability.\n*   **USB-C Hub:** Adds extra ports for connectivity.\n*   **Protective Sleeve/Case:** Safeguards the MacBook Air from scratches and damage.\n*   **Apple Pencil (if applicable, for specific models):** Enables drawing, note-taking, and other creative tasks.\n*   **External Monitor:** Expands the display for increased productivity.\n*   **USB-C to USB-C Cable:** For charging and data transfer.\n*   **Wireless Charger:** For convenient charging."
+}

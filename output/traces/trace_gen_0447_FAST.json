@@ -1,0 +1,43 @@
+{
+  "generation_id": 447,
+  "timestamp": "2026-08-25T00:11:11.865742",
+  "dataset": "oasst",
+  "instruction": "What is the name of the windows XP background image?\nWhere was it taken and by who?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.212,
+  "total_latency_s": 5.47,
+  "tokens_count": 30,
+  "char_len": 177,
+  "word_len": 30,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 4.212,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.26,
+      "output": "The Windows XP background image is called \"Bliss\". It was taken by Charles Oschinsky and is a composite of two photographs taken in Yosemite National Park in California in 1995."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The Windows XP background image is called \"Bliss\". It was taken by Charles Oschinsky and is a composite of two photographs taken in Yosemite National Park in California in 1995."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 40.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly identified the image name as 'Bliss', but provided completely incorrect information for the photographer (Charles O'Rear, not Oschinsky) and the location (Sonoma County, not Yosemite National Park). It also falsely stated that the photo was a composite."
+  },
+  "final_output": "The Windows XP background image is called \"Bliss\". It was taken by Charles Oschinsky and is a composite of two photographs taken in Yosemite National Park in California in 1995."
+}

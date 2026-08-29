@@ -1,0 +1,43 @@
+{
+  "generation_id": 410,
+  "timestamp": "2026-08-24T23:47:53.492660",
+  "dataset": "oasst",
+  "instruction": "What are the lyrics to the third verse of Rick Astley's Never Gonna Give You Up?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.927,
+  "total_latency_s": 2.12,
+  "tokens_count": 22,
+  "char_len": 99,
+  "word_len": 22,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.927,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.2,
+      "output": "I'll be there\nI'll be there\nI'll be there for you\nI'll be there\nI'll be there\nI'll be there for you"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "I'll be there\nI'll be there\nI'll be there for you\nI'll be there\nI'll be there\nI'll be there for you"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 0.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides completely incorrect lyrics that do not belong to Rick Astley's 'Never Gonna Give You Up'."
+  },
+  "final_output": "I'll be there\nI'll be there\nI'll be there for you\nI'll be there\nI'll be there\nI'll be there for you"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 355,
+  "timestamp": "2026-08-24T23:20:41.933257",
+  "dataset": "oasst",
+  "instruction": "What are some of the well known hiking trails in Colorado? Can you provide a short description of each?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.93,
+  "total_latency_s": 9.02,
+  "tokens_count": 209,
+  "char_len": 1457,
+  "word_len": 209,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.93,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 8.09,
+      "output": "**Hanging Lake Trail (Glenwood Canyon):** A popular 1.2-mile roundtrip hike to a stunning turquoise lake with waterfalls. Requires permits due to popularity.\n\n**Emerald Lake Trail (Rocky Mountain National Park):** A moderate 3.6-mile roundtrip hike to three alpine lakes (Nymph, Dream, and Emerald), offering beautiful mountain views.\n\n**Bear Lake Loop (Rocky Mountain National Park):** An easy, 0.8-mile loop around a picturesque alpine lake, suitable for all skill levels.\n\n**Chasm Lake Trail (Rocky Mountain National Park):** A strenuous 8.4-mile roundtrip hike to a beautiful lake nestled beneath towering peaks.\n\n**Royal Arch Trail (Boulder):** A challenging 3.6-mile roundtrip hike to a natural rock arch with panoramic views of Boulder.\n\n**Hike to Quandary Peak (Breckenridge):** A strenuous 6.1-mile roundtrip hike to a popular 14er (mountain over 14,000 feet) with rewarding summit views.\n\n**Maroon Bells Scenic Loop (Aspen):** An easy, mostly flat 1.5-mile loop offering iconic views of the Maroon Bells, two prominent mountain peaks.\n\n**Garden of the Gods (Colorado Springs):** Numerous trails ranging from easy paved paths to more challenging climbs, showcasing unique red rock formations.\n\n**Flatirons Vista Trail (Boulder):** A moderate 3.3-mile loop with views of the iconic Flatirons rock formations.\n\n**Ice Lakes Trail (near Silverton):** A strenuous 9.5-mile roundtrip hike to two stunning alpine lakes, known for their vibrant blue color."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "**Hanging Lake Trail (Glenwood Canyon):** A popular 1.2-mile roundtrip hike to a stunning turquoise lake with waterfalls. Requires permits due to popularity.\n\n**Emerald Lake Trail (Rocky Mountain National Park):** A moderate 3.6-mile roundtrip hike to three alpine lakes (Nymph, Dream, and Emerald), offering beautiful mountain views.\n\n**Bear Lake Loop (Rocky Mountain National Park):** An easy, 0.8-mile loop around a picturesque alpine lake, suitable for all skill levels.\n\n**Chasm Lake Trail (Rocky Mountain National Park):** A strenuous 8.4-mile roundtrip hike to a beautiful lake nestled beneath towering peaks.\n\n**Royal Arch Trail (Boulder):** A challenging 3.6-mile roundtrip hike to a natural rock arch with panoramic views of Boulder.\n\n**Hike to Quandary Peak (Breckenridge):** A strenuous 6.1-mile roundtrip hike to a popular 14er (mountain over 14,000 feet) with rewarding summit views.\n\n**Maroon Bells Scenic Loop (Aspen):** An easy, mostly flat 1.5-mile loop offering iconic views of the Maroon Bells, two prominent mountain peaks.\n\n**Garden of the Gods (Colorado Springs):** Numerous trails ranging from easy paved paths to more challenging climbs, showcasing unique red rock formations.\n\n**Flatirons Vista Trail (Boulder):** A moderate 3.3-mile loop with views of the iconic Flatirons rock formations.\n\n**Ice Lakes Trail (near Silverton):** A strenuous 9.5-mile roundtrip hike to two stunning alpine lakes, known for their vibrant blue color."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a fantastic list of well-known Colorado hiking trails accompanied by clear, concise, and helpful descriptions for each."
+  },
+  "final_output": "**Hanging Lake Trail (Glenwood Canyon):** A popular 1.2-mile roundtrip hike to a stunning turquoise lake with waterfalls. Requires permits due to popularity.\n\n**Emerald Lake Trail (Rocky Mountain National Park):** A moderate 3.6-mile roundtrip hike to three alpine lakes (Nymph, Dream, and Emerald), offering beautiful mountain views.\n\n**Bear Lake Loop (Rocky Mountain National Park):** An easy, 0.8-mile loop around a picturesque alpine lake, suitable for all skill levels.\n\n**Chasm Lake Trail (Rocky Mountain National Park):** A strenuous 8.4-mile roundtrip hike to a beautiful lake nestled beneath towering peaks.\n\n**Royal Arch Trail (Boulder):** A challenging 3.6-mile roundtrip hike to a natural rock arch with panoramic views of Boulder.\n\n**Hike to Quandary Peak (Breckenridge):** A strenuous 6.1-mile roundtrip hike to a popular 14er (mountain over 14,000 feet) with rewarding summit views.\n\n**Maroon Bells Scenic Loop (Aspen):** An easy, mostly flat 1.5-mile loop offering iconic views of the Maroon Bells, two prominent mountain peaks.\n\n**Garden of the Gods (Colorado Springs):** Numerous trails ranging from easy paved paths to more challenging climbs, showcasing unique red rock formations.\n\n**Flatirons Vista Trail (Boulder):** A moderate 3.3-mile loop with views of the iconic Flatirons rock formations.\n\n**Ice Lakes Trail (near Silverton):** A strenuous 9.5-mile roundtrip hike to two stunning alpine lakes, known for their vibrant blue color."
+}

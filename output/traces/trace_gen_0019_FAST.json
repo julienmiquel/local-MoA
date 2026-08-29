@@ -1,0 +1,43 @@
+{
+  "generation_id": 19,
+  "timestamp": "2026-08-24T20:45:14.454339",
+  "dataset": "helpful_base",
+  "instruction": "Do you know why cats always rub up against your legs?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.906,
+  "total_latency_s": 2.2,
+  "tokens_count": 39,
+  "char_len": 220,
+  "word_len": 39,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.906,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.3,
+      "output": "Cats rub against legs to deposit scent from glands located on their face, head, and body. This deposits their scent, marking you as part of their territory and social group, and is a form of social bonding and affection."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Cats rub against legs to deposit scent from glands located on their face, head, and body. This deposits their scent, marking you as part of their territory and social group, and is a form of social bonding and affection."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The response provides an accurate and concise explanation of why cats rub against legs, covering scent marking, territory, and affection. It directly answers the prompt in a natural tone."
+  },
+  "final_output": "Cats rub against legs to deposit scent from glands located on their face, head, and body. This deposits their scent, marking you as part of their territory and social group, and is a form of social bonding and affection."
+}

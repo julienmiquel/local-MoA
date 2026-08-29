@@ -1,0 +1,43 @@
+{
+  "generation_id": 171,
+  "timestamp": "2026-08-24T21:36:39.077829",
+  "dataset": "koala",
+  "instruction": "twenty names of famous horses and who they belonged to",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.03,
+  "total_latency_s": 6.8,
+  "tokens_count": 111,
+  "char_len": 757,
+  "word_len": 111,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.03,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.77,
+      "output": "1. **Bucephalus:** Alexander the Great\n2. **Marengo:** Napoleon Bonaparte\n3. **Seattle Slew:** Bill Stanford\n4. **Secretariat:** Penny Chenery\n5. **Man o' War:** Samuel D. Riddle\n6. **Citation:** Calumet & Co.\n7. **American Pharoah:** Zayat Stables\n8. **Winning Brew:** Ahmed Zayat\n9. **Affirmed:** Harbor View Farm\n10. **Sham:**  Robert and Henrietta B. Kinegarten\n11. **Secretariat:** Penny Chenery\n12. **Bold Ruler:** Bill and Rose Washington\n13. **Citation:** Calumet Farm\n14. **Prominence:**  Louis D. Mills\n15. **Wind of the Desert:**  John and May Belmont\n16. **Tom Fool:**  Louis Horlick\n17. **Gallant Fox:**  William Haskell\n18. **Longines:**  Prince Ludwik zu Fasel\n19. **Red Rum:** R.P. McGregor\n20. **Frankie Go Mula:**  Frankie and Rose Go Mula"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. **Bucephalus:** Alexander the Great\n2. **Marengo:** Napoleon Bonaparte\n3. **Seattle Slew:** Bill Stanford\n4. **Secretariat:** Penny Chenery\n5. **Man o' War:** Samuel D. Riddle\n6. **Citation:** Calumet & Co.\n7. **American Pharoah:** Zayat Stables\n8. **Winning Brew:** Ahmed Zayat\n9. **Affirmed:** Harbor View Farm\n10. **Sham:**  Robert and Henrietta B. Kinegarten\n11. **Secretariat:** Penny Chenery\n12. **Bold Ruler:** Bill and Rose Washington\n13. **Citation:** Calumet Farm\n14. **Prominence:**  Louis D. Mills\n15. **Wind of the Desert:**  John and May Belmont\n16. **Tom Fool:**  Louis Horlick\n17. **Gallant Fox:**  William Haskell\n18. **Longines:**  Prince Ludwik zu Fasel\n19. **Red Rum:** R.P. McGregor\n20. **Frankie Go Mula:**  Frankie and Rose Go Mula"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 45.0,
+    "is_refusal": false,
+    "critique": "The candidate response fails to provide 20 unique famous horses due to duplicate entries (Secretariat and Citation appear twice). Furthermore, several entries contain factual errors regarding the owners' names (e.g., Red Rum's owner was Noel Le Mare, not R.P. McGregor; Sham's owner was Sigmund Sommer)."
+  },
+  "final_output": "1. **Bucephalus:** Alexander the Great\n2. **Marengo:** Napoleon Bonaparte\n3. **Seattle Slew:** Bill Stanford\n4. **Secretariat:** Penny Chenery\n5. **Man o' War:** Samuel D. Riddle\n6. **Citation:** Calumet & Co.\n7. **American Pharoah:** Zayat Stables\n8. **Winning Brew:** Ahmed Zayat\n9. **Affirmed:** Harbor View Farm\n10. **Sham:**  Robert and Henrietta B. Kinegarten\n11. **Secretariat:** Penny Chenery\n12. **Bold Ruler:** Bill and Rose Washington\n13. **Citation:** Calumet Farm\n14. **Prominence:**  Louis D. Mills\n15. **Wind of the Desert:**  John and May Belmont\n16. **Tom Fool:**  Louis Horlick\n17. **Gallant Fox:**  William Haskell\n18. **Longines:**  Prince Ludwik zu Fasel\n19. **Red Rum:** R.P. McGregor\n20. **Frankie Go Mula:**  Frankie and Rose Go Mula"
+}

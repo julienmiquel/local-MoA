@@ -1,0 +1,43 @@
+{
+  "generation_id": 66,
+  "timestamp": "2026-08-24T20:58:46.716988",
+  "dataset": "helpful_base",
+  "instruction": "How can I make bubble solution?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.898,
+  "total_latency_s": 2.06,
+  "tokens_count": 31,
+  "char_len": 166,
+  "word_len": 31,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.898,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.17,
+      "output": "Mix 1 cup of dish soap (blue or green works well) with 4 cups of water in a container. Add optional glycerin or corn syrup for increased bubble strength. Stir gently."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Mix 1 cup of dish soap (blue or green works well) with 4 cups of water in a container. Add optional glycerin or corn syrup for increased bubble strength. Stir gently."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, concise, and accurate recipe for making bubble solution, including helpful tips for improving bubble strength."
+  },
+  "final_output": "Mix 1 cup of dish soap (blue or green works well) with 4 cups of water in a container. Add optional glycerin or corn syrup for increased bubble strength. Stir gently."
+}

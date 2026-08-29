@@ -1,0 +1,43 @@
+{
+  "generation_id": 44,
+  "timestamp": "2026-08-24T20:50:54.707123",
+  "dataset": "helpful_base",
+  "instruction": "What is Gremolata?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.909,
+  "total_latency_s": 1.96,
+  "tokens_count": 24,
+  "char_len": 154,
+  "word_len": 24,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.909,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.05,
+      "output": "Gremolata is a condiment originating from Italy, typically made with finely chopped parsley, lemon zest, and garlic. It is commonly served with osso buco."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Gremolata is a condiment originating from Italy, typically made with finely chopped parsley, lemon zest, and garlic. It is commonly served with osso buco."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an accurate, direct, and concise definition of Gremolata. It correctly identifies its key ingredients, Italian origin, and a classic dish it accompanies."
+  },
+  "final_output": "Gremolata is a condiment originating from Italy, typically made with finely chopped parsley, lemon zest, and garlic. It is commonly served with osso buco."
+}

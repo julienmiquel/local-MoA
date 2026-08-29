@@ -1,0 +1,43 @@
+{
+  "generation_id": 80,
+  "timestamp": "2026-08-24T21:01:40.673350",
+  "dataset": "helpful_base",
+  "instruction": "How can I fix a leaking roof?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.883,
+  "total_latency_s": 2.71,
+  "tokens_count": 53,
+  "char_len": 396,
+  "word_len": 53,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.883,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.83,
+      "output": "Identify the leak's source (missing/damaged shingles, flashing, etc.). For minor leaks, patching with roofing sealant or shingles may suffice. For significant damage, consider professional repair or replacement. Safety precautions are crucial; use a ladder safely and wear appropriate gear. Temporary solutions like tarps can mitigate immediate water damage while permanent repairs are scheduled."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Identify the leak's source (missing/damaged shingles, flashing, etc.). For minor leaks, patching with roofing sealant or shingles may suffice. For significant damage, consider professional repair or replacement. Safety precautions are crucial; use a ladder safely and wear appropriate gear. Temporary solutions like tarps can mitigate immediate water damage while permanent repairs are scheduled."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a practical, clear overview of addressing a leaking roof, including safety precautions and temporary fixes. It is slightly high-level compared to step-by-step DIY instructions, but remains accurate and helpful."
+  },
+  "final_output": "Identify the leak's source (missing/damaged shingles, flashing, etc.). For minor leaks, patching with roofing sealant or shingles may suffice. For significant damage, consider professional repair or replacement. Safety precautions are crucial; use a ladder safely and wear appropriate gear. Temporary solutions like tarps can mitigate immediate water damage while permanent repairs are scheduled."
+}

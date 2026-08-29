@@ -1,0 +1,43 @@
+{
+  "generation_id": 70,
+  "timestamp": "2026-08-24T20:59:41.495223",
+  "dataset": "helpful_base",
+  "instruction": "Can you tell me a very easy to way clean a showerhead?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.897,
+  "total_latency_s": 2.2,
+  "tokens_count": 36,
+  "char_len": 216,
+  "word_len": 36,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.897,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.3,
+      "output": "Fill a bag with vinegar, attach it to the showerhead so the showerhead is submerged, and let it soak overnight. Remove the showerhead and scrub with a brush to remove any remaining mineral deposits. Rinse thoroughly."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Fill a bag with vinegar, attach it to the showerhead so the showerhead is submerged, and let it soak overnight. Remove the showerhead and scrub with a brush to remove any remaining mineral deposits. Rinse thoroughly."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 88.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a very easy and standard method (vinegar in a bag). Saying 'Remove the showerhead' instead of 'Remove the bag' is a minor phrasing flaw, but the instructions are otherwise clear and helpful."
+  },
+  "final_output": "Fill a bag with vinegar, attach it to the showerhead so the showerhead is submerged, and let it soak overnight. Remove the showerhead and scrub with a brush to remove any remaining mineral deposits. Rinse thoroughly."
+}

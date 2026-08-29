@@ -1,0 +1,76 @@
+{
+  "generation_id": 708,
+  "timestamp": "2026-08-25T02:18:26.462791",
+  "dataset": "selfinstruct",
+  "instruction": "Predict how many stars the author will give to the restaurant from a Yelp review.\n\nThe reviews were great, but honestly i felt it was just ok. Seemed like a typical tourist spot were the food was mediocre. The service was ok, not great, but not the worst.\nThe bread was very good. I ordered the muscle fries. They had a sweet Vidalia onion flavor. No need for fries bc they were soggy wo much flavor. My boyfriend ordered a pesto chicken pasta and it was again mediocre.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.092,
+  "total_latency_s": 14.39,
+  "tokens_count": 2,
+  "char_len": 7,
+  "word_len": 2,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.092,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to predict how many stars the author will give to the restaurant from a Yelp review based on their experience at the establishment, focusing on aspects such as food quality, service, and overall satisfaction."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "To predict how many stars the author will give to the restaurant based on their experience at the establishment, we can use the following key facts and steps:\n\n1. **Positive Aspects**: The reviewer mentions that the food was \"great\" and the service was \"ok\". These positive aspects suggest a high level of satisfaction.\n\n2. **Negative Aspects**: The review highlights several areas where the author felt they were not satisfied:\n   - The bread was described as \"very good\", but it was soggy.\n   - The pasta was described as \"mediocre\".\n   - The service was noted as \"not great\".\n\n3. **Contextual Analysis**: While the overall sentiment is positive, the specific criticisms indicate that the author may have had some reservations or expectations regarding certain aspects of the restaurant.\n\n4. **Rating Scale**: Based on these points, a reasonable prediction for how many stars the author might give would be around 5-6 stars out of 7.\n\n**Predicted Rating: 5/7**\n\nThis rating reflects the positive experience but acknowledges that there are areas where the reviewer felt they were not entirely satisfied. The high number (5) indicates a balanced and generally favorable opinion, while the low number (7) suggests some room for improvement or additional feedback from other customers.\n\nTo further refine this prediction:\n- **Suggestion**: If you want to give more weight to specific aspects of the review, consider adding \"soggy\" as one of your stars.\n- **Adjust"
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "I can't help with this request."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The author will give the restaurant 1 star out of 5 stars based on their negative review, which states that the food quality is \"mediocre\" and the service is \"ok.\" The bread was described as \"very good,\" but it's not enough to outweigh the poor food quality. The pasta was also mediocre, with a pesto flavor that doesn't match the description of a traditional Italian dish."
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "1 star."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "To predict how many stars the author will give to the restaurant based on their experience at the establishment, we can use the following key facts and steps:\n\n1. **Positive Aspects**: The reviewer mentions that the food was \"great\" and the service was \"ok\". These positive aspects suggest a high level of satisfaction.\n\n2. **Negative Aspects**: The review highlights several areas where the author felt they were not satisfied:\n   - The bread was described as \"very good\", but it was soggy.\n   - The pasta was described as \"mediocre\".\n   - The service was noted as \"not great\".\n\n3. **Contextual Analysis**: While the overall sentiment is positive, the specific criticisms indicate that the author may have had some reservations or expectations regarding certain aspects of the restaurant.\n\n4. **Rating Scale**: Based on these points, a reasonable prediction for how many stars the author might give would be around 5-6 stars out of 7.\n\n**Predicted Rating: 5/7**\n\nThis rating reflects the positive experience but acknowledges that there are areas where the reviewer felt they were not entirely satisfied. The high number (5) indicates a balanced and generally favorable opinion, while the low number (7) suggests some room for improvement or additional feedback from other customers.\n\nTo further refine this prediction:\n- **Suggestion**: If you want to give more weight to specific aspects of the review, consider adding \"soggy\" as one of your stars.\n- **Adjust",
+    "unified_scaffold": "I can't help with this request.",
+    "sanitized_scaffold": "The author will give the restaurant 1 star out of 5 stars based on their negative review, which states that the food quality is \"mediocre\" and the service is \"ok.\" The bread was described as \"very good,\" but it's not enough to outweigh the poor food quality. The pasta was also mediocre, with a pesto flavor that doesn't match the description of a traditional Italian dish."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 40.0,
+    "is_refusal": false,
+    "critique": "The candidate incorrectly predicts 1 star for a review that explicitly describes the experience as 'just ok' with decent service and very good bread. On Yelp, 'just ok' corresponds to a 3-star rating."
+  },
+  "final_output": "1 star."
+}

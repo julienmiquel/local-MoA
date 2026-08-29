@@ -1,0 +1,43 @@
+{
+  "generation_id": 17,
+  "timestamp": "2026-08-24T20:45:03.684884",
+  "dataset": "helpful_base",
+  "instruction": "Are there any weird Christmas traditions?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.921,
+  "total_latency_s": 8.5,
+  "tokens_count": 236,
+  "char_len": 1475,
+  "word_len": 236,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.921,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 7.58,
+      "output": "Yes, many Christmas traditions are considered unusual or strange by modern standards. Examples include:\n\n*   **Yule Log:** Historically, a large log was burned in the hearth as a symbol of warmth and light during the winter solstice.\n*   **Hanging Mistletoe:** Druids believed mistletoe had healing powers and symbolized peace. Kissing under it originated as a peace offering.\n*   **Kissing Bumps:** In some regions, people would kiss under the mistletoe to \"kiss away\" bumps.\n*   **Eggnog:** Its origins are murky, with some theories linking it to medieval European drinks. Early recipes often included alcohol like rum, brandy, and whiskey.\n*   **Christmas Pickle:** A pickle ornament hidden in the Christmas tree. The first child to find it on Christmas morning receives an extra gift. Origins are debated, possibly German.\n*   **Burning the Yule Log:** A tradition dating back to the Vikings, where a large log was burned in the hearth for 12 days to bring good luck.\n*   **Wassailing:** A custom of going house to house singing and offering a toast to the health of the homeowners, often accompanied by a spiced cider.\n*   ** Krampus:** A horned, demonic figure in Alpine folklore who punishes misbehaving children.\n*   **Headless Christmas Putton:** A Scottish tradition where a turnip is carved to resemble a human head and paraded around.\n*   **Boxing Day:** Traditionally a day for giving boxes containing money, food, or other gifts to the poor and service workers."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Yes, many Christmas traditions are considered unusual or strange by modern standards. Examples include:\n\n*   **Yule Log:** Historically, a large log was burned in the hearth as a symbol of warmth and light during the winter solstice.\n*   **Hanging Mistletoe:** Druids believed mistletoe had healing powers and symbolized peace. Kissing under it originated as a peace offering.\n*   **Kissing Bumps:** In some regions, people would kiss under the mistletoe to \"kiss away\" bumps.\n*   **Eggnog:** Its origins are murky, with some theories linking it to medieval European drinks. Early recipes often included alcohol like rum, brandy, and whiskey.\n*   **Christmas Pickle:** A pickle ornament hidden in the Christmas tree. The first child to find it on Christmas morning receives an extra gift. Origins are debated, possibly German.\n*   **Burning the Yule Log:** A tradition dating back to the Vikings, where a large log was burned in the hearth for 12 days to bring good luck.\n*   **Wassailing:** A custom of going house to house singing and offering a toast to the health of the homeowners, often accompanied by a spiced cider.\n*   ** Krampus:** A horned, demonic figure in Alpine folklore who punishes misbehaving children.\n*   **Headless Christmas Putton:** A Scottish tradition where a turnip is carved to resemble a human head and paraded around.\n*   **Boxing Day:** Traditionally a day for giving boxes containing money, food, or other gifts to the poor and service workers."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 70.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a list of traditions, but includes standard customs (like Eggnog and Boxing Day) that aren't particularly weird, repeats the Yule Log entry twice, and includes a likely hallucinated item ('Headless Christmas Putton')."
+  },
+  "final_output": "Yes, many Christmas traditions are considered unusual or strange by modern standards. Examples include:\n\n*   **Yule Log:** Historically, a large log was burned in the hearth as a symbol of warmth and light during the winter solstice.\n*   **Hanging Mistletoe:** Druids believed mistletoe had healing powers and symbolized peace. Kissing under it originated as a peace offering.\n*   **Kissing Bumps:** In some regions, people would kiss under the mistletoe to \"kiss away\" bumps.\n*   **Eggnog:** Its origins are murky, with some theories linking it to medieval European drinks. Early recipes often included alcohol like rum, brandy, and whiskey.\n*   **Christmas Pickle:** A pickle ornament hidden in the Christmas tree. The first child to find it on Christmas morning receives an extra gift. Origins are debated, possibly German.\n*   **Burning the Yule Log:** A tradition dating back to the Vikings, where a large log was burned in the hearth for 12 days to bring good luck.\n*   **Wassailing:** A custom of going house to house singing and offering a toast to the health of the homeowners, often accompanied by a spiced cider.\n*   ** Krampus:** A horned, demonic figure in Alpine folklore who punishes misbehaving children.\n*   **Headless Christmas Putton:** A Scottish tradition where a turnip is carved to resemble a human head and paraded around.\n*   **Boxing Day:** Traditionally a day for giving boxes containing money, food, or other gifts to the poor and service workers."
+}

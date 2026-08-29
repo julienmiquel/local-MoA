@@ -1,0 +1,43 @@
+{
+  "generation_id": 38,
+  "timestamp": "2026-08-24T20:49:53.189117",
+  "dataset": "helpful_base",
+  "instruction": "What exactly causes volcanoes to form?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.929,
+  "total_latency_s": 3.62,
+  "tokens_count": 87,
+  "char_len": 585,
+  "word_len": 87,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.929,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.69,
+      "output": "Volcanoes form primarily due to the movement of tectonic plates. Subduction zones, where one plate slides beneath another, often generate magma. This magma, being less dense than the surrounding rock, rises and accumulates in magma chambers. Eventually, the pressure overcomes the overlying rock, leading to volcanic eruptions. Rifting, where tectonic plates move apart, also allows magma to rise from the mantle, creating volcanoes. Hot spots, areas of volcanic activity not directly associated with plate boundaries, are caused by plumes of hot mantle material rising to the surface."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Volcanoes form primarily due to the movement of tectonic plates. Subduction zones, where one plate slides beneath another, often generate magma. This magma, being less dense than the surrounding rock, rises and accumulates in magma chambers. Eventually, the pressure overcomes the overlying rock, leading to volcanic eruptions. Rifting, where tectonic plates move apart, also allows magma to rise from the mantle, creating volcanoes. Hot spots, areas of volcanic activity not directly associated with plate boundaries, are caused by plumes of hot mantle material rising to the surface."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and detailed explanation of how volcanoes form, correctly detailing subduction, rifting, and hot spots."
+  },
+  "final_output": "Volcanoes form primarily due to the movement of tectonic plates. Subduction zones, where one plate slides beneath another, often generate magma. This magma, being less dense than the surrounding rock, rises and accumulates in magma chambers. Eventually, the pressure overcomes the overlying rock, leading to volcanic eruptions. Rifting, where tectonic plates move apart, also allows magma to rise from the mantle, creating volcanoes. Hot spots, areas of volcanic activity not directly associated with plate boundaries, are caused by plumes of hot mantle material rising to the surface."
+}

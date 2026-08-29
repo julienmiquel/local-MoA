@@ -1,0 +1,43 @@
+{
+  "generation_id": 428,
+  "timestamp": "2026-08-24T23:57:53.625540",
+  "dataset": "oasst",
+  "instruction": "Please help me write a poem for my valentine. I have been married to her for 20 years and I love her very much!",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.05,
+  "total_latency_s": 3.19,
+  "tokens_count": 52,
+  "char_len": 291,
+  "word_len": 52,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.05,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 2.14,
+      "output": "Twenty years have danced on by,\nA love like ours, beneath the sky.\nThrough laughter, tears, and all between,\nMy heart's devotion, ever keen.\n\nYou are my rock, my guiding light,\nShining so brightly, warm and right.\nMy love for you grows strong each day,\nHappy Valentine's Day, my dear, I say."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Twenty years have danced on by,\nA love like ours, beneath the sky.\nThrough laughter, tears, and all between,\nMy heart's devotion, ever keen.\n\nYou are my rock, my guiding light,\nShining so brightly, warm and right.\nMy love for you grows strong each day,\nHappy Valentine's Day, my dear, I say."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response captures the user's request perfectly with a sweet, well-rhymed poem that explicitly highlights the 20-year milestone and deep devotion."
+  },
+  "final_output": "Twenty years have danced on by,\nA love like ours, beneath the sky.\nThrough laughter, tears, and all between,\nMy heart's devotion, ever keen.\n\nYou are my rock, my guiding light,\nShining so brightly, warm and right.\nMy love for you grows strong each day,\nHappy Valentine's Day, my dear, I say."
+}

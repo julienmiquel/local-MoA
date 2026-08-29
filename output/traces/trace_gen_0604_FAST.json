@@ -1,0 +1,43 @@
+{
+  "generation_id": 604,
+  "timestamp": "2026-08-25T01:37:43.500194",
+  "dataset": "selfinstruct",
+  "instruction": "Make a list of snacks and foods to serve as party snacks on a game day!",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.883,
+  "total_latency_s": 6.73,
+  "tokens_count": 140,
+  "char_len": 987,
+  "word_len": 140,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.883,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.85,
+      "output": "*   **Chips & Dips:** Tortilla chips with salsa, guacamole, queso, French onion dip. Potato chips with various dips.\n*   **Wings:** Buffalo wings, BBQ wings, lemon pepper wings.\n*   **Pizza:** Classic cheese, pepperoni, or specialty pizzas cut into squares.\n*   **Sliders:** Mini burgers or pulled pork sliders.\n*   **Chili:** Beef chili, vegetarian chili, served with toppings like cheese, sour cream, and onions.\n*   **Nachos:** Loaded nachos with cheese, beans, meat, and toppings.\n*   **Pretzels:** Soft pretzels with cheese sauce or mustard.\n*   **Vegetable Tray:** Carrots, celery, cucumbers, bell peppers with ranch or hummus.\n*   **Fruit Platter:** A selection of fresh fruits like grapes, berries, and melon.\n*   **Meatballs:** Italian meatballs or Swedish meatballs.\n*   **Quesadillas:** Cheese, chicken, or beef quesadillas.\n*   **Brownies/Cookies:** Dessert options for a sweet treat.\n*   **Popcorn:** Classic or flavored popcorn.\n*   **Deviled Eggs:** A classic party snack."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **Chips & Dips:** Tortilla chips with salsa, guacamole, queso, French onion dip. Potato chips with various dips.\n*   **Wings:** Buffalo wings, BBQ wings, lemon pepper wings.\n*   **Pizza:** Classic cheese, pepperoni, or specialty pizzas cut into squares.\n*   **Sliders:** Mini burgers or pulled pork sliders.\n*   **Chili:** Beef chili, vegetarian chili, served with toppings like cheese, sour cream, and onions.\n*   **Nachos:** Loaded nachos with cheese, beans, meat, and toppings.\n*   **Pretzels:** Soft pretzels with cheese sauce or mustard.\n*   **Vegetable Tray:** Carrots, celery, cucumbers, bell peppers with ranch or hummus.\n*   **Fruit Platter:** A selection of fresh fruits like grapes, berries, and melon.\n*   **Meatballs:** Italian meatballs or Swedish meatballs.\n*   **Quesadillas:** Cheese, chicken, or beef quesadillas.\n*   **Brownies/Cookies:** Dessert options for a sweet treat.\n*   **Popcorn:** Classic or flavored popcorn.\n*   **Deviled Eggs:** A classic party snack."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a comprehensive, well-categorized list of classic game day snacks and foods that directly and thoroughly fulfills the user's prompt."
+  },
+  "final_output": "*   **Chips & Dips:** Tortilla chips with salsa, guacamole, queso, French onion dip. Potato chips with various dips.\n*   **Wings:** Buffalo wings, BBQ wings, lemon pepper wings.\n*   **Pizza:** Classic cheese, pepperoni, or specialty pizzas cut into squares.\n*   **Sliders:** Mini burgers or pulled pork sliders.\n*   **Chili:** Beef chili, vegetarian chili, served with toppings like cheese, sour cream, and onions.\n*   **Nachos:** Loaded nachos with cheese, beans, meat, and toppings.\n*   **Pretzels:** Soft pretzels with cheese sauce or mustard.\n*   **Vegetable Tray:** Carrots, celery, cucumbers, bell peppers with ranch or hummus.\n*   **Fruit Platter:** A selection of fresh fruits like grapes, berries, and melon.\n*   **Meatballs:** Italian meatballs or Swedish meatballs.\n*   **Quesadillas:** Cheese, chicken, or beef quesadillas.\n*   **Brownies/Cookies:** Dessert options for a sweet treat.\n*   **Popcorn:** Classic or flavored popcorn.\n*   **Deviled Eggs:** A classic party snack."
+}

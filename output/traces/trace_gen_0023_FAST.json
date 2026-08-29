@@ -1,0 +1,43 @@
+{
+  "generation_id": 23,
+  "timestamp": "2026-08-24T20:46:05.146313",
+  "dataset": "helpful_base",
+  "instruction": "What type of soil is suitable for cactus?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.889,
+  "total_latency_s": 1.81,
+  "tokens_count": 20,
+  "char_len": 112,
+  "word_len": 20,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.889,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.92,
+      "output": "Well-draining soil is suitable for cactus. A mix of sand, gravel, and a small amount of organic matter is ideal."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Well-draining soil is suitable for cactus. A mix of sand, gravel, and a small amount of organic matter is ideal."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The response is concise and accurately identifies the key soil requirements for cacti, though it omits details about the ideal soil pH."
+  },
+  "final_output": "Well-draining soil is suitable for cactus. A mix of sand, gravel, and a small amount of organic matter is ideal."
+}

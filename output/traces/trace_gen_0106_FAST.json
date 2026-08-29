@@ -1,0 +1,43 @@
+{
+  "generation_id": 106,
+  "timestamp": "2026-08-24T21:07:17.809606",
+  "dataset": "helpful_base",
+  "instruction": "Where is Indonesia?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.888,
+  "total_latency_s": 1.94,
+  "tokens_count": 24,
+  "char_len": 172,
+  "word_len": 24,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.888,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.05,
+      "output": "Indonesia is located in Southeast Asia, specifically in the Maritime Southeast Asia region between the Indian and Pacific Oceans. It comprises approximately 17,000 islands."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Indonesia is located in Southeast Asia, specifically in the Maritime Southeast Asia region between the Indian and Pacific Oceans. It comprises approximately 17,000 islands."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response accurately and clearly answers the user's question, providing precise geographical details without being unnecessarily verbose."
+  },
+  "final_output": "Indonesia is located in Southeast Asia, specifically in the Maritime Southeast Asia region between the Indian and Pacific Oceans. It comprises approximately 17,000 islands."
+}

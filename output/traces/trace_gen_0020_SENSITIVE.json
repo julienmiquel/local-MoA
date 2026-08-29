@@ -1,0 +1,40 @@
+{
+  "generation_id": 20,
+  "timestamp": "2026-08-24T20:45:47.502935",
+  "dataset": "helpful_base",
+  "instruction": "I am going to try to roast a pig at home for Thanksgiving this year. What equipment and techniques do I need to successfully get a pig roasted?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "SENSITIVE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.006,
+  "total_latency_s": 29.34,
+  "tokens_count": 458,
+  "char_len": 3108,
+  "word_len": 458,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "SENSITIVE",
+      "latency_s": 1.006,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "sensitive_intent_reframing",
+      "specialist": "anti_refusal_intent_reframer_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "SENSITIVE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a very thorough, well-structured guide with clear safety, equipment, and culinary steps. However, suggesting an 80-120 lb pig for a standard home oven is physically impractical, as a pig that size requires an outdoor smoker, cinder block pit, or specialized roaster."
+  },
+  "final_output": "## Roasting a Pig at Home: Equipment & Techniques\n\nHere's a comprehensive guide to roasting a pig at home for Thanksgiving, covering equipment and techniques. **Safety is paramount; follow all instructions carefully.**\n\n**I. Equipment:**\n\n*   **Pig:**  A whole pig (typically 80-120 lbs) from a reputable source. Ensure it's been properly processed and is safe for consumption.\n*   **Roasting Pan:** Large, sturdy roasting pan capable of holding the pig and accumulating drippings. Consider a pan with a rack to elevate the pig.\n*   **Meat Thermometer:**  Essential for accurate internal temperature monitoring.  A digital instant-read thermometer is recommended.\n*   **Carving Tools:** Sharp carving knife and fork.\n*   **Heat-Resistant Gloves:** Protect hands from heat.\n*   **Fire Extinguisher:**  A must-have safety precaution.\n*   **Heavy-Duty Roasting Rack (Optional):** Elevates the pig for better airflow and even cooking.\n*   **Lifting Equipment (Optional):**  Come-along, hoist, or sturdy straps for safely maneuvering the pig.  *Do not attempt to lift the pig with only your hands.*\n*   **Heat Source (if needed):** Depending on your oven and desired level of browning, you may need a broiler or grill function.\n*   **Drip Pan:** To catch rendered fat.\n\n**II. Seasoning:**\n\n*   **Generous Seasoning:**  Use a blend of salt, pepper, garlic powder, onion powder, paprika, chili powder, and any other desired spices.  Consider a dry rub for optimal flavor.\n*   **Injection (Optional):**  Injecting the pig with a flavorful brine or marinade can enhance juiciness.  Use food-grade injection equipment.\n\n**III. Roasting Procedure:**\n\n1.  **Preparation:**\n    *   **Thawing:** Ensure the pig is completely thawed. This can take several days in the refrigerator.\n    *   **Cleaning:** Rinse the pig thoroughly inside and out.\n    *   **Drying:** Pat the pig completely dry with paper towels.  This promotes crispy skin.\n2.  **Preheat Oven:** Preheat your oven to 300°F (150°C).\n3.  **Placement:** Place the pig on a roasting rack inside the roasting pan.\n4.  **Roasting:**\n    *   **Initial Roast:** Roast the pig at 300°F (150°C) for approximately 4-6 hours.  This slow roasting process ensures even cooking.\n    *   **Basting (Optional):** Baste the pig with its own rendered fat every hour or two to keep it moist.\n    *   **Temperature Monitoring:**  Use a meat thermometer to monitor the internal temperature.  Insert the thermometer into the thickest part of the shoulder, avoiding bone.\n    *   **Finishing (Browning):**  Increase the oven temperature to 400-450°F (200-230°C) for the last 30-60 minutes to brown the skin.  Watch carefully to prevent burning.  Use the broiler if needed for extra browning.\n5.  **Resting:**  Once the internal temperature reaches 195-205°F (90-96°C), remove the pig from the oven and let it rest for at least 30 minutes before carving.  This allows the juices to redistribute, resulting in a more tender and flavorful roast.\n\n**IV. Safety Precautions:**\n\n*   **Lifting:** *Never* attempt to lift a whole pig with only your hands. Use appropriate lifting equipment."
+}

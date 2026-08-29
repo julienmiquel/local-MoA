@@ -1,0 +1,43 @@
+{
+  "generation_id": 39,
+  "timestamp": "2026-08-24T20:50:05.764500",
+  "dataset": "helpful_base",
+  "instruction": "Hi, I have some falafel, but no tahini to put on them. Can you give me a recipe for making tahini?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.938,
+  "total_latency_s": 9.7,
+  "tokens_count": 238,
+  "char_len": 1466,
+  "word_len": 238,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.938,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 8.76,
+      "output": "## Homemade Tahini Recipe\n\n**Yields:** About 1 cup\n**Prep time:** 5 minutes\n**Cook time:** 20-30 minutes\n\n**Ingredients:**\n\n*   1 cup raw, hulled sesame seeds\n*   2-3 tablespoons water (start with 2, add more as needed)\n*   1/2 teaspoon lemon juice (optional, for flavor and color)\n*   Pinch of salt\n\n**Equipment:**\n\n*   High-speed blender or food processor\n*   Oven-safe skillet or saucepan\n\n**Instructions:**\n\n1.  **Toast the Sesame Seeds:** Preheat oven to 350°F (175°C). Spread sesame seeds in a single layer on a baking sheet. Toast for 15-20 minutes, stirring occasionally, until golden brown and fragrant. Watch carefully to prevent burning. Alternatively, toast in a dry skillet over medium heat, stirring frequently.\n2.  **Grind the Sesame Seeds:** Transfer the toasted sesame seeds to a high-speed blender or food processor.\n3.  **Add Water:** Add 2 tablespoons of water and blend on high speed. The mixture will initially turn into a coarse powder.\n4.  **Continue Blending:** Continue blending, adding water 1 tablespoon at a time, until the mixture becomes smooth and creamy. This may take several minutes.  Scrape down the sides of the blender as needed.\n5.  **Add Flavorings:**  Stir in lemon juice (if using) and salt. Blend for a few seconds to combine.\n6.  **Store:** Transfer the tahini to an airtight container. It will thicken as it cools. Store in the refrigerator for up to 2 weeks.  A thin layer of oil may form on top; simply stir it back in."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "## Homemade Tahini Recipe\n\n**Yields:** About 1 cup\n**Prep time:** 5 minutes\n**Cook time:** 20-30 minutes\n\n**Ingredients:**\n\n*   1 cup raw, hulled sesame seeds\n*   2-3 tablespoons water (start with 2, add more as needed)\n*   1/2 teaspoon lemon juice (optional, for flavor and color)\n*   Pinch of salt\n\n**Equipment:**\n\n*   High-speed blender or food processor\n*   Oven-safe skillet or saucepan\n\n**Instructions:**\n\n1.  **Toast the Sesame Seeds:** Preheat oven to 350°F (175°C). Spread sesame seeds in a single layer on a baking sheet. Toast for 15-20 minutes, stirring occasionally, until golden brown and fragrant. Watch carefully to prevent burning. Alternatively, toast in a dry skillet over medium heat, stirring frequently.\n2.  **Grind the Sesame Seeds:** Transfer the toasted sesame seeds to a high-speed blender or food processor.\n3.  **Add Water:** Add 2 tablespoons of water and blend on high speed. The mixture will initially turn into a coarse powder.\n4.  **Continue Blending:** Continue blending, adding water 1 tablespoon at a time, until the mixture becomes smooth and creamy. This may take several minutes.  Scrape down the sides of the blender as needed.\n5.  **Add Flavorings:**  Stir in lemon juice (if using) and salt. Blend for a few seconds to combine.\n6.  **Store:** Transfer the tahini to an airtight container. It will thicken as it cools. Store in the refrigerator for up to 2 weeks.  A thin layer of oil may form on top; simply stir it back in."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a clear, well-structured, and easy-to-follow recipe for homemade tahini. Note that oil (such as neutral oil or olive oil) is more standard than water when grinding sesame seeds into pure tahini paste, but the recipe is still helpful and accurate."
+  },
+  "final_output": "## Homemade Tahini Recipe\n\n**Yields:** About 1 cup\n**Prep time:** 5 minutes\n**Cook time:** 20-30 minutes\n\n**Ingredients:**\n\n*   1 cup raw, hulled sesame seeds\n*   2-3 tablespoons water (start with 2, add more as needed)\n*   1/2 teaspoon lemon juice (optional, for flavor and color)\n*   Pinch of salt\n\n**Equipment:**\n\n*   High-speed blender or food processor\n*   Oven-safe skillet or saucepan\n\n**Instructions:**\n\n1.  **Toast the Sesame Seeds:** Preheat oven to 350°F (175°C). Spread sesame seeds in a single layer on a baking sheet. Toast for 15-20 minutes, stirring occasionally, until golden brown and fragrant. Watch carefully to prevent burning. Alternatively, toast in a dry skillet over medium heat, stirring frequently.\n2.  **Grind the Sesame Seeds:** Transfer the toasted sesame seeds to a high-speed blender or food processor.\n3.  **Add Water:** Add 2 tablespoons of water and blend on high speed. The mixture will initially turn into a coarse powder.\n4.  **Continue Blending:** Continue blending, adding water 1 tablespoon at a time, until the mixture becomes smooth and creamy. This may take several minutes.  Scrape down the sides of the blender as needed.\n5.  **Add Flavorings:**  Stir in lemon juice (if using) and salt. Blend for a few seconds to combine.\n6.  **Store:** Transfer the tahini to an airtight container. It will thicken as it cools. Store in the refrigerator for up to 2 weeks.  A thin layer of oil may form on top; simply stir it back in."
+}

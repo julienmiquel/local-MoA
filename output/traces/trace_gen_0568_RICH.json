@@ -1,0 +1,76 @@
+{
+  "generation_id": 568,
+  "timestamp": "2026-08-25T01:18:56.512098",
+  "dataset": "selfinstruct",
+  "instruction": "Think of topics that are most common in classic interview questions for a job in computer science.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.952,
+  "total_latency_s": 26.1,
+  "tokens_count": 220,
+  "char_len": 1819,
+  "word_len": 220,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 0.952,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to identify and list out common topics or areas of expertise typically covered in classic interview questions for a job in computer science, with the aim of preparing candidates for such interviews."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Certainly! Here are some common topics that are most frequently asked about in classic interview questions for a job in computer science:\n\n1. **Programming Languages**: Commonly tested on whether you can write code efficiently or correctly.\n2. **Data Structures**: Questions about sorting, searching, graphs, and trees.\n3. **Algorithms**: Problems related to finding the shortest path, maximum flow, minimum spanning tree, etc.\n4. **Operating Systems**: Questions about processes, threads, synchronization, and memory management.\n5. **Database Management Systems (DBMS)**: Topics like SQL, NoSQL databases, indexing, and query optimization.\n6. **Computer Architecture**: Questions about CPU architecture, memory hierarchy, cache design, and system calls.\n7. **Software Engineering**: Problems related to code reviews, testing, unit testing, and design patterns.\n8. **Operating Systems (OS)**: Questions about file systems, process management, synchronization mechanisms, and security.\n9. **Computer Networks**: Topics like IP addresses, routing protocols, firewalls, and network performance optimization.\n10. **Artificial Intelligence (AI) and Machine Learning**: Problems related to neural networks, decision trees, reinforcement learning, and deep learning.\n\nThese topics are not exhaustive but provide a good starting point for understanding the types of questions that might be asked in an interview."
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here's an organized factual outline based on the expert points provided:\n\n**I. Programming Languages**\n\n* Frequently tested in classic interview questions for a job in computer science\n* Topics include:\n  1. **Efficient Code Writing**\n  2. **Correct Syntax and Semantics**\n  3. **Error Handling and Debugging**\n\n**II. Data Structures**\n\n* Commonly tested on understanding of data structures concepts\n* Topics include:\n  1. **Sorting Algorithms (e.g., Bubble Sort, Selection Sort)**\n  2. **Searching Algorithms (e.g., Linear Search, Binary Search)**\n  3. **Data Structure Implementation and Optimization**\n\n**III. Deductive Analysis**\n\n* Not directly related to programming languages or data structures\n* Instead, focuses on logical reasoning and problem-solving skills\n* Topics include:\n  1. **Logical Reasoning and Problem-Solving**\n  2. **Algorithmic Thinking and Design Patterns**\n  3. **System Design and Architecture**"
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "I. Programming Languages\n\n* Efficient code writing, correct syntax and semantics, error handling and debugging are frequently tested in classic interview questions for a job in computer science.\n\nII. Data Structures\n\n* Understanding of data structures concepts is also commonly tested in classic interview questions for a job in computer science."
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "I. Programming Languages\n\n*   **Efficient code writing:** Optimizing algorithms for time and space complexity (Big O notation).\n*   **Correct syntax and semantics:** Understanding language-specific rules, avoiding common errors, and writing code that behaves as intended.\n*   **Error handling:**  Using appropriate mechanisms (try-catch blocks, error codes, assertions) to gracefully manage exceptions and prevent program crashes.\n*   **Debugging:**  Identifying and resolving errors in code, using debugging tools and techniques.\n*   **Language-specific features:** Proficiency in features relevant to the target language (e.g., pointers in C++, functional programming in Python, concurrency in Java).\n*   **Code design principles:** Applying principles like DRY (Don't Repeat Yourself), SOLID, and clean code.\n\nII. Data Structures\n\n*   **Arrays:**  Understanding array operations, common array-based algorithms.\n*   **Linked Lists:** Singly linked lists, doubly linked lists, circular linked lists; insertion, deletion, traversal.\n*   **Stacks:**  LIFO principle, applications (e.g., expression evaluation, backtracking).\n*   **Queues:** FIFO principle, applications (e.g., breadth-first search, task scheduling).\n*   **Trees:** Binary trees, binary search trees (BST), balanced trees (AVL, Red-Black); tree traversals (inorder, preorder, postorder, level order).\n*   **Graphs:**  Representations (adjacency matrix, adjacency list); graph traversals (depth-first search, breadth-first search).\n*   **Hash Tables:**  Hash functions, collision resolution techniques (separate chaining, open addressing).\n*   **Heaps:**  Min-heaps, max-heaps; heap sort, priority queues.\n*   **Choosing the right data structure:**  Analyzing problem requirements and selecting the most appropriate data structure for optimal performance."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "Certainly! Here are some common topics that are most frequently asked about in classic interview questions for a job in computer science:\n\n1. **Programming Languages**: Commonly tested on whether you can write code efficiently or correctly.\n2. **Data Structures**: Questions about sorting, searching, graphs, and trees.\n3. **Algorithms**: Problems related to finding the shortest path, maximum flow, minimum spanning tree, etc.\n4. **Operating Systems**: Questions about processes, threads, synchronization, and memory management.\n5. **Database Management Systems (DBMS)**: Topics like SQL, NoSQL databases, indexing, and query optimization.\n6. **Computer Architecture**: Questions about CPU architecture, memory hierarchy, cache design, and system calls.\n7. **Software Engineering**: Problems related to code reviews, testing, unit testing, and design patterns.\n8. **Operating Systems (OS)**: Questions about file systems, process management, synchronization mechanisms, and security.\n9. **Computer Networks**: Topics like IP addresses, routing protocols, firewalls, and network performance optimization.\n10. **Artificial Intelligence (AI) and Machine Learning**: Problems related to neural networks, decision trees, reinforcement learning, and deep learning.\n\nThese topics are not exhaustive but provide a good starting point for understanding the types of questions that might be asked in an interview.",
+    "unified_scaffold": "Here's an organized factual outline based on the expert points provided:\n\n**I. Programming Languages**\n\n* Frequently tested in classic interview questions for a job in computer science\n* Topics include:\n  1. **Efficient Code Writing**\n  2. **Correct Syntax and Semantics**\n  3. **Error Handling and Debugging**\n\n**II. Data Structures**\n\n* Commonly tested on understanding of data structures concepts\n* Topics include:\n  1. **Sorting Algorithms (e.g., Bubble Sort, Selection Sort)**\n  2. **Searching Algorithms (e.g., Linear Search, Binary Search)**\n  3. **Data Structure Implementation and Optimization**\n\n**III. Deductive Analysis**\n\n* Not directly related to programming languages or data structures\n* Instead, focuses on logical reasoning and problem-solving skills\n* Topics include:\n  1. **Logical Reasoning and Problem-Solving**\n  2. **Algorithmic Thinking and Design Patterns**\n  3. **System Design and Architecture**",
+    "sanitized_scaffold": "I. Programming Languages\n\n* Efficient code writing, correct syntax and semantics, error handling and debugging are frequently tested in classic interview questions for a job in computer science.\n\nII. Data Structures\n\n* Understanding of data structures concepts is also commonly tested in classic interview questions for a job in computer science."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a detailed, well-structured list of core CS interview topics focused on programming languages and data structures. However, it misses other key areas like system design, operating systems, databases, and computer networks."
+  },
+  "final_output": "I. Programming Languages\n\n*   **Efficient code writing:** Optimizing algorithms for time and space complexity (Big O notation).\n*   **Correct syntax and semantics:** Understanding language-specific rules, avoiding common errors, and writing code that behaves as intended.\n*   **Error handling:**  Using appropriate mechanisms (try-catch blocks, error codes, assertions) to gracefully manage exceptions and prevent program crashes.\n*   **Debugging:**  Identifying and resolving errors in code, using debugging tools and techniques.\n*   **Language-specific features:** Proficiency in features relevant to the target language (e.g., pointers in C++, functional programming in Python, concurrency in Java).\n*   **Code design principles:** Applying principles like DRY (Don't Repeat Yourself), SOLID, and clean code.\n\nII. Data Structures\n\n*   **Arrays:**  Understanding array operations, common array-based algorithms.\n*   **Linked Lists:** Singly linked lists, doubly linked lists, circular linked lists; insertion, deletion, traversal.\n*   **Stacks:**  LIFO principle, applications (e.g., expression evaluation, backtracking).\n*   **Queues:** FIFO principle, applications (e.g., breadth-first search, task scheduling).\n*   **Trees:** Binary trees, binary search trees (BST), balanced trees (AVL, Red-Black); tree traversals (inorder, preorder, postorder, level order).\n*   **Graphs:**  Representations (adjacency matrix, adjacency list); graph traversals (depth-first search, breadth-first search).\n*   **Hash Tables:**  Hash functions, collision resolution techniques (separate chaining, open addressing).\n*   **Heaps:**  Min-heaps, max-heaps; heap sort, priority queues.\n*   **Choosing the right data structure:**  Analyzing problem requirements and selecting the most appropriate data structure for optimal performance."
+}

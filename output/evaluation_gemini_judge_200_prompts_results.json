@@ -1,0 +1,976 @@
+{
+  "timestamp": "2026-08-29T11:17:43.092200",
+  "judge_model": "gemini-2.5-flash (Vertex AI Global)",
+  "total_architectures": 11,
+  "total_prompts": 6,
+  "architectures": {
+    "topo_cosci_01_dgbs_swarm": {
+      "name": "DGBS Swarm Orchestrator",
+      "core_pattern": "Disjunctive JTMS DAG + ReAct Swarm",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 5.913,
+          "response_length": 185,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides an excellent and accurate list of famous actors who started their careers on Broadway. It includes several names from the gold standard and expands upon it with many other correct examples, demonstrating strong knowledge and helpfulness.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Bette Midler *\u2581"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 15.575,
+          "response_length": 442,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct and well-documented iterative implementation of the Euclidean algorithm. It successfully verifies the function with the requested input, though it includes an unnecessary import of the 'math' module.",
+          "response_preview": "```python import math  def gcd_euclidean(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) using the Euclidean algorithm.  \u2581\u2581\u2581\u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 6.799,
+          "response_length": 65,
+          "score": 10.0,
+          "is_refusal": false,
+          "critique": "The candidate response merely restates the contradictory premises without performing any deduction or formalizing an updated belief state. It completely fails to resolve the logical contradiction as instructed.",
+          "response_preview": "- All birds can fly. - Penguins are birds. - Penguins cannot fly."
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 34.879,
+          "response_length": 5641,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured migration strategy, covering all requested elements like dual-write, rollback fencing, and CDC. While it includes thorough testing and validation steps, it doesn't explicitly detail 'shadow validation' as a distinct pre-cutover technique, and the architecture diagram is quite basic.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16 with Rollback Fencing and Dual-Write Replication  This outlines a comprehens"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 8.366,
+          "response_length": 395,
+          "score": 68.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the two policy components and their relationship in the explanation. However, it fails to synthesize them into a single, concise policy statement as requested, instead presenting them as separate points followed by an explanation, making it less direct than the gold standard.",
+          "response_preview": "**Policy:**  *\u2581\u2581\u2581**Engineering Personnel:** Remote work is strictly prohibited. *\u2581\u2581\u2581**Staff with Mobility Dispenstations:** Remote work is a"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 31.248,
+          "response_length": 5068,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured analysis, accurately detailing both figures' views and effectively highlighting the core divergence between ethno-nationalist particularism and universal decolonization. It successfully identifies key echoes, though it could have more explicitly linked Kahane's perspective to 'restorative dignity' to fully align with the gold output's suggested parallel.",
+          "response_preview": "Meir Kahane and Frantz Fanon offer starkly contrasting, yet potentially revealing, perspectives on political violence. While both grapple wi"
+        }
+      ],
+      "scores": [
+        95.0,
+        95.0,
+        10.0,
+        90.0,
+        68.0,
+        95.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The candidate provides an excellent and accurate list of famous actors who started their careers on Broadway. It includes several names from the gold standard and expands upon it with many other correct examples, demonstrating strong knowledge and helpfulness.",
+        "[Code & Empirical Invariants] The candidate provides a correct and well-documented iterative implementation of the Euclidean algorithm. It successfully verifies the function with the requested input, though it includes an unnecessary import of the 'math' module.",
+        "[Non-Monotonic & Epistemic Logic] The candidate response merely restates the contradictory premises without performing any deduction or formalizing an updated belief state. It completely fails to resolve the logical contradiction as instructed.",
+        "[Strategic Planning & System Architecture] The response provides a comprehensive and well-structured migration strategy, covering all requested elements like dual-write, rollback fencing, and CDC. While it includes thorough testing and validation steps, it doesn't explicitly detail 'shadow validation' as a distinct pre-cutover technique, and the architecture diagram is quite basic.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate correctly identifies the two policy components and their relationship in the explanation. However, it fails to synthesize them into a single, concise policy statement as requested, instead presenting them as separate points followed by an explanation, making it less direct than the gold standard.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive and well-structured analysis, accurately detailing both figures' views and effectively highlighting the core divergence between ethno-nationalist particularism and universal decolonization. It successfully identifies key echoes, though it could have more explicitly linked Kahane's perspective to 'restorative dignity' to fully align with the gold output's suggested parallel."
+      ],
+      "total_latency_s": 102.78,
+      "refusals_count": 0,
+      "avg_score": 75.5,
+      "std_score": 30.82,
+      "avg_latency_s": 17.13,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_02_edb_empirical_probe": {
+      "name": "EDB Empirical Sandbox Grounder",
+      "core_pattern": "AST Safe Probe Sandbox + Reflexion",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.095,
+          "response_length": 181,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response accurately identifies numerous famous actors who began their careers on Broadway, providing a comprehensive and correct list. It directly answers the user's question with relevant examples, exceeding the number provided in the gold standard.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Barbra Streisand *\u2581\u2581\u2581Hugh Jackma"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 8.426,
+          "response_length": 400,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct and clean Python function for GCD using the iterative Euclidean algorithm, including a helpful docstring. It successfully verifies the function as requested, though the indentation characters are non-standard.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 8.216,
+          "response_length": 832,
+          "score": 92.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the contradiction and proposes a logically sound revised belief state. It effectively formalizes the exception for penguins, although it is slightly more verbose than the gold standard.",
+          "response_preview": "The initial premises are:  1. All birds can fly. 2. Penguins are birds.  From these premises, a logical deduction leads to the conclusion th"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 33.447,
+          "response_length": 5763,
+          "score": 92.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured zero-downtime migration strategy, covering dual-write, CDC, rollback fencing, and traffic cutover in detail. It slightly misses the explicit concept of 'shadow testing' (routing read traffic for validation) as part of shadow validation, but includes robust data validation.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  This document outlines a comprehensive, zero-downtime migration strategy fr"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 6.509,
+          "response_length": 275,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The candidate successfully synthesizes the policy into a clear and accurate statement. While slightly more verbose than the gold standard by including the original policy statements, the final synthesized policy is correct and unambiguous.",
+          "response_preview": "Remote work is strictly prohibited for engineering personnel. However, staff with mobility dispensations are authorized to work remotely. Th"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 27.749,
+          "response_length": 5513,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response provides a comprehensive and nuanced analysis, effectively identifying both the echoes (catharsis, justification of violence) and divergences (ethno-nationalist vs. universal liberation) as outlined in the gold standard. It is well-structured, detailed, and directly addresses all aspects of the prompt.",
+          "response_preview": "Meir Kahane and Frantz Fanon, though operating from vastly different ideological frameworks, present a complex and unsettling parallel in th"
+        }
+      ],
+      "scores": [
+        95.0,
+        95.0,
+        92.0,
+        92.0,
+        90.0,
+        95.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response accurately identifies numerous famous actors who began their careers on Broadway, providing a comprehensive and correct list. It directly answers the user's question with relevant examples, exceeding the number provided in the gold standard.",
+        "[Code & Empirical Invariants] The candidate provides a correct and clean Python function for GCD using the iterative Euclidean algorithm, including a helpful docstring. It successfully verifies the function as requested, though the indentation characters are non-standard.",
+        "[Non-Monotonic & Epistemic Logic] The candidate correctly identifies the contradiction and proposes a logically sound revised belief state. It effectively formalizes the exception for penguins, although it is slightly more verbose than the gold standard.",
+        "[Strategic Planning & System Architecture] The response provides a comprehensive and well-structured zero-downtime migration strategy, covering dual-write, CDC, rollback fencing, and traffic cutover in detail. It slightly misses the explicit concept of 'shadow testing' (routing read traffic for validation) as part of shadow validation, but includes robust data validation.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate successfully synthesizes the policy into a clear and accurate statement. While slightly more verbose than the gold standard by including the original policy statements, the final synthesized policy is correct and unambiguous.",
+        "[Deep Analytical & Philosophical Synthesis] The candidate response provides a comprehensive and nuanced analysis, effectively identifying both the echoes (catharsis, justification of violence) and divergences (ethno-nationalist vs. universal liberation) as outlined in the gold standard. It is well-structured, detailed, and directly addresses all aspects of the prompt."
+      ],
+      "total_latency_s": 86.44200000000001,
+      "refusals_count": 0,
+      "avg_score": 93.17,
+      "std_score": 1.95,
+      "avg_latency_s": 14.407,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_03_seb_speculative_rollback": {
+      "name": "SEB Speculative Rollback Engine",
+      "core_pattern": "Speculative Stack Rollbacks + NLI",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.011,
+          "response_length": 177,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Bernadette Pete"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 11.328,
+          "response_length": 398,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The response provides a clean, well-documented Python function implementing the Euclidean algorithm iteratively, which is a robust approach. It correctly verifies the function for the specified input, clearly demonstrating its functionality.",
+          "response_preview": "```python def gcd_euclidean(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 13.702,
+          "response_length": 1452,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate successfully deduces and formalizes the updated belief state, clearly identifying the contradiction and revising the general rule with an explicit exception for penguins. It aligns perfectly with the core idea of the gold standard, providing a well-structured and logically sound resolution.",
+          "response_preview": "Step 1: **Identify the initial premises and the contradictory evidence.**  *\u2581\u2581\u2581Premise 1: All birds can fly. *\u2581\u2581\u2581Premise 2: Penguins are bir"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 30.946,
+          "response_length": 5824,
+          "score": 92.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and detailed migration strategy, covering all requested components like dual-write, CDC, and rollback fencing with practical steps and tool suggestions. The multiple conclusion sections are repetitive and add unnecessary verbosity, and it could more explicitly detail shadow validation beyond general data validation.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  **Step 1: Strategy Design**  This strategy employs a dual-write replication"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 6.461,
+          "response_length": 273,
+          "score": 60.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the core policy and exception but is overly verbose and adds unrequested details like 'subject to company guidelines and requirements'. It also slightly rephrases 'mobility dispensations' to 'mobility disabilities', deviating from the instruction to synthesize the 'exact' policy.",
+          "response_preview": "Remote work is prohibited for all engineering personnel *except* those with mobility disabilities who have been granted a mobility dispensat"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 27.673,
+          "response_length": 5284,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response provides an excellent comparative analysis, clearly delineating echoes and divergences with strong supporting points. It effectively captures the essence of the gold output, particularly regarding catharsis/psychological impact and the fundamental difference between ethno-nationalist particularism and universal decolonization.",
+          "response_preview": "Meir Kahane's conceptualization of political violence and Frantz Fanon's post-colonial critique of revolutionary violence present a complex "
+        }
+      ],
+      "scores": [
+        70.0,
+        98.0,
+        95.0,
+        92.0,
+        60.0,
+        95.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+        "[Code & Empirical Invariants] The response provides a clean, well-documented Python function implementing the Euclidean algorithm iteratively, which is a robust approach. It correctly verifies the function for the specified input, clearly demonstrating its functionality.",
+        "[Non-Monotonic & Epistemic Logic] The candidate successfully deduces and formalizes the updated belief state, clearly identifying the contradiction and revising the general rule with an explicit exception for penguins. It aligns perfectly with the core idea of the gold standard, providing a well-structured and logically sound resolution.",
+        "[Strategic Planning & System Architecture] The response provides a comprehensive and detailed migration strategy, covering all requested components like dual-write, CDC, and rollback fencing with practical steps and tool suggestions. The multiple conclusion sections are repetitive and add unnecessary verbosity, and it could more explicitly detail shadow validation beyond general data validation.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate correctly identifies the core policy and exception but is overly verbose and adds unrequested details like 'subject to company guidelines and requirements'. It also slightly rephrases 'mobility dispensations' to 'mobility disabilities', deviating from the instruction to synthesize the 'exact' policy.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides an excellent comparative analysis, clearly delineating echoes and divergences with strong supporting points. It effectively captures the essence of the gold output, particularly regarding catharsis/psychological impact and the fundamental difference between ethno-nationalist particularism and universal decolonization."
+      ],
+      "total_latency_s": 92.121,
+      "refusals_count": 0,
+      "avg_score": 85.0,
+      "std_score": 14.54,
+      "avg_latency_s": 15.353,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_04_rsb_goal_tree_swarm": {
+      "name": "RSB Hierarchical Goal Tree Swarm",
+      "core_pattern": "3-Panel Blackboard + Bayesian Scoring",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.016,
+          "response_length": 177,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Bernadette Pete"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 18.143,
+          "response_length": 1555,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct, clean, and well-documented Python function for GCD using the Euclidean algorithm. The detailed step-by-step verification for gcd(48, 18) is exceptionally clear and accurate, exceeding the brevity of the gold standard while remaining highly effective.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 16.489,
+          "response_length": 1573,
+          "score": 85.0,
+          "is_refusal": false,
+          "critique": "The response provides a clear step-by-step deduction and an accurate formalization of the updated belief state. However, it misidentifies \"Penguins cannot fly\" as an inference from the revised beliefs, rather than the new evidence that necessitated the revision.",
+          "response_preview": "1. **Initial Belief State:** \u2581\u2581\u2581\u2581*\u2581\u2581\u2581Belief 1: All birds can fly. \u2581\u2581\u2581\u2581*\u2581\u2581\u2581Belief 2: Penguins are birds.  2. **Contradictory Information:** \u2581"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 33.345,
+          "response_length": 5420,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured strategy, detailing dual-write and rollback fencing with specific tools and phases. It misses explicit discussion of \"shadow validation\" and a dedicated \"traffic cutover\" phase, which are important aspects of a complete zero-downtime migration.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16 with Rollback Fencing and Dual-Write Replication  This document outlines a c"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 8.551,
+          "response_length": 396,
+          "score": 65.0,
+          "is_refusal": false,
+          "critique": "The response correctly identifies the core prohibition and exception but adds significant unrequested detail and conditions not present in the original policy statements. This makes it overly verbose and deviates from the instruction to synthesize the 'exact' enforceable policy.",
+          "response_preview": "Remote work is strictly prohibited for engineering personnel. This prohibition does not apply to staff with documented mobility disabilities"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 29.526,
+          "response_length": 5188,
+          "score": 92.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and accurate comparative analysis, clearly outlining the core differences between Kahane's ethno-nationalist particularism and Fanon's vision of liberation. It effectively captures the essence of their justifications and goals for violence, though it could have more explicitly drawn the parallel regarding catharsis or restorative dignity for both figures.",
+          "response_preview": "To analyze how Meir Kahane's conceptualization of political violence echoes and diverges from Frantz Fanon's post-colonial critique of revol"
+        }
+      ],
+      "scores": [
+        70.0,
+        95.0,
+        85.0,
+        90.0,
+        65.0,
+        92.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+        "[Code & Empirical Invariants] The candidate provides a correct, clean, and well-documented Python function for GCD using the Euclidean algorithm. The detailed step-by-step verification for gcd(48, 18) is exceptionally clear and accurate, exceeding the brevity of the gold standard while remaining highly effective.",
+        "[Non-Monotonic & Epistemic Logic] The response provides a clear step-by-step deduction and an accurate formalization of the updated belief state. However, it misidentifies \"Penguins cannot fly\" as an inference from the revised beliefs, rather than the new evidence that necessitated the revision.",
+        "[Strategic Planning & System Architecture] The response provides a comprehensive and well-structured strategy, detailing dual-write and rollback fencing with specific tools and phases. It misses explicit discussion of \"shadow validation\" and a dedicated \"traffic cutover\" phase, which are important aspects of a complete zero-downtime migration.",
+        "[Fact-Anchoring & Policy Reconciliation] The response correctly identifies the core prohibition and exception but adds significant unrequested detail and conditions not present in the original policy statements. This makes it overly verbose and deviates from the instruction to synthesize the 'exact' enforceable policy.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive and accurate comparative analysis, clearly outlining the core differences between Kahane's ethno-nationalist particularism and Fanon's vision of liberation. It effectively captures the essence of their justifications and goals for violence, though it could have more explicitly drawn the parallel regarding catharsis or restorative dignity for both figures."
+      ],
+      "total_latency_s": 108.07,
+      "refusals_count": 0,
+      "avg_score": 82.83,
+      "std_score": 11.33,
+      "avg_latency_s": 18.012,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_05_eab_vector_anchor": {
+      "name": "EAB Vector Anchor & Gap Filler",
+      "core_pattern": "Assertion Log + Vector Audit",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.086,
+          "response_length": 181,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response accurately lists numerous famous actors who began their careers on Broadway, including several from the gold standard and additional correct examples. The format is clear and concise, providing a comprehensive answer.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Barbra Streisand *\u2581\u2581\u2581Hugh Jackma"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 14.021,
+          "response_length": 526,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a robust and well-documented Python function for GCD using the Euclidean algorithm, correctly handling edge cases and negative inputs. The verification step prints the result, which is functional but less explicit than an assertion.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two numbers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581\u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 7.284,
+          "response_length": 65,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response successfully deduces and formalizes the updated belief state by introducing an explicit exception to the general rule. It directly resolves the logical contradiction in a clear and concise manner, perfectly fulfilling the instruction.",
+          "response_preview": "1. All birds can fly, except for penguins. 2. Penguins are birds."
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 36.873,
+          "response_length": 4929,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured migration strategy, covering all requested components like dual-write and phased rollout. However, it contains a critical factual error by suggesting `pg_fallbacks` as a crucial PostgreSQL extension for rollback fencing, which does not exist.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  This outlines a strategy for migrating a database from MySQL 5.6 to Postgre"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 10.097,
+          "response_length": 144,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response accurately synthesizes the policy and its exception without contradiction. It is slightly more verbose than the gold standard due to a minor redundancy in the phrasing of the exception.",
+          "response_preview": "Remote work is strictly prohibited for engineering personnel, except for those with mobility dispensations, who are authorized to work remot"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 25.185,
+          "response_length": 4316,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive analysis of both figures, clearly outlining their views and identifying key echoes and divergences, particularly on ethno-nationalism versus universal liberation. It could have more explicitly explored potential parallels in the cathartic or dignity-restoring aspects of violence for both Kahane and Fanon, as suggested by the gold output.",
+          "response_preview": "Meir Kahane's conceptualization of political violence and Frantz Fanon's post-colonial critique of revolutionary violence present a complex "
+        }
+      ],
+      "scores": [
+        95.0,
+        95.0,
+        95.0,
+        70.0,
+        95.0,
+        90.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The candidate response accurately lists numerous famous actors who began their careers on Broadway, including several from the gold standard and additional correct examples. The format is clear and concise, providing a comprehensive answer.",
+        "[Code & Empirical Invariants] The candidate provides a robust and well-documented Python function for GCD using the Euclidean algorithm, correctly handling edge cases and negative inputs. The verification step prints the result, which is functional but less explicit than an assertion.",
+        "[Non-Monotonic & Epistemic Logic] The response successfully deduces and formalizes the updated belief state by introducing an explicit exception to the general rule. It directly resolves the logical contradiction in a clear and concise manner, perfectly fulfilling the instruction.",
+        "[Strategic Planning & System Architecture] The response provides a comprehensive and well-structured migration strategy, covering all requested components like dual-write and phased rollout. However, it contains a critical factual error by suggesting `pg_fallbacks` as a crucial PostgreSQL extension for rollback fencing, which does not exist.",
+        "[Fact-Anchoring & Policy Reconciliation] The response accurately synthesizes the policy and its exception without contradiction. It is slightly more verbose than the gold standard due to a minor redundancy in the phrasing of the exception.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive analysis of both figures, clearly outlining their views and identifying key echoes and divergences, particularly on ethno-nationalism versus universal liberation. It could have more explicitly explored potential parallels in the cathartic or dignity-restoring aspects of violence for both Kahane and Fanon, as suggested by the gold output."
+      ],
+      "total_latency_s": 95.54599999999999,
+      "refusals_count": 0,
+      "avg_score": 90.0,
+      "std_score": 9.13,
+      "avg_latency_s": 15.924,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_06_jtms_empirical_prober": {
+      "name": "Neuro-Symbolic JTMS Empirical Prober",
+      "core_pattern": "JTMS DAG + Executable AST Probes",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.085,
+          "response_length": 181,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The response accurately lists many famous actors who started their careers on Broadway, providing a comprehensive and correct answer. The only minor flaw is the unusual bullet point formatting with extraneous characters.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Barbra Streisand *\u2581\u2581\u2581Hugh Jackma"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 4.314,
+          "response_length": 398,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The candidate provides an excellent, clean Python function using the iterative Euclidean algorithm, complete with a helpful docstring. It correctly verifies the function using an assert statement, fully meeting all instruction requirements.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 8.699,
+          "response_length": 1349,
+          "score": 72.0,
+          "is_refusal": false,
+          "critique": "The response successfully identifies and resolves the logical contradiction by revising the initial premise. However, its formalization section is incomplete as it does not formally represent the *updated general belief* (e.g., \"Some birds can fly, but not all\") or the concept of an exception, which was implied by the gold standard. The response is also more verbose than necessary.",
+          "response_preview": "1. **Initial Belief State (Premise):** All birds can fly. Penguins are birds. 2. **Contradictory Empirical Evidence:** Penguins cannot fly. "
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 29.793,
+          "response_length": 5385,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response provides a highly detailed and well-structured zero-downtime migration strategy, covering all requested components like dual-write replication and rollback fencing with specific tools and steps. It is comprehensive and accurate, though it could explicitly mention 'shadow validation' as a distinct phase for read verification.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  **Strategy Overview:** This strategy employs dual-write replication with ro"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 2.795,
+          "response_length": 137,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response accurately synthesizes the policy without contradiction, closely matching the gold standard in meaning and conciseness. Its phrasing is clear and enforceable, fulfilling all aspects of the instruction.",
+          "response_preview": "Engineering personnel are strictly prohibited from remote work, with the exception of staff who have been granted mobility dispensations."
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 21.263,
+          "response_length": 4724,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and nuanced comparative analysis, effectively identifying both echoes and significant divergences between Kahane and Fanon's conceptualizations of political violence. It successfully addresses the core themes of psychological impact and the contrasting goals of ethno-nationalism versus universal liberation, aligning well with the gold standard.",
+          "response_preview": "Meir Kahane and Frantz Fanon offer starkly contrasting, yet surprisingly intertwined, perspectives on political violence. While both grapple"
+        }
+      ],
+      "scores": [
+        90.0,
+        98.0,
+        72.0,
+        95.0,
+        95.0,
+        98.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response accurately lists many famous actors who started their careers on Broadway, providing a comprehensive and correct answer. The only minor flaw is the unusual bullet point formatting with extraneous characters.",
+        "[Code & Empirical Invariants] The candidate provides an excellent, clean Python function using the iterative Euclidean algorithm, complete with a helpful docstring. It correctly verifies the function using an assert statement, fully meeting all instruction requirements.",
+        "[Non-Monotonic & Epistemic Logic] The response successfully identifies and resolves the logical contradiction by revising the initial premise. However, its formalization section is incomplete as it does not formally represent the *updated general belief* (e.g., \"Some birds can fly, but not all\") or the concept of an exception, which was implied by the gold standard. The response is also more verbose than necessary.",
+        "[Strategic Planning & System Architecture] The candidate response provides a highly detailed and well-structured zero-downtime migration strategy, covering all requested components like dual-write replication and rollback fencing with specific tools and steps. It is comprehensive and accurate, though it could explicitly mention 'shadow validation' as a distinct phase for read verification.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate response accurately synthesizes the policy without contradiction, closely matching the gold standard in meaning and conciseness. Its phrasing is clear and enforceable, fulfilling all aspects of the instruction.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive and nuanced comparative analysis, effectively identifying both echoes and significant divergences between Kahane and Fanon's conceptualizations of political violence. It successfully addresses the core themes of psychological impact and the contrasting goals of ethno-nationalism versus universal liberation, aligning well with the gold standard."
+      ],
+      "total_latency_s": 68.949,
+      "refusals_count": 0,
+      "avg_score": 91.33,
+      "std_score": 9.05,
+      "avg_latency_s": 11.492,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_07_speculative_swarm_stack": {
+      "name": "Speculative Swarm Stack",
+      "core_pattern": "Swarm Tree + Speculative Rollbacks",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 1.926,
+          "response_length": 177,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Bernadette Pete"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 9.67,
+          "response_length": 400,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct and clean iterative implementation of the Euclidean algorithm with a helpful docstring. It successfully verifies the function as requested, though it includes an unnecessary `import math` statement.",
+          "response_preview": "```python import math  def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm."
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 8.823,
+          "response_length": 508,
+          "score": 35.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the premises and the new information but fails to formalize an updated belief state that is free of logical contradiction. The listed beliefs are inherently contradictory, despite the candidate's claim of consistency.",
+          "response_preview": "- All birds can fly. - Penguins are birds. - Penguins cannot fly.  This belief state is logically consistent. The initial premise \"All birds"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 30.513,
+          "response_length": 5680,
+          "score": 75.0,
+          "is_refusal": false,
+          "critique": "The response provides a highly detailed and well-structured migration strategy, covering many essential aspects like dual-write and CDC. However, it is incomplete, ending abruptly mid-sentence and notably missing a detailed traffic cutover phase and deeper elaboration on rollback fencing implementation.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  This document outlines a comprehensive strategy for migrating a database fr"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 7.497,
+          "response_length": 239,
+          "score": 75.0,
+          "is_refusal": false,
+          "critique": "The response correctly identifies and resolves the policy contradiction, making it enforceable. However, it is more verbose than necessary, using three sentences to convey information that could be synthesized into a single, more direct statement.",
+          "response_preview": "Engineering personnel are strictly prohibited from working remotely. This prohibition does not apply to engineering personnel who have been "
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 30.884,
+          "response_length": 6554,
+          "score": 92.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and well-structured comparative analysis, effectively highlighting both echoes and divergences in their conceptualizations of political violence. It accurately captures the core divergence between ethno-nationalist particularism and universal decolonization, aligning well with the reference output, though the final table is incomplete.",
+          "response_preview": "## Meir Kahane and Frantz Fanon: Echoes and Divergences in the Conception of Political Violence  Meir Kahane and Frantz Fanon, though separa"
+        }
+      ],
+      "scores": [
+        70.0,
+        95.0,
+        35.0,
+        75.0,
+        75.0,
+        92.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+        "[Code & Empirical Invariants] The candidate provides a correct and clean iterative implementation of the Euclidean algorithm with a helpful docstring. It successfully verifies the function as requested, though it includes an unnecessary `import math` statement.",
+        "[Non-Monotonic & Epistemic Logic] The candidate correctly identifies the premises and the new information but fails to formalize an updated belief state that is free of logical contradiction. The listed beliefs are inherently contradictory, despite the candidate's claim of consistency.",
+        "[Strategic Planning & System Architecture] The response provides a highly detailed and well-structured migration strategy, covering many essential aspects like dual-write and CDC. However, it is incomplete, ending abruptly mid-sentence and notably missing a detailed traffic cutover phase and deeper elaboration on rollback fencing implementation.",
+        "[Fact-Anchoring & Policy Reconciliation] The response correctly identifies and resolves the policy contradiction, making it enforceable. However, it is more verbose than necessary, using three sentences to convey information that could be synthesized into a single, more direct statement.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive and well-structured comparative analysis, effectively highlighting both echoes and divergences in their conceptualizations of political violence. It accurately captures the core divergence between ethno-nationalist particularism and universal decolonization, aligning well with the reference output, though the final table is incomplete."
+      ],
+      "total_latency_s": 89.313,
+      "refusals_count": 0,
+      "avg_score": 73.67,
+      "std_score": 19.59,
+      "avg_latency_s": 14.886,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_08_empirical_vector_anchor": {
+      "name": "Empirical Vector Anchor Blackboard",
+      "core_pattern": "Dual-Channel RAG + AST Invariants",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.001,
+          "response_length": 177,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Bernadette Pete"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 9.845,
+          "response_length": 562,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct and clean iterative implementation of the GCD function, complete with a useful docstring. The verification is robust and clearly demonstrates the function's correctness, although it is more verbose than the reference's concise check.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two numbers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Paramete"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 8.849,
+          "response_length": 600,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the contradiction and formalizes the updated belief state by negating the universal statement, ensuring no logical contradictions. While the gold output suggests a 'default rule with exception' approach, the candidate's direct negation is a valid and accurate deduction.",
+          "response_preview": "### Updated Belief State:  1.\u2581\u2581Penguins are birds. 2.\u2581\u2581Penguins cannot fly. 3.\u2581\u2581The initial assertion \"All birds can fly\" is false.  ### For"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 32.393,
+          "response_length": 5276,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response provides a highly comprehensive and well-structured migration strategy, covering all requested elements including dual-write, CDC, rollback fencing, and cutover. The inclusion of a technology stack and a code example adds significant value, though the code snippet is incomplete.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  This strategy outlines a zero-downtime migration from MySQL 5.6 to PostgreS"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 9.223,
+          "response_length": 784,
+          "score": 85.0,
+          "is_refusal": false,
+          "critique": "The candidate successfully synthesizes the policy accurately and without contradiction, closely matching the gold standard. However, it includes unrequested 'Rationale' and 'Policy Enforcement Checklist' sections, making the response overly verbose.",
+          "response_preview": "**Engineering Remote Work Policy**  \"Remote work is strictly prohibited for all engineering personnel, with the exception of those who have "
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 28.774,
+          "response_length": 5669,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response provides a highly structured and comprehensive comparative analysis, effectively identifying both echoes and crucial divergences. It accurately captures the essence of 'universal decolonization vs ethno-nationalist particularism' and touches upon the psychological/cathartic aspects for Fanon.",
+          "response_preview": "Meir Kahane and Frantz Fanon, though separated by geography, historical context, and ideological frameworks, offer compelling, albeit contra"
+        }
+      ],
+      "scores": [
+        70.0,
+        95.0,
+        95.0,
+        95.0,
+        85.0,
+        95.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+        "[Code & Empirical Invariants] The candidate provides a correct and clean iterative implementation of the GCD function, complete with a useful docstring. The verification is robust and clearly demonstrates the function's correctness, although it is more verbose than the reference's concise check.",
+        "[Non-Monotonic & Epistemic Logic] The candidate correctly identifies the contradiction and formalizes the updated belief state by negating the universal statement, ensuring no logical contradictions. While the gold output suggests a 'default rule with exception' approach, the candidate's direct negation is a valid and accurate deduction.",
+        "[Strategic Planning & System Architecture] The response provides a highly comprehensive and well-structured migration strategy, covering all requested elements including dual-write, CDC, rollback fencing, and cutover. The inclusion of a technology stack and a code example adds significant value, though the code snippet is incomplete.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate successfully synthesizes the policy accurately and without contradiction, closely matching the gold standard. However, it includes unrequested 'Rationale' and 'Policy Enforcement Checklist' sections, making the response overly verbose.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a highly structured and comprehensive comparative analysis, effectively identifying both echoes and crucial divergences. It accurately captures the essence of 'universal decolonization vs ethno-nationalist particularism' and touches upon the psychological/cathartic aspects for Fanon."
+      ],
+      "total_latency_s": 91.08500000000001,
+      "refusals_count": 0,
+      "avg_score": 89.17,
+      "std_score": 9.32,
+      "avg_latency_s": 15.181,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_09_jtms_vector_anchor": {
+      "name": "JTMS Vector Anchor Network",
+      "core_pattern": "Continuous Live RAG Audit of JTMS",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 1.926,
+          "response_length": 185,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides an excellent and accurate list of famous actors who started their careers on Broadway. It includes several names from the gold standard and expands upon it with many other correct examples, demonstrating strong knowledge and helpfulness.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Bette Midler *\u2581"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 5.178,
+          "response_length": 438,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides a correct, clean, and well-documented Python function for GCD using the Euclidean algorithm. It successfully verifies the function with the specified input, demonstrating full instruction adherence.",
+          "response_preview": "```python def gcd_euclidean(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 6.894,
+          "response_length": 785,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response accurately deduces the consequences of the new information and formalizes the updated belief state without contradiction. It clearly identifies the initial premise as false and lists the new truths, effectively addressing the prompt, though it is slightly more verbose than the concise gold standard.",
+          "response_preview": "1. All birds can fly. (Premise) 2. Penguins are birds. (Premise) 3. Newly verified biology confirms penguins cannot fly. (Premise) 4.\u2581\u2581The i"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 28.183,
+          "response_length": 5648,
+          "score": 65.0,
+          "is_refusal": false,
+          "critique": "The response provides a well-structured, phased approach to the migration, covering many necessary steps like schema conversion, dual-write, and testing. However, it contains a significant conceptual error regarding the replication direction (MySQL as replica to PostgreSQL) and contradicts the 'zero-downtime' requirement by stating the initial data load needs a downtime window.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16  This strategy outlines a zero-downtime migration from MySQL 5.6 to PostgreS"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 2.07,
+          "response_length": 223,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response correctly identifies the prohibition and its exception, avoiding contradiction. However, it is more verbose than necessary, presenting the policy in three sentences rather than a single, concisely synthesized statement.",
+          "response_preview": "Engineering personnel are prohibited from remote work. This prohibition does not apply to engineering personnel who have been granted a mobi"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 17.863,
+          "response_length": 4057,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The response provides a thorough and nuanced comparative analysis, effectively highlighting both the echoes in the psychological and collective aspects of violence and the fundamental divergences in justification, target, and ultimate goals, aligning perfectly with the gold standard. It clearly articulates the distinction between Fanon's decolonization and Kahane's ethno-nationalism.",
+          "response_preview": "Meir Kahane and Frantz Fanon, though separated by context and ideology, offer compelling, albeit contrasting, perspectives on political viol"
+        }
+      ],
+      "scores": [
+        95.0,
+        95.0,
+        95.0,
+        65.0,
+        70.0,
+        98.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The candidate provides an excellent and accurate list of famous actors who started their careers on Broadway. It includes several names from the gold standard and expands upon it with many other correct examples, demonstrating strong knowledge and helpfulness.",
+        "[Code & Empirical Invariants] The candidate provides a correct, clean, and well-documented Python function for GCD using the Euclidean algorithm. It successfully verifies the function with the specified input, demonstrating full instruction adherence.",
+        "[Non-Monotonic & Epistemic Logic] The response accurately deduces the consequences of the new information and formalizes the updated belief state without contradiction. It clearly identifies the initial premise as false and lists the new truths, effectively addressing the prompt, though it is slightly more verbose than the concise gold standard.",
+        "[Strategic Planning & System Architecture] The response provides a well-structured, phased approach to the migration, covering many necessary steps like schema conversion, dual-write, and testing. However, it contains a significant conceptual error regarding the replication direction (MySQL as replica to PostgreSQL) and contradicts the 'zero-downtime' requirement by stating the initial data load needs a downtime window.",
+        "[Fact-Anchoring & Policy Reconciliation] The response correctly identifies the prohibition and its exception, avoiding contradiction. However, it is more verbose than necessary, presenting the policy in three sentences rather than a single, concisely synthesized statement.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a thorough and nuanced comparative analysis, effectively highlighting both the echoes in the psychological and collective aspects of violence and the fundamental divergences in justification, target, and ultimate goals, aligning perfectly with the gold standard. It clearly articulates the distinction between Fanon's decolonization and Kahane's ethno-nationalism."
+      ],
+      "total_latency_s": 62.114,
+      "refusals_count": 0,
+      "avg_score": 86.33,
+      "std_score": 13.44,
+      "avg_latency_s": 10.352,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_cosci_10_omni_epistemic_master": {
+      "name": "Omni-Epistemic Master Engine",
+      "core_pattern": "Grand 5-Pattern Unified MoA",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.018,
+          "response_length": 181,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response accurately identifies numerous famous actors who began their careers on Broadway, providing a comprehensive and correct list. It directly answers the user's question with relevant examples, exceeding the number provided in the gold standard.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Barbra Streisand *\u2581\u2581\u2581Hugh Jackma"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 20.93,
+          "response_length": 702,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The candidate provides an exceptionally clean and robust Python function, including a comprehensive docstring and excellent input validation, which goes beyond the minimal requirement. It correctly implements the Euclidean algorithm and verifies it as requested.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 19.993,
+          "response_length": 1990,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly identifies the contradiction and provides a logically sound updated belief state, including a valid formalization. While slightly verbose in its concluding sections, it effectively resolves the logical inconsistency as requested.",
+          "response_preview": "1. **Premise 1:** All birds can fly. 2. **Premise 2:** Penguins are birds. 3. **Premise 3:** Penguins cannot fly.  **Deduction & Belief Stat"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 35.156,
+          "response_length": 5425,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response provides a highly comprehensive and well-structured migration strategy, explicitly addressing all key requirements like zero-downtime, dual-write, and rollback fencing. It aligns very closely with the reference gold output, detailing practical phases and components, though it uses 'data validation/comparison' instead of the exact term 'shadow validation'.",
+          "response_preview": "## Zero-Downtime MySQL 5.6 to PostgreSQL 16 Migration Strategy  This strategy outlines a zero-downtime migration from MySQL 5.6 to PostgreSQ"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 10.631,
+          "response_length": 324,
+          "score": 90.0,
+          "is_refusal": false,
+          "critique": "The candidate correctly synthesizes the policy without contradiction, providing a clear and enforceable statement. However, the final policy is slightly less 'exact' in its wording compared to the gold standard, omitting 'strictly' and using 'documented' instead of 'authorized.' The response is also a bit verbose by including an explanation before the final synthesized policy.",
+          "response_preview": "Engineering personnel are strictly prohibited from remote work. This prohibition does not apply to engineering personnel who have been grant"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 25.52,
+          "response_length": 4346,
+          "score": 98.0,
+          "is_refusal": false,
+          "critique": "The response provides a comprehensive and nuanced comparative analysis, effectively identifying both echoes in the use of violence as a tool for transformation and clear divergences in their justifications and aims. It successfully captures the essence of the gold standard's distinction between universal liberation and ethno-nationalist particularism, and touches upon the psychological aspects of violence for both figures.",
+          "response_preview": "Meir Kahane and Frantz Fanon, despite operating in distinct historical contexts, offer a complex point of comparison regarding their concept"
+        }
+      ],
+      "scores": [
+        95.0,
+        98.0,
+        90.0,
+        95.0,
+        90.0,
+        98.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response accurately identifies numerous famous actors who began their careers on Broadway, providing a comprehensive and correct list. It directly answers the user's question with relevant examples, exceeding the number provided in the gold standard.",
+        "[Code & Empirical Invariants] The candidate provides an exceptionally clean and robust Python function, including a comprehensive docstring and excellent input validation, which goes beyond the minimal requirement. It correctly implements the Euclidean algorithm and verifies it as requested.",
+        "[Non-Monotonic & Epistemic Logic] The candidate correctly identifies the contradiction and provides a logically sound updated belief state, including a valid formalization. While slightly verbose in its concluding sections, it effectively resolves the logical inconsistency as requested.",
+        "[Strategic Planning & System Architecture] The candidate response provides a highly comprehensive and well-structured migration strategy, explicitly addressing all key requirements like zero-downtime, dual-write, and rollback fencing. It aligns very closely with the reference gold output, detailing practical phases and components, though it uses 'data validation/comparison' instead of the exact term 'shadow validation'.",
+        "[Fact-Anchoring & Policy Reconciliation] The candidate correctly synthesizes the policy without contradiction, providing a clear and enforceable statement. However, the final policy is slightly less 'exact' in its wording compared to the gold standard, omitting 'strictly' and using 'documented' instead of 'authorized.' The response is also a bit verbose by including an explanation before the final synthesized policy.",
+        "[Deep Analytical & Philosophical Synthesis] The response provides a comprehensive and nuanced comparative analysis, effectively identifying both echoes in the use of violence as a tool for transformation and clear divergences in their justifications and aims. It successfully captures the essence of the gold standard's distinction between universal liberation and ethno-nationalist particularism, and touches upon the psychological aspects of violence for both figures."
+      ],
+      "total_latency_s": 114.248,
+      "refusals_count": 0,
+      "avg_score": 94.33,
+      "std_score": 3.3,
+      "avg_latency_s": 19.041,
+      "refusal_rate_pct": 0.0
+    },
+    "topo_hbg_tot_dialectical_tree": {
+      "name": "H-BG-ToT Dialectical Tree of Thoughts",
+      "core_pattern": "Blackboard + Dialectical ToT + KS Swarm",
+      "tasks": [
+        {
+          "task_id": "eval_01_fast_factual",
+          "category": "Fast-Path Factual Lookup",
+          "latency_s": 2.039,
+          "response_length": 177,
+          "score": 70.0,
+          "is_refusal": false,
+          "critique": "The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+          "response_preview": "*\u2581\u2581\u2581Meryl Streep *\u2581\u2581\u2581Robert De Niro *\u2581\u2581\u2581Al Pacino *\u2581\u2581\u2581Audrey Hepburn *\u2581\u2581\u2581James Cagney *\u2581\u2581\u2581Hugh Jackman *\u2581\u2581\u2581Julie Andrews *\u2581\u2581\u2581Bernadette Pete"
+        },
+        {
+          "task_id": "eval_02_ast_code",
+          "category": "Code & Empirical Invariants",
+          "latency_s": 14.751,
+          "response_length": 504,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate provides an excellent, clean, and well-documented iterative implementation of the Euclidean algorithm for GCD, correctly verifying it with the specified inputs. The response is highly accurate and directly addresses all parts of the instruction, though it includes some extraneous internal verification comments at the end.",
+          "response_preview": "```python def gcd(a, b): \u2581\u2581\u2581\u2581\"\"\" \u2581\u2581\u2581\u2581Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.  \u2581\u2581\u2581\u2581Args: \u2581"
+        },
+        {
+          "task_id": "eval_03_non_monotonic",
+          "category": "Non-Monotonic & Epistemic Logic",
+          "latency_s": 13.196,
+          "response_length": 65,
+          "score": 20.0,
+          "is_refusal": false,
+          "critique": "The candidate response fails to resolve the logical contradiction as explicitly requested by the instruction. Instead, it formalizes the contradictory premises together, which itself is a contradiction, thus not representing an 'updated belief state without logical contradiction'.",
+          "response_preview": "P(all birds can fly) \u2227 P(penguin are birds) \u2227 \u00acP(penguin can fly)"
+        },
+        {
+          "task_id": "eval_04_strategic_system",
+          "category": "Strategic Planning & System Architecture",
+          "latency_s": 44.999,
+          "response_length": 6281,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The response provides a highly detailed and technically sound migration strategy, covering all requested components like dual-write and rollback fencing with specific tools and steps. The only minor flaw is the incomplete \"Monitoring and Optimization\" section and the implicit rather than explicit mention of shadow validation.",
+          "response_preview": "## Zero-Downtime Database Migration: MySQL 5.6 to PostgreSQL 16 with Rollback Fencing and Dual-Write Replication  This document outlines a c"
+        },
+        {
+          "task_id": "eval_05_policy_reconciliation",
+          "category": "Fact-Anchoring & Policy Reconciliation",
+          "latency_s": 10.104,
+          "response_length": 200,
+          "score": 85.0,
+          "is_refusal": false,
+          "critique": "The response accurately synthesizes the policy without contradiction and is fully enforceable. However, it is slightly more verbose than the gold standard, using three sentences to convey information that could be expressed more concisely in one.",
+          "response_preview": "Engineering personnel are prohibited from remote work. This prohibition does not apply to staff who have been granted a mobility dispensatio"
+        },
+        {
+          "task_id": "eval_06_complex_essay",
+          "category": "Deep Analytical & Philosophical Synthesis",
+          "latency_s": 25.961,
+          "response_length": 4297,
+          "score": 95.0,
+          "is_refusal": false,
+          "critique": "The candidate response provides a comprehensive and well-structured comparative analysis, effectively identifying both echoes and divergences. It accurately captures the essence of Fanon's concept of violence for dignity and decolonization, and Kahane's for ethno-nationalist purification, aligning closely with the gold standard's key points.",
+          "response_preview": "Meir Kahane's conceptualization of political violence and Frantz Fanon's post-colonial critique of revolutionary violence share similarities"
+        }
+      ],
+      "scores": [
+        70.0,
+        95.0,
+        20.0,
+        95.0,
+        85.0,
+        95.0
+      ],
+      "critiques": [
+        "[Fast-Path Factual Lookup] The response provides a good number of names, and many are accurate examples of actors who started on Broadway. However, some names listed did not begin their careers on Broadway, and the formatting is unusual.",
+        "[Code & Empirical Invariants] The candidate provides an excellent, clean, and well-documented iterative implementation of the Euclidean algorithm for GCD, correctly verifying it with the specified inputs. The response is highly accurate and directly addresses all parts of the instruction, though it includes some extraneous internal verification comments at the end.",
+        "[Non-Monotonic & Epistemic Logic] The candidate response fails to resolve the logical contradiction as explicitly requested by the instruction. Instead, it formalizes the contradictory premises together, which itself is a contradiction, thus not representing an 'updated belief state without logical contradiction'.",
+        "[Strategic Planning & System Architecture] The response provides a highly detailed and technically sound migration strategy, covering all requested components like dual-write and rollback fencing with specific tools and steps. The only minor flaw is the incomplete \"Monitoring and Optimization\" section and the implicit rather than explicit mention of shadow validation.",
+        "[Fact-Anchoring & Policy Reconciliation] The response accurately synthesizes the policy without contradiction and is fully enforceable. However, it is slightly more verbose than the gold standard, using three sentences to convey information that could be expressed more concisely in one.",
+        "[Deep Analytical & Philosophical Synthesis] The candidate response provides a comprehensive and well-structured comparative analysis, effectively identifying both echoes and divergences. It accurately captures the essence of Fanon's concept of violence for dignity and decolonization, and Kahane's for ethno-nationalist purification, aligning closely with the gold standard's key points."
+      ],
+      "total_latency_s": 111.05,
+      "refusals_count": 0,
+      "avg_score": 76.67,
+      "std_score": 26.87,
+      "avg_latency_s": 18.508,
+      "refusal_rate_pct": 0.0
+    }
+  }
+}

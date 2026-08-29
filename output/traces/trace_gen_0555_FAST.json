@@ -1,0 +1,43 @@
+{
+  "generation_id": 555,
+  "timestamp": "2026-08-25T01:07:16.483563",
+  "dataset": "selfinstruct",
+  "instruction": "Give a brief summary of the movie or series' plot.\n\nBreaking Bad (TV Series 2008–2013)",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.965,
+  "total_latency_s": 2.71,
+  "tokens_count": 51,
+  "char_len": 375,
+  "word_len": 51,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.965,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.75,
+      "output": "Walter White, a struggling high school chemistry teacher diagnosed with terminal lung cancer, begins cooking and selling methamphetamine with a former student, Jesse Pinkman, to secure his family's financial future. The series chronicles their descent into the criminal underworld, detailing the escalating risks, moral compromises, and violent consequences of their actions."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Walter White, a struggling high school chemistry teacher diagnosed with terminal lung cancer, begins cooking and selling methamphetamine with a former student, Jesse Pinkman, to secure his family's financial future. The series chronicles their descent into the criminal underworld, detailing the escalating risks, moral compromises, and violent consequences of their actions."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a concise, accurate, and engaging plot summary of Breaking Bad that perfectly fulfills the user's request."
+  },
+  "final_output": "Walter White, a struggling high school chemistry teacher diagnosed with terminal lung cancer, begins cooking and selling methamphetamine with a former student, Jesse Pinkman, to secure his family's financial future. The series chronicles their descent into the criminal underworld, detailing the escalating risks, moral compromises, and violent consequences of their actions."
+}

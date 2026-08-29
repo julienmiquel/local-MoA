@@ -1,0 +1,42 @@
+{
+  "topology_id": "topo_dseb_02_deep_auditor_moa",
+  "name": "Topo DSEB-B: Deep-LLM Deliberative Auditor & Disjunctive Epistemic Blackboard MoA",
+  "description": "Deep-Reasoning Epistemic State Machine with Tier-2 Deep-LLM (DeepSeek-R1) Zero-Shot NLI Proof Engine, Disjunctive Soft-JTMS, and Formal Refutation Rollback.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "hypotheses_proposers": [
+      {
+        "role": "deductive_proof_proposer",
+        "model": "deepseek-r1:1.5b",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "role": "boundary_edge_proposer",
+        "model": "smollm2:1.7b",
+        "temperature": 0.3,
+        "max_tokens": 220
+      }
+    ],
+    "epistemic_blackboard": {
+      "jtms_gate_default": "OR",
+      "tier2_nli_auditor_model": "deepseek-r1:1.5b",
+      "max_rollbacks": 3
+    },
+    "safe_probe_sandbox": {
+      "enabled": true,
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

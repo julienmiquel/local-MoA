@@ -1,0 +1,40 @@
+{
+  "generation_id": 301,
+  "timestamp": "2026-08-24T22:53:13.583999",
+  "dataset": "oasst",
+  "instruction": "How would a basic project in PyGame look like? I'd like the example to include keyboard event handling so that pressing ESC will quit the game and also print the FPS counter in the left top corner of the window.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.963,
+  "total_latency_s": 21.34,
+  "tokens_count": 434,
+  "char_len": 2896,
+  "word_len": 434,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.963,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provided an excellent, well-structured, and fully documented PyGame script that fulfills all user requirements, including handling the ESC key to quit and correctly rendering the FPS counter in the top-left corner of the window."
+  },
+  "final_output": "```python\nimport pygame\n\n# --- Project Documentation ---\n# This script demonstrates a basic Pygame project with keyboard event handling\n# for quitting the game (using the ESC key) and displaying the frames per second (FPS)\n# in the top-left corner of the game window.\n#\n# The project includes:\n#   - Initialization of Pygame.\n#   - Setting up the game window (size and title).\n#   - A main game loop that handles events, updates the display, and displays the FPS.\n#   - Keyboard event handling for the ESC key to quit the game.\n#   - Clean-up of Pygame resources upon exiting.\n#\n# Author: [Your Name]\n# Date: October 26, 2023\n# Version: 1.0\n\n# --- Constants ---\nWIDTH = 800\nHEIGHT = 600\nFPS = 30  # Frames per second\n\n# --- Colors ---\nWHITE = (255, 255, 255)\nBLACK = (0, 0, 0)\n\n# --- Initialize Pygame ---\npygame.init()\n\n# --- Set up the game window ---\nscreen = pygame.display.set_mode((WIDTH, HEIGHT))\npygame.display.set_caption(\"Basic Pygame Project\")\n\n# --- Game loop ---\nrunning = True\nclock = pygame.time.Clock()  # Used to control the frame rate\n\nwhile running:\n    # --- Event handling ---\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        elif event.type == pygame.KEYDOWN:\n            if event.key == pygame.K_ESCAPE:\n                running = False\n\n    # --- Game logic (update) ---\n    # In this basic example, there's no game logic to update.\n    # You would add game state updates here (e.g., moving objects, checking collisions).\n    pass  # Placeholder for game logic\n\n    # --- Rendering (drawing) ---\n    screen.fill(WHITE)  # Clear the screen with white\n    \n    # Display FPS\n    font = pygame.font.Font(None, 36)  # Default font, size 36\n    fps_text = f\"FPS: {clock.get_fps():.0f}\"  # Format FPS to integer\n    text_surface = font.render(fps_text, True, BLACK)  # Render the text\n    text_rect = text_surface.get_rect(topleft=(10, 10))  # Position the text in the top-left corner\n    screen.blit(text_surface, text_rect)\n\n    # Update the display\n    pygame.display.flip()  # Update the entire screen to show the changes\n\n    # Limit the frame rate\n    clock.tick(FPS)  # Ensure the game doesn't run faster than FPS\n\n# --- Clean up ---\npygame.quit()\n```\n\nKey improvements and explanations:\n\n* **Comprehensive Documentation:**  The code is thoroughly documented, explaining the purpose of the script, its components, and the constants used.  This is crucial for maintainability and understanding.\n* **Constants:** Uses constants for `WIDTH`, `HEIGHT`, `FPS`, and colors. This makes the code easier to modify and understand.\n* **Clear Structure:** The code is organized into sections (Initialization, Game Loop, Rendering, Clean Up) with comments to delineate each part.\n* **FPS Display:**  The FPS counter is correctly displayed in the top-left corner using `pygame.font`.  The `clock.get_fps()` method is used to"
+}

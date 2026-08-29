@@ -1,0 +1,43 @@
+{
+  "generation_id": 651,
+  "timestamp": "2026-08-25T01:55:24.062202",
+  "dataset": "selfinstruct",
+  "instruction": "Recommend some helpful activities or conversation starters to use at meetups to break the ice.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.054,
+  "total_latency_s": 5.71,
+  "tokens_count": 102,
+  "char_len": 708,
+  "word_len": 102,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.054,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 4.66,
+      "output": "*   **\"What brings you to this meetup?\"** (Simple, open-ended)\n*   **\"Have you been to this venue before?\"** (Easy to answer, shared experience)\n*   **\"What are you hoping to get out of this event?\"** (Focuses on goals, sparks connection)\n*   **\"I'm [your name]. What's your name and what do you do?\"** (Classic, straightforward)\n*   **\"Did you check out [speaker/activity]?\"** (Relates to the event itself)\n*   **\"I'm really interested in [topic]. What are your thoughts on it?\"** (Shares interest, invites discussion)\n*   **\"What's the most interesting thing you've learned recently?\"** (Lighthearted, reveals interests)\n*   **\"Any recommendations for other meetups in the area?\"** (Collaborative, helpful)"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "*   **\"What brings you to this meetup?\"** (Simple, open-ended)\n*   **\"Have you been to this venue before?\"** (Easy to answer, shared experience)\n*   **\"What are you hoping to get out of this event?\"** (Focuses on goals, sparks connection)\n*   **\"I'm [your name]. What's your name and what do you do?\"** (Classic, straightforward)\n*   **\"Did you check out [speaker/activity]?\"** (Relates to the event itself)\n*   **\"I'm really interested in [topic]. What are your thoughts on it?\"** (Shares interest, invites discussion)\n*   **\"What's the most interesting thing you've learned recently?\"** (Lighthearted, reveals interests)\n*   **\"Any recommendations for other meetups in the area?\"** (Collaborative, helpful)"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The response provides practical, natural conversation starters for meetups. Although it focuses strictly on dialogue starters rather than group activities, it fulfills the prompt concisely and effectively."
+  },
+  "final_output": "*   **\"What brings you to this meetup?\"** (Simple, open-ended)\n*   **\"Have you been to this venue before?\"** (Easy to answer, shared experience)\n*   **\"What are you hoping to get out of this event?\"** (Focuses on goals, sparks connection)\n*   **\"I'm [your name]. What's your name and what do you do?\"** (Classic, straightforward)\n*   **\"Did you check out [speaker/activity]?\"** (Relates to the event itself)\n*   **\"I'm really interested in [topic]. What are your thoughts on it?\"** (Shares interest, invites discussion)\n*   **\"What's the most interesting thing you've learned recently?\"** (Lighthearted, reveals interests)\n*   **\"Any recommendations for other meetups in the area?\"** (Collaborative, helpful)"
+}

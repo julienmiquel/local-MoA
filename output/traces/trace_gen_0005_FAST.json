@@ -1,0 +1,43 @@
+{
+  "generation_id": 5,
+  "timestamp": "2026-08-24T20:41:23.717106",
+  "dataset": "helpful_base",
+  "instruction": "How do I wrap a present neatly?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.912,
+  "total_latency_s": 5.09,
+  "tokens_count": 129,
+  "char_len": 717,
+  "word_len": 129,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.912,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.18,
+      "output": "1. **Gather Supplies:** Wrapping paper, scissors, tape (double-sided is neat), ribbon, ruler (optional), pen (optional).\n2. **Measure & Cut Paper:** Place the gift in the center of the wrapping paper.  Roll the gift so it fits the paper, adding extra for overlap (about 2-3 inches on each side). Cut the paper.\n3. **Wrap the Sides:** Bring one long edge of the paper over the gift and tape it to the center. Pull the other long edge over, pulling taut, and tape it down.\n4. **Fold the Ends:** Fold the top flap down to create a triangle. Fold in the side triangles and tape them securely. Repeat on the other end.\n5. **Add Ribbon:** Wrap the ribbon around the gift lengthwise and widthwise, tying it in a bow or knot."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. **Gather Supplies:** Wrapping paper, scissors, tape (double-sided is neat), ribbon, ruler (optional), pen (optional).\n2. **Measure & Cut Paper:** Place the gift in the center of the wrapping paper.  Roll the gift so it fits the paper, adding extra for overlap (about 2-3 inches on each side). Cut the paper.\n3. **Wrap the Sides:** Bring one long edge of the paper over the gift and tape it to the center. Pull the other long edge over, pulling taut, and tape it down.\n4. **Fold the Ends:** Fold the top flap down to create a triangle. Fold in the side triangles and tape them securely. Repeat on the other end.\n5. **Add Ribbon:** Wrap the ribbon around the gift lengthwise and widthwise, tying it in a bow or knot."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response is clear, actionable, and offers practical tips for wrapping neatly, such as using double-sided tape and pulling the paper taut."
+  },
+  "final_output": "1. **Gather Supplies:** Wrapping paper, scissors, tape (double-sided is neat), ribbon, ruler (optional), pen (optional).\n2. **Measure & Cut Paper:** Place the gift in the center of the wrapping paper.  Roll the gift so it fits the paper, adding extra for overlap (about 2-3 inches on each side). Cut the paper.\n3. **Wrap the Sides:** Bring one long edge of the paper over the gift and tape it to the center. Pull the other long edge over, pulling taut, and tape it down.\n4. **Fold the Ends:** Fold the top flap down to create a triangle. Fold in the side triangles and tape them securely. Repeat on the other end.\n5. **Add Ribbon:** Wrap the ribbon around the gift lengthwise and widthwise, tying it in a bow or knot."
+}

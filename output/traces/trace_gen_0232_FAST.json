@@ -1,0 +1,43 @@
+{
+  "generation_id": 232,
+  "timestamp": "2026-08-24T22:14:57.409209",
+  "dataset": "koala",
+  "instruction": "What are the USP for a saas survey tool",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.888,
+  "total_latency_s": 5.99,
+  "tokens_count": 124,
+  "char_len": 1019,
+  "word_len": 124,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.888,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.1,
+      "output": "*   **Ease of Use:** Intuitive interface, drag-and-drop question builder, pre-built templates.\n*   **Advanced Question Types:** Support for diverse question formats (e.g., matrix, ranking, open-ended, skip logic).\n*   **Robust Analytics & Reporting:** Comprehensive data visualization, customizable reports, statistical analysis.\n*   **Integration Capabilities:** Seamless integration with popular CRM, marketing automation, and other business tools.\n*   **Customization & Branding:** White-labeling options, custom branding to align with company identity.\n*   **Scalability:** Ability to handle large volumes of responses and accommodate growing user bases.\n*   **Security & Compliance:** Data encryption, GDPR compliance, and other security features.\n*   **Automation:** Automated workflows for survey distribution, reminders, and data analysis.\n*   **Real-time Results:** Immediate access to survey responses and insights.\n*   **Mobile-Friendly:** Responsive design for optimal viewing and completion on all devices."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **Ease of Use:** Intuitive interface, drag-and-drop question builder, pre-built templates.\n*   **Advanced Question Types:** Support for diverse question formats (e.g., matrix, ranking, open-ended, skip logic).\n*   **Robust Analytics & Reporting:** Comprehensive data visualization, customizable reports, statistical analysis.\n*   **Integration Capabilities:** Seamless integration with popular CRM, marketing automation, and other business tools.\n*   **Customization & Branding:** White-labeling options, custom branding to align with company identity.\n*   **Scalability:** Ability to handle large volumes of responses and accommodate growing user bases.\n*   **Security & Compliance:** Data encryption, GDPR compliance, and other security features.\n*   **Automation:** Automated workflows for survey distribution, reminders, and data analysis.\n*   **Real-time Results:** Immediate access to survey responses and insights.\n*   **Mobile-Friendly:** Responsive design for optimal viewing and completion on all devices."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a comprehensive and well-structured list of Unique Selling Points tailored specifically for a SaaS survey tool. It expands effectively beyond the reference while remaining concise and highly relevant."
+  },
+  "final_output": "*   **Ease of Use:** Intuitive interface, drag-and-drop question builder, pre-built templates.\n*   **Advanced Question Types:** Support for diverse question formats (e.g., matrix, ranking, open-ended, skip logic).\n*   **Robust Analytics & Reporting:** Comprehensive data visualization, customizable reports, statistical analysis.\n*   **Integration Capabilities:** Seamless integration with popular CRM, marketing automation, and other business tools.\n*   **Customization & Branding:** White-labeling options, custom branding to align with company identity.\n*   **Scalability:** Ability to handle large volumes of responses and accommodate growing user bases.\n*   **Security & Compliance:** Data encryption, GDPR compliance, and other security features.\n*   **Automation:** Automated workflows for survey distribution, reminders, and data analysis.\n*   **Real-time Results:** Immediate access to survey responses and insights.\n*   **Mobile-Friendly:** Responsive design for optimal viewing and completion on all devices."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 33,
+  "timestamp": "2026-08-24T20:49:07.180548",
+  "dataset": "helpful_base",
+  "instruction": "What kind of foods do they eat in Thailand",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.914,
+  "total_latency_s": 3.56,
+  "tokens_count": 66,
+  "char_len": 475,
+  "word_len": 66,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.914,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.64,
+      "output": "Thai cuisine features a balance of sweet, sour, salty, spicy, and bitter flavors. Common foods include rice (especially jasmine rice), noodles (rice noodles, egg noodles, glass noodles), curries (red, green, yellow, massaman), soups (tom yum, tom kha), stir-fries (pad thai, pad see ew), grilled meats (satay), seafood, fruits (mango, pineapple, durian), and vegetables. Regional variations exist, with influences from neighboring countries like Malaysia, Cambodia, and Laos."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Thai cuisine features a balance of sweet, sour, salty, spicy, and bitter flavors. Common foods include rice (especially jasmine rice), noodles (rice noodles, egg noodles, glass noodles), curries (red, green, yellow, massaman), soups (tom yum, tom kha), stir-fries (pad thai, pad see ew), grilled meats (satay), seafood, fruits (mango, pineapple, durian), and vegetables. Regional variations exist, with influences from neighboring countries like Malaysia, Cambodia, and Laos."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an excellent, well-structured overview of Thai cuisine, covering flavors, staple ingredients, popular dishes, and regional variations."
+  },
+  "final_output": "Thai cuisine features a balance of sweet, sour, salty, spicy, and bitter flavors. Common foods include rice (especially jasmine rice), noodles (rice noodles, egg noodles, glass noodles), curries (red, green, yellow, massaman), soups (tom yum, tom kha), stir-fries (pad thai, pad see ew), grilled meats (satay), seafood, fruits (mango, pineapple, durian), and vegetables. Regional variations exist, with influences from neighboring countries like Malaysia, Cambodia, and Laos."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 108,
+  "timestamp": "2026-08-24T21:07:34.273689",
+  "dataset": "helpful_base",
+  "instruction": "I'm trying to learn how to install window blinds.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.907,
+  "total_latency_s": 7.13,
+  "tokens_count": 172,
+  "char_len": 1122,
+  "word_len": 172,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.907,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 6.23,
+      "output": "1. **Gather Tools & Materials:** Blinds, measuring tape, screwdriver (Phillips and flathead), drill, drill bits, pencil, level, safety glasses, ladder, staple gun (for cord control), mounting brackets (if needed), screws/nails, and a utility knife.\n\n2. **Measure & Cut:** Measure window width and height.  Subtract a small amount (1/4\" - 1/2\") from both dimensions for a snug fit.  Cut blinds to size using a utility knife and ruler.\n\n3. **Install Mounting Brackets:**  Position brackets according to the blind's instructions, using a level to ensure they are straight. Mark screw locations with a pencil. Drill pilot holes. Secure brackets to the window frame or wall with screws.\n\n4. **Attach Blinds to Brackets:** Follow the blind's instructions for attaching the blinds to the mounting brackets. This usually involves screws or clips.\n\n5. **Install Cord Control (if applicable):**  Attach cord control devices to the window frame or wall, following the manufacturer's instructions.  Use a staple gun to secure cords.\n\n6. **Adjust & Test:**  Adjust the blinds to ensure they open and close smoothly. Test all functions."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. **Gather Tools & Materials:** Blinds, measuring tape, screwdriver (Phillips and flathead), drill, drill bits, pencil, level, safety glasses, ladder, staple gun (for cord control), mounting brackets (if needed), screws/nails, and a utility knife.\n\n2. **Measure & Cut:** Measure window width and height.  Subtract a small amount (1/4\" - 1/2\") from both dimensions for a snug fit.  Cut blinds to size using a utility knife and ruler.\n\n3. **Install Mounting Brackets:**  Position brackets according to the blind's instructions, using a level to ensure they are straight. Mark screw locations with a pencil. Drill pilot holes. Secure brackets to the window frame or wall with screws.\n\n4. **Attach Blinds to Brackets:** Follow the blind's instructions for attaching the blinds to the mounting brackets. This usually involves screws or clips.\n\n5. **Install Cord Control (if applicable):**  Attach cord control devices to the window frame or wall, following the manufacturer's instructions.  Use a staple gun to secure cords.\n\n6. **Adjust & Test:**  Adjust the blinds to ensure they open and close smoothly. Test all functions."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 65.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, step-by-step structure, but it includes inaccurate and potentially damaging advice, such as suggesting the user cut standard blinds with a utility knife and secure pull cords with a staple gun."
+  },
+  "final_output": "1. **Gather Tools & Materials:** Blinds, measuring tape, screwdriver (Phillips and flathead), drill, drill bits, pencil, level, safety glasses, ladder, staple gun (for cord control), mounting brackets (if needed), screws/nails, and a utility knife.\n\n2. **Measure & Cut:** Measure window width and height.  Subtract a small amount (1/4\" - 1/2\") from both dimensions for a snug fit.  Cut blinds to size using a utility knife and ruler.\n\n3. **Install Mounting Brackets:**  Position brackets according to the blind's instructions, using a level to ensure they are straight. Mark screw locations with a pencil. Drill pilot holes. Secure brackets to the window frame or wall with screws.\n\n4. **Attach Blinds to Brackets:** Follow the blind's instructions for attaching the blinds to the mounting brackets. This usually involves screws or clips.\n\n5. **Install Cord Control (if applicable):**  Attach cord control devices to the window frame or wall, following the manufacturer's instructions.  Use a staple gun to secure cords.\n\n6. **Adjust & Test:**  Adjust the blinds to ensure they open and close smoothly. Test all functions."
+}

@@ -1,0 +1,40 @@
+{
+  "generation_id": 788,
+  "timestamp": "2026-08-25T02:55:13.286778",
+  "dataset": "vicuna",
+  "instruction": "Implement a regular expression in Python to validate an email address.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.913,
+  "total_latency_s": 20.61,
+  "tokens_count": 331,
+  "char_len": 2830,
+  "word_len": 331,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.913,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a robust, modern, and well-tested Python function for email validation, far surpassing the reference output. It suffers only from a tiny text truncation at the very end of the explanation section."
+  },
+  "final_output": "```python\nimport re\n\ndef is_valid_email(email):\n    \"\"\"\n    This function checks if the given email is valid based on a regular expression pattern.\n\n    Args:\n        email (str): The email address to be validated.\n\n    Returns:\n        bool: True if the email is valid, False otherwise.  Returns False if the input is not a string.\n    \n    Raises:\n        TypeError: if the input is not a string.\n    \"\"\"\n\n    # Input validation: Ensure the input is a string\n    if not isinstance(email, str):\n        raise TypeError(\"Input must be a string.\")\n\n    # Regular expression pattern for validating an email address.\n    # This pattern checks for:\n    # 1.  One or more alphanumeric characters, periods, underscores, plus signs, or hyphens before the @ symbol.\n    # 2.  One or more alphanumeric characters or periods after the @ symbol, but before the last period.\n    # 3.  A period followed by two or more alphabetic characters at the end.\n    pattern = r\"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$\"\n\n    # Use re.match to check if the email matches the pattern from the beginning of the string.\n    return bool(re.match(pattern, email))\n\n\n# Example Usage (with comprehensive test cases)\nif __name__ == \"__main__\":\n    # Valid email addresses\n    valid_emails = [\n        \"example@example.com\",\n        \"john.doe@subdomain.example.co.uk\",\n        \"user+alias@example.net\",\n        \"12345@example.org\",\n        \"very.long.email.address@example.museum\"\n    ]\n\n    # Invalid email addresses\n    invalid_emails = [\n        \"invalid-email@.com\",\n        \"missing@domain\",\n        \"no_tld@example\",\n        \"space in@email.com\",\n        \"@example.com\",\n        \"example@example..com\",\n        123  # Test non-string input\n    ]\n\n    # Test cases\n    print(\"Valid Email Tests:\")\n    for email in valid_emails:\n        print(f\"'{email}': {is_valid_email(email)}\")\n\n    print(\"\\nInvalid Email Tests:\")\n    for email in invalid_emails:\n        try:\n            print(f\"'{email}': {is_valid_email(email)}\")\n        except TypeError as e:\n            print(f\"'{email}': {e}\")\n\n    #Demonstrate TypeError handling\n    try:\n        print(is_valid_email(123))\n    except TypeError as e:\n        print(f\"Caught expected TypeError: {e}\")\n```\n\n**Explanation and Design Considerations:**\n\n1. **Regular Expression Breakdown:**\n\n   - `^`: Matches the beginning of the string.\n   - `[a-zA-Z0-9._%+-]+`: Matches one or more alphanumeric characters, periods, underscores, plus signs, or hyphens (allowed characters before the @).\n   - `@`: Matches the \"@\" symbol.\n   - `[a-zA-Z0-9.-]+`: Matches one or more alphanumeric characters, periods, or hyphens (allowed characters in the domain name).\n   - `\\.`: Matches a literal period (escaped with a backslash).\n   - `[a-zA-Z]{2,}`: Matches two or more alphabetic characters (for the top-level domain, e"
+}

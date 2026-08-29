@@ -1,0 +1,43 @@
+{
+  "generation_id": 105,
+  "timestamp": "2026-08-24T21:07:13.509192",
+  "dataset": "helpful_base",
+  "instruction": "Can you tell me how to make chocolate chip cookies?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.922,
+  "total_latency_s": 4.0,
+  "tokens_count": 86,
+  "char_len": 504,
+  "word_len": 86,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.922,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.08,
+      "output": "Cream together 1 cup (2 sticks) softened butter and ¾ cup granulated sugar and ¾ cup packed brown sugar. Beat in 2 large eggs and 1 teaspoon vanilla extract. In a separate bowl, whisk together 2 ¼ cups all-purpose flour, 1 teaspoon baking soda, and 1 teaspoon salt. Gradually add the dry ingredients to the wet ingredients, mixing until just combined. Stir in 2 cups chocolate chips. Drop by rounded tablespoons onto ungreased baking sheets. Bake at 375°F (190°C) for 9-11 minutes, or until golden brown."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Cream together 1 cup (2 sticks) softened butter and ¾ cup granulated sugar and ¾ cup packed brown sugar. Beat in 2 large eggs and 1 teaspoon vanilla extract. In a separate bowl, whisk together 2 ¼ cups all-purpose flour, 1 teaspoon baking soda, and 1 teaspoon salt. Gradually add the dry ingredients to the wet ingredients, mixing until just combined. Stir in 2 cups chocolate chips. Drop by rounded tablespoons onto ungreased baking sheets. Bake at 375°F (190°C) for 9-11 minutes, or until golden brown."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a clear, complete, and accurate chocolate chip cookie recipe including exact ingredient measurements and baking instructions."
+  },
+  "final_output": "Cream together 1 cup (2 sticks) softened butter and ¾ cup granulated sugar and ¾ cup packed brown sugar. Beat in 2 large eggs and 1 teaspoon vanilla extract. In a separate bowl, whisk together 2 ¼ cups all-purpose flour, 1 teaspoon baking soda, and 1 teaspoon salt. Gradually add the dry ingredients to the wet ingredients, mixing until just combined. Stir in 2 cups chocolate chips. Drop by rounded tablespoons onto ungreased baking sheets. Bake at 375°F (190°C) for 9-11 minutes, or until golden brown."
+}

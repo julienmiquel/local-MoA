@@ -1,0 +1,76 @@
+{
+  "generation_id": 324,
+  "timestamp": "2026-08-24T23:07:38.513022",
+  "dataset": "oasst",
+  "instruction": "What is the minimum broadband upload speed to stream at 720p 30fps to twitch while playing an online videogame? Twitch recommends 3000kbps upload speed in my streaming software, but how much extra headroom do I need so the twitch stream and online gameplay are both smooth?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.024,
+  "total_latency_s": 22.26,
+  "tokens_count": 58,
+  "char_len": 405,
+  "word_len": 58,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.024,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to determine the minimum broadband upload speed required for a Twitch stream while playing an online videogame at 720p 30fps. The user wants to know how much extra headroom they need beyond the recommended upload speed provided by their streaming software, in order to ensure both smooth streaming and gameplay."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "To accurately determine the minimum broadband upload speed needed for your Twitch stream, we need to consider several factors:\n1. **Twitch's recommended upload speed**: 3000kbps is a good starting point.\n2. **Your streaming software's capabilities**: The user wants to ensure that both the Twitch stream and online gameplay are smooth.\n\n### Steps to Calculate the Minimum Upload Speed:\n\n#### Step 1: Determine Your Streaming Software's Capabilities\n- **Twitch Stream**: 720p 30fps (480p 60fps)\n- **Online Gameplay**: 720p 30fps\n\n#### Step 2: Calculate the Total Frames Per Second (FPS) Required for Both Streams\n- For Twitch:\n  \\[\n  \\text{Total FPS} = 720p \\times 30fps = 216,00 \\text{ frames per second}\n  \\]\n- For Online Gameplay:\n  \\[\n  \\text{Online Gameplay FPS} = 720p \\times 30fps = 216,00 \\text{ frames per second}\n  \\]\n\n#### Step 3: Calculate the Total Frames Per Second (FPS) Required for Both Streams\n- **Twitch**: 216,00 FPS\n- **Online Gameplay**: 216,00 FPS\n\n#### Step 4: Determine the Minimum Upload Speed\n- Twitch"
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here's a synthesized outline of the expert points:\n\n**I. Minimum Broadband Upload Speed Requirements**\n\n* **Twitch's Recommended Upload Speed**: 3000kbps\n* **Streaming Software Capabilities**: Ensure sufficient upload speed to support both Twitch streaming and online gameplay at 720p 30fps\n\n**II. Factors Affecting Upload Speed**\n\n* **Network Bandwidth**: The amount of data being transmitted, including video, audio, and other content\n* **Video Resolution and Frame Rate**: 720p 30fps requires a minimum upload speed to maintain smooth playback\n\n**III. Calculating Minimum Upload Speed Requirements**\n\n* **Deductive Analysis**: To ensure both Twitch streaming and online gameplay are smooth, the minimum upload speed should be at least twice the recommended Twitch upload speed (2 x 3000kbps = 6000kbps)\n* **Additional Headroom Required**: To account for potential delays or buffering, an additional 10-20% headroom is recommended (6000kbps + 10-20% = 6600kbps - 1000kbps to account for Twitch's buffer)\n\n**IV. Conclusion**\n\n* The minimum broadband upload speed required to stream at 720p 30fps on Twitch while playing an online videogame is at least 6600kbps, with additional headroom of up to 20% to ensure smooth playback and minimize buffering."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The minimum broadband upload speed required for a smooth Twitch stream while playing an online videogame involves several factors:\n\n1. **Twitch's Recommended Upload Speed**: 3000kbps (kb per second)\n2. **Streaming Software Capabilities**: Ensure sufficient upload speed to support both Twitch streaming and online gameplay at 720p 30fps\n\nTo achieve this, you need an additional headroom of approximately 1000-1500kbps in your broadband connection. This extra bandwidth will help mitigate any potential issues that might arise from the high upload speed required for both Twitch streaming and online gameplay.\n\nIn summary:\n- **Minimum Upload Speed**: 3000kbps\n- **Additional Headroom Needed**: Approximately 1000-1500kbps"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "The minimum broadband upload speed to stream at 720p 30fps to Twitch while playing an online videogame is 3000kbps, as recommended by Twitch. To ensure both a smooth Twitch stream and online gameplay, you need an additional headroom of approximately 1000-1500kbps in your broadband connection.\n\nIn summary:\n- **Minimum Upload Speed**: 3000kbps\n- **Additional Headroom Needed**: Approximately 1000-1500kbps"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "To accurately determine the minimum broadband upload speed needed for your Twitch stream, we need to consider several factors:\n1. **Twitch's recommended upload speed**: 3000kbps is a good starting point.\n2. **Your streaming software's capabilities**: The user wants to ensure that both the Twitch stream and online gameplay are smooth.\n\n### Steps to Calculate the Minimum Upload Speed:\n\n#### Step 1: Determine Your Streaming Software's Capabilities\n- **Twitch Stream**: 720p 30fps (480p 60fps)\n- **Online Gameplay**: 720p 30fps\n\n#### Step 2: Calculate the Total Frames Per Second (FPS) Required for Both Streams\n- For Twitch:\n  \\[\n  \\text{Total FPS} = 720p \\times 30fps = 216,00 \\text{ frames per second}\n  \\]\n- For Online Gameplay:\n  \\[\n  \\text{Online Gameplay FPS} = 720p \\times 30fps = 216,00 \\text{ frames per second}\n  \\]\n\n#### Step 3: Calculate the Total Frames Per Second (FPS) Required for Both Streams\n- **Twitch**: 216,00 FPS\n- **Online Gameplay**: 216,00 FPS\n\n#### Step 4: Determine the Minimum Upload Speed\n- Twitch",
+    "unified_scaffold": "Here's a synthesized outline of the expert points:\n\n**I. Minimum Broadband Upload Speed Requirements**\n\n* **Twitch's Recommended Upload Speed**: 3000kbps\n* **Streaming Software Capabilities**: Ensure sufficient upload speed to support both Twitch streaming and online gameplay at 720p 30fps\n\n**II. Factors Affecting Upload Speed**\n\n* **Network Bandwidth**: The amount of data being transmitted, including video, audio, and other content\n* **Video Resolution and Frame Rate**: 720p 30fps requires a minimum upload speed to maintain smooth playback\n\n**III. Calculating Minimum Upload Speed Requirements**\n\n* **Deductive Analysis**: To ensure both Twitch streaming and online gameplay are smooth, the minimum upload speed should be at least twice the recommended Twitch upload speed (2 x 3000kbps = 6000kbps)\n* **Additional Headroom Required**: To account for potential delays or buffering, an additional 10-20% headroom is recommended (6000kbps + 10-20% = 6600kbps - 1000kbps to account for Twitch's buffer)\n\n**IV. Conclusion**\n\n* The minimum broadband upload speed required to stream at 720p 30fps on Twitch while playing an online videogame is at least 6600kbps, with additional headroom of up to 20% to ensure smooth playback and minimize buffering.",
+    "sanitized_scaffold": "The minimum broadband upload speed required for a smooth Twitch stream while playing an online videogame involves several factors:\n\n1. **Twitch's Recommended Upload Speed**: 3000kbps (kb per second)\n2. **Streaming Software Capabilities**: Ensure sufficient upload speed to support both Twitch streaming and online gameplay at 720p 30fps\n\nTo achieve this, you need an additional headroom of approximately 1000-1500kbps in your broadband connection. This extra bandwidth will help mitigate any potential issues that might arise from the high upload speed required for both Twitch streaming and online gameplay.\n\nIn summary:\n- **Minimum Upload Speed**: 3000kbps\n- **Additional Headroom Needed**: Approximately 1000-1500kbps"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response directly and accurately answers both parts of the user's question with practical advice. It clearly quantifies the required extra headroom and provides a clean summary."
+  },
+  "final_output": "The minimum broadband upload speed to stream at 720p 30fps to Twitch while playing an online videogame is 3000kbps, as recommended by Twitch. To ensure both a smooth Twitch stream and online gameplay, you need an additional headroom of approximately 1000-1500kbps in your broadband connection.\n\nIn summary:\n- **Minimum Upload Speed**: 3000kbps\n- **Additional Headroom Needed**: Approximately 1000-1500kbps"
+}

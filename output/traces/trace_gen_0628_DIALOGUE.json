@@ -1,13 +1,13 @@
 {
   "generation_id": 628,
-  "timestamp": "2026-08-24T14:07:04.964852",
-  "dataset": "remediation_alpaca_eval",
+  "timestamp": "2026-08-25T01:43:30.177861",
+  "dataset": "selfinstruct",
   "instruction": "For answering the chat, think of a funny response you can use.\n\n+ how are you?",
   "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
   "routed_intent": "DIALOGUE",
   "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
-  "routing_latency_s": 1.024,
-  "total_latency_s": 1.78,
+  "routing_latency_s": 1.13,
+  "total_latency_s": 1.94,
   "tokens_count": 13,
   "char_len": 77,
   "word_len": 13,
@@ -18,14 +18,14 @@
       "model": "gemma3n:latest",
       "role": "universal_semantic_router",
       "routed_intent": "DIALOGUE",
-      "latency_s": 1.024,
+      "latency_s": 1.13,
       "confidence": "deterministic_zero_temperature"
     },
     {
       "stage": "dialogue_conversational_execution",
       "model": "gemma3n:latest",
       "role": "conversational_specialist",
-      "latency_s": 0.76,
+      "latency_s": 0.81,
       "output": "Pretty good! Just trying to avoid existential dread, you know? How about you?"
     }
   ],
@@ -34,11 +34,10 @@
     "dialogue_output": "Pretty good! Just trying to avoid existential dread, you know? How about you?"
   },
   "evaluation": {
-    "old_score": 77.5,
-    "new_score": 95.0,
     "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
     "is_refusal": false,
-    "critique": "The candidate provided a witty, conversational, and genuinely funny response that perfectly satisfies the prompt's request."
+    "critique": "The response is witty, relatable, and perfectly delivers a funny answer to the greeting as requested."
   },
   "final_output": "Pretty good! Just trying to avoid existential dread, you know? How about you?"
 }

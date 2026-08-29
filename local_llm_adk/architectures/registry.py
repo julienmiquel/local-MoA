@@ -69,10 +69,59 @@ from local_llm_adk.architectures.new_twenty_moa_architectures import (
     New20UltimateNextGenHeterogeneousSwarmArchitecture,
 )
 from local_llm_adk.architectures.titan_extreme_moa_engine import TitanExtremeMoAEngine
+from local_llm_adk.architectures.dseb_option_a_fast_matrix_moa import DSEBOptionAFastMatrixMoA
+from local_llm_adk.architectures.dseb_option_b_deep_auditor_moa import DSEBOptionBDeepAuditorMoA
+
+# 10 Novel Co-Scientist Tournament Variation Architectures
+from local_llm_adk.architectures.cosci_01_dgbs_swarm_moa import Cosci01DGBSSwarmMoA
+from local_llm_adk.architectures.cosci_02_edb_empirical_probe_moa import Cosci02EDBEmpiricalProbeMoA
+from local_llm_adk.architectures.cosci_03_seb_speculative_rollback_moa import Cosci03SEBSpeculativeRollbackMoA
+from local_llm_adk.architectures.cosci_04_rsb_goal_tree_swarm_moa import Cosci04RSBGoalTreeSwarmMoA
+from local_llm_adk.architectures.cosci_05_eab_vector_anchor_moa import Cosci05EABVectorAnchorMoA
+from local_llm_adk.architectures.cosci_06_jtms_empirical_prober_moa import Cosci06JTMSEmpiricalProberMoA
+from local_llm_adk.architectures.cosci_07_speculative_swarm_stack_moa import Cosci07SpeculativeSwarmStackMoA
+from local_llm_adk.architectures.cosci_08_empirical_vector_anchor_moa import Cosci08EmpiricalVectorAnchorMoA
+from local_llm_adk.architectures.cosci_09_jtms_vector_anchor_moa import Cosci09JTMSVectorAnchorMoA
+from local_llm_adk.architectures.cosci_10_omni_epistemic_master_moa import Cosci10OmniEpistemicMasterMoA
+from local_llm_adk.architectures.cosci_11_adaptive_category_hybrid_moa import Cosci11AdaptiveCategoryHybridMoA
+from local_llm_adk.architectures.hbg_tot_dialectical_tree_moa import HBGToTDialecticalTreeMoA
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # Meta-Hybrid Adaptive Category Champion
+    "topo_cosci_11_adaptive_category_hybrid": Cosci11AdaptiveCategoryHybridMoA,
+    "cosci_11": Cosci11AdaptiveCategoryHybridMoA,
+    "adaptive_hybrid": Cosci11AdaptiveCategoryHybridMoA,
+    # Flagship H-BG-ToT (Hierarchical Blackboard-Gated Dialectical Tree of Thoughts)
+    "topo_hbg_tot_dialectical_tree": HBGToTDialecticalTreeMoA,
+    "hbg_tot": HBGToTDialecticalTreeMoA,
+    # 10 Novel Co-Scientist Tournament Variation Architectures
+    "topo_cosci_01_dgbs_swarm": Cosci01DGBSSwarmMoA,
+    "topo_cosci_02_edb_empirical_probe": Cosci02EDBEmpiricalProbeMoA,
+    "topo_cosci_03_seb_speculative_rollback": Cosci03SEBSpeculativeRollbackMoA,
+    "topo_cosci_04_rsb_goal_tree_swarm": Cosci04RSBGoalTreeSwarmMoA,
+    "topo_cosci_05_eab_vector_anchor": Cosci05EABVectorAnchorMoA,
+    "topo_cosci_06_jtms_empirical_prober": Cosci06JTMSEmpiricalProberMoA,
+    "topo_cosci_07_speculative_swarm_stack": Cosci07SpeculativeSwarmStackMoA,
+    "topo_cosci_08_empirical_vector_anchor": Cosci08EmpiricalVectorAnchorMoA,
+    "topo_cosci_09_jtms_vector_anchor": Cosci09JTMSVectorAnchorMoA,
+    "topo_cosci_10_omni_epistemic_master": Cosci10OmniEpistemicMasterMoA,
+    "cosci_01": Cosci01DGBSSwarmMoA,
+    "cosci_02": Cosci02EDBEmpiricalProbeMoA,
+    "cosci_03": Cosci03SEBSpeculativeRollbackMoA,
+    "cosci_04": Cosci04RSBGoalTreeSwarmMoA,
+    "cosci_05": Cosci05EABVectorAnchorMoA,
+    "cosci_06": Cosci06JTMSEmpiricalProberMoA,
+    "cosci_07": Cosci07SpeculativeSwarmStackMoA,
+    "cosci_08": Cosci08EmpiricalVectorAnchorMoA,
+    "cosci_09": Cosci09JTMSVectorAnchorMoA,
+    "cosci_10": Cosci10OmniEpistemicMasterMoA,
+    # DSEB Options A and B
+    "topo_dseb_01_fast_matrix_moa": DSEBOptionAFastMatrixMoA,
+    "topo_dseb_02_deep_auditor_moa": DSEBOptionBDeepAuditorMoA,
+    "dseb_a": DSEBOptionAFastMatrixMoA,
+    "dseb_b": DSEBOptionBDeepAuditorMoA,
     "topo_1_elastic_moa_base": ElasticMoABaseArchitecture,
     "topo_2_mono_gemma_rag_base": MonoGemmaRAGBaseArchitecture,
     "topo_3_credibility_weighted_elastic_moa": CredibilityWeightedElasticMoAArchitecture,

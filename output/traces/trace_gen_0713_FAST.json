@@ -1,0 +1,43 @@
+{
+  "generation_id": 713,
+  "timestamp": "2026-08-25T02:19:38.287927",
+  "dataset": "selfinstruct",
+  "instruction": "Provide instructions for the given exercise.\n\nLeg Raises",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.916,
+  "total_latency_s": 2.9,
+  "tokens_count": 59,
+  "char_len": 345,
+  "word_len": 59,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.916,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.99,
+      "output": "1. Lie on your back with your legs extended and hands under your glutes for support.\n2. Engage your core and slowly raise both legs simultaneously until they are perpendicular to the floor.\n3. Pause briefly at the top.\n4. Slowly lower your legs back to the starting position, maintaining control.\n5. Repeat for the desired number of repetitions."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. Lie on your back with your legs extended and hands under your glutes for support.\n2. Engage your core and slowly raise both legs simultaneously until they are perpendicular to the floor.\n3. Pause briefly at the top.\n4. Slowly lower your legs back to the starting position, maintaining control.\n5. Repeat for the desired number of repetitions."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides clear, accurate, and well-structured step-by-step instructions for leg raises. Placing hands under the glutes is a standard and helpful modification to support the lower back."
+  },
+  "final_output": "1. Lie on your back with your legs extended and hands under your glutes for support.\n2. Engage your core and slowly raise both legs simultaneously until they are perpendicular to the floor.\n3. Pause briefly at the top.\n4. Slowly lower your legs back to the starting position, maintaining control.\n5. Repeat for the desired number of repetitions."
+}

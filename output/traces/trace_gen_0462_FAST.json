@@ -1,0 +1,43 @@
+{
+  "generation_id": 462,
+  "timestamp": "2026-08-25T00:17:03.314042",
+  "dataset": "oasst",
+  "instruction": "How many days is it until Christmas?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.895,
+  "total_latency_s": 1.34,
+  "tokens_count": 2,
+  "char_len": 9,
+  "word_len": 2,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.895,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.44,
+      "output": "222 days."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "222 days."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a direct, concise, and natural answer to the prompt without any unnecessary fluff."
+  },
+  "final_output": "222 days."
+}

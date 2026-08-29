@@ -1,0 +1,43 @@
+{
+  "generation_id": 715,
+  "timestamp": "2026-08-25T02:20:01.775787",
+  "dataset": "selfinstruct",
+  "instruction": "Write down antonyms for the given word.\n\nlaureating",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.906,
+  "total_latency_s": 1.75,
+  "tokens_count": 9,
+  "char_len": 99,
+  "word_len": 9,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.906,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.84,
+      "output": "unlaureated, failing, losing, defeated, unsuccessful, rejected, dismissed, castigated, reprimanded."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "unlaureated, failing, losing, defeated, unsuccessful, rejected, dismissed, castigated, reprimanded."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a solid list of antonyms matching the verb/participle form of 'laureating' (e.g., castigating, reprimanding, rejecting), though 'unlaureated' deviates in part of speech."
+  },
+  "final_output": "unlaureated, failing, losing, defeated, unsuccessful, rejected, dismissed, castigated, reprimanded."
+}

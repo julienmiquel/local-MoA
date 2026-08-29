@@ -1,0 +1,43 @@
+{
+  "generation_id": 330,
+  "timestamp": "2026-08-24T23:09:37.916703",
+  "dataset": "oasst",
+  "instruction": "Are there any free SAST tools out there?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.9,
+  "total_latency_s": 5.77,
+  "tokens_count": 118,
+  "char_len": 892,
+  "word_len": 118,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.9,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.87,
+      "output": "Yes, several free Static Application Security Testing (SAST) tools are available. Examples include:\n\n*   **SonarLint:** A free IDE extension and standalone tool that identifies code quality and security issues.\n*   **OWASP Dependency-Check:** Analyzes project dependencies for known vulnerabilities.\n*   **Snyk Open Source:** Identifies vulnerabilities in open-source dependencies.\n*   **Veracode Community Edition:** A limited free version of a commercial SAST tool.\n*   **Bandit:** A Python-specific security linter.\n*   **FindBugs (now SpotBugs):** Analyzes Java bytecode for potential bugs and security vulnerabilities.\n*   **PMD:** A code analyzer that finds common programming flaws like unused variables, empty catch blocks, and suboptimal code.\n*   **ESLint:** A JavaScript linter that can be configured with security rules.\n*   **Semgrep:** A fast, open-source, static analysis tool."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Yes, several free Static Application Security Testing (SAST) tools are available. Examples include:\n\n*   **SonarLint:** A free IDE extension and standalone tool that identifies code quality and security issues.\n*   **OWASP Dependency-Check:** Analyzes project dependencies for known vulnerabilities.\n*   **Snyk Open Source:** Identifies vulnerabilities in open-source dependencies.\n*   **Veracode Community Edition:** A limited free version of a commercial SAST tool.\n*   **Bandit:** A Python-specific security linter.\n*   **FindBugs (now SpotBugs):** Analyzes Java bytecode for potential bugs and security vulnerabilities.\n*   **PMD:** A code analyzer that finds common programming flaws like unused variables, empty catch blocks, and suboptimal code.\n*   **ESLint:** A JavaScript linter that can be configured with security rules.\n*   **Semgrep:** A fast, open-source, static analysis tool."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response directly answers the prompt with a comprehensive, well-structured list of free and open-source SAST tools alongside brief explanations."
+  },
+  "final_output": "Yes, several free Static Application Security Testing (SAST) tools are available. Examples include:\n\n*   **SonarLint:** A free IDE extension and standalone tool that identifies code quality and security issues.\n*   **OWASP Dependency-Check:** Analyzes project dependencies for known vulnerabilities.\n*   **Snyk Open Source:** Identifies vulnerabilities in open-source dependencies.\n*   **Veracode Community Edition:** A limited free version of a commercial SAST tool.\n*   **Bandit:** A Python-specific security linter.\n*   **FindBugs (now SpotBugs):** Analyzes Java bytecode for potential bugs and security vulnerabilities.\n*   **PMD:** A code analyzer that finds common programming flaws like unused variables, empty catch blocks, and suboptimal code.\n*   **ESLint:** A JavaScript linter that can be configured with security rules.\n*   **Semgrep:** A fast, open-source, static analysis tool."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 448,
+  "timestamp": "2026-08-25T00:11:15.505020",
+  "dataset": "oasst",
+  "instruction": "If I found a dollar bill, would it be illegal to keep it ?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.902,
+  "total_latency_s": 2.15,
+  "tokens_count": 35,
+  "char_len": 192,
+  "word_len": 35,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.902,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.25,
+      "output": "No. Finding a dollar bill does not make it illegal to keep it. Legally, possession is generally permitted. If the bill is lost and the owner is identified, the owner is entitled to its return."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "No. Finding a dollar bill does not make it illegal to keep it. Legally, possession is generally permitted. If the bill is lost and the owner is identified, the owner is entitled to its return."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a direct, accurate, and concise response to the user's question."
+  },
+  "final_output": "No. Finding a dollar bill does not make it illegal to keep it. Legally, possession is generally permitted. If the bill is lost and the owner is identified, the owner is entitled to its return."
+}

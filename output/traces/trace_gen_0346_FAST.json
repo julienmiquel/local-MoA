@@ -1,0 +1,43 @@
+{
+  "generation_id": 346,
+  "timestamp": "2026-08-24T23:18:02.166713",
+  "dataset": "oasst",
+  "instruction": "What happened to schrodinger's cat?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.905,
+  "total_latency_s": 2.62,
+  "tokens_count": 50,
+  "char_len": 328,
+  "word_len": 50,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.905,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.71,
+      "output": "Schrödinger's cat is a thought experiment. It did not \"happen\" to anything. The thought experiment illustrates the paradoxes of applying quantum mechanics to everyday objects. The cat is neither definitively alive nor dead until the box is opened and the system is observed, according to the principles of quantum superposition."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Schrödinger's cat is a thought experiment. It did not \"happen\" to anything. The thought experiment illustrates the paradoxes of applying quantum mechanics to everyday objects. The cat is neither definitively alive nor dead until the box is opened and the system is observed, according to the principles of quantum superposition."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate cleverly addresses the literal phrasing of the prompt by clarifying that it is a thought experiment, while accurately explaining the concept of quantum superposition."
+  },
+  "final_output": "Schrödinger's cat is a thought experiment. It did not \"happen\" to anything. The thought experiment illustrates the paradoxes of applying quantum mechanics to everyday objects. The cat is neither definitively alive nor dead until the box is opened and the system is observed, according to the principles of quantum superposition."
+}

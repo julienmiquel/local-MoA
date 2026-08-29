@@ -1,0 +1,43 @@
+{
+  "generation_id": 100,
+  "timestamp": "2026-08-24T21:05:50.208777",
+  "dataset": "helpful_base",
+  "instruction": "What are some herbs I can dry out?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.886,
+  "total_latency_s": 1.85,
+  "tokens_count": 18,
+  "char_len": 132,
+  "word_len": 18,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.886,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.96,
+      "output": "Common herbs suitable for drying include: mint, rosemary, thyme, oregano, basil, sage, lavender, chamomile, lemon balm, and parsley."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Common herbs suitable for drying include: mint, rosemary, thyme, oregano, basil, sage, lavender, chamomile, lemon balm, and parsley."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response directly and accurately lists common herbs suitable for drying, fully answering the prompt in a clear and concise manner."
+  },
+  "final_output": "Common herbs suitable for drying include: mint, rosemary, thyme, oregano, basil, sage, lavender, chamomile, lemon balm, and parsley."
+}

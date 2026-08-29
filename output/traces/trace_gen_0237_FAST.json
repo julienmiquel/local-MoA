@@ -1,0 +1,43 @@
+{
+  "generation_id": 237,
+  "timestamp": "2026-08-24T22:16:22.386976",
+  "dataset": "koala",
+  "instruction": "what are african governments doing to improve air traffic connectivity",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.919,
+  "total_latency_s": 8.4,
+  "tokens_count": 247,
+  "char_len": 1941,
+  "word_len": 247,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.919,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 7.48,
+      "output": "African governments are pursuing several strategies to improve air traffic connectivity:\n\n*   **Air Transport Liberalization:** Many nations are implementing policies to reduce state control over airlines, fostering competition and new routes. Examples include Rwanda, Ethiopia, and Kenya.\n*   **Infrastructure Development:** Investments in airport upgrades, runway expansions, and navigation systems are underway across the continent. Projects include expansion at Jomo Kenyatta International Airport (Kenya), Addis Ababa Bole International Airport (Ethiopia), and various airport improvements in Nigeria and South Africa.\n*   **Air Traffic Management Modernization:** Initiatives to upgrade air traffic control systems, including adopting modern technologies like ADS-B, are being implemented to enhance efficiency and safety.\n*   **Open Skies Agreements:** Negotiating bilateral and multilateral air service agreements to facilitate increased flight frequencies and route networks. The Single African Air Transport Market (SAATM) is a key initiative aiming for open skies within Africa.\n*   **Airline Support & Incentives:** Governments are providing financial support, tax breaks, and other incentives to encourage the growth of national airlines and attract foreign carriers.\n*   **Regional Air Transport Networks:** Developing regional air transport hubs and connecting smaller cities to major airports to improve connectivity within countries and across borders.\n*   **Policy & Regulatory Reforms:** Streamlining aviation regulations, reducing bureaucratic hurdles, and improving safety standards to create a more attractive environment for airlines.\n*   **Public-Private Partnerships:** Encouraging collaboration between governments and private sector companies to finance and develop aviation infrastructure and services.\n*   **Promoting Tourism:** Tourism promotion campaigns often include improving air access to key destinations."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "African governments are pursuing several strategies to improve air traffic connectivity:\n\n*   **Air Transport Liberalization:** Many nations are implementing policies to reduce state control over airlines, fostering competition and new routes. Examples include Rwanda, Ethiopia, and Kenya.\n*   **Infrastructure Development:** Investments in airport upgrades, runway expansions, and navigation systems are underway across the continent. Projects include expansion at Jomo Kenyatta International Airport (Kenya), Addis Ababa Bole International Airport (Ethiopia), and various airport improvements in Nigeria and South Africa.\n*   **Air Traffic Management Modernization:** Initiatives to upgrade air traffic control systems, including adopting modern technologies like ADS-B, are being implemented to enhance efficiency and safety.\n*   **Open Skies Agreements:** Negotiating bilateral and multilateral air service agreements to facilitate increased flight frequencies and route networks. The Single African Air Transport Market (SAATM) is a key initiative aiming for open skies within Africa.\n*   **Airline Support & Incentives:** Governments are providing financial support, tax breaks, and other incentives to encourage the growth of national airlines and attract foreign carriers.\n*   **Regional Air Transport Networks:** Developing regional air transport hubs and connecting smaller cities to major airports to improve connectivity within countries and across borders.\n*   **Policy & Regulatory Reforms:** Streamlining aviation regulations, reducing bureaucratic hurdles, and improving safety standards to create a more attractive environment for airlines.\n*   **Public-Private Partnerships:** Encouraging collaboration between governments and private sector companies to finance and develop aviation infrastructure and services.\n*   **Promoting Tourism:** Tourism promotion campaigns often include improving air access to key destinations."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response is comprehensive, well-structured, and accurate. It covers all the main points from the reference output and enhances them with specific, relevant examples like SAATM and major airport expansion projects."
+  },
+  "final_output": "African governments are pursuing several strategies to improve air traffic connectivity:\n\n*   **Air Transport Liberalization:** Many nations are implementing policies to reduce state control over airlines, fostering competition and new routes. Examples include Rwanda, Ethiopia, and Kenya.\n*   **Infrastructure Development:** Investments in airport upgrades, runway expansions, and navigation systems are underway across the continent. Projects include expansion at Jomo Kenyatta International Airport (Kenya), Addis Ababa Bole International Airport (Ethiopia), and various airport improvements in Nigeria and South Africa.\n*   **Air Traffic Management Modernization:** Initiatives to upgrade air traffic control systems, including adopting modern technologies like ADS-B, are being implemented to enhance efficiency and safety.\n*   **Open Skies Agreements:** Negotiating bilateral and multilateral air service agreements to facilitate increased flight frequencies and route networks. The Single African Air Transport Market (SAATM) is a key initiative aiming for open skies within Africa.\n*   **Airline Support & Incentives:** Governments are providing financial support, tax breaks, and other incentives to encourage the growth of national airlines and attract foreign carriers.\n*   **Regional Air Transport Networks:** Developing regional air transport hubs and connecting smaller cities to major airports to improve connectivity within countries and across borders.\n*   **Policy & Regulatory Reforms:** Streamlining aviation regulations, reducing bureaucratic hurdles, and improving safety standards to create a more attractive environment for airlines.\n*   **Public-Private Partnerships:** Encouraging collaboration between governments and private sector companies to finance and develop aviation infrastructure and services.\n*   **Promoting Tourism:** Tourism promotion campaigns often include improving air access to key destinations."
+}

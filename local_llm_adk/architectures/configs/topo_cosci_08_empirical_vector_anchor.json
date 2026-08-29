@@ -1,0 +1,30 @@
+{
+  "topology_id": "topo_cosci_08_empirical_vector_anchor",
+  "name": "Topo Cosci 08: Empirical Vector Anchor Blackboard",
+  "description": "Synergistic EDB + EAB hybrid combining dual-channel ground truth validation (Vector RAG + AST Python Probes) with mid-stream Correction Traces.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "reasoner": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.3,
+      "max_tokens": 300
+    },
+    "vector_auditor": {
+      "top_k": 2
+    },
+    "empirical_probe_sandbox": {
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 674,
+  "timestamp": "2026-08-25T02:03:07.291925",
+  "dataset": "selfinstruct",
+  "instruction": "Enter the words that satisfy the given condition.\n\n5 Countries that Start with S",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.913,
+  "total_latency_s": 1.47,
+  "tokens_count": 5,
+  "char_len": 46,
+  "word_len": 5,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.913,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.56,
+      "output": "Spain, Sweden, Switzerland, Singapore, Serbia."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Spain, Sweden, Switzerland, Singapore, Serbia."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response perfectly follows all instructions, providing five valid countries that start with the letter S."
+  },
+  "final_output": "Spain, Sweden, Switzerland, Singapore, Serbia."
+}

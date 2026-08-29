@@ -1,0 +1,76 @@
+{
+  "generation_id": 224,
+  "timestamp": "2026-08-24T22:10:26.732675",
+  "dataset": "koala",
+  "instruction": "i'm working on a spatial analysis project and am looking for questions I can answer with it related housing and crime analysis, do you have suggestions?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.949,
+  "total_latency_s": 28.06,
+  "tokens_count": 375,
+  "char_len": 2439,
+  "word_len": 375,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 0.949,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to find relevant questions that can be answered using a spatial analysis project focused on housing and crime analysis. The user aims to leverage the insights from such an analysis for their project in understanding the relationship between housing and crime, which could potentially lead to better decision-making or problem-solving related to these areas."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Certainly! Here are some questions that could be related to housing and crime analysis, along with their potential answers:\n\n1. How does the distribution of housing in different areas correlate with crime rates?\n2. What is the relationship between the number of households per square kilometer (km²) and crime rates in urban and rural areas?\n3. How do changes in crime rates affect the distribution of housing in a given area?\n4. Can you identify any specific neighborhoods or districts that have higher crime rates compared to others?\n5. What is the impact of gentrification on housing prices and crime rates in certain neighborhoods?\n6. How does the presence of public transportation infrastructure influence crime rates in urban areas?\n7. What are the factors contributing to the increase in violent crimes in a specific neighborhood over time?\n8. Can you compare the crime rates between different types of housing (e.g., single-family homes, multi-story buildings)?\n9. How do changes in zoning laws and land use affect crime rates in residential areas?\n10. What is the correlation between the number of households per capita and crime rates in urban and rural areas?\n\nThese questions cover a range of topics related to housing and crime analysis, making them suitable for a spatial analysis project focused on these themes."
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "Certainly! Here are some potential questions you could ask in your spatial analysis",
+      "output": "Certainly! Here are some potential questions you could ask in your spatial analysis"
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here's a synthesized outline for your spatial analysis project related to housing and crime:\n\nI. **Housing Distribution and Crime Correlation**\n\nA. How does the distribution of housing in different areas correlate with crime rates?\n1. Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n2. Are there any specific types of housing (e.g., apartments, single-family homes) more or less likely to be found in high-crime vs. low-crime areas?\n\nB. What is the relationship between the number of households per square kilometer (km²)?\n1. Is there a positive correlation between household density and crime rates?\n2. Are there any specific types of housing that are associated with higher or lower crime rates based on population density?\n\nC. How does the distribution of housing in different areas affect crime rates?\n1. Do areas with more homogeneous housing stock (e.g., single-family homes) tend to have lower crime rates than areas with more mixed housing stock (e.g., apartments)?\n2. Are there any specific types of housing that are associated with higher or lower crime rates based on housing type?\n\nII. **Spatial Analysis Questions**\n\nA. What is the relationship between crime rates and population density?\n1. Is there a positive correlation between crime rates and population density in different areas?\n2. Do areas with high population density tend to have higher crime rates than areas with low population density?\n\nB. How does housing type affect crime rates?\n1. Are single-family homes associated with lower or higher crime rates compared to apartments?\n2. Are there any specific types of housing that are more or less likely to be found in high-crime vs. low-crime areas?\n\nC. What is"
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The spatial analysis project you're working on involves examining how housing distribution and crime correlation are related. Here's a summary of the key points:\n\n1. **Housing Distribution and Crime Correlation**\n   - Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n   - Are there any specific types of housing (e.g., apartments, single-family homes) that correlate with crime rates?\n\nThis summary captures the main objectives of your spatial analysis project related to housing and crime."
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "Here are some questions you can answer with your spatial analysis project related to housing and crime analysis, based on the provided framework:\n\n**Housing Distribution and Crime Correlation:**\n\n* Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n* Are there any specific types of housing (e.g., apartments, single-family homes, multi-unit dwellings) that correlate with crime rates?\n* Is there a relationship between the age of housing stock and crime rates in specific areas?\n* Does the prevalence of subsidized housing correlate with crime rates in surrounding neighborhoods?\n* How does the affordability of housing in a given area relate to the types and frequencies of crime?\n* Are there spatial clusters of particular housing types that coincide with higher or lower crime rates?\n* Does the proximity of certain housing types to commercial areas or public transportation influence crime rates?\n* How does the mix of housing types within a neighborhood relate to overall crime levels?\n* Is there a correlation between the vacancy rates of housing units and crime rates in those areas?\n* Does the spatial distribution of different housing tenure types (e.g., owner-occupied, renter-occupied) correlate with different types of crime?\n\n**Specific Crime Types and Housing:**\n\n* Are certain types of crime (e.g., burglary, robbery, violent crime) more prevalent in specific housing types?\n* Does the spatial distribution of domestic violence incidents correlate with the type of housing involved?\n* Is there a relationship between the density of transient housing (e.g., short-term rentals) and specific crime types?\n* How does the spatial distribution of property crime vary across different housing densities?\n* Are there differences in the spatial patterns of vehicle theft and crime related to residential dwellings based on housing type?\n* Does the presence of gated communities or other housing security features correlate with lower crime rates?\n* How does the spatial distribution of public housing and crime differ from privately owned housing?\n* Is there a relationship between the concentration of low-income housing and the incidence of certain crimes?\n* Does the spatial arrangement of housing contribute to opportunities for crime (e.g., visibility, escape routes)?\n* How does the proximity of housing to green spaces or areas with limited surveillance influence crime rates?"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "Certainly! Here are some potential questions you could ask in your spatial analysis",
+    "qwen_facts": "Certainly! Here are some questions that could be related to housing and crime analysis, along with their potential answers:\n\n1. How does the distribution of housing in different areas correlate with crime rates?\n2. What is the relationship between the number of households per square kilometer (km²) and crime rates in urban and rural areas?\n3. How do changes in crime rates affect the distribution of housing in a given area?\n4. Can you identify any specific neighborhoods or districts that have higher crime rates compared to others?\n5. What is the impact of gentrification on housing prices and crime rates in certain neighborhoods?\n6. How does the presence of public transportation infrastructure influence crime rates in urban areas?\n7. What are the factors contributing to the increase in violent crimes in a specific neighborhood over time?\n8. Can you compare the crime rates between different types of housing (e.g., single-family homes, multi-story buildings)?\n9. How do changes in zoning laws and land use affect crime rates in residential areas?\n10. What is the correlation between the number of households per capita and crime rates in urban and rural areas?\n\nThese questions cover a range of topics related to housing and crime analysis, making them suitable for a spatial analysis project focused on these themes.",
+    "unified_scaffold": "Here's a synthesized outline for your spatial analysis project related to housing and crime:\n\nI. **Housing Distribution and Crime Correlation**\n\nA. How does the distribution of housing in different areas correlate with crime rates?\n1. Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n2. Are there any specific types of housing (e.g., apartments, single-family homes) more or less likely to be found in high-crime vs. low-crime areas?\n\nB. What is the relationship between the number of households per square kilometer (km²)?\n1. Is there a positive correlation between household density and crime rates?\n2. Are there any specific types of housing that are associated with higher or lower crime rates based on population density?\n\nC. How does the distribution of housing in different areas affect crime rates?\n1. Do areas with more homogeneous housing stock (e.g., single-family homes) tend to have lower crime rates than areas with more mixed housing stock (e.g., apartments)?\n2. Are there any specific types of housing that are associated with higher or lower crime rates based on housing type?\n\nII. **Spatial Analysis Questions**\n\nA. What is the relationship between crime rates and population density?\n1. Is there a positive correlation between crime rates and population density in different areas?\n2. Do areas with high population density tend to have higher crime rates than areas with low population density?\n\nB. How does housing type affect crime rates?\n1. Are single-family homes associated with lower or higher crime rates compared to apartments?\n2. Are there any specific types of housing that are more or less likely to be found in high-crime vs. low-crime areas?\n\nC. What is",
+    "sanitized_scaffold": "The spatial analysis project you're working on involves examining how housing distribution and crime correlation are related. Here's a summary of the key points:\n\n1. **Housing Distribution and Crime Correlation**\n   - Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n   - Are there any specific types of housing (e.g., apartments, single-family homes) that correlate with crime rates?\n\nThis summary captures the main objectives of your spatial analysis project related to housing and crime."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides an extensive, well-structured, and highly relevant list of questions specifically tailored to spatial analysis of housing and crime."
+  },
+  "final_output": "Here are some questions you can answer with your spatial analysis project related to housing and crime analysis, based on the provided framework:\n\n**Housing Distribution and Crime Correlation:**\n\n* Does the density of housing in high-crime areas differ significantly from that in low-crime areas?\n* Are there any specific types of housing (e.g., apartments, single-family homes, multi-unit dwellings) that correlate with crime rates?\n* Is there a relationship between the age of housing stock and crime rates in specific areas?\n* Does the prevalence of subsidized housing correlate with crime rates in surrounding neighborhoods?\n* How does the affordability of housing in a given area relate to the types and frequencies of crime?\n* Are there spatial clusters of particular housing types that coincide with higher or lower crime rates?\n* Does the proximity of certain housing types to commercial areas or public transportation influence crime rates?\n* How does the mix of housing types within a neighborhood relate to overall crime levels?\n* Is there a correlation between the vacancy rates of housing units and crime rates in those areas?\n* Does the spatial distribution of different housing tenure types (e.g., owner-occupied, renter-occupied) correlate with different types of crime?\n\n**Specific Crime Types and Housing:**\n\n* Are certain types of crime (e.g., burglary, robbery, violent crime) more prevalent in specific housing types?\n* Does the spatial distribution of domestic violence incidents correlate with the type of housing involved?\n* Is there a relationship between the density of transient housing (e.g., short-term rentals) and specific crime types?\n* How does the spatial distribution of property crime vary across different housing densities?\n* Are there differences in the spatial patterns of vehicle theft and crime related to residential dwellings based on housing type?\n* Does the presence of gated communities or other housing security features correlate with lower crime rates?\n* How does the spatial distribution of public housing and crime differ from privately owned housing?\n* Is there a relationship between the concentration of low-income housing and the incidence of certain crimes?\n* Does the spatial arrangement of housing contribute to opportunities for crime (e.g., visibility, escape routes)?\n* How does the proximity of housing to green spaces or areas with limited surveillance influence crime rates?"
+}

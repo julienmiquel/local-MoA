@@ -1,0 +1,43 @@
+{
+  "generation_id": 14,
+  "timestamp": "2026-08-24T20:44:09.825128",
+  "dataset": "helpful_base",
+  "instruction": "What are the best exercises for beginners?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.94,
+  "total_latency_s": 2.49,
+  "tokens_count": 40,
+  "char_len": 281,
+  "word_len": 40,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.94,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.55,
+      "output": "Bodyweight exercises are excellent for beginners. These include squats, push-ups (modified on knees if needed), planks, lunges, and glute bridges. Cardio options like walking, jogging, and cycling are also suitable. Focus on proper form and gradually increase repetitions and sets."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Bodyweight exercises are excellent for beginners. These include squats, push-ups (modified on knees if needed), planks, lunges, and glute bridges. Cardio options like walking, jogging, and cycling are also suitable. Focus on proper form and gradually increase repetitions and sets."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, highly appropriate list of beginner exercises that closely aligns with the reference answer. Adding advice on form and modifications enhances its usefulness without being overly verbose."
+  },
+  "final_output": "Bodyweight exercises are excellent for beginners. These include squats, push-ups (modified on knees if needed), planks, lunges, and glute bridges. Cardio options like walking, jogging, and cycling are also suitable. Focus on proper form and gradually increase repetitions and sets."
+}

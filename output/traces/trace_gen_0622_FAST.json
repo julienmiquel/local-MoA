@@ -1,0 +1,43 @@
+{
+  "generation_id": 622,
+  "timestamp": "2026-08-25T01:42:32.830949",
+  "dataset": "selfinstruct",
+  "instruction": "A list of all movies that meet the criteria given should be compiled.\n\nmovies directed by Spike Lee by release date",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.94,
+  "total_latency_s": 5.95,
+  "tokens_count": 59,
+  "char_len": 354,
+  "word_len": 59,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.94,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.01,
+      "output": "1.  *She's Gotta Have It* (1986)\n2.  *School Daze* (1988)\n3.  *Do the Right Thing* (1989)\n4.  *Mo' Better Blues* (1990)\n5.  *Malcolm X* (1992)\n6.  *Clockers* (1995)\n7.  *Get on the Bus* (1996)\n8.  *Summer of Sam* (1999)\n9.  *Inside Man* (2006)\n10. *Passing Strange* (2009)\n11. *BlacKkKlansman* (2018)\n12. *Da 5 Bloods* (2020)\n13. *American Utopia* (2020)"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1.  *She's Gotta Have It* (1986)\n2.  *School Daze* (1988)\n3.  *Do the Right Thing* (1989)\n4.  *Mo' Better Blues* (1990)\n5.  *Malcolm X* (1992)\n6.  *Clockers* (1995)\n7.  *Get on the Bus* (1996)\n8.  *Summer of Sam* (1999)\n9.  *Inside Man* (2006)\n10. *Passing Strange* (2009)\n11. *BlacKkKlansman* (2018)\n12. *Da 5 Bloods* (2020)\n13. *American Utopia* (2020)"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 55.0,
+    "is_refusal": false,
+    "critique": "The candidate response fails to provide a comprehensive list of Spike Lee's filmography. It misses major feature films such as Jungle Fever, Crooklyn, He Got Game, 25th Hour, and Chi-Raq."
+  },
+  "final_output": "1.  *She's Gotta Have It* (1986)\n2.  *School Daze* (1988)\n3.  *Do the Right Thing* (1989)\n4.  *Mo' Better Blues* (1990)\n5.  *Malcolm X* (1992)\n6.  *Clockers* (1995)\n7.  *Get on the Bus* (1996)\n8.  *Summer of Sam* (1999)\n9.  *Inside Man* (2006)\n10. *Passing Strange* (2009)\n11. *BlacKkKlansman* (2018)\n12. *Da 5 Bloods* (2020)\n13. *American Utopia* (2020)"
+}

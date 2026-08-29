@@ -1,0 +1,43 @@
+{
+  "generation_id": 262,
+  "timestamp": "2026-08-24T22:26:11.814011",
+  "dataset": "koala",
+  "instruction": "Explain sarcoidosis to me like I’m a five year old",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.961,
+  "total_latency_s": 3.15,
+  "tokens_count": 65,
+  "char_len": 371,
+  "word_len": 65,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 0.961,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 2.19,
+      "output": "Imagine your body has tiny little soldiers that are supposed to protect you from germs. Sometimes, these soldiers get a little confused and start attacking parts of your body, like your lungs or skin. That's kind of like sarcoidosis! It can make you feel tired or cough, and doctors help fix it with medicine. It's not contagious, so you can't catch it from someone else."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Imagine your body has tiny little soldiers that are supposed to protect you from germs. Sometimes, these soldiers get a little confused and start attacking parts of your body, like your lungs or skin. That's kind of like sarcoidosis! It can make you feel tired or cough, and doctors help fix it with medicine. It's not contagious, so you can't catch it from someone else."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response uses a great, age-appropriate metaphor to explain the immune system and sarcoidosis simply and clearly to a five-year-old."
+  },
+  "final_output": "Imagine your body has tiny little soldiers that are supposed to protect you from germs. Sometimes, these soldiers get a little confused and start attacking parts of your body, like your lungs or skin. That's kind of like sarcoidosis! It can make you feel tired or cough, and doctors help fix it with medicine. It's not contagious, so you can't catch it from someone else."
+}

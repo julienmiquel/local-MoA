@@ -1,0 +1,39 @@
+{
+  "topology_id": "topo_cosci_07_speculative_swarm_stack",
+  "name": "Topo Cosci 07: Speculative Swarm Stack",
+  "description": "Synergistic SEB + RSB hybrid deploying a decentralized ReAct swarm across Goal Tree branches with per-branch versioned speculative stacks and cross-worker conflict broadcasting.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "swarm_proposers": [
+      {
+        "role": "branch_proposer_alpha",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.4,
+        "max_tokens": 220
+      },
+      {
+        "role": "branch_proposer_beta",
+        "model": "smollm2:1.7b",
+        "temperature": 0.3,
+        "max_tokens": 220
+      }
+    ],
+    "speculative_stack": {
+      "max_rollbacks": 3
+    },
+    "nli_cross_auditor": {
+      "engine": "dual_tier",
+      "model": "deepseek-r1:1.5b"
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

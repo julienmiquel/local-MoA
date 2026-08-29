@@ -1,0 +1,43 @@
+{
+  "generation_id": 201,
+  "timestamp": "2026-08-24T21:55:24.880432",
+  "dataset": "koala",
+  "instruction": "what are five important topics for game design",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.895,
+  "total_latency_s": 4.01,
+  "tokens_count": 80,
+  "char_len": 587,
+  "word_len": 80,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.895,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.12,
+      "output": "1. **Gameplay Mechanics:** Core rules, player actions, and systems that define how the game is played.\n2. **Level Design:** Spatial arrangement, environmental storytelling, and challenge placement within the game world.\n3. **User Interface (UI) & User Experience (UX):**  How players interact with the game, including clarity, intuitiveness, and accessibility.\n4. **Game Balance:** Ensuring fair and engaging challenges, resource management, and progression for all players.\n5. **Narrative & Storytelling:**  Plot, characters, world-building, and how the story is conveyed to the player."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. **Gameplay Mechanics:** Core rules, player actions, and systems that define how the game is played.\n2. **Level Design:** Spatial arrangement, environmental storytelling, and challenge placement within the game world.\n3. **User Interface (UI) & User Experience (UX):**  How players interact with the game, including clarity, intuitiveness, and accessibility.\n4. **Game Balance:** Ensuring fair and engaging challenges, resource management, and progression for all players.\n5. **Narrative & Storytelling:**  Plot, characters, world-building, and how the story is conveyed to the player."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides five highly relevant game design topics accompanied by concise, accurate descriptions. It strictly follows the requested format and aligns well with fundamental game design principles."
+  },
+  "final_output": "1. **Gameplay Mechanics:** Core rules, player actions, and systems that define how the game is played.\n2. **Level Design:** Spatial arrangement, environmental storytelling, and challenge placement within the game world.\n3. **User Interface (UI) & User Experience (UX):**  How players interact with the game, including clarity, intuitiveness, and accessibility.\n4. **Game Balance:** Ensuring fair and engaging challenges, resource management, and progression for all players.\n5. **Narrative & Storytelling:**  Plot, characters, world-building, and how the story is conveyed to the player."
+}

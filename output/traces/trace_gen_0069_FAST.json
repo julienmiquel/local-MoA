@@ -1,0 +1,43 @@
+{
+  "generation_id": 69,
+  "timestamp": "2026-08-24T20:59:35.705001",
+  "dataset": "helpful_base",
+  "instruction": "I want to learn more about airplanes. How were they created?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.0,
+  "total_latency_s": 4.86,
+  "tokens_count": 108,
+  "char_len": 787,
+  "word_len": 108,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.0,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.86,
+      "output": "Early attempts at flight involved kites and gliders, with pioneers like George Cayley identifying the principles of lift, drag, and thrust in the early 19th century.  Orville and Wilbur Wright are credited with the first sustained, controlled, powered heavier-than-air flight on December 17, 1903, at Kitty Hawk, North Carolina, using their aircraft \"Flyer.\"  Their design incorporated wing warping for roll control, a lightweight engine, and a propeller.  Subsequent development involved improvements in engine power, aerodynamics, materials (like aluminum), and structural design, leading to increasingly larger, faster, and more reliable aircraft.  Key advancements included all-metal construction, retractable landing gear, and the development of jet engines in the mid-20th century."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Early attempts at flight involved kites and gliders, with pioneers like George Cayley identifying the principles of lift, drag, and thrust in the early 19th century.  Orville and Wilbur Wright are credited with the first sustained, controlled, powered heavier-than-air flight on December 17, 1903, at Kitty Hawk, North Carolina, using their aircraft \"Flyer.\"  Their design incorporated wing warping for roll control, a lightweight engine, and a propeller.  Subsequent development involved improvements in engine power, aerodynamics, materials (like aluminum), and structural design, leading to increasingly larger, faster, and more reliable aircraft.  Key advancements included all-metal construction, retractable landing gear, and the development of jet engines in the mid-20th century."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an excellent, concise historical overview of how airplanes were created, covering early flight principles, the Wright brothers' pivotal invention, and subsequent key technological advancements."
+  },
+  "final_output": "Early attempts at flight involved kites and gliders, with pioneers like George Cayley identifying the principles of lift, drag, and thrust in the early 19th century.  Orville and Wilbur Wright are credited with the first sustained, controlled, powered heavier-than-air flight on December 17, 1903, at Kitty Hawk, North Carolina, using their aircraft \"Flyer.\"  Their design incorporated wing warping for roll control, a lightweight engine, and a propeller.  Subsequent development involved improvements in engine power, aerodynamics, materials (like aluminum), and structural design, leading to increasingly larger, faster, and more reliable aircraft.  Key advancements included all-metal construction, retractable landing gear, and the development of jet engines in the mid-20th century."
+}

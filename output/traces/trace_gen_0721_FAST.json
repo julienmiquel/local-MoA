@@ -1,0 +1,43 @@
+{
+  "generation_id": 721,
+  "timestamp": "2026-08-25T02:21:27.241544",
+  "dataset": "selfinstruct",
+  "instruction": "Extract the address of the property from the \"About this space\" section of Airbnb.\n\nTucked in the foothills of the quaint historic mining town of Grass Valley, CA this funky and spacious chalet invites you to experience the great outdoors with family, friends and pets. Enjoy the hot tub, basketball court, treehouse, kids rooms, bbq, fire-pit, outdoor theater, and more. One hour from Tahoe and 10 minutes to town, you’re never short of things to explore.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.096,
+  "total_latency_s": 2.6,
+  "tokens_count": 35,
+  "char_len": 196,
+  "word_len": 35,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.096,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.5,
+      "output": "The provided text does not contain a specific address. It describes the location as \"Grass Valley, CA\" and mentions it's one hour from Tahoe and 10 minutes to town, but no street address is given."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The provided text does not contain a specific address. It describes the location as \"Grass Valley, CA\" and mentions it's one hour from Tahoe and 10 minutes to town, but no street address is given."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 75.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly identifies 'Grass Valley, CA' from the text, but provides an unnecessary conversational explanation about the lack of a full street address instead of directly extracting the available location."
+  },
+  "final_output": "The provided text does not contain a specific address. It describes the location as \"Grass Valley, CA\" and mentions it's one hour from Tahoe and 10 minutes to town, but no street address is given."
+}

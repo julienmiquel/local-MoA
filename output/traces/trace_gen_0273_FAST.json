@@ -1,0 +1,43 @@
+{
+  "generation_id": 273,
+  "timestamp": "2026-08-24T22:34:05.550728",
+  "dataset": "koala",
+  "instruction": "How can I calculate the amount of variations on a 3x4 table?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.818,
+  "total_latency_s": 7.92,
+  "tokens_count": 98,
+  "char_len": 559,
+  "word_len": 98,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 4.818,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.1,
+      "output": "The number of variations on a 3x4 table depends on what constitutes a variation. If each cell can be filled with a specific number of options, the total number of variations is calculated by multiplying the number of options for each cell.  Without specified options, assuming each cell can be filled with any value, the number of variations is infinite. If each cell has a fixed number of options, the calculation is: (number of options per cell)^ (total number of cells). In this case, if each of the 12 cells has 'n' options, the total variations are n^12."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The number of variations on a 3x4 table depends on what constitutes a variation. If each cell can be filled with a specific number of options, the total number of variations is calculated by multiplying the number of options for each cell.  Without specified options, assuming each cell can be filled with any value, the number of variations is infinite. If each cell has a fixed number of options, the calculation is: (number of options per cell)^ (total number of cells). In this case, if each of the 12 cells has 'n' options, the total variations are n^12."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response correctly identifies that the instruction is underspecified and explains how to calculate variations based on combinatorial principles (n^12 for a 12-cell table). It provides a far more mathematically sound and complete answer than the reference output."
+  },
+  "final_output": "The number of variations on a 3x4 table depends on what constitutes a variation. If each cell can be filled with a specific number of options, the total number of variations is calculated by multiplying the number of options for each cell.  Without specified options, assuming each cell can be filled with any value, the number of variations is infinite. If each cell has a fixed number of options, the calculation is: (number of options per cell)^ (total number of cells). In this case, if each of the 12 cells has 'n' options, the total variations are n^12."
+}

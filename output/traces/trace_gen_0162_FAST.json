@@ -1,0 +1,43 @@
+{
+  "generation_id": 162,
+  "timestamp": "2026-08-24T21:32:22.321976",
+  "dataset": "koala",
+  "instruction": "Tell me something I don’t know",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.916,
+  "total_latency_s": 1.57,
+  "tokens_count": 11,
+  "char_len": 54,
+  "word_len": 11,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.916,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.65,
+      "output": "The platypus is one of the few mammals that lays eggs."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The platypus is one of the few mammals that lays eggs."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a direct, interesting trivia fact as requested. While the fact about platypuses laying eggs is relatively well-known trivia, it strictly follows the open-ended prompt."
+  },
+  "final_output": "The platypus is one of the few mammals that lays eggs."
+}

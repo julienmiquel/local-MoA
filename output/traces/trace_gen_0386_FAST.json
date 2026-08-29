@@ -1,0 +1,43 @@
+{
+  "generation_id": 386,
+  "timestamp": "2026-08-24T23:36:55.390628",
+  "dataset": "oasst",
+  "instruction": "What type of Rifle is an AK47?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.907,
+  "total_latency_s": 1.61,
+  "tokens_count": 8,
+  "char_len": 58,
+  "word_len": 8,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.907,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.7,
+      "output": "The AK-47 is a selective-fire, gas-operated assault rifle."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The AK-47 is a selective-fire, gas-operated assault rifle."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The response directly and accurately answers the question by identifying the AK-47 as an assault rifle, providing additional relevant technical context concisely."
+  },
+  "final_output": "The AK-47 is a selective-fire, gas-operated assault rifle."
+}

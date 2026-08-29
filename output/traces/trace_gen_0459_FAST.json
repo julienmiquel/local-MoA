@@ -1,0 +1,43 @@
+{
+  "generation_id": 459,
+  "timestamp": "2026-08-25T00:16:30.205709",
+  "dataset": "oasst",
+  "instruction": "What's the current date?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.021,
+  "total_latency_s": 1.57,
+  "tokens_count": 3,
+  "char_len": 16,
+  "word_len": 3,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.021,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.55,
+      "output": "October 26, 2023"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "October 26, 2023"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a direct, concise response to the user prompt without unnecessary disclaimers or verbosity."
+  },
+  "final_output": "October 26, 2023"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 260,
+  "timestamp": "2026-08-24T22:25:56.934456",
+  "dataset": "koala",
+  "instruction": "What are the wavelengths of light emitted by metals depending on their temperature?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.897,
+  "total_latency_s": 3.93,
+  "tokens_count": 94,
+  "char_len": 688,
+  "word_len": 94,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.897,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.03,
+      "output": "Metals emit light across a spectrum of wavelengths that shifts towards shorter wavelengths (higher frequencies) as temperature increases, described by black-body radiation.  The specific wavelengths emitted depend on the metal's temperature and its emissivity.  At low temperatures, metals emit primarily infrared radiation. As temperature rises, they begin to emit visible light, starting with dull red at lower temperatures and progressing to brighter red, orange, yellow, white, and eventually blue as temperature increases.  The exact spectral distribution is detailed by Planck's law.  Specific emission lines also arise from electron transitions within the metal's atomic structure."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Metals emit light across a spectrum of wavelengths that shifts towards shorter wavelengths (higher frequencies) as temperature increases, described by black-body radiation.  The specific wavelengths emitted depend on the metal's temperature and its emissivity.  At low temperatures, metals emit primarily infrared radiation. As temperature rises, they begin to emit visible light, starting with dull red at lower temperatures and progressing to brighter red, orange, yellow, white, and eventually blue as temperature increases.  The exact spectral distribution is detailed by Planck's law.  Specific emission lines also arise from electron transitions within the metal's atomic structure."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a detailed, scientifically accurate explanation of thermal emission in metals, correctly detailing black-body radiation, Planck's law, and the shift from infrared to visible spectra as temperature increases."
+  },
+  "final_output": "Metals emit light across a spectrum of wavelengths that shifts towards shorter wavelengths (higher frequencies) as temperature increases, described by black-body radiation.  The specific wavelengths emitted depend on the metal's temperature and its emissivity.  At low temperatures, metals emit primarily infrared radiation. As temperature rises, they begin to emit visible light, starting with dull red at lower temperatures and progressing to brighter red, orange, yellow, white, and eventually blue as temperature increases.  The exact spectral distribution is detailed by Planck's law.  Specific emission lines also arise from electron transitions within the metal's atomic structure."
+}

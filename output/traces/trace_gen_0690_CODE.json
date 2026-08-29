@@ -1,0 +1,40 @@
+{
+  "generation_id": 690,
+  "timestamp": "2026-08-25T02:11:08.443771",
+  "dataset": "selfinstruct",
+  "instruction": "Create a template in markdown to create scope for Jira tickets. Members should use this template as a checklist to ensure they have included all the necessary information when creating a ticket.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.954,
+  "total_latency_s": 21.04,
+  "tokens_count": 561,
+  "char_len": 3718,
+  "word_len": 561,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.954,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 60.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a functional checklist structure, but it includes unnecessary meta-text (Introduction, Target Audience) and cuts off abruptly at the end of the response."
+  },
+  "final_output": "```markdown\n# Jira Ticket Scope Template\n\n## Introduction\n\nThis document outlines a template for creating comprehensive Jira ticket scopes.  Using this template ensures that all necessary information is captured upfront, leading to clearer communication, efficient development, and reduced back-and-forth.  This template is designed to be used as a checklist, guiding users through the essential elements of a well-defined Jira ticket.\n\n## Purpose\n\nThe purpose of this template is to standardize the information included in Jira tickets, promoting clarity and consistency across the team.  It aims to minimize ambiguity and ensure that developers have a complete understanding of the task at hand.\n\n## Target Audience\n\nThis template is intended for all team members who create Jira tickets, including developers, product owners, and QA engineers.\n\n## Checklist\n\n- [ ] **Title:** (optional) - A concise and descriptive title for the Jira ticket.  This should clearly indicate the issue or feature being addressed.  If no title is needed, leave this field blank.  *Example: \"Implement User Authentication\" or \"Fix Login Error\"*\n- [ ] **Description:** (optional) - A detailed explanation of the issue or feature.  Include context, background information, and any relevant details that will help the developer understand the task.  *Example: \"Users are unable to log in due to a database connection error.  This issue was reported by multiple users and is impacting user experience.\"*\n- [ ] **Priority:** (optional) -  Indicates the importance and urgency of the ticket. Use a scale from 1 to 5, where:\n    - 1: High - Critical issue requiring immediate attention.  Blocking functionality.\n    - 2: High - Important issue that should be addressed as soon as possible.\n    - 3: Medium -  Non-critical issue that can be addressed in the near future.\n    - 4: Low -  Minor issue that can be addressed when time permits.\n    - 5: Very Low -  Cosmetic issue or enhancement that is not urgent.\n- [ ] **Assignee:** (optional) - The person responsible for completing the ticket.  Assigning an assignee ensures accountability and facilitates communication.  If the assignee is not yet known, leave this field blank.\n- [ ] **Category:** (optional) -  A label or category that describes the type of issue.  This helps with organization and reporting.  Examples include: \"Bug\", \"Feature Request\", \"Documentation Update\", \"Refactoring\", \"Technical Debt\".\n- [ ] **Status:** (optional) - The current state of the ticket.  Common statuses include: \"Open\", \"In Progress\", \"Resolved\", \"Closed\", \"Reopened\".  This helps track progress and identify bottlenecks.\n\n## Example\n\n### Title: \"Fix Broken Feature - User Profile Update\"\nDescription: \"The user profile update feature is failing to save changes.  Users are reporting that their profile information is not being updated after saving.  This is likely due to a validation error in the backend.\"\nPriority: 3\nAssignee: \"Alice Smith\"\nCategory: \"Bug\"\nStatus: \"In Progress\"\n\n## Best Practices\n\n- **Be specific:** Avoid vague or ambiguous language.\n- **Provide context:** Include relevant background information.\n- **Use clear and concise language:** Make the ticket easy to understand.\n- **Include steps to reproduce (for bugs):**  Provide detailed steps that developers can follow to reproduce the issue.\n- **Attach relevant files (if applicable):**  Include screenshots, logs, or other files that can help developers understand the issue.\n\n\n\n##  Further Considerations\n\n- **Acceptance Criteria:**  Consider adding a section for acceptance criteria to clearly define what needs to be met for the ticket to be considered complete.\n- **Dependencies:**  Note any dependencies on other tickets or"
+}

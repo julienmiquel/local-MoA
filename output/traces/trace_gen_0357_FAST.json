@@ -1,0 +1,43 @@
+{
+  "generation_id": 357,
+  "timestamp": "2026-08-24T23:21:08.935576",
+  "dataset": "oasst",
+  "instruction": "Why does the second batch of pancakes brown much faster?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.911,
+  "total_latency_s": 2.09,
+  "tokens_count": 34,
+  "char_len": 195,
+  "word_len": 34,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.911,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.18,
+      "output": "The second batch of pancakes browns faster because the pan is already heated and retains heat from the first batch. This pre-heated pan reduces the time required for the batter to cook and brown."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The second batch of pancakes browns faster because the pan is already heated and retains heat from the first batch. This pre-heated pan reduces the time required for the batter to cook and brown."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and concise explanation that matches the gold reference output perfectly."
+  },
+  "final_output": "The second batch of pancakes browns faster because the pan is already heated and retains heat from the first batch. This pre-heated pan reduces the time required for the batter to cook and brown."
+}

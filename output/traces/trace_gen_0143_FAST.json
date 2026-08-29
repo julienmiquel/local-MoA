@@ -1,0 +1,43 @@
+{
+  "generation_id": 143,
+  "timestamp": "2026-08-24T21:22:35.307047",
+  "dataset": "koala",
+  "instruction": "Navina has $30 more to her weekly budget than her younger sister and can afford to get one of the many online credit cards she likes. What do they each have to spend?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.334,
+  "total_latency_s": 4.23,
+  "tokens_count": 79,
+  "char_len": 411,
+  "word_len": 79,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.334,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.9,
+      "output": "Let Naviina's weekly budget be N and her sister's weekly budget be S.\n\nWe know:\nN = S + $30\n\nNaviina can afford an online credit card, implying her budget is sufficient.  We don't have a specific cost for the credit card, so we can't determine an exact numerical value for N or S. However, we can express their budgets in terms of each other.\n\nTherefore:\nNaviina has S + $30 to spend.\nHer sister has S to spend."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Let Naviina's weekly budget be N and her sister's weekly budget be S.\n\nWe know:\nN = S + $30\n\nNaviina can afford an online credit card, implying her budget is sufficient.  We don't have a specific cost for the credit card, so we can't determine an exact numerical value for N or S. However, we can express their budgets in terms of each other.\n\nTherefore:\nNaviina has S + $30 to spend.\nHer sister has S to spend."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response correctly identifies that the prompt provides insufficient information to determine exact numerical values, offering a logically sound algebraic answer instead of making unsupported assumptions like the reference output."
+  },
+  "final_output": "Let Naviina's weekly budget be N and her sister's weekly budget be S.\n\nWe know:\nN = S + $30\n\nNaviina can afford an online credit card, implying her budget is sufficient.  We don't have a specific cost for the credit card, so we can't determine an exact numerical value for N or S. However, we can express their budgets in terms of each other.\n\nTherefore:\nNaviina has S + $30 to spend.\nHer sister has S to spend."
+}

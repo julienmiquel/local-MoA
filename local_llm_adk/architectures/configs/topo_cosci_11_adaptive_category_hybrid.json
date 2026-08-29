@@ -1,0 +1,38 @@
+{
+  "topology_id": "topo_cosci_11_adaptive_category_hybrid",
+  "name": "Adaptive Category Champion Hybrid MoA",
+  "description": "Meta-Hybrid routing dynamically to the category champions: cosci_06 (Code/System/Policy) and cosci_09 (Factual/Logic/Synthesis)",
+  "stages": [
+    {
+      "stage_id": "stage_0_adaptive_router",
+      "type": "intent_classification",
+      "model": "smollm2:1.7b",
+      "timeout_s": 2.0
+    },
+    {
+      "stage_id": "stage_1_specialized_champion_pipeline",
+      "type": "dynamic_category_dispatch",
+      "supported_branches": [
+        "FAST_FACTUAL",
+        "CODE_AST_INVARIANT",
+        "NON_MONOTONIC_LOGIC",
+        "SYSTEM_ARCHITECTURE",
+        "POLICY_RECONCILIATION",
+        "DEEP_COMPLEX_SYNTHESIS"
+      ]
+    },
+    {
+      "stage_id": "stage_2_master_synthesis",
+      "type": "sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "temperature": 0.3
+    }
+  ],
+  "runtime_parameters": {
+    "enable_ast_sandbox": true,
+    "enable_jtms_graph": true,
+    "enable_vector_rag": true,
+    "fast_path_latency_target_s": 2.0,
+    "code_latency_target_s": 4.5
+  }
+}

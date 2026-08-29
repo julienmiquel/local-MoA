@@ -1,0 +1,43 @@
+{
+  "generation_id": 216,
+  "timestamp": "2026-08-24T22:02:24.606369",
+  "dataset": "koala",
+  "instruction": "what are some basics of nutrition that i should be aware of",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.898,
+  "total_latency_s": 3.79,
+  "tokens_count": 74,
+  "char_len": 574,
+  "word_len": 74,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.898,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.89,
+      "output": "Macronutrients (carbohydrates, proteins, fats) provide energy. Carbohydrates (grains, fruits, vegetables) are the primary energy source. Proteins (meat, beans, dairy) build and repair tissues. Fats (oils, nuts, avocados) support hormone production and nutrient absorption. Micronutrients (vitamins, minerals) are essential for various bodily functions. Focus on whole, unprocessed foods. Hydration is crucial; drink plenty of water. Calorie balance is important for weight management. Fiber aids digestion. Limit added sugars, saturated and trans fats, and excessive sodium."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Macronutrients (carbohydrates, proteins, fats) provide energy. Carbohydrates (grains, fruits, vegetables) are the primary energy source. Proteins (meat, beans, dairy) build and repair tissues. Fats (oils, nuts, avocados) support hormone production and nutrient absorption. Micronutrients (vitamins, minerals) are essential for various bodily functions. Focus on whole, unprocessed foods. Hydration is crucial; drink plenty of water. Calorie balance is important for weight management. Fiber aids digestion. Limit added sugars, saturated and trans fats, and excessive sodium."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 92.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, concise, and structured overview of nutrition basics, covering macronutrients, micronutrients, hydration, and key dietary recommendations."
+  },
+  "final_output": "Macronutrients (carbohydrates, proteins, fats) provide energy. Carbohydrates (grains, fruits, vegetables) are the primary energy source. Proteins (meat, beans, dairy) build and repair tissues. Fats (oils, nuts, avocados) support hormone production and nutrient absorption. Micronutrients (vitamins, minerals) are essential for various bodily functions. Focus on whole, unprocessed foods. Hydration is crucial; drink plenty of water. Calorie balance is important for weight management. Fiber aids digestion. Limit added sugars, saturated and trans fats, and excessive sodium."
+}

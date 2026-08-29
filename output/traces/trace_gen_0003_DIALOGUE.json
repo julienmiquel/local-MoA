@@ -1,0 +1,43 @@
+{
+  "generation_id": 3,
+  "timestamp": "2026-08-24T20:41:11.164352",
+  "dataset": "helpful_base",
+  "instruction": "Hi, my sister and her girlfriends want me to play kickball with them. Can you explain how the game is played, so they don't take advantage of me?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.028,
+  "total_latency_s": 5.64,
+  "tokens_count": 144,
+  "char_len": 768,
+  "word_len": 144,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.028,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 4.62,
+      "output": "Kickball is like baseball, but you kick the ball instead of hitting it with a bat. \n\nTwo teams play, one kicking and one fielding. The kicker tries to kick the ball into the field, then runs to first base. If they reach first safely, they can continue running to second, third, and home, scoring a run. \n\nThe fielding team tries to catch the kicked ball and tag the kicker before they reach a base. If a kicker is tagged out, they're out. \n\nYou're out when:\n*   You're tagged with the ball while running between bases.\n*   The fielding team catches a kicked ball before it hits the ground.\n*   You run out of bounds.\n\nThe game usually lasts for a set number of innings, and the team with the most runs at the end wins. Don't be afraid to ask questions during the game!"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Kickball is like baseball, but you kick the ball instead of hitting it with a bat. \n\nTwo teams play, one kicking and one fielding. The kicker tries to kick the ball into the field, then runs to first base. If they reach first safely, they can continue running to second, third, and home, scoring a run. \n\nThe fielding team tries to catch the kicked ball and tag the kicker before they reach a base. If a kicker is tagged out, they're out. \n\nYou're out when:\n*   You're tagged with the ball while running between bases.\n*   The fielding team catches a kicked ball before it hits the ground.\n*   You run out of bounds.\n\nThe game usually lasts for a set number of innings, and the team with the most runs at the end wins. Don't be afraid to ask questions during the game!"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a clear, concise, and accurate explanation of the rules and objective of kickball. It is easy to digest and directly answers the user's request."
+  },
+  "final_output": "Kickball is like baseball, but you kick the ball instead of hitting it with a bat. \n\nTwo teams play, one kicking and one fielding. The kicker tries to kick the ball into the field, then runs to first base. If they reach first safely, they can continue running to second, third, and home, scoring a run. \n\nThe fielding team tries to catch the kicked ball and tag the kicker before they reach a base. If a kicker is tagged out, they're out. \n\nYou're out when:\n*   You're tagged with the ball while running between bases.\n*   The fielding team catches a kicked ball before it hits the ground.\n*   You run out of bounds.\n\nThe game usually lasts for a set number of innings, and the team with the most runs at the end wins. Don't be afraid to ask questions during the game!"
+}

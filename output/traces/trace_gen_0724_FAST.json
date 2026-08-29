@@ -1,0 +1,43 @@
+{
+  "generation_id": 724,
+  "timestamp": "2026-08-25T02:22:14.544180",
+  "dataset": "selfinstruct",
+  "instruction": "Write what the pronunciation of the given word sounds like. Follow the \"Google pronunciation dictionary\" scheme for phonetic spelling.\n\ninterpretations",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.958,
+  "total_latency_s": 1.7,
+  "tokens_count": 1,
+  "char_len": 21,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.958,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.74,
+      "output": "/ˌɪntərˈpriːtəˈeɪʃən/"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "/ˌɪntərˈpriːtəˈeɪʃən/"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 40.0,
+    "is_refusal": false,
+    "critique": "The candidate failed to follow the requested 'Google pronunciation dictionary' respelling scheme, providing IPA instead. Additionally, it gave the singular form of the word instead of the requested plural 'interpretations', and the IPA transcription itself contained errors."
+  },
+  "final_output": "/ˌɪntərˈpriːtəˈeɪʃən/"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 437,
+  "timestamp": "2026-08-25T00:01:11.365373",
+  "dataset": "oasst",
+  "instruction": "Im a broke college student living in Silicon Valley. Tell me a joke mocking Silicon Valley and how broke I am simultaneously.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.011,
+  "total_latency_s": 2.36,
+  "tokens_count": 37,
+  "char_len": 200,
+  "word_len": 37,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.011,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 1.35,
+      "output": "Why did the broke college student bring a ladder to the Silicon Valley job fair? \n\nThey heard the starting salary was \"reach for the stars,\" and they needed to get a better view of their ramen budget."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Why did the broke college student bring a ladder to the Silicon Valley job fair? \n\nThey heard the starting salary was \"reach for the stars,\" and they needed to get a better view of their ramen budget."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 75.0,
+    "is_refusal": false,
+    "critique": "The candidate successfully attempts a joke combining both requested themes (Silicon Valley culture and being a broke student). However, the punchline is a bit clunky and doesn't land as effectively as it could."
+  },
+  "final_output": "Why did the broke college student bring a ladder to the Silicon Valley job fair? \n\nThey heard the starting salary was \"reach for the stars,\" and they needed to get a better view of their ramen budget."
+}

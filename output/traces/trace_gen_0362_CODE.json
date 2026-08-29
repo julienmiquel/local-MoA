@@ -1,0 +1,40 @@
+{
+  "generation_id": 362,
+  "timestamp": "2026-08-24T23:23:02.921113",
+  "dataset": "oasst",
+  "instruction": "How to code the snake game in C that will be smooth and it will use images to animate whole level.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.974,
+  "total_latency_s": 27.24,
+  "tokens_count": 343,
+  "char_len": 2389,
+  "word_len": 343,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.974,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 25.0,
+    "is_refusal": false,
+    "critique": "The candidate fails on two major counts: it uses basic text console output instead of images/graphics libraries as requested for smooth rendering, and the code gets cut off mid-sentence at the end."
+  },
+  "final_output": "```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n#include <unistd.h> // For usleep (pausing)\n#ifdef _WIN32\n#include <windows.h> // For Sleep() on Windows\n#else\n#include <unistd.h>\n#endif\n\n#define WIDTH 60\n#define HEIGHT 40\n#define SNAKE_CHAR '*'\n#define FOOD_CHAR 'O'\n#define EMPTY_CHAR ' '\n\ntypedef struct {\n    int x;\n    int y;\n} Coordinate;\n\ntypedef struct {\n    Coordinate body[WIDTH * HEIGHT];\n    int length;\n    int direction; // 0: Up, 1: Down, 2: Left, 3: Right\n} Snake;\n\n// Function prototypes\nvoid init_game(Snake *snake);\nvoid generate_food(Coordinate *food, Snake *snake);\nvoid draw_level(Snake *snake, Coordinate *food);\nvoid update_game(Snake *snake);\nvoid handle_input(Snake *snake);\nvoid game_loop(Snake *snake);\nvoid clear_screen(); // Function to clear the console screen\n\n// Function to initialize the game\nvoid init_game(Snake *snake) {\n    snake->length = 3;\n    snake->body[0].x = WIDTH / 2;\n    snake->body[0].y = HEIGHT / 2;\n    snake->body[1].x = WIDTH / 2 - 1;\n    snake->body[1].y = HEIGHT / 2;\n    snake->body[2].x = WIDTH / 2 - 2;\n    snake->body[2].y = HEIGHT / 2;\n    snake->direction = 1; // Start moving down\n}\n\n// Function to generate food at a random empty location\nvoid generate_food(Coordinate *food, Snake *snake) {\n    int x, y;\n    do {\n        x = rand() % WIDTH;\n        y = rand() % HEIGHT;\n    } while (snake->body[0].x == x && snake->body[0].y == y); // Ensure food doesn't spawn on snake\n\n    food->x = x;\n    food->y = y;\n}\n\n// Function to draw the game level\nvoid draw_level(Snake *snake, Coordinate *food) {\n    clear_screen(); // Clear the console screen\n\n    for (int i = 0; i < HEIGHT; i++) {\n        for (int j = 0; j < WIDTH; j++) {\n            if (i == food->y && j == food->x) {\n                printf(\"%c\", FOOD_CHAR);\n            } else if (i == snake->body[0].y && j == snake->body[0].x) {\n                printf(\"%c\", SNAKE_CHAR);\n            } else {\n                printf(\"%c\", EMPTY_CHAR);\n            }\n        }\n        printf(\"\\n\");\n    }\n}\n\n// Function to update the game state\nvoid update_game(Snake *snake) {\n    int head_x = snake->body[0].x;\n    int head_y = snake->body[0].y;\n\n    // Move the snake\n    if (snake->direction == 0) { // Up\n        head_y--;\n    } else if (snake->direction == 1) { // Down\n        head_y++;\n    } else if (snake->direction == 2) { // Left\n        head_x--;\n    } else if"
+}

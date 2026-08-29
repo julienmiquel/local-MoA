@@ -1,0 +1,43 @@
+{
+  "generation_id": 723,
+  "timestamp": "2026-08-25T02:22:09.065269",
+  "dataset": "selfinstruct",
+  "instruction": "Suggest some names for a friendly group in telegram.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.997,
+  "total_latency_s": 2.61,
+  "tokens_count": 35,
+  "char_len": 201,
+  "word_len": 35,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 0.997,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 1.61,
+      "output": "*   The Cozy Corner\n*   Friendly Folks\n*   The Happy Hive\n*   Good Vibes Crew\n*   Chill Chatters\n*   The Welcome Wagon\n*   Kindred Spirits\n*   Sunshine Squad\n*   The Helping Hands\n*   Community Connect"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "*   The Cozy Corner\n*   Friendly Folks\n*   The Happy Hive\n*   Good Vibes Crew\n*   Chill Chatters\n*   The Welcome Wagon\n*   Kindred Spirits\n*   Sunshine Squad\n*   The Helping Hands\n*   Community Connect"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a concise and well-curated list of creative, friendly group names tailored for Telegram. It directly follows the user instruction without unnecessary filler."
+  },
+  "final_output": "*   The Cozy Corner\n*   Friendly Folks\n*   The Happy Hive\n*   Good Vibes Crew\n*   Chill Chatters\n*   The Welcome Wagon\n*   Kindred Spirits\n*   Sunshine Squad\n*   The Helping Hands\n*   Community Connect"
+}

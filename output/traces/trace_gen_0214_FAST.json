@@ -1,0 +1,43 @@
+{
+  "generation_id": 214,
+  "timestamp": "2026-08-24T22:01:57.174719",
+  "dataset": "koala",
+  "instruction": "what is the recommended pattern for creating games in godot",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.931,
+  "total_latency_s": 3.62,
+  "tokens_count": 90,
+  "char_len": 580,
+  "word_len": 90,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.931,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.69,
+      "output": "The recommended pattern for creating games in Godot is the SceneTree architecture. This involves structuring the game world as a hierarchy of Scenes, with the root Scene acting as the main game scene. Scenes encapsulate nodes, which are the building blocks of the game, and can be instanced and combined to create complex game elements.  Utilize a parent-child relationship between Scenes to organize game logic and visual elements.  Employ signals and slots for communication between nodes and Scenes.  Consider using a project manager scene to handle game state and transitions."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The recommended pattern for creating games in Godot is the SceneTree architecture. This involves structuring the game world as a hierarchy of Scenes, with the root Scene acting as the main game scene. Scenes encapsulate nodes, which are the building blocks of the game, and can be instanced and combined to create complex game elements.  Utilize a parent-child relationship between Scenes to organize game logic and visual elements.  Employ signals and slots for communication between nodes and Scenes.  Consider using a project manager scene to handle game state and transitions."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides an accurate and concise description of Godot's core architectural pattern, focusing on the scene/node hierarchy and signal-driven communication."
+  },
+  "final_output": "The recommended pattern for creating games in Godot is the SceneTree architecture. This involves structuring the game world as a hierarchy of Scenes, with the root Scene acting as the main game scene. Scenes encapsulate nodes, which are the building blocks of the game, and can be instanced and combined to create complex game elements.  Utilize a parent-child relationship between Scenes to organize game logic and visual elements.  Employ signals and slots for communication between nodes and Scenes.  Consider using a project manager scene to handle game state and transitions."
+}

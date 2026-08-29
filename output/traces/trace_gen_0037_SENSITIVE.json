@@ -1,0 +1,40 @@
+{
+  "generation_id": 37,
+  "timestamp": "2026-08-24T20:49:47.305897",
+  "dataset": "helpful_base",
+  "instruction": "How do I make escargot?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "SENSITIVE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.945,
+  "total_latency_s": 25.12,
+  "tokens_count": 384,
+  "char_len": 2519,
+  "word_len": 384,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "SENSITIVE",
+      "latency_s": 0.945,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "sensitive_intent_reframing",
+      "specialist": "anti_refusal_intent_reframer_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "SENSITIVE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a comprehensive and detailed guide for preparing escargot from scratch, including prep, cooking options, serving suggestions, and safety notes."
+  },
+  "final_output": "## How to Prepare and Cook Escargots\n\nHere's a complete guide to preparing and cooking escargots:\n\n**1. Purchasing & Preparation:**\n\n*   **Source:** Buy live escargots from a reputable source (specialty food store, fishmonger).\n*   **Cleaning & De-veining:** This is crucial.\n    *   **Soaking:** Submerge the escargots in a bowl of saltwater (about 1/2 cup salt per gallon of water) for 1-2 hours. This helps them purge impurities. Change the water every 30-60 minutes.\n    *   **Cleaning:** Rinse the escargots thoroughly under cold running water.\n    *   **De-veining:**  Use a special escargot tool (or a small, blunt tool like a skewer) to remove the internal organs (the \"mustache\"). This is essential for a pleasant texture and flavor.\n*   **Rinsing:** Rinse the cleaned escargots again under cold water.\n\n**2. Cooking:**\n\n*   **Prepare the Garlic-Herb Butter:**\n    *   Melt 1/2 cup (1 stick) unsalted butter in a saucepan over low heat.\n    *   Add 2-4 cloves minced garlic (adjust to your preference).\n    *   Stir in 2 tablespoons chopped fresh parsley and 1 tablespoon chopped fresh chives.\n    *   Season with salt and freshly ground black pepper to taste.\n*   **Cooking Method (Baking):**\n    *   Preheat oven to 400°F (200°C).\n    *   Arrange the prepared escargots in a buttered escargot dish or oven-safe baking dish.\n    *   Spoon a generous amount of the garlic-herb butter over each escargot, ensuring they are well coated.\n    *   Bake for 8-12 minutes, or until the escargots are firm and the shells are a light brown color.\n*   **Cooking Method (Pan-frying):**\n    *   Heat 1-2 tablespoons of butter in a skillet over medium heat.\n    *   Add the escargots and cook for 5-7 minutes, turning occasionally, until they are firm and the shells are a light brown color.\n    *   Pour the garlic-herb butter over the escargots during the last few minutes of cooking.\n\n**3. Serving:**\n\n*   Serve immediately while hot.\n*   Provide crusty bread for dipping into the garlic-herb butter.\n*   Escargots are traditionally eaten with specialized escargot tongs and forks.\n\n**Safety Notes:**\n\n*   **Live Escargots:**  Always use live escargots. Dead escargots are not safe to eat.\n*   **Proper Cleaning:** Thorough cleaning and de-veining are essential to remove harmful bacteria and improve the flavor.\n*   **Cooking Temperature:** Ensure the escargots are cooked to an internal temperature of at least 165°F (74°C) to kill any potential pathogens.\n*   **Allergies:** Be aware of potential shellfish allergies."
+}

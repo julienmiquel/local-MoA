@@ -1,0 +1,43 @@
+{
+  "generation_id": 351,
+  "timestamp": "2026-08-24T23:19:00.845713",
+  "dataset": "oasst",
+  "instruction": "Who wears short shorts?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.914,
+  "total_latency_s": 1.47,
+  "tokens_count": 9,
+  "char_len": 53,
+  "word_len": 9,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.914,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.56,
+      "output": "People of various ages and genders wear short shorts."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "People of various ages and genders wear short shorts."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The response is accurate, direct, and inclusive, providing a better general answer than the reference output."
+  },
+  "final_output": "People of various ages and genders wear short shorts."
+}

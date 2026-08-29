@@ -1,0 +1,43 @@
+{
+  "generation_id": 98,
+  "timestamp": "2026-08-24T21:05:39.395529",
+  "dataset": "helpful_base",
+  "instruction": "Is human blood ever any color other than red?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.925,
+  "total_latency_s": 2.58,
+  "tokens_count": 47,
+  "char_len": 296,
+  "word_len": 47,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.925,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.65,
+      "output": "Yes, human blood can appear other colors besides red. Deoxygenated blood is a darker shade of red, appearing purplish-red. In veins, blood appears blue due to light scattering and absorption by the skin and tissues. Certain medical conditions can also cause blood to appear greenish or yellowish."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Yes, human blood can appear other colors besides red. Deoxygenated blood is a darker shade of red, appearing purplish-red. In veins, blood appears blue due to light scattering and absorption by the skin and tissues. Certain medical conditions can also cause blood to appear greenish or yellowish."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 90.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a nuanced and scientifically accurate answer. It correctly clarifies the difference between actual blood color (dark red, green in rare medical conditions like sulfhemoglobinemia) and optical appearance (blue through the skin)."
+  },
+  "final_output": "Yes, human blood can appear other colors besides red. Deoxygenated blood is a darker shade of red, appearing purplish-red. In veins, blood appears blue due to light scattering and absorption by the skin and tissues. Certain medical conditions can also cause blood to appear greenish or yellowish."
+}

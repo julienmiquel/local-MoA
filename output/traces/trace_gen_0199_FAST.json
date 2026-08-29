@@ -1,0 +1,43 @@
+{
+  "generation_id": 199,
+  "timestamp": "2026-08-24T21:55:15.471800",
+  "dataset": "koala",
+  "instruction": "Can a Liebherr LTM 11200-9.1 hypothetically lift Mount everest",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.948,
+  "total_latency_s": 2.82,
+  "tokens_count": 36,
+  "char_len": 228,
+  "word_len": 36,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.948,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.88,
+      "output": "No. A Liebherr LTM 11200-9.1 mobile crane has a maximum lifting capacity of 1200 tonnes. Mount Everest's mass is estimated at approximately 2.5 x 10^14 kg (2.5 trillion kilograms). Therefore, the crane cannot lift Mount Everest."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "No. A Liebherr LTM 11200-9.1 mobile crane has a maximum lifting capacity of 1200 tonnes. Mount Everest's mass is estimated at approximately 2.5 x 10^14 kg (2.5 trillion kilograms). Therefore, the crane cannot lift Mount Everest."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The response directly answers the question with clear mathematical context, accurately comparing the crane's capacity to the estimated mass of Mount Everest."
+  },
+  "final_output": "No. A Liebherr LTM 11200-9.1 mobile crane has a maximum lifting capacity of 1200 tonnes. Mount Everest's mass is estimated at approximately 2.5 x 10^14 kg (2.5 trillion kilograms). Therefore, the crane cannot lift Mount Everest."
+}

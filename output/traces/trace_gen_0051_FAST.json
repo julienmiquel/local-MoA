@@ -1,0 +1,43 @@
+{
+  "generation_id": 51,
+  "timestamp": "2026-08-24T20:53:08.713062",
+  "dataset": "helpful_base",
+  "instruction": "What year was the Yamato Battleship built?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.901,
+  "total_latency_s": 1.32,
+  "tokens_count": 1,
+  "char_len": 4,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.901,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.42,
+      "output": "1936"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1936"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 20.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an incorrect year. The Battleship Yamato was laid down in 1937 and commissioned in 1941, making 1936 factually inaccurate."
+  },
+  "final_output": "1936"
+}

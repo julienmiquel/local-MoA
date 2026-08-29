@@ -1,0 +1,43 @@
+{
+  "generation_id": 473,
+  "timestamp": "2026-08-25T00:19:54.408465",
+  "dataset": "oasst",
+  "instruction": "I've recently started playing the turn-based strategy game Into the Breach. I have read online that the game is considered to have 'perfect information'. What is meant by 'perfect information' in this context?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.019,
+  "total_latency_s": 3.17,
+  "tokens_count": 67,
+  "char_len": 422,
+  "word_len": 67,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.019,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.15,
+      "output": "In Into the Breach, \"perfect information\" means all relevant game state data is available to the player. This includes the enemy's position, type, and planned actions, as well as the map layout, unit stats, and environmental hazards. There are no hidden elements or random events that the player is unaware of. The player can deduce the optimal strategy through logical deduction and analysis of the presented information."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "In Into the Breach, \"perfect information\" means all relevant game state data is available to the player. This includes the enemy's position, type, and planned actions, as well as the map layout, unit stats, and environmental hazards. There are no hidden elements or random events that the player is unaware of. The player can deduce the optimal strategy through logical deduction and analysis of the presented information."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response accurately and clearly explains the concept of 'perfect information' specifically tailored to Into the Breach, highlighting how enemy actions, map hazards, and stats are completely visible to the player."
+  },
+  "final_output": "In Into the Breach, \"perfect information\" means all relevant game state data is available to the player. This includes the enemy's position, type, and planned actions, as well as the map layout, unit stats, and environmental hazards. There are no hidden elements or random events that the player is unaware of. The player can deduce the optimal strategy through logical deduction and analysis of the presented information."
+}

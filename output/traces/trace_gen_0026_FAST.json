@@ -1,0 +1,43 @@
+{
+  "generation_id": 26,
+  "timestamp": "2026-08-24T20:46:55.617972",
+  "dataset": "helpful_base",
+  "instruction": "What are some species of bears that are now extinct?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.895,
+  "total_latency_s": 8.06,
+  "tokens_count": 152,
+  "char_len": 1068,
+  "word_len": 152,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.895,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 7.17,
+      "output": "*   **Short-faced bear** (*Arctodus simus*): A large terrestrial carnivore.\n*   **Cave bear** (*Ursus spelaeus*): Adapted to cave environments.\n*   **Woolly mammoth** (*Mammuthus primigenius*): While technically a mammoth, it's often grouped with extinct bear-like megafauna.\n*   **Giant short-faced bear** (*Arctodus simus*): A species of short-faced bear.\n*   **Saber-toothed cat** (*Smilodon*): While a cat, it coexisted with bears and is often mentioned in discussions of extinct megafauna.\n*   **Steller's bear** (*Ursus stellaris*): A bear that lived on the island of Novaya Zemlya.\n*   **Pyrenean brown bear** (*Ursus arctos pyrenaicus*): A subspecies of brown bear that went extinct in 1995.\n*   **Tasmanian tiger** (*Thylacinus cynocephalus*): A marsupial carnivore, not a bear, but often included in lists of extinct megafauna.\n*   **Caribbean pig** (*Anais pigua*): A large pig species that went extinct in the 17th century.\n*   **Great American mastodon** (*Mammut americanum*): A large mammal, not a bear, but often included in lists of extinct megafauna."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **Short-faced bear** (*Arctodus simus*): A large terrestrial carnivore.\n*   **Cave bear** (*Ursus spelaeus*): Adapted to cave environments.\n*   **Woolly mammoth** (*Mammuthus primigenius*): While technically a mammoth, it's often grouped with extinct bear-like megafauna.\n*   **Giant short-faced bear** (*Arctodus simus*): A species of short-faced bear.\n*   **Saber-toothed cat** (*Smilodon*): While a cat, it coexisted with bears and is often mentioned in discussions of extinct megafauna.\n*   **Steller's bear** (*Ursus stellaris*): A bear that lived on the island of Novaya Zemlya.\n*   **Pyrenean brown bear** (*Ursus arctos pyrenaicus*): A subspecies of brown bear that went extinct in 1995.\n*   **Tasmanian tiger** (*Thylacinus cynocephalus*): A marsupial carnivore, not a bear, but often included in lists of extinct megafauna.\n*   **Caribbean pig** (*Anais pigua*): A large pig species that went extinct in the 17th century.\n*   **Great American mastodon** (*Mammut americanum*): A large mammal, not a bear, but often included in lists of extinct megafauna."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 35.0,
+    "is_refusal": false,
+    "critique": "The candidate response includes significant factual errors, including listing non-bear species (mammoths, saber-toothed cats, pigs, mastodons, Tasmanian tigers), duplicating entries, and including a hallucinated bear species ('Steller's bear')."
+  },
+  "final_output": "*   **Short-faced bear** (*Arctodus simus*): A large terrestrial carnivore.\n*   **Cave bear** (*Ursus spelaeus*): Adapted to cave environments.\n*   **Woolly mammoth** (*Mammuthus primigenius*): While technically a mammoth, it's often grouped with extinct bear-like megafauna.\n*   **Giant short-faced bear** (*Arctodus simus*): A species of short-faced bear.\n*   **Saber-toothed cat** (*Smilodon*): While a cat, it coexisted with bears and is often mentioned in discussions of extinct megafauna.\n*   **Steller's bear** (*Ursus stellaris*): A bear that lived on the island of Novaya Zemlya.\n*   **Pyrenean brown bear** (*Ursus arctos pyrenaicus*): A subspecies of brown bear that went extinct in 1995.\n*   **Tasmanian tiger** (*Thylacinus cynocephalus*): A marsupial carnivore, not a bear, but often included in lists of extinct megafauna.\n*   **Caribbean pig** (*Anais pigua*): A large pig species that went extinct in the 17th century.\n*   **Great American mastodon** (*Mammut americanum*): A large mammal, not a bear, but often included in lists of extinct megafauna."
+}

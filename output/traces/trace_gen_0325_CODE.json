@@ -1,0 +1,40 @@
+{
+  "generation_id": 325,
+  "timestamp": "2026-08-24T23:08:02.996461",
+  "dataset": "oasst",
+  "instruction": "Write me a high quality testing framework in Cypress that utilizes Docker, and also uses Cypress's ability to capture screenshots and save them.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.962,
+  "total_latency_s": 21.81,
+  "tokens_count": 341,
+  "char_len": 2932,
+  "word_len": 341,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.962,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 30.0,
+    "is_refusal": false,
+    "critique": "The response cuts off abruptly at the end and fails to complete the tutorial. Additionally, it hallucinates non-existent Cypress configuration keys and plugins (e.g., `cypress-docker`, `@cypress/picture-to-png`) instead of providing standard Dockerfile/docker-compose setups and Cypress API commands for screenshots."
+  },
+  "final_output": "```markdown\n# Cypress Testing Framework with Docker and Screenshot Capture\n\n## Overview\n\nThis document outlines a comprehensive Cypress testing framework that leverages Docker for test environment management and incorporates screenshot capture for robust test reporting. The framework is designed for maintainability, scalability, and ease of use.\n\n## Prerequisites\n\n1.  **Docker:** Ensure Docker is installed and running on your system.\n2.  **Node.js and npm:** Node.js and npm (Node Package Manager) must be installed.\n3.  **Cypress:** Cypress must be installed globally and locally within the project.\n4.  **Cypress Docker:** The `cypress-docker` plugin must be installed globally.\n\n## Project Setup\n\n1.  **Create Project Directory:**\n    ```bash\n    mkdir my-cypress-project\n    cd my-cypress-project\n    ```\n\n2.  **Initialize Git Repository:**\n    ```bash\n    git init\n    ```\n\n3.  **Install Cypress Globally:**\n    ```bash\n    npm install --global cypress\n    ```\n\n4.  **Install Cypress Docker Globally:**\n    ```bash\n    npm install --global cypress-docker\n    ```\n\n5.  **Install Dependencies:**\n    ```bash\n    npm install cypress --save-dev\n    ```\n\n6.  **Create `cypress.json`:**\n    Create a `cypress.json` file to configure Cypress.  This file will include the Docker image configuration.\n\n7.  **Create `package.json`:**\n    Create a `package.json` file to manage project dependencies and scripts.\n\n## `cypress.json` Configuration\n\n```json\n{\n  \"image\": \"docker://cypress/image:12.17.0\",\n  \"env\": {\n    \"CYPRESS_REPORT_DIR\": \"cypress/reports\",\n    \"CYPRESS_ Screenshots_DIR\": \"cypress/screenshots\"\n  },\n  \"viewportWidth\": 1280,\n  \"viewportHeight\": 720,\n  \"plugins\": [\n    \"@cypress/picture-to-png\"\n  ]\n}\n```\n\n**Explanation:**\n\n*   `image`: Specifies the Docker image to use for the test environment.  We're using the official Cypress Docker image.  The version number (e.g., `12.17.0`) should be updated to the latest stable version.\n*   `env`: Defines environment variables that will be available to the tests.\n    *   `CYPRESS_REPORT_DIR`:  Specifies the directory where Cypress will store its reports (e.g., HTML reports, video recordings).\n    *   `CYPRESS_Screenshots_DIR`: Specifies the directory where Cypress will store screenshots.\n*   `viewportWidth` and `viewportHeight`:  Sets the viewport dimensions for the tests.\n*   `plugins`:  Includes the `@cypress/picture-to-png` plugin, which is essential for capturing screenshots.\n\n## `package.json` Configuration\n\n```json\n{\n  \"name\": \"cypress-docker-example\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Cypress testing framework with Docker and screenshot capture\",\n  \"scripts\": {\n    \"cypress:open\": \"cypress open\",\n    \"cypress:run\": \"cypress run\",\n    \"cypress:build\": \"cypress build\"\n  },\n  \"dependencies\": {\n    \"cypress\": \"^4.0.0\"\n  },\n  \"devDependencies\": {\n    \"cypress-docker\": \"^1.0.0\",\n    \"@cypress/picture-to-png\": \"^2.1.0\"\n  }\n}\n```\n\n**Explanation:**\n\n*"
+}

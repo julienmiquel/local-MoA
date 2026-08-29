@@ -1,0 +1,40 @@
+{
+  "generation_id": 487,
+  "timestamp": "2026-08-25T00:23:42.387377",
+  "dataset": "selfinstruct",
+  "instruction": "You are provided with a description of the code, specifications, or prompts. Your help is needed in automating code generation to speed up the development process.\n\npython function to determine whether a number is prime.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.017,
+  "total_latency_s": 20.0,
+  "tokens_count": 460,
+  "char_len": 2985,
+  "word_len": 460,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 1.017,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 65.0,
+    "is_refusal": false,
+    "critique": "The candidate's response has a severe logic contradiction: the docstring and examples state that numbers <= 1 return False, but the code explicitly raises a ValueError for n <= 0. Additionally, the response ends with a truncated bullet point."
+  },
+  "final_output": "```python\nimport math\n\ndef is_prime(n):\n    \"\"\"\n    Determines whether a given number is a prime number.\n\n    A prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself.\n\n    Args:\n        n (int): The number to check for primality.\n\n    Returns:\n        bool: True if n is prime, False otherwise.  Returns False for numbers less than or equal to 1.\n\n    Raises:\n        TypeError: if input is not an integer.\n        ValueError: if input is a negative integer.\n\n    Examples:\n        is_prime(2) == True\n        is_prime(3) == True\n        is_prime(4) == False\n        is_prime(5) == True\n        is_prime(1) == False\n        is_prime(0) == False\n        is_prime(-1) == False\n    \"\"\"\n\n    # Input validation: Check if the input is an integer and is positive.\n    if not isinstance(n, int):\n        raise TypeError(\"Input must be an integer.\")\n    if n <= 0:\n        raise ValueError(\"Input must be a positive integer.\")\n\n    # Prime numbers are greater than 1\n    if n <= 1:\n        return False\n\n    # Optimization: We only need to check divisibility up to the square root of n.\n    for i in range(2, int(math.sqrt(n)) + 1):\n        if n % i == 0:\n            return False  # If n is divisible by any number between 2 and its square root, it's not prime.\n\n    return True  # If n is not divisible by any number between 2 and its square root, it's prime.\n```\n\n**Explanation:**\n\n1.  **Docstring:**  The function starts with a comprehensive docstring explaining its purpose, arguments, return value, and potential exceptions.  This is crucial for maintainability and understanding.  The docstring also includes examples.\n2.  **Input Validation:**\n    *   `isinstance(n, int)`: Checks if the input `n` is an integer.  If not, it raises a `TypeError` to indicate invalid input.\n    *   `n <= 0`: Checks if the input is a non-positive integer. If so, it raises a `ValueError`.  Prime numbers are defined for positive integers greater than 1.\n3.  **Base Cases:**\n    *   `if n <= 1:`: Handles the base cases where `n` is less than or equal to 1.  These are not prime numbers.\n4.  **Optimization:**\n    *   `int(math.sqrt(n)) + 1`:  The loop only iterates up to the square root of `n`. This is a significant optimization because if a number `n` has a divisor greater than its square root, it must also have a divisor smaller than its square root.\n5.  **Divisibility Check:**\n    *   `if n % i == 0:`:  Checks if `n` is divisible by `i`. If it is, `n` is not prime, and the function immediately returns `False`.\n6.  **Prime Determination:**\n    *   `return True`: If the loop completes without finding any divisors, `n` is prime, and the function returns `True`.\n\n**Error Handling:**\n\nThe code includes error handling for invalid input types and values, making it more robust.  Raising `TypeError` and `ValueError` are standard Python practices for signaling invalid function arguments.\n\n**Code Style:**\n\n*   Consistent indentation and spacing.\n*"
+}

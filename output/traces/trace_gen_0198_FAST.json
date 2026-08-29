@@ -1,0 +1,43 @@
+{
+  "generation_id": 198,
+  "timestamp": "2026-08-24T21:55:10.791435",
+  "dataset": "koala",
+  "instruction": "when are hops added to the brewing process?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.914,
+  "total_latency_s": 4.22,
+  "tokens_count": 83,
+  "char_len": 568,
+  "word_len": 83,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.914,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.31,
+      "output": "Hops are added during various stages of the brewing process, including:\n\n*   **Bittering additions:** Added early in the boil (60-90 minutes) to impart bitterness.\n*   **Flavor additions:** Added mid-boil (15-30 minutes) to contribute flavor.\n*   **Aroma additions:** Added late in the boil (5-10 minutes) or during flameout to contribute aroma.\n*   **Whirlpool additions:** Added after the boil in the whirlpool to enhance aroma and flavor.\n*   **Dry hopping:** Added after fermentation in the fermenter or conditioning tank to impart aroma without adding bitterness."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Hops are added during various stages of the brewing process, including:\n\n*   **Bittering additions:** Added early in the boil (60-90 minutes) to impart bitterness.\n*   **Flavor additions:** Added mid-boil (15-30 minutes) to contribute flavor.\n*   **Aroma additions:** Added late in the boil (5-10 minutes) or during flameout to contribute aroma.\n*   **Whirlpool additions:** Added after the boil in the whirlpool to enhance aroma and flavor.\n*   **Dry hopping:** Added after fermentation in the fermenter or conditioning tank to impart aroma without adding bitterness."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a comprehensive and accurate answer, detailing all the key stages where hops are added during brewing beyond just the boil."
+  },
+  "final_output": "Hops are added during various stages of the brewing process, including:\n\n*   **Bittering additions:** Added early in the boil (60-90 minutes) to impart bitterness.\n*   **Flavor additions:** Added mid-boil (15-30 minutes) to contribute flavor.\n*   **Aroma additions:** Added late in the boil (5-10 minutes) or during flameout to contribute aroma.\n*   **Whirlpool additions:** Added after the boil in the whirlpool to enhance aroma and flavor.\n*   **Dry hopping:** Added after fermentation in the fermenter or conditioning tank to impart aroma without adding bitterness."
+}

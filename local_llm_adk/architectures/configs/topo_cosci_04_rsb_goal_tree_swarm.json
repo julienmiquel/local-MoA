@@ -1,0 +1,41 @@
+{
+  "topology_id": "topo_cosci_04_rsb_goal_tree_swarm",
+  "name": "Topo Cosci 04: RSB Hierarchical Goal Tree Swarm",
+  "description": "ReAct Swarm Blackboard with 3-panel state space, soft Bayesian belief scoring, recursive Goal Tree task dispatch, and stigmergic coordination.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "goal_decomposer": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "react_workers": [
+      {
+        "role": "tactical_executor",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.3,
+        "max_tokens": 220
+      },
+      {
+        "role": "critic_reviewer",
+        "model": "smollm2:1.7b",
+        "temperature": 0.2,
+        "max_tokens": 220
+      }
+    ],
+    "bayesian_belief_engine": {
+      "threshold_prune": 0.2,
+      "prior": 0.5
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

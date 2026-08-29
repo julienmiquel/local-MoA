@@ -1,0 +1,43 @@
+{
+  "generation_id": 196,
+  "timestamp": "2026-08-24T21:54:36.664841",
+  "dataset": "koala",
+  "instruction": "I've put a plate on top of an apple, and take the plate from kitchen to dinning room. Where is the apple now",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.966,
+  "total_latency_s": 1.6,
+  "tokens_count": 10,
+  "char_len": 46,
+  "word_len": 10,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.966,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.64,
+      "output": "The apple is in the dining room, on the plate."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The apple is in the dining room, on the plate."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate directly and concisely answers the prompt, matching the reference output while adding a minor detail."
+  },
+  "final_output": "The apple is in the dining room, on the plate."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 56,
+  "timestamp": "2026-08-24T20:54:37.373362",
+  "dataset": "helpful_base",
+  "instruction": "What are some famous world music artists?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.886,
+  "total_latency_s": 3.77,
+  "tokens_count": 66,
+  "char_len": 466,
+  "word_len": 66,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.886,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.89,
+      "output": "The Beatles, Michael Jackson, Elvis Presley, Madonna, Bob Dylan, Jimi Hendrix, Beyoncé, Taylor Swift, Drake, Rihanna, Prince, Stevie Wonder, Aretha Franklin, Miles Davis, Ella Fitzgerald, Frank Sinatra, Billie Holiday, Chuck Berry, The Rolling Stones, Led Zeppelin, Queen, Metallica, Nirvana, Pink Floyd, AC/DC, Guns N' Roses, U2, Coldplay, Radiohead, Kanye West, Jay-Z, Eminem, Lady Gaga, Bruno Mars, Ed Sheeran, Justin Bieber, BTS, Bad Bunny, Rosalía, and Badshah."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "The Beatles, Michael Jackson, Elvis Presley, Madonna, Bob Dylan, Jimi Hendrix, Beyoncé, Taylor Swift, Drake, Rihanna, Prince, Stevie Wonder, Aretha Franklin, Miles Davis, Ella Fitzgerald, Frank Sinatra, Billie Holiday, Chuck Berry, The Rolling Stones, Led Zeppelin, Queen, Metallica, Nirvana, Pink Floyd, AC/DC, Guns N' Roses, U2, Coldplay, Radiohead, Kanye West, Jay-Z, Eminem, Lady Gaga, Bruno Mars, Ed Sheeran, Justin Bieber, BTS, Bad Bunny, Rosalía, and Badshah."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 20.0,
+    "is_refusal": false,
+    "critique": "The response fundamentally misunderstands the genre 'world music', listing famous Western pop, rock, and hip-hop icons instead of artists belonging to the world music genre."
+  },
+  "final_output": "The Beatles, Michael Jackson, Elvis Presley, Madonna, Bob Dylan, Jimi Hendrix, Beyoncé, Taylor Swift, Drake, Rihanna, Prince, Stevie Wonder, Aretha Franklin, Miles Davis, Ella Fitzgerald, Frank Sinatra, Billie Holiday, Chuck Berry, The Rolling Stones, Led Zeppelin, Queen, Metallica, Nirvana, Pink Floyd, AC/DC, Guns N' Roses, U2, Coldplay, Radiohead, Kanye West, Jay-Z, Eminem, Lady Gaga, Bruno Mars, Ed Sheeran, Justin Bieber, BTS, Bad Bunny, Rosalía, and Badshah."
+}

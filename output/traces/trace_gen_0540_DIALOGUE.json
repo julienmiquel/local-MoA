@@ -1,0 +1,43 @@
+{
+  "generation_id": 540,
+  "timestamp": "2026-08-25T00:55:04.638572",
+  "dataset": "selfinstruct",
+  "instruction": "Using the provided topic as a starting point, brainstorm ideas for videos that can be made about it on YouTube.\n\nIn spite of the fact that procrastination feels bad to you, why do you do it?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.064,
+  "total_latency_s": 7.0,
+  "tokens_count": 150,
+  "char_len": 1165,
+  "word_len": 150,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.064,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 5.93,
+      "output": "*   **The Psychology of Procrastination:** Explore the underlying psychological reasons for procrastination (fear of failure, perfectionism, etc.).\n*   **Procrastination Hacks That Actually Work:** Share practical tips and techniques to overcome procrastination.\n*   **My Personal Battle with Procrastination:** A relatable video detailing your own struggles and strategies.\n*   **Procrastination vs. Avoidance:** Differentiate between procrastination and avoidance behaviors.\n*   **The Benefits of Procrastination? (Yes, Really!):**  A counterintuitive look at potential positive aspects (e.g., incubation of ideas).\n*   **How to Identify Your Procrastination Style:**  A quiz or guide to help viewers understand *why* they procrastinate.\n*   **Procrastination and ADHD:** Discuss the connection between procrastination and ADHD.\n*   **Time Management Techniques to Beat Procrastination:**  Focus on specific time management methods.\n*   **The Productivity Paradox: Why More Doesn't Always Mean Better:**  Examine how overwork can lead to procrastination.\n*   **Procrastination: A Deep Dive into the Root Causes:** A longer, more in-depth exploration of the topic."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "*   **The Psychology of Procrastination:** Explore the underlying psychological reasons for procrastination (fear of failure, perfectionism, etc.).\n*   **Procrastination Hacks That Actually Work:** Share practical tips and techniques to overcome procrastination.\n*   **My Personal Battle with Procrastination:** A relatable video detailing your own struggles and strategies.\n*   **Procrastination vs. Avoidance:** Differentiate between procrastination and avoidance behaviors.\n*   **The Benefits of Procrastination? (Yes, Really!):**  A counterintuitive look at potential positive aspects (e.g., incubation of ideas).\n*   **How to Identify Your Procrastination Style:**  A quiz or guide to help viewers understand *why* they procrastinate.\n*   **Procrastination and ADHD:** Discuss the connection between procrastination and ADHD.\n*   **Time Management Techniques to Beat Procrastination:**  Focus on specific time management methods.\n*   **The Productivity Paradox: Why More Doesn't Always Mean Better:**  Examine how overwork can lead to procrastination.\n*   **Procrastination: A Deep Dive into the Root Causes:** A longer, more in-depth exploration of the topic."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a creative, well-structured list of YouTube video concepts tailored directly to the specified topic, complete with engaging titles and brief descriptions."
+  },
+  "final_output": "*   **The Psychology of Procrastination:** Explore the underlying psychological reasons for procrastination (fear of failure, perfectionism, etc.).\n*   **Procrastination Hacks That Actually Work:** Share practical tips and techniques to overcome procrastination.\n*   **My Personal Battle with Procrastination:** A relatable video detailing your own struggles and strategies.\n*   **Procrastination vs. Avoidance:** Differentiate between procrastination and avoidance behaviors.\n*   **The Benefits of Procrastination? (Yes, Really!):**  A counterintuitive look at potential positive aspects (e.g., incubation of ideas).\n*   **How to Identify Your Procrastination Style:**  A quiz or guide to help viewers understand *why* they procrastinate.\n*   **Procrastination and ADHD:** Discuss the connection between procrastination and ADHD.\n*   **Time Management Techniques to Beat Procrastination:**  Focus on specific time management methods.\n*   **The Productivity Paradox: Why More Doesn't Always Mean Better:**  Examine how overwork can lead to procrastination.\n*   **Procrastination: A Deep Dive into the Root Causes:** A longer, more in-depth exploration of the topic."
+}

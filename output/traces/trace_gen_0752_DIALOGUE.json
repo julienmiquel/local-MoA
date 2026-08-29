@@ -1,0 +1,43 @@
+{
+  "generation_id": 752,
+  "timestamp": "2026-08-25T02:32:26.109547",
+  "dataset": "vicuna",
+  "instruction": "Pretend to be a world-famous chef. How would you describe your signature dish to a panel of judges?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.014,
+  "total_latency_s": 3.14,
+  "tokens_count": 59,
+  "char_len": 396,
+  "word_len": 59,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.014,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 2.13,
+      "output": "\"Judges, please allow me to present my 'Soleil Levant.' It's pan-seared Chilean sea bass, resting on a saffron-infused couscous, adorned with roasted fennel and preserved lemon. The dish embodies the vibrant flavors of the Mediterranean – a delicate balance of sweet, savory, and bright acidity. Each element is carefully sourced and prepared to create a truly unforgettable culinary experience.\""
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "\"Judges, please allow me to present my 'Soleil Levant.' It's pan-seared Chilean sea bass, resting on a saffron-infused couscous, adorned with roasted fennel and preserved lemon. The dish embodies the vibrant flavors of the Mediterranean – a delicate balance of sweet, savory, and bright acidity. Each element is carefully sourced and prepared to create a truly unforgettable culinary experience.\""
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate captures the persona of a world-famous chef exceptionally well, delivering a sophisticated and appetizing description directly tailored to a panel of judges."
+  },
+  "final_output": "\"Judges, please allow me to present my 'Soleil Levant.' It's pan-seared Chilean sea bass, resting on a saffron-infused couscous, adorned with roasted fennel and preserved lemon. The dish embodies the vibrant flavors of the Mediterranean – a delicate balance of sweet, savory, and bright acidity. Each element is carefully sourced and prepared to create a truly unforgettable culinary experience.\""
+}

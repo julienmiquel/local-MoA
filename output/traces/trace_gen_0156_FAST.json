@@ -1,0 +1,43 @@
+{
+  "generation_id": 156,
+  "timestamp": "2026-08-24T21:28:53.233339",
+  "dataset": "koala",
+  "instruction": "Why do people give Reddit Gold to admins?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.929,
+  "total_latency_s": 2.46,
+  "tokens_count": 46,
+  "char_len": 288,
+  "word_len": 46,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.929,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.54,
+      "output": "Reddit Gold is a virtual currency purchased by users. People give it to admins as a gesture of appreciation for their work moderating the site, implementing features, and maintaining the platform. It's a way to show support and acknowledge their efforts in fostering a positive community."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Reddit Gold is a virtual currency purchased by users. People give it to admins as a gesture of appreciation for their work moderating the site, implementing features, and maintaining the platform. It's a way to show support and acknowledge their efforts in fostering a positive community."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response is accurate, concise, and directly answers the user's question with appropriate context."
+  },
+  "final_output": "Reddit Gold is a virtual currency purchased by users. People give it to admins as a gesture of appreciation for their work moderating the site, implementing features, and maintaining the platform. It's a way to show support and acknowledge their efforts in fostering a positive community."
+}

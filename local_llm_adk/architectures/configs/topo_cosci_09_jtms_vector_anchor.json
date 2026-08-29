@@ -1,0 +1,29 @@
+{
+  "topology_id": "topo_cosci_09_jtms_vector_anchor",
+  "name": "Topo Cosci 09: JTMS Vector Anchor Network",
+  "description": "Synergistic DGBS + EAB hybrid embedding live Vector RAG audits directly into a Disjunctive JTMS DAG to trigger non-destructive cascade invalidations and Epistemic Gap generation.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "premise_generator": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.3,
+      "max_tokens": 250
+    },
+    "vector_auditor": {
+      "top_k": 3
+    },
+    "jtms_dag": {
+      "default_gate": "OR"
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

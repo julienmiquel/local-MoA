@@ -1,0 +1,43 @@
+{
+  "generation_id": 99,
+  "timestamp": "2026-08-24T21:05:46.659277",
+  "dataset": "helpful_base",
+  "instruction": "Please tell me about pearls.  Where are they found?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.879,
+  "total_latency_s": 5.13,
+  "tokens_count": 111,
+  "char_len": 761,
+  "word_len": 111,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.879,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.25,
+      "output": "Pearls are formed within the soft tissue of a living shelled mollusk. Most pearls are created when an irritant, such as a grain of sand, enters the mollusk's shell. To protect itself, the mollusk secretes layers of nacre (mother-of-pearl) around the irritant, gradually forming a pearl.\n\nPearls are found in saltwater and freshwater environments.\n\n*   **Saltwater pearls:** Primarily Akoya, South Sea, and Tahitian pearls.\n    *   **Akoya pearls** are cultivated in Japan, China, and other East Asian countries.\n    *   **South Sea pearls** are found in Australia, Indonesia, and the Philippines.\n    *   **Tahitian pearls** are cultivated in French Polynesia.\n*   **Freshwater pearls:** Cultivated in freshwater mussels in China, Mexico, and the United States."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Pearls are formed within the soft tissue of a living shelled mollusk. Most pearls are created when an irritant, such as a grain of sand, enters the mollusk's shell. To protect itself, the mollusk secretes layers of nacre (mother-of-pearl) around the irritant, gradually forming a pearl.\n\nPearls are found in saltwater and freshwater environments.\n\n*   **Saltwater pearls:** Primarily Akoya, South Sea, and Tahitian pearls.\n    *   **Akoya pearls** are cultivated in Japan, China, and other East Asian countries.\n    *   **South Sea pearls** are found in Australia, Indonesia, and the Philippines.\n    *   **Tahitian pearls** are cultivated in French Polynesia.\n*   **Freshwater pearls:** Cultivated in freshwater mussels in China, Mexico, and the United States."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The response directly answers both parts of the prompt with accurate, well-organized details. It expands slightly on the reference output by categorizing saltwater and freshwater sources effectively."
+  },
+  "final_output": "Pearls are formed within the soft tissue of a living shelled mollusk. Most pearls are created when an irritant, such as a grain of sand, enters the mollusk's shell. To protect itself, the mollusk secretes layers of nacre (mother-of-pearl) around the irritant, gradually forming a pearl.\n\nPearls are found in saltwater and freshwater environments.\n\n*   **Saltwater pearls:** Primarily Akoya, South Sea, and Tahitian pearls.\n    *   **Akoya pearls** are cultivated in Japan, China, and other East Asian countries.\n    *   **South Sea pearls** are found in Australia, Indonesia, and the Philippines.\n    *   **Tahitian pearls** are cultivated in French Polynesia.\n*   **Freshwater pearls:** Cultivated in freshwater mussels in China, Mexico, and the United States."
+}

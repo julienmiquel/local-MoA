@@ -1,0 +1,32 @@
+{
+  "topology_id": "topo_cosci_02_edb_empirical_probe",
+  "name": "Topo Cosci 02: EDB Empirical Sandbox Grounder",
+  "description": "Empirical Discovery Blackboard with Code-as-Reasoning Probe Generator, AST-guarded sandbox execution, and Reflexion-driven fluid planning.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "probe_generator": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.2,
+      "max_tokens": 300
+    },
+    "safe_sandbox": {
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "reflexion_planner": {
+      "model": "smollm2:1.7b",
+      "temperature": 0.3,
+      "max_tokens": 250
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

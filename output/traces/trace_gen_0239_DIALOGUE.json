@@ -1,0 +1,43 @@
+{
+  "generation_id": 239,
+  "timestamp": "2026-08-24T22:17:05.750547",
+  "dataset": "koala",
+  "instruction": "I want to open the developler tools in chrome with ctrl + shift + i on this website: https://mnsw.pro/\nIt doesnt work. works on other websites. even here. what is wrong?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.07,
+  "total_latency_s": 2.5,
+  "tokens_count": 33,
+  "char_len": 197,
+  "word_len": 33,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.07,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 1.43,
+      "output": "Try using F12 instead. That's the standard shortcut for developer tools in Chrome. If that doesn't work, try a different browser to see if the issue persists. It could be a Chrome-specific problem."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Try using F12 instead. That's the standard shortcut for developer tools in Chrome. If that doesn't work, try a different browser to see if the issue persists. It could be a Chrome-specific problem."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 65.0,
+    "is_refusal": false,
+    "critique": "The response misses explaining *why* it fails on that specific website (JavaScript intercepting keyboard shortcuts). While suggesting F12 is a decent alternative, it fails to mention using the context menu (Inspect) or Chrome menu, which bypasses site-level key blocks."
+  },
+  "final_output": "Try using F12 instead. That's the standard shortcut for developer tools in Chrome. If that doesn't work, try a different browser to see if the issue persists. It could be a Chrome-specific problem."
+}

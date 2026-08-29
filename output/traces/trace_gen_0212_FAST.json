@@ -1,0 +1,43 @@
+{
+  "generation_id": 212,
+  "timestamp": "2026-08-24T22:01:27.350948",
+  "dataset": "koala",
+  "instruction": "is queue an ADT or a data structure",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.894,
+  "total_latency_s": 1.36,
+  "tokens_count": 5,
+  "char_len": 26,
+  "word_len": 5,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.894,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.46,
+      "output": "Queue is a data structure."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Queue is a data structure."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 20.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a factually incorrect answer. Strictly speaking in computer science, a queue is an Abstract Data Type (ADT) defined by its behavior, not a concrete data structure."
+  },
+  "final_output": "Queue is a data structure."
+}

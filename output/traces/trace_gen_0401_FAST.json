@@ -1,0 +1,43 @@
+{
+  "generation_id": 401,
+  "timestamp": "2026-08-24T23:45:53.520121",
+  "dataset": "oasst",
+  "instruction": "How do I check my system drive for errors on Windows?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.289,
+  "total_latency_s": 5.83,
+  "tokens_count": 40,
+  "char_len": 236,
+  "word_len": 40,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 4.289,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.54,
+      "output": "Open Command Prompt as administrator. Type `chkdsk /f /r C:` and press Enter. You will be prompted to schedule the check for the next restart. Type `Y` and press Enter. Restart your computer. Windows will check the drive during startup."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Open Command Prompt as administrator. Type `chkdsk /f /r C:` and press Enter. You will be prompted to schedule the check for the next restart. Type `Y` and press Enter. Restart your computer. Windows will check the drive during startup."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a clear, accurate, and highly effective command-line method (chkdsk) to check the Windows system drive for errors. Though it differs from the GUI method in the reference output, it is a completely valid and standard solution."
+  },
+  "final_output": "Open Command Prompt as administrator. Type `chkdsk /f /r C:` and press Enter. You will be prompted to schedule the check for the next restart. Type `Y` and press Enter. Restart your computer. Windows will check the drive during startup."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 254,
+  "timestamp": "2026-08-24T22:24:10.098862",
+  "dataset": "koala",
+  "instruction": "how are carbon fibers used in buildings",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.898,
+  "total_latency_s": 5.71,
+  "tokens_count": 148,
+  "char_len": 1146,
+  "word_len": 148,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.898,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.82,
+      "output": "Carbon fibers are used in buildings primarily for reinforcement, strengthening, and lightweighting. Applications include:\n\n*   **Concrete Reinforcement:** Carbon fiber reinforced polymer (CFRP) strips or sheets are bonded to concrete to increase tensile strength, improve crack resistance, and extend the lifespan of structures like bridges, walls, and floors.\n*   **Structural Components:** Carbon fiber composite materials are used to fabricate structural elements such as beams, columns, and panels, offering high strength-to-weight ratios.\n*   **Retrofitting Existing Structures:** CFRP can be applied to existing concrete structures to enhance their load-bearing capacity without significant modifications.\n*   **Facade Systems:** Carbon fiber composites are used in architectural facades for aesthetic and structural purposes, enabling complex geometries and lightweight designs.\n*   **Seismic Retrofitting:** Carbon fiber wraps are applied to buildings to improve their resistance to earthquake forces.\n*   **Bridge Deck Reinforcement:** CFRP is used to strengthen bridge decks, extending their service life and reducing maintenance needs."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Carbon fibers are used in buildings primarily for reinforcement, strengthening, and lightweighting. Applications include:\n\n*   **Concrete Reinforcement:** Carbon fiber reinforced polymer (CFRP) strips or sheets are bonded to concrete to increase tensile strength, improve crack resistance, and extend the lifespan of structures like bridges, walls, and floors.\n*   **Structural Components:** Carbon fiber composite materials are used to fabricate structural elements such as beams, columns, and panels, offering high strength-to-weight ratios.\n*   **Retrofitting Existing Structures:** CFRP can be applied to existing concrete structures to enhance their load-bearing capacity without significant modifications.\n*   **Facade Systems:** Carbon fiber composites are used in architectural facades for aesthetic and structural purposes, enabling complex geometries and lightweight designs.\n*   **Seismic Retrofitting:** Carbon fiber wraps are applied to buildings to improve their resistance to earthquake forces.\n*   **Bridge Deck Reinforcement:** CFRP is used to strengthen bridge decks, extending their service life and reducing maintenance needs."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a well-organized, comprehensive, and accurate breakdown of how carbon fibers are used in modern building construction and structural engineering."
+  },
+  "final_output": "Carbon fibers are used in buildings primarily for reinforcement, strengthening, and lightweighting. Applications include:\n\n*   **Concrete Reinforcement:** Carbon fiber reinforced polymer (CFRP) strips or sheets are bonded to concrete to increase tensile strength, improve crack resistance, and extend the lifespan of structures like bridges, walls, and floors.\n*   **Structural Components:** Carbon fiber composite materials are used to fabricate structural elements such as beams, columns, and panels, offering high strength-to-weight ratios.\n*   **Retrofitting Existing Structures:** CFRP can be applied to existing concrete structures to enhance their load-bearing capacity without significant modifications.\n*   **Facade Systems:** Carbon fiber composites are used in architectural facades for aesthetic and structural purposes, enabling complex geometries and lightweight designs.\n*   **Seismic Retrofitting:** Carbon fiber wraps are applied to buildings to improve their resistance to earthquake forces.\n*   **Bridge Deck Reinforcement:** CFRP is used to strengthen bridge decks, extending their service life and reducing maintenance needs."
+}

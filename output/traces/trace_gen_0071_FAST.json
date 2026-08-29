@@ -1,0 +1,43 @@
+{
+  "generation_id": 71,
+  "timestamp": "2026-08-24T20:59:45.559611",
+  "dataset": "helpful_base",
+  "instruction": "Please give me a list of planets in our solar system.  I am going to choose which one I want to know more.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.983,
+  "total_latency_s": 1.71,
+  "tokens_count": 8,
+  "char_len": 62,
+  "word_len": 8,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.983,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.73,
+      "output": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an accurate and direct list of the planets in our solar system, perfectly fulfilling the user's prompt."
+  },
+  "final_output": "Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune."
+}

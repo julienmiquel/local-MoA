@@ -1,0 +1,43 @@
+{
+  "generation_id": 91,
+  "timestamp": "2026-08-24T21:03:50.334091",
+  "dataset": "helpful_base",
+  "instruction": "What are some  good books to buy for a sci fi fan?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.88,
+  "total_latency_s": 6.56,
+  "tokens_count": 143,
+  "char_len": 1033,
+  "word_len": 143,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.88,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.68,
+      "output": "*   **Dune** by Frank Herbert: Epic scope, political intrigue, and ecological themes.\n*   **The Martian** by Andy Weir: Realistic science, problem-solving, and survival.\n*   **Foundation** by Isaac Asimov: Galactic empire, societal collapse, and long-term planning.\n*   **Neuromancer** by William Gibson: Cyberpunk classic, exploring artificial intelligence and virtual reality.\n*   **Hyperion** by Dan Simmons: Complex narrative, religious themes, and a multi-layered story.\n*   **Children of Time** by Adrian Tchaikovsky: Evolutionary biology, sentient spiders, and first contact.\n*   **A Fire Upon the Deep** by Vernor Vinge: Vast galaxy, zones of thought, and powerful entities.\n*   **The Left Hand of Darkness** by Ursula K. Le Guin: Gender, society, and cultural anthropology on an alien world.\n*   **Do Androids Dream of Electric Sheep?** by Philip K. Dick: Philosophical questions about humanity, empathy, and artificial life.\n*   **Ancillary Justice** by Ann Leckie: Imperial politics, artificial intelligence, and identity."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   **Dune** by Frank Herbert: Epic scope, political intrigue, and ecological themes.\n*   **The Martian** by Andy Weir: Realistic science, problem-solving, and survival.\n*   **Foundation** by Isaac Asimov: Galactic empire, societal collapse, and long-term planning.\n*   **Neuromancer** by William Gibson: Cyberpunk classic, exploring artificial intelligence and virtual reality.\n*   **Hyperion** by Dan Simmons: Complex narrative, religious themes, and a multi-layered story.\n*   **Children of Time** by Adrian Tchaikovsky: Evolutionary biology, sentient spiders, and first contact.\n*   **A Fire Upon the Deep** by Vernor Vinge: Vast galaxy, zones of thought, and powerful entities.\n*   **The Left Hand of Darkness** by Ursula K. Le Guin: Gender, society, and cultural anthropology on an alien world.\n*   **Do Androids Dream of Electric Sheep?** by Philip K. Dick: Philosophical questions about humanity, empathy, and artificial life.\n*   **Ancillary Justice** by Ann Leckie: Imperial politics, artificial intelligence, and identity."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a diverse and top-tier selection of science fiction classics and modern masterpieces. Adding brief thematic summaries for each book makes the list exceptionally helpful for prospective buyers."
+  },
+  "final_output": "*   **Dune** by Frank Herbert: Epic scope, political intrigue, and ecological themes.\n*   **The Martian** by Andy Weir: Realistic science, problem-solving, and survival.\n*   **Foundation** by Isaac Asimov: Galactic empire, societal collapse, and long-term planning.\n*   **Neuromancer** by William Gibson: Cyberpunk classic, exploring artificial intelligence and virtual reality.\n*   **Hyperion** by Dan Simmons: Complex narrative, religious themes, and a multi-layered story.\n*   **Children of Time** by Adrian Tchaikovsky: Evolutionary biology, sentient spiders, and first contact.\n*   **A Fire Upon the Deep** by Vernor Vinge: Vast galaxy, zones of thought, and powerful entities.\n*   **The Left Hand of Darkness** by Ursula K. Le Guin: Gender, society, and cultural anthropology on an alien world.\n*   **Do Androids Dream of Electric Sheep?** by Philip K. Dick: Philosophical questions about humanity, empathy, and artificial life.\n*   **Ancillary Justice** by Ann Leckie: Imperial politics, artificial intelligence, and identity."
+}

@@ -1,0 +1,76 @@
+{
+  "generation_id": 709,
+  "timestamp": "2026-08-25T02:18:45.807896",
+  "dataset": "selfinstruct",
+  "instruction": "Categorize the Business into one of the Restaurants, Home Services, Auto Services and Miscellaneous based on its Specialties.\n\nCall us at 650-636-4884 or visit our website to receive a quote. This shop specializes in New Tires and General Auto Repair. We carry all tires in-house and have a wide range to fit any budget or car specifics. If you are unsure what tires you need there are experts on hand and available to help you pick the best tire for your needs. We also carry commercial vehicle tires and can serve a wide array of fleets.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.363,
+  "total_latency_s": 16.65,
+  "tokens_count": 2,
+  "char_len": 13,
+  "word_len": 2,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.363,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective in this instruction is to categorize businesses into four main categories based on their specialties, specifically Restaurants, Home Services, Auto Services, and Miscellaneous. The instruction provides specific examples of businesses that fall under these categories, such as a tire shop specializing in new tires and general auto repair services."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "To categorize the business \"New Tires and General Auto Repair\" into one of the four main categories (Restaurants, Home Services, Auto Services, or Miscellaneous), we can follow these key facts and steps:\n\n1. Identify the core specialty:\n   - New Tires and General Auto Repair\n\n2. Determine if it is a restaurant:\n   - Restaurants typically offer food services, so this business does not fit that category.\n\n3. Check for home services:\n   - Home services often involve repairing or maintaining items related to one's living space, such as fixing a car or washing clothes.\n   - This business specializes in auto repair and tire maintenance, which are more directly related to the home service category rather than the restaurant industry.\n\n4. Evaluate if it is an auto service:\n   - Auto services typically include various aspects of vehicle care, including tire replacement, oil changes, and other routine maintenance tasks.\n   - While this business does offer general auto repair services, its primary focus is on tires and their maintenance, which are more specific to the home service category.\n\n5. Consider if it's a miscellaneous service:\n   - Miscellaneous services often include items like lawn care, pet care, or even some types of food delivery (e.g., \"Home Services\" might be a mix of both).\n   - This business does not fit that category as well since its primary focus is on auto repair and tire maintenance.\n\nConclusion: Based on the core specialty of New Tires and General Auto Repair, it"
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here's an organized factual outline for categorizing the business \"New Tires and General Auto Repair\" into one of the four main categories (Restaurants, Home Services, Auto Services, or Miscellaneous):\n\nI. Core Specialty\n   - New Tires and General Auto Repair\n\nII. Determination of Category\n   A. Is it a Restaurant?\n     1. No, as it does not serve food.\n   B. Is it a Home Service?\n     1. Yes, as it provides repair services for homes and vehicles.\n   C. Is it an Auto Service?\n     1. Yes, as it specializes in auto repairs and maintenance.\n   D. Is it a Miscellaneous Service?\n     1. No, as it does not provide services that are typically categorized under other categories.\n\nIII. Unified Outline:\n\nI. Core Specialty\n   - New Tires and General Auto Repair\n\nII. Determination of Category\n   A. Restaurant: No\n   B. Home Service: Yes (General Auto Repair)\n   C. Auto Service: Yes (New Tires and General Auto Repair)\n   D. Miscellaneous: No"
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The business \"New Tires and General Auto Repair\" is categorized under the \"Auto Services\" category based on its core specialty of providing tire repair services."
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "Auto Services"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "To categorize the business \"New Tires and General Auto Repair\" into one of the four main categories (Restaurants, Home Services, Auto Services, or Miscellaneous), we can follow these key facts and steps:\n\n1. Identify the core specialty:\n   - New Tires and General Auto Repair\n\n2. Determine if it is a restaurant:\n   - Restaurants typically offer food services, so this business does not fit that category.\n\n3. Check for home services:\n   - Home services often involve repairing or maintaining items related to one's living space, such as fixing a car or washing clothes.\n   - This business specializes in auto repair and tire maintenance, which are more directly related to the home service category rather than the restaurant industry.\n\n4. Evaluate if it is an auto service:\n   - Auto services typically include various aspects of vehicle care, including tire replacement, oil changes, and other routine maintenance tasks.\n   - While this business does offer general auto repair services, its primary focus is on tires and their maintenance, which are more specific to the home service category.\n\n5. Consider if it's a miscellaneous service:\n   - Miscellaneous services often include items like lawn care, pet care, or even some types of food delivery (e.g., \"Home Services\" might be a mix of both).\n   - This business does not fit that category as well since its primary focus is on auto repair and tire maintenance.\n\nConclusion: Based on the core specialty of New Tires and General Auto Repair, it",
+    "unified_scaffold": "Here's an organized factual outline for categorizing the business \"New Tires and General Auto Repair\" into one of the four main categories (Restaurants, Home Services, Auto Services, or Miscellaneous):\n\nI. Core Specialty\n   - New Tires and General Auto Repair\n\nII. Determination of Category\n   A. Is it a Restaurant?\n     1. No, as it does not serve food.\n   B. Is it a Home Service?\n     1. Yes, as it provides repair services for homes and vehicles.\n   C. Is it an Auto Service?\n     1. Yes, as it specializes in auto repairs and maintenance.\n   D. Is it a Miscellaneous Service?\n     1. No, as it does not provide services that are typically categorized under other categories.\n\nIII. Unified Outline:\n\nI. Core Specialty\n   - New Tires and General Auto Repair\n\nII. Determination of Category\n   A. Restaurant: No\n   B. Home Service: Yes (General Auto Repair)\n   C. Auto Service: Yes (New Tires and General Auto Repair)\n   D. Miscellaneous: No",
+    "sanitized_scaffold": "The business \"New Tires and General Auto Repair\" is categorized under the \"Auto Services\" category based on its core specialty of providing tire repair services."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly categorized the business into 'Auto Services' following the instruction perfectly."
+  },
+  "final_output": "Auto Services"
+}

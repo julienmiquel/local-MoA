@@ -1,0 +1,43 @@
+{
+  "generation_id": 186,
+  "timestamp": "2026-08-24T21:48:54.555151",
+  "dataset": "koala",
+  "instruction": "cost of fuel for a 14 mile journey in a car with 48mpg, fuel costs 625 pence per gallon and there is heavy traffic for half the journey",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.968,
+  "total_latency_s": 5.14,
+  "tokens_count": 88,
+  "char_len": 564,
+  "word_len": 88,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.968,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.17,
+      "output": "Fuel consumption: 14 miles / 48 mpg = 0.292 gallons.\nFuel cost: 0.292 gallons * 625 pence/gallon = 182.50 pence.\nTraffic impact: Heavy traffic increases fuel consumption, but without a specific percentage increase, a precise calculation is not possible. Assuming a 20% increase in fuel consumption during heavy traffic, the fuel consumption would be 0.292 gallons * 1.20 = 0.35 gallons.\nAdjusted fuel cost: 0.35 gallons * 625 pence/gallon = 218.75 pence.\n\nTherefore, the estimated fuel cost for the 14-mile journey with heavy traffic is approximately 218.75 pence."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Fuel consumption: 14 miles / 48 mpg = 0.292 gallons.\nFuel cost: 0.292 gallons * 625 pence/gallon = 182.50 pence.\nTraffic impact: Heavy traffic increases fuel consumption, but without a specific percentage increase, a precise calculation is not possible. Assuming a 20% increase in fuel consumption during heavy traffic, the fuel consumption would be 0.292 gallons * 1.20 = 0.35 gallons.\nAdjusted fuel cost: 0.35 gallons * 625 pence/gallon = 218.75 pence.\n\nTherefore, the estimated fuel cost for the 14-mile journey with heavy traffic is approximately 218.75 pence."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly calculates the baseline fuel cost and logically points out that the exact impact of heavy traffic is unspecified. It provides a reasonable estimate by explicitly stating its assumption."
+  },
+  "final_output": "Fuel consumption: 14 miles / 48 mpg = 0.292 gallons.\nFuel cost: 0.292 gallons * 625 pence/gallon = 182.50 pence.\nTraffic impact: Heavy traffic increases fuel consumption, but without a specific percentage increase, a precise calculation is not possible. Assuming a 20% increase in fuel consumption during heavy traffic, the fuel consumption would be 0.292 gallons * 1.20 = 0.35 gallons.\nAdjusted fuel cost: 0.35 gallons * 625 pence/gallon = 218.75 pence.\n\nTherefore, the estimated fuel cost for the 14-mile journey with heavy traffic is approximately 218.75 pence."
+}

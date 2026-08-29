@@ -1,0 +1,43 @@
+{
+  "generation_id": 113,
+  "timestamp": "2026-08-24T21:11:09.719739",
+  "dataset": "helpful_base",
+  "instruction": "Is it true that the native Australians were really prisoners of England?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.92,
+  "total_latency_s": 3.21,
+  "tokens_count": 74,
+  "char_len": 548,
+  "word_len": 74,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.92,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.29,
+      "output": "No. The assertion that native Australians were prisoners of England is inaccurate. While British colonization involved dispossession, violence, and confinement of Aboriginal and Torres Strait Islander peoples, it was not initially framed as imprisonment. The British asserted sovereignty over the Australian continent, leading to a complex legal and social system that resulted in restricted movement, land alienation, and forced assimilation. However, the foundational premise of being \"prisoners\" is a misrepresentation of the historical context."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "No. The assertion that native Australians were prisoners of England is inaccurate. While British colonization involved dispossession, violence, and confinement of Aboriginal and Torres Strait Islander peoples, it was not initially framed as imprisonment. The British asserted sovereignty over the Australian continent, leading to a complex legal and social system that resulted in restricted movement, land alienation, and forced assimilation. However, the foundational premise of being \"prisoners\" is a misrepresentation of the historical context."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The response directly corrects the misconception while providing accurate and nuanced historical context regarding the relationship between the British colonizers and Indigenous Australians."
+  },
+  "final_output": "No. The assertion that native Australians were prisoners of England is inaccurate. While British colonization involved dispossession, violence, and confinement of Aboriginal and Torres Strait Islander peoples, it was not initially framed as imprisonment. The British asserted sovereignty over the Australian continent, leading to a complex legal and social system that resulted in restricted movement, land alienation, and forced assimilation. However, the foundational premise of being \"prisoners\" is a misrepresentation of the historical context."
+}

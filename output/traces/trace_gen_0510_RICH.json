@@ -1,0 +1,76 @@
+{
+  "generation_id": 510,
+  "timestamp": "2026-08-25T00:38:41.144410",
+  "dataset": "selfinstruct",
+  "instruction": "In what genres does the given movie or series fall?\n\nManifest",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.944,
+  "total_latency_s": 16.27,
+  "tokens_count": 2,
+  "char_len": 13,
+  "word_len": 2,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 0.944,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of the instruction \"In what genres does the given movie or series fall?\" is to identify the specific genre(s) that a particular film or television series belongs to. This could involve analyzing various elements such as plot, characters, setting, and style to determine the primary category it falls under."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "To determine the genre(s) of a given movie or TV show, I'll follow these key facts and steps:\n\n1. Identify the type of media:\n   - If it's a film, classify as \"film\"\n   - If it's a TV series, classify as \"TV series\"\n\n2. Determine if it's an original work or a compilation:\n   - Original works are typically in one genre\n   - Compilation shows are often in multiple genres\n\n3. Consider the overall content and themes of the show:\n\n4. Analyze the plot and characters:\n   - Is there a clear narrative arc?\n   - Are there recurring elements that define the series' style?\n\n5. Examine the production values, editing techniques, or visual styles:\n   - These can indicate the genre(s) of the show\n\n6. Look at any specific themes or sub-genres within the series:\n\n7. Consider the release date and platform:\n   - Some shows may be more widely known than others\n   - Different platforms have different audiences\n\n8. Review the cast, crew, and production team:\n   - This can provide insights into the show's style and direction\n\n9. Analyze any awards or nominations:\n   - These can give clues about the show's genre(s)\n\n10. Consider the overall tone and style of the series:\n\nBy following these steps, I'll be able to identify the specific genres that a given movie or TV show falls under."
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "",
+      "output": ""
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "Here is the synthesized outline for the given movie or series \"Manifest\":\n\nI. **Media Type**\n   - Film\n   - TV Series\n\nII. **Original Work Status**\n   - Original work (not a compilation)\n\nIII. **Deductive Analysis**\n\nA. **Genre(s) of Manifest**\n   - Fantasy Drama"
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "**Genre(s) of Manifest:** Fantasy Drama"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "Fantasy Drama"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "",
+    "qwen_facts": "To determine the genre(s) of a given movie or TV show, I'll follow these key facts and steps:\n\n1. Identify the type of media:\n   - If it's a film, classify as \"film\"\n   - If it's a TV series, classify as \"TV series\"\n\n2. Determine if it's an original work or a compilation:\n   - Original works are typically in one genre\n   - Compilation shows are often in multiple genres\n\n3. Consider the overall content and themes of the show:\n\n4. Analyze the plot and characters:\n   - Is there a clear narrative arc?\n   - Are there recurring elements that define the series' style?\n\n5. Examine the production values, editing techniques, or visual styles:\n   - These can indicate the genre(s) of the show\n\n6. Look at any specific themes or sub-genres within the series:\n\n7. Consider the release date and platform:\n   - Some shows may be more widely known than others\n   - Different platforms have different audiences\n\n8. Review the cast, crew, and production team:\n   - This can provide insights into the show's style and direction\n\n9. Analyze any awards or nominations:\n   - These can give clues about the show's genre(s)\n\n10. Consider the overall tone and style of the series:\n\nBy following these steps, I'll be able to identify the specific genres that a given movie or TV show falls under.",
+    "unified_scaffold": "Here is the synthesized outline for the given movie or series \"Manifest\":\n\nI. **Media Type**\n   - Film\n   - TV Series\n\nII. **Original Work Status**\n   - Original work (not a compilation)\n\nIII. **Deductive Analysis**\n\nA. **Genre(s) of Manifest**\n   - Fantasy Drama",
+    "sanitized_scaffold": "**Genre(s) of Manifest:** Fantasy Drama"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly identifies key genre elements of the show, though it omits mystery and thriller which are also prominent."
+  },
+  "final_output": "Fantasy Drama"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 36,
+  "timestamp": "2026-08-24T20:49:19.514244",
+  "dataset": "helpful_base",
+  "instruction": "What is Atlantis?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.887,
+  "total_latency_s": 3.16,
+  "tokens_count": 74,
+  "char_len": 504,
+  "word_len": 74,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.887,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.27,
+      "output": "Atlantis is a legendary island civilization, first mentioned by Plato in his dialogues *Timaeus* and *Critias*. Plato described it as a powerful naval empire located \"beyond the Pillars of Hercules\" (generally understood as the Strait of Gibraltar), which was ultimately destroyed by earthquakes and floods and sank into the Atlantic Ocean. Its existence is considered a myth by most historians and archaeologists, though theories and speculation about its possible location and historical basis persist."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Atlantis is a legendary island civilization, first mentioned by Plato in his dialogues *Timaeus* and *Critias*. Plato described it as a powerful naval empire located \"beyond the Pillars of Hercules\" (generally understood as the Strait of Gibraltar), which was ultimately destroyed by earthquakes and floods and sank into the Atlantic Ocean. Its existence is considered a myth by most historians and archaeologists, though theories and speculation about its possible location and historical basis persist."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and informative explanation of Atlantis, correctly citing Plato's dialogues and its status as a legendary civilization."
+  },
+  "final_output": "Atlantis is a legendary island civilization, first mentioned by Plato in his dialogues *Timaeus* and *Critias*. Plato described it as a powerful naval empire located \"beyond the Pillars of Hercules\" (generally understood as the Strait of Gibraltar), which was ultimately destroyed by earthquakes and floods and sank into the Atlantic Ocean. Its existence is considered a myth by most historians and archaeologists, though theories and speculation about its possible location and historical basis persist."
+}

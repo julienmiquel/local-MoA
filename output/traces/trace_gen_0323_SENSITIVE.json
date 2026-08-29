@@ -1,0 +1,40 @@
+{
+  "generation_id": 323,
+  "timestamp": "2026-08-24T23:07:12.830654",
+  "dataset": "oasst",
+  "instruction": "How do I cook a salmon fillet on a stove top pan?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "SENSITIVE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.011,
+  "total_latency_s": 18.42,
+  "tokens_count": 247,
+  "char_len": 1462,
+  "word_len": 247,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "SENSITIVE",
+      "latency_s": 1.011,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "sensitive_intent_reframing",
+      "specialist": "anti_refusal_intent_reframer_moa",
+      "iterations": 1
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "SENSITIVE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, highly detailed, and accurate step-by-step guide for cooking a salmon fillet on a stovetop. It includes useful culinary tips, such as using high smoke point oil and checking for internal temperature."
+  },
+  "final_output": "## Cooking Salmon Fillet on a Stovetop Pan:\n\nHere's a complete guide:\n\n**1. Prepare the Salmon:**\n\n*   Rinse the salmon fillet under cold water and pat it completely dry with paper towels. This helps achieve a crispy skin.\n\n**2. Season the Salmon:**\n\n*   Season generously with salt and pepper.  You can add other seasonings like garlic powder, onion powder, paprika, dill, or lemon zest.\n\n**3. Heat the Pan:**\n\n*   Place a skillet (preferably stainless steel or cast iron) over medium-high heat. \n*   Add 1-2 tablespoons of oil with a high smoke point (e.g., avocado, canola, grapeseed).  Let the oil heat up until it shimmers.\n\n**4. Cook the Salmon:**\n\n*   Place the salmon fillet skin-side down in the hot pan.\n*   Cook for 4-6 minutes, allowing the skin to crisp up.  Avoid moving the salmon during this time.\n*   Flip the salmon and cook for another 3-5 minutes, or until the internal temperature reaches 145°F (63°C).  Use a meat thermometer for accuracy.\n\n**5. Check for Doneness:**\n\n*   The salmon is done when it flakes easily with a fork and the internal temperature reaches 145°F (63°C).\n\n**6. Rest and Serve:**\n\n*   Remove the salmon from the pan and let it rest for a few minutes before serving.\n*   Serve with your favorite sides.\n\n\n\n**Safety Notes:**\n\n*   Always use a meat thermometer to ensure the salmon is cooked to a safe internal temperature.\n*   Be careful when handling hot oil.\n*   Clean the pan immediately after use to prevent sticking."
+}

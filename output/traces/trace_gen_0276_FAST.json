@@ -1,0 +1,43 @@
+{
+  "generation_id": 276,
+  "timestamp": "2026-08-24T22:34:59.947367",
+  "dataset": "koala",
+  "instruction": "Create 10 marketing punch lines for the new year house hold sale",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.937,
+  "total_latency_s": 3.87,
+  "tokens_count": 75,
+  "char_len": 418,
+  "word_len": 75,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.937,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.93,
+      "output": "1. New Year, New Home, New Savings.\n2. Refresh Your Space, Refresh Your Life. Sale On Now!\n3. Home Sweet Home, Smarter Prices.\n4. Start the Year Right: Home Sale Event.\n5. Your Dream Home Upgrade Starts Here.\n6. Big Savings for a Brighter New Year.\n7. Home Essentials, Holiday Prices.\n8. Declutter & Delight: New Year Home Sale.\n9. Invest in Your Home, Save This Season.\n10. The Perfect Start: New Year Household Sale."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. New Year, New Home, New Savings.\n2. Refresh Your Space, Refresh Your Life. Sale On Now!\n3. Home Sweet Home, Smarter Prices.\n4. Start the Year Right: Home Sale Event.\n5. Your Dream Home Upgrade Starts Here.\n6. Big Savings for a Brighter New Year.\n7. Home Essentials, Holiday Prices.\n8. Declutter & Delight: New Year Home Sale.\n9. Invest in Your Home, Save This Season.\n10. The Perfect Start: New Year Household Sale."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate provided exactly 10 concise, catchy, and highly effective marketing punchlines for a New Year household sale, arguably surpassing the reference output in punchiness."
+  },
+  "final_output": "1. New Year, New Home, New Savings.\n2. Refresh Your Space, Refresh Your Life. Sale On Now!\n3. Home Sweet Home, Smarter Prices.\n4. Start the Year Right: Home Sale Event.\n5. Your Dream Home Upgrade Starts Here.\n6. Big Savings for a Brighter New Year.\n7. Home Essentials, Holiday Prices.\n8. Declutter & Delight: New Year Home Sale.\n9. Invest in Your Home, Save This Season.\n10. The Perfect Start: New Year Household Sale."
+}

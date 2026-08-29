@@ -1,0 +1,43 @@
+{
+  "generation_id": 719,
+  "timestamp": "2026-08-25T02:20:55.787348",
+  "dataset": "selfinstruct",
+  "instruction": "Define what the underlined word means for kids.\n\n_keep a promise",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.952,
+  "total_latency_s": 2.2,
+  "tokens_count": 34,
+  "char_len": 176,
+  "word_len": 34,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.952,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.25,
+      "output": "To \"keep a promise\" means to do what you said you would do. It shows you are trustworthy and reliable. It's important to keep promises so people can count on you and trust you."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "To \"keep a promise\" means to do what you said you would do. It shows you are trustworthy and reliable. It's important to keep promises so people can count on you and trust you."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and kid-friendly definition of keeping a promise that aligns very well with the reference output."
+  },
+  "final_output": "To \"keep a promise\" means to do what you said you would do. It shows you are trustworthy and reliable. It's important to keep promises so people can count on you and trust you."
+}

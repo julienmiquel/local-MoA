@@ -1,0 +1,43 @@
+{
+  "generation_id": 208,
+  "timestamp": "2026-08-24T22:00:14.481436",
+  "dataset": "koala",
+  "instruction": "Who will be the president of South Korea in 2023?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.962,
+  "total_latency_s": 1.45,
+  "tokens_count": 2,
+  "char_len": 14,
+  "word_len": 2,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.962,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.49,
+      "output": "Yoon Suk-yeol."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Yoon Suk-yeol."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response accurately identifies Yoon Suk-yeol as the president of South Korea in 2023. It is perfectly direct and correct."
+  },
+  "final_output": "Yoon Suk-yeol."
+}

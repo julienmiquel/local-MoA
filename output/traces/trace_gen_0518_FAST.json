@@ -1,0 +1,43 @@
+{
+  "generation_id": 518,
+  "timestamp": "2026-08-25T00:41:35.198971",
+  "dataset": "selfinstruct",
+  "instruction": "Curate a Spotify playlist based on the vibe. Publish this playlist as a song list.\n\nVibe: coding on weekend",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.947,
+  "total_latency_s": 8.18,
+  "tokens_count": 128,
+  "char_len": 805,
+  "word_len": 128,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.947,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 7.24,
+      "output": "1.  **\"Weightless\" - Marconi Union**\n2.  **\"An Ending (Ascent)\" - Brian Eno**\n3.  **\"Nuvole Bianche\" - Ludovico Einaudi**\n4.  **\"Watermark\" - Enya**\n5.  **\"Gymnopédie No. 1\" - Erik Satie**\n6.  **\"Clair de Lune\" - Claude Debussy**\n7.  **\"The Lark Ascending\" - Ralph Vaughan Williams**\n8.  **\"Spiegel im Spiegel\" - Arvo Pärt**\n9.  **\"Paths That Wind\" - Balmorhea**\n10. **\"First Steps\" - Dustin O'Halloran**\n11. **\"Arrival of the Birds\" - The Cinematic Orchestra**\n12. **\"Metamorphosis Two\" - Philip Glass**\n13. **\"Everything in Its Right Place\" - Radiohead**\n14. **\"Shelter Song\" - Temples**\n15. **\"Midnight City\" - M83**\n16. **\"Little Talks\" - Of Monsters and Men**\n17. **\"Tongue Tied\" - Grouplove**\n18. **\"Coming of Age\" - Foster the People**\n19. **\"Ho Hey\" - The Lumineers**\n20. **\"Riptide\" - Vance Joy**"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1.  **\"Weightless\" - Marconi Union**\n2.  **\"An Ending (Ascent)\" - Brian Eno**\n3.  **\"Nuvole Bianche\" - Ludovico Einaudi**\n4.  **\"Watermark\" - Enya**\n5.  **\"Gymnopédie No. 1\" - Erik Satie**\n6.  **\"Clair de Lune\" - Claude Debussy**\n7.  **\"The Lark Ascending\" - Ralph Vaughan Williams**\n8.  **\"Spiegel im Spiegel\" - Arvo Pärt**\n9.  **\"Paths That Wind\" - Balmorhea**\n10. **\"First Steps\" - Dustin O'Halloran**\n11. **\"Arrival of the Birds\" - The Cinematic Orchestra**\n12. **\"Metamorphosis Two\" - Philip Glass**\n13. **\"Everything in Its Right Place\" - Radiohead**\n14. **\"Shelter Song\" - Temples**\n15. **\"Midnight City\" - M83**\n16. **\"Little Talks\" - Of Monsters and Men**\n17. **\"Tongue Tied\" - Grouplove**\n18. **\"Coming of Age\" - Foster the People**\n19. **\"Ho Hey\" - The Lumineers**\n20. **\"Riptide\" - Vance Joy**"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a well-curated list of tracks that realistically fit the relaxing yet focused vibe of weekend coding. The formatting is clean, concise, and directly follows the user's instructions."
+  },
+  "final_output": "1.  **\"Weightless\" - Marconi Union**\n2.  **\"An Ending (Ascent)\" - Brian Eno**\n3.  **\"Nuvole Bianche\" - Ludovico Einaudi**\n4.  **\"Watermark\" - Enya**\n5.  **\"Gymnopédie No. 1\" - Erik Satie**\n6.  **\"Clair de Lune\" - Claude Debussy**\n7.  **\"The Lark Ascending\" - Ralph Vaughan Williams**\n8.  **\"Spiegel im Spiegel\" - Arvo Pärt**\n9.  **\"Paths That Wind\" - Balmorhea**\n10. **\"First Steps\" - Dustin O'Halloran**\n11. **\"Arrival of the Birds\" - The Cinematic Orchestra**\n12. **\"Metamorphosis Two\" - Philip Glass**\n13. **\"Everything in Its Right Place\" - Radiohead**\n14. **\"Shelter Song\" - Temples**\n15. **\"Midnight City\" - M83**\n16. **\"Little Talks\" - Of Monsters and Men**\n17. **\"Tongue Tied\" - Grouplove**\n18. **\"Coming of Age\" - Foster the People**\n19. **\"Ho Hey\" - The Lumineers**\n20. **\"Riptide\" - Vance Joy**"
+}

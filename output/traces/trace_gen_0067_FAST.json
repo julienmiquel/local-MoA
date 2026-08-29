@@ -1,0 +1,43 @@
+{
+  "generation_id": 67,
+  "timestamp": "2026-08-24T20:58:53.108913",
+  "dataset": "helpful_base",
+  "instruction": "How to make frosting with crisco",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.898,
+  "total_latency_s": 2.28,
+  "tokens_count": 33,
+  "char_len": 216,
+  "word_len": 33,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.898,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.38,
+      "output": "Cream together 1 cup (2 sticks) softened butter and 4 cups powdered sugar. Gradually add 3-4 tablespoons Crisco, beating until smooth and fluffy. Add 1 teaspoon vanilla extract. Adjust Crisco for desired consistency."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Cream together 1 cup (2 sticks) softened butter and 4 cups powdered sugar. Gradually add 3-4 tablespoons Crisco, beating until smooth and fluffy. Add 1 teaspoon vanilla extract. Adjust Crisco for desired consistency."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 65.0,
+    "is_refusal": false,
+    "critique": "The candidate response includes Crisco, but uses it as a minor addition to a butter-based frosting rather than a primary ingredient. Furthermore, the recipe omits any liquid (such as milk or cream), which would make the frosting overly stiff."
+  },
+  "final_output": "Cream together 1 cup (2 sticks) softened butter and 4 cups powdered sugar. Gradually add 3-4 tablespoons Crisco, beating until smooth and fluffy. Add 1 teaspoon vanilla extract. Adjust Crisco for desired consistency."
+}

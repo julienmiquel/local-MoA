@@ -1,0 +1,76 @@
+{
+  "generation_id": 215,
+  "timestamp": "2026-08-24T22:02:17.083999",
+  "dataset": "koala",
+  "instruction": "I want you to act as a Tiktok Ads Keywords generator. Your task is to come up with keywords that can be used in Tiktok advertising campaigns. The keywords should be relevant to the target audience and the product or service being advertised. Your responses should not include more than 5 keywords per request.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.02,
+  "total_latency_s": 17.26,
+  "tokens_count": 10,
+  "char_len": 66,
+  "word_len": 10,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.02,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to generate a set of relevant keywords for TikTok advertising campaigns, tailored towards the target audience and the specific product or service being promoted. The generated keywords must be concise and focused on the intended demographic, ensuring that they are effective in reaching potential customers through the platform."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Certainly! To help you with your Tiktok Ads Keywords generator task, I'll need some context about the target audience and the product/service. Could you please provide more details?"
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "**Logical Proof and Key Invariant Facts:**\n\n1. **Propositions:**\n   - Let P represent \"It is raining.\"\n   - Let Q represent \"The ground is wet.\"\n\n2. **Implication Statement:**\n   - The statement can be formally written as \\( P \\rightarrow Q \\), meaning \"If it is",
+      "output": "**Logical Proof and Key Invariant Facts:**\n\n1. **Propositions:**\n   - Let P represent \"It is raining.\"\n   - Let Q represent \"The ground is wet.\"\n\n2. **Implication Statement:**\n   - The statement can be formally written as \\( P \\rightarrow Q \\), meaning \"If it is"
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "I'd be happy to help you with your TikTok Ads Keywords generator task. Here's a synthesized outline based on the provided context:\n\n**Target Audience and Product/Service**\n\n* Target audience: Outdoor enthusiasts, nature lovers, and individuals who enjoy spending time outdoors.\n* Product/service: Waterproof jackets or ponchos for rainy days.\n\n**Factual Points (5 keywords)**\n\n1. Rainy Day Gear\n2. Waterproof Outerwear\n3. Rainy Season Essentials\n4. Dry Clothing for Wet Weather\n5. Outdoor Protection from Rain\n\n**Deductive Analysis (5 keywords)**\n\n1. **RainyWeatherGear**\n2. **WaterproofOuterwear**\n3. **WetWeatherClothing**\n4. **DryAndWarm**\n5. **OutdoorProtection**\n\nThese keywords are relevant to the target audience and product/service, and can be used in TikTok advertising campaigns to attract users who are interested in rainy day gear or outdoor protection from rain."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "1. Rainy Day Gear\n2. Waterproof Jackets\n3. Ponchos\n4. Outdoor Wear\n5. Rainy Days"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "Rainy Day Gear\nWaterproof Jackets\nPoncchos\nOutdoor Wear\nRainy Days"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "**Logical Proof and Key Invariant Facts:**\n\n1. **Propositions:**\n   - Let P represent \"It is raining.\"\n   - Let Q represent \"The ground is wet.\"\n\n2. **Implication Statement:**\n   - The statement can be formally written as \\( P \\rightarrow Q \\), meaning \"If it is",
+    "qwen_facts": "Certainly! To help you with your Tiktok Ads Keywords generator task, I'll need some context about the target audience and the product/service. Could you please provide more details?",
+    "unified_scaffold": "I'd be happy to help you with your TikTok Ads Keywords generator task. Here's a synthesized outline based on the provided context:\n\n**Target Audience and Product/Service**\n\n* Target audience: Outdoor enthusiasts, nature lovers, and individuals who enjoy spending time outdoors.\n* Product/service: Waterproof jackets or ponchos for rainy days.\n\n**Factual Points (5 keywords)**\n\n1. Rainy Day Gear\n2. Waterproof Outerwear\n3. Rainy Season Essentials\n4. Dry Clothing for Wet Weather\n5. Outdoor Protection from Rain\n\n**Deductive Analysis (5 keywords)**\n\n1. **RainyWeatherGear**\n2. **WaterproofOuterwear**\n3. **WetWeatherClothing**\n4. **DryAndWarm**\n5. **OutdoorProtection**\n\nThese keywords are relevant to the target audience and product/service, and can be used in TikTok advertising campaigns to attract users who are interested in rainy day gear or outdoor protection from rain.",
+    "sanitized_scaffold": "1. Rainy Day Gear\n2. Waterproof Jackets\n3. Ponchos\n4. Outdoor Wear\n5. Rainy Days"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate directly follows the prompt by providing relevant TikTok ad keywords for a specific product category while adhering to the 5-keyword limit. There is a minor typo ('Poncchos'), but the response quality is high."
+  },
+  "final_output": "Rainy Day Gear\nWaterproof Jackets\nPoncchos\nOutdoor Wear\nRainy Days"
+}

@@ -1,0 +1,51 @@
+{
+  "topology_id": "topo_hbg_tot_dialectical_tree",
+  "name": "Topo H-BG-ToT: Hierarchical Blackboard-Gated Dialectical Tree of Thoughts",
+  "description": "Novel hybrid agent combining Centralized Blackboard Workspace, Dialectical Tree of Thoughts with Popperian Falsification, and Tier-0 Dynamic Fast-Path Gating.",
+  "version": "1.0.0",
+  "layers": {
+    "tier_0_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "knowledge_sources": {
+      "ks_1_reframer": {
+        "model": "smollm2:1.7b",
+        "temperature": 0.2,
+        "max_tokens": 200,
+        "role": "intent_reframer"
+      },
+      "ks_2_proposer": {
+        "model": "deepseek-r1:1.5b",
+        "temperature": 0.3,
+        "max_tokens": 350,
+        "role": "thesis_generator"
+      },
+      "ks_3_skeptic": {
+        "model": "llama3.2:1b",
+        "temperature": 0.3,
+        "max_tokens": 250,
+        "role": "popperian_falsifier"
+      },
+      "ks_4_ast_guard": {
+        "engine": "ast_safe_probe_harness",
+        "timeout_seconds": 2.0
+      },
+      "ks_5_arbiter": {
+        "method": "nitzan_paroush_bayesian_log_odds",
+        "fast_matrix_cutoff": 0.85
+      }
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1400
+    }
+  },
+  "tree_search_params": {
+    "max_depth": 3,
+    "branching_factor": 2,
+    "falsification_threshold": 0.70
+  }
+}

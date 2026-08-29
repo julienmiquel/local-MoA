@@ -1,0 +1,76 @@
+{
+  "generation_id": 655,
+  "timestamp": "2026-08-25T01:57:07.089744",
+  "dataset": "selfinstruct",
+  "instruction": "Create a short, concise summary of the paper based on its abstract.\n\nFew-shot learning (FSL) is one of the key future steps in machine learning and raises a lot of attention. In this paper, we focus on the FSL problem of dialogue understanding, which contains two closely related tasks: intent detection and slot filling. Dialogue understanding has been proven to benefit a lot from jointly learning the two sub-tasks. However, such joint learning becomes challenging in the few-shot scenarios: on the one hand, the sparsity of samples greatly magnifies the difficulty of modeling the connection between the two tasks; on the other hand, how to jointly learn multiple tasks in the few-shot setting is still less investigated. In response to this, we introduce FewJoint, the first FSL benchmark for joint dialogue understanding. FewJoint provides a new corpus with 59 different dialogue domains from real industrial API and a code platform to ease FSL experiment set-up, which are expected to advance the research of this field. Further, we find that insufficient performance of the few-shot setting often leads to noisy sharing between two sub-task and disturbs joint learning. To tackle this, we guide slot with explicit intent information and propose a novel trust gating mechanism that blocks low-confidence intent information to ensure high quality sharing. Besides, we introduce a Reptile-based meta-learning strategy to achieve better generalization in unseen few-shot domains. In the experiments, the proposed method brings significant improvements on two datasets and achieve new state-of-the-art performance.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.122,
+  "total_latency_s": 22.0,
+  "tokens_count": 83,
+  "char_len": 632,
+  "word_len": 83,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.122,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to create a concise summary of a paper focused on Few-shot learning for dialogue understanding in the context of intent detection and slot filling, with a focus on joint learning across these two tasks. The instruction highlights the challenges posed by few-shot scenarios and proposes solutions such as introducing a new benchmark (FewJoint), guiding slot information with explicit intent information, and using a novel trust gating mechanism to improve performance."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Few-shot learning (FSL) is a key future step in machine learning that addresses the challenge of joint learning between two closely related tasks. In this study, researchers focus on FSL problems for dialogue understanding, which involve two sub-tasks: intent detection and slot filling. The paper introduces FewJoint as a new benchmark for joint dialogue understanding, providing a corpus with 59 different dialogue domains from real industrial APIs and an easy-to-use platform to facilitate FSL experiments. It is found that the few-shot setting often leads to noisy sharing between two sub-tasks and disrupts joint learning. To address this issue, researchers propose slot with explicit intent information and introduce a Reptile-based meta-learning strategy for better generalization in unseen few-shot domains. The proposed method achieves significant improvements on two datasets and brings new state-of-the-art performance."
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "**Formal Logical Proof:**\n\n*Let FSL denote Few-Task Learning.*\n\n1. **Definition of FSL in Dialogue Understanding:**\n   Few-Task Learning (FSL) is a subfield of machine learning that focuses on training models to perform multiple tasks with minimal labeled data. In dialogue understanding, this involves two closely related tasks:\n   \n   - **Intent Detection:** Identifying the primary intent of a conversation.\n   - **Slot Filling",
+      "output": "**Formal Logical Proof:**\n\n*Let FSL denote Few-Task Learning.*\n\n1. **Definition of FSL in Dialogue Understanding:**\n   Few-Task Learning (FSL) is a subfield of machine learning that focuses on training models to perform multiple tasks with minimal labeled data. In dialogue understanding, this involves two closely related tasks:\n   \n   - **Intent Detection:** Identifying the primary intent of a conversation.\n   - **Slot Filling"
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "I'm happy to help you summarize the paper based on its abstract. However, I need to clarify that there are no expert points provided in the abstract. The text appears to be a research paper introduction.\n\nAssuming the abstract is incomplete or missing specific points, here's a synthesized outline of the paper:\n\n**Title:** FewJoint: A New Benchmark for Joint Dialogue Understanding and Improving Generalization in Few-Shot Learning\n\n**I. Introduction**\n\n* Few-shot learning (FSL) is a key future step in machine learning\n* FSL problems for dialogue understanding involve intent detection and slot filling\n* Joint learning between two sub-tasks is challenging in few-shot scenarios\n\n**II. Background**\n\n* Few-shot setting: insufficient performance often leads to noisy sharing between tasks\n* Importance of joint learning in few-shot settings\n\n**III. Proposed Method**\n\n* **FewJoint**: a new benchmark for joint dialogue understanding with 59 different dialogue domains and code platform\n* **Slot with explicit intent information**: guides slot filling by providing explicit intent information\n* **Trust Gating Mechanism**: blocks low-confidence intent information to ensure high-quality sharing\n* **Reptile-based meta-learning strategy**: improves generalization in unseen few-shot domains\n\n**IV. Experiments**\n\n* Results on two datasets: significant improvements achieved with the proposed method\n* New state-of-the-art performance on both datasets\n\n**V. Conclusion**\n\n* FewJoint provides a new benchmark for joint dialogue understanding and advances research in FSL\n* Proposed method improves generalization in few-shot settings and achieves new state-of-the-art performance."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "FewJoint: A New Benchmark for Joint Dialogue Understanding and Improving Generalization in Few-shot Settings\n\nFewJoint is a new benchmark designed to evaluate joint dialogue understanding, focusing on the few-shot scenario where samples are scarce. The paper introduces FewJoint by providing a corpus of 59 different dialogue domains from real industrial APIs and a code platform. This setup aims to facilitate FSL experiments while addressing challenges in the few-shot setting.\n\nThe authors propose FewJoint as a new benchmark for joint dialogue understanding, aiming to improve generalization in unseen few-shot domains. They introduce several key features:\n\n1. **FewJoint Corpus**: A corpus of 59 different dialogue domains from real industrial APIs.\n2. **Code Platform**: A code platform to facilitate FSL experiment setup and data management.\n\nThe paper then delves into the challenges faced by joint learning in the few-shot setting, including sparsity of samples and difficulties in jointly modeling multiple tasks. To address these issues, they propose several strategies:\n\n1. **Explicit Intent Information**: Intention information is provided with slots to improve sharing between intent and slot.\n2. **Trust Gating Mechanism**: A novel mechanism blocks low-confidence intent information to ensure high quality sharing.\n3. **Reptile-based"
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "This paper introduces FewJoint, a new benchmark for few-shot learning in joint dialogue understanding (intent detection and slot filling). Addressing challenges of sparse data and difficulty in joint task modeling, the authors provide a corpus of 59 dialogue domains and a code platform for experimentation. They propose strategies to improve generalization, including guiding slot filling with intent information, a trust gating mechanism for high-quality information sharing, and a Reptile-based meta-learning strategy. Experiments demonstrate significant performance improvements and new state-of-the-art results on two datasets."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "**Formal Logical Proof:**\n\n*Let FSL denote Few-Task Learning.*\n\n1. **Definition of FSL in Dialogue Understanding:**\n   Few-Task Learning (FSL) is a subfield of machine learning that focuses on training models to perform multiple tasks with minimal labeled data. In dialogue understanding, this involves two closely related tasks:\n   \n   - **Intent Detection:** Identifying the primary intent of a conversation.\n   - **Slot Filling",
+    "qwen_facts": "Few-shot learning (FSL) is a key future step in machine learning that addresses the challenge of joint learning between two closely related tasks. In this study, researchers focus on FSL problems for dialogue understanding, which involve two sub-tasks: intent detection and slot filling. The paper introduces FewJoint as a new benchmark for joint dialogue understanding, providing a corpus with 59 different dialogue domains from real industrial APIs and an easy-to-use platform to facilitate FSL experiments. It is found that the few-shot setting often leads to noisy sharing between two sub-tasks and disrupts joint learning. To address this issue, researchers propose slot with explicit intent information and introduce a Reptile-based meta-learning strategy for better generalization in unseen few-shot domains. The proposed method achieves significant improvements on two datasets and brings new state-of-the-art performance.",
+    "unified_scaffold": "I'm happy to help you summarize the paper based on its abstract. However, I need to clarify that there are no expert points provided in the abstract. The text appears to be a research paper introduction.\n\nAssuming the abstract is incomplete or missing specific points, here's a synthesized outline of the paper:\n\n**Title:** FewJoint: A New Benchmark for Joint Dialogue Understanding and Improving Generalization in Few-Shot Learning\n\n**I. Introduction**\n\n* Few-shot learning (FSL) is a key future step in machine learning\n* FSL problems for dialogue understanding involve intent detection and slot filling\n* Joint learning between two sub-tasks is challenging in few-shot scenarios\n\n**II. Background**\n\n* Few-shot setting: insufficient performance often leads to noisy sharing between tasks\n* Importance of joint learning in few-shot settings\n\n**III. Proposed Method**\n\n* **FewJoint**: a new benchmark for joint dialogue understanding with 59 different dialogue domains and code platform\n* **Slot with explicit intent information**: guides slot filling by providing explicit intent information\n* **Trust Gating Mechanism**: blocks low-confidence intent information to ensure high-quality sharing\n* **Reptile-based meta-learning strategy**: improves generalization in unseen few-shot domains\n\n**IV. Experiments**\n\n* Results on two datasets: significant improvements achieved with the proposed method\n* New state-of-the-art performance on both datasets\n\n**V. Conclusion**\n\n* FewJoint provides a new benchmark for joint dialogue understanding and advances research in FSL\n* Proposed method improves generalization in few-shot settings and achieves new state-of-the-art performance.",
+    "sanitized_scaffold": "FewJoint: A New Benchmark for Joint Dialogue Understanding and Improving Generalization in Few-shot Settings\n\nFewJoint is a new benchmark designed to evaluate joint dialogue understanding, focusing on the few-shot scenario where samples are scarce. The paper introduces FewJoint by providing a corpus of 59 different dialogue domains from real industrial APIs and a code platform. This setup aims to facilitate FSL experiments while addressing challenges in the few-shot setting.\n\nThe authors propose FewJoint as a new benchmark for joint dialogue understanding, aiming to improve generalization in unseen few-shot domains. They introduce several key features:\n\n1. **FewJoint Corpus**: A corpus of 59 different dialogue domains from real industrial APIs.\n2. **Code Platform**: A code platform to facilitate FSL experiment setup and data management.\n\nThe paper then delves into the challenges faced by joint learning in the few-shot setting, including sparsity of samples and difficulties in jointly modeling multiple tasks. To address these issues, they propose several strategies:\n\n1. **Explicit Intent Information**: Intention information is provided with slots to improve sharing between intent and slot.\n2. **Trust Gating Mechanism**: A novel mechanism blocks low-confidence intent information to ensure high quality sharing.\n3. **Reptile-based"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides an accurate, clear, and well-structured concise summary of the abstract, effectively capturing the main contributions, methods, and results."
+  },
+  "final_output": "This paper introduces FewJoint, a new benchmark for few-shot learning in joint dialogue understanding (intent detection and slot filling). Addressing challenges of sparse data and difficulty in joint task modeling, the authors provide a corpus of 59 dialogue domains and a code platform for experimentation. They propose strategies to improve generalization, including guiding slot filling with intent information, a trust gating mechanism for high-quality information sharing, and a Reptile-based meta-learning strategy. Experiments demonstrate significant performance improvements and new state-of-the-art results on two datasets."
+}

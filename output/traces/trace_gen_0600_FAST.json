@@ -1,0 +1,43 @@
+{
+  "generation_id": 600,
+  "timestamp": "2026-08-25T01:37:00.772132",
+  "dataset": "selfinstruct",
+  "instruction": "Give a grammar tip on how to end a German verb.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.92,
+  "total_latency_s": 3.56,
+  "tokens_count": 67,
+  "char_len": 403,
+  "word_len": 67,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.92,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.64,
+      "output": "German verb endings depend on the person and tense.  In the present tense, the ending varies: -e for ich, -st for du, -t for er/sie/es, -en for wir, -t for ihr, -en for sie/Sie.  In the past tense (Imperfekt), the ending is typically -te, with exceptions for modal verbs and some verbs with irregular past participles.  Correct conjugation requires knowing the verb's stem and the specific tense/person."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "German verb endings depend on the person and tense.  In the present tense, the ending varies: -e for ich, -st for du, -t for er/sie/es, -en for wir, -t for ihr, -en for sie/Sie.  In the past tense (Imperfekt), the ending is typically -te, with exceptions for modal verbs and some verbs with irregular past participles.  Correct conjugation requires knowing the verb's stem and the specific tense/person."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, accurate, and practical grammar tip covering basic German verb endings across different subjects and tenses."
+  },
+  "final_output": "German verb endings depend on the person and tense.  In the present tense, the ending varies: -e for ich, -st for du, -t for er/sie/es, -en for wir, -t for ihr, -en for sie/Sie.  In the past tense (Imperfekt), the ending is typically -te, with exceptions for modal verbs and some verbs with irregular past participles.  Correct conjugation requires knowing the verb's stem and the specific tense/person."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 256,
+  "timestamp": "2026-08-24T22:24:44.174674",
+  "dataset": "koala",
+  "instruction": "When I open Anki browser, It shuts down. how can i fix this?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.897,
+  "total_latency_s": 8.11,
+  "tokens_count": 180,
+  "char_len": 1356,
+  "word_len": 180,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.897,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 7.21,
+      "output": "1. **Check System Requirements:** Ensure your computer meets the minimum system requirements for Anki.\n2. **Update Anki:** Download and install the latest version of Anki from the official website ([https://ankiweb.net/](https://ankiweb.net/)).\n3. **Reinstall Anki:** Completely uninstall Anki and then reinstall the latest version.\n4. **Check for Conflicting Software:**  Temporarily disable antivirus, firewall, or other security software to see if they are interfering.\n5. **Run as Administrator:** Right-click the Anki shortcut and select \"Run as administrator.\"\n6. **Check Anki Logs:** Examine the Anki logs for error messages that might indicate the cause of the crash.  Logs are typically located in `C:\\Users\\[YourUsername]\\AppData\\Roaming\\Anki\\anki\\<version>\\anki.log`.\n7. **Graphics Driver Update:** Update your graphics card drivers.\n8. **Compatibility Mode:** Try running Anki in compatibility mode for an older version of Windows.\n9. **Reinstall Java:** Ensure you have a compatible version of Java installed.\n10. **Check for Corrupted Media:**  Corrupted media files (images, audio) can sometimes cause crashes. Try removing recently added media.\n11. **Operating System Compatibility:** Verify Anki is compatible with your operating system (Windows, macOS, Linux).\n12. **Hardware Issues:**  In rare cases, hardware problems can cause crashes."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. **Check System Requirements:** Ensure your computer meets the minimum system requirements for Anki.\n2. **Update Anki:** Download and install the latest version of Anki from the official website ([https://ankiweb.net/](https://ankiweb.net/)).\n3. **Reinstall Anki:** Completely uninstall Anki and then reinstall the latest version.\n4. **Check for Conflicting Software:**  Temporarily disable antivirus, firewall, or other security software to see if they are interfering.\n5. **Run as Administrator:** Right-click the Anki shortcut and select \"Run as administrator.\"\n6. **Check Anki Logs:** Examine the Anki logs for error messages that might indicate the cause of the crash.  Logs are typically located in `C:\\Users\\[YourUsername]\\AppData\\Roaming\\Anki\\anki\\<version>\\anki.log`.\n7. **Graphics Driver Update:** Update your graphics card drivers.\n8. **Compatibility Mode:** Try running Anki in compatibility mode for an older version of Windows.\n9. **Reinstall Java:** Ensure you have a compatible version of Java installed.\n10. **Check for Corrupted Media:**  Corrupted media files (images, audio) can sometimes cause crashes. Try removing recently added media.\n11. **Operating System Compatibility:** Verify Anki is compatible with your operating system (Windows, macOS, Linux).\n12. **Hardware Issues:**  In rare cases, hardware problems can cause crashes."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 75.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a detailed list of general troubleshooting steps. However, it incorrectly suggests reinstalling Java (Anki uses Python/Qt, not Java) and misses the most common Anki-specific fix for Browser crashes: starting Anki while holding Shift to disable add-ons."
+  },
+  "final_output": "1. **Check System Requirements:** Ensure your computer meets the minimum system requirements for Anki.\n2. **Update Anki:** Download and install the latest version of Anki from the official website ([https://ankiweb.net/](https://ankiweb.net/)).\n3. **Reinstall Anki:** Completely uninstall Anki and then reinstall the latest version.\n4. **Check for Conflicting Software:**  Temporarily disable antivirus, firewall, or other security software to see if they are interfering.\n5. **Run as Administrator:** Right-click the Anki shortcut and select \"Run as administrator.\"\n6. **Check Anki Logs:** Examine the Anki logs for error messages that might indicate the cause of the crash.  Logs are typically located in `C:\\Users\\[YourUsername]\\AppData\\Roaming\\Anki\\anki\\<version>\\anki.log`.\n7. **Graphics Driver Update:** Update your graphics card drivers.\n8. **Compatibility Mode:** Try running Anki in compatibility mode for an older version of Windows.\n9. **Reinstall Java:** Ensure you have a compatible version of Java installed.\n10. **Check for Corrupted Media:**  Corrupted media files (images, audio) can sometimes cause crashes. Try removing recently added media.\n11. **Operating System Compatibility:** Verify Anki is compatible with your operating system (Windows, macOS, Linux).\n12. **Hardware Issues:**  In rare cases, hardware problems can cause crashes."
+}

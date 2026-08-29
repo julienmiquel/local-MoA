@@ -1,0 +1,43 @@
+{
+  "generation_id": 707,
+  "timestamp": "2026-08-25T02:18:09.221629",
+  "dataset": "selfinstruct",
+  "instruction": "For a quick and efficient office workout, suggest a short routine.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.949,
+  "total_latency_s": 3.08,
+  "tokens_count": 42,
+  "char_len": 265,
+  "word_len": 42,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.949,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.13,
+      "output": "Bodyweight circuit: 30 seconds each exercise, 15 seconds rest between exercises, 1 minute rest between rounds. Repeat 3-4 times.\n\n1. Squats\n2. Push-ups (modified on knees if needed)\n3. Lunges (alternating legs)\n4. Plank\n5. Jumping Jacks\n6. Crunches\n7. Glute Bridges"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Bodyweight circuit: 30 seconds each exercise, 15 seconds rest between exercises, 1 minute rest between rounds. Repeat 3-4 times.\n\n1. Squats\n2. Push-ups (modified on knees if needed)\n3. Lunges (alternating legs)\n4. Plank\n5. Jumping Jacks\n6. Crunches\n7. Glute Bridges"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 75.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a structured, quick routine, but the chosen exercises (e.g., jumping jacks, glute bridges, crunches) are not well-suited for a typical office environment compared to desk-based or standing exercises."
+  },
+  "final_output": "Bodyweight circuit: 30 seconds each exercise, 15 seconds rest between exercises, 1 minute rest between rounds. Repeat 3-4 times.\n\n1. Squats\n2. Push-ups (modified on knees if needed)\n3. Lunges (alternating legs)\n4. Plank\n5. Jumping Jacks\n6. Crunches\n7. Glute Bridges"
+}

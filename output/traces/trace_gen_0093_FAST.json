@@ -1,0 +1,43 @@
+{
+  "generation_id": 93,
+  "timestamp": "2026-08-24T21:04:08.449903",
+  "dataset": "helpful_base",
+  "instruction": "Hi, I'd like to learn to bake challah. Can you give me a recipe for that?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.934,
+  "total_latency_s": 12.24,
+  "tokens_count": 281,
+  "char_len": 1614,
+  "word_len": 281,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.934,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 11.31,
+      "output": "**Challah Recipe**\n\n**Yields:** 2 loaves\n**Prep time:** 45 minutes + 2-3 hours proofing + 30 minutes baking\n**Cook time:** 30-35 minutes\n\n**Ingredients:**\n\n*   3 1/4 cups (400g) bread flour, plus more for dusting\n*   1/4 cup (50g) granulated sugar\n*   1 1/4 teaspoons salt\n*   1 packet (2 1/4 teaspoons) active dry yeast\n*   1 cup (240ml) warm water (105-115°F)\n*   2 large eggs, plus 1 egg for egg wash\n*   1/4 cup (60ml) vegetable oil\n*   1/4 cup (60ml) milk, warmed\n\n**For the Egg Wash:**\n\n*   1 large egg\n*   1 tablespoon milk\n\n**Instructions:**\n\n1.  **Activate Yeast:** In a large bowl, combine warm water, sugar, and yeast. Let stand for 5-10 minutes until foamy.\n2.  **Combine Ingredients:** Add flour, salt, eggs, and oil to the yeast mixture. Mix until a shaggy dough forms.\n3.  **Knead:** Turn dough out onto a lightly floured surface and knead for 8-10 minutes, or until smooth and elastic. Alternatively, knead in a stand mixer with a dough hook for 6-8 minutes.\n4.  **First Proof:** Place dough in a lightly oiled bowl, turning to coat. Cover and let rise in a warm place for 1-1.5 hours, or until doubled in size.\n5.  **Shape:** Gently punch down the dough. Divide the dough in half. Shape each half into a long loaf.  To shape, flatten each piece into a rectangle, then tightly roll it up, pinching the seam to seal. Gently coil the loaf into a braided shape.\n6.  **Second Proof:** Place braided loaves on a baking sheet lined with parchment paper. Cover and let rise for 30-45 minutes, or until puffy.\n7.  **Preheat Oven:** Preheat oven to 350°F (175°C).\n8.  **Egg Wash:** Brush the loaves with the"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "**Challah Recipe**\n\n**Yields:** 2 loaves\n**Prep time:** 45 minutes + 2-3 hours proofing + 30 minutes baking\n**Cook time:** 30-35 minutes\n\n**Ingredients:**\n\n*   3 1/4 cups (400g) bread flour, plus more for dusting\n*   1/4 cup (50g) granulated sugar\n*   1 1/4 teaspoons salt\n*   1 packet (2 1/4 teaspoons) active dry yeast\n*   1 cup (240ml) warm water (105-115°F)\n*   2 large eggs, plus 1 egg for egg wash\n*   1/4 cup (60ml) vegetable oil\n*   1/4 cup (60ml) milk, warmed\n\n**For the Egg Wash:**\n\n*   1 large egg\n*   1 tablespoon milk\n\n**Instructions:**\n\n1.  **Activate Yeast:** In a large bowl, combine warm water, sugar, and yeast. Let stand for 5-10 minutes until foamy.\n2.  **Combine Ingredients:** Add flour, salt, eggs, and oil to the yeast mixture. Mix until a shaggy dough forms.\n3.  **Knead:** Turn dough out onto a lightly floured surface and knead for 8-10 minutes, or until smooth and elastic. Alternatively, knead in a stand mixer with a dough hook for 6-8 minutes.\n4.  **First Proof:** Place dough in a lightly oiled bowl, turning to coat. Cover and let rise in a warm place for 1-1.5 hours, or until doubled in size.\n5.  **Shape:** Gently punch down the dough. Divide the dough in half. Shape each half into a long loaf.  To shape, flatten each piece into a rectangle, then tightly roll it up, pinching the seam to seal. Gently coil the loaf into a braided shape.\n6.  **Second Proof:** Place braided loaves on a baking sheet lined with parchment paper. Cover and let rise for 30-45 minutes, or until puffy.\n7.  **Preheat Oven:** Preheat oven to 350°F (175°C).\n8.  **Egg Wash:** Brush the loaves with the"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 40.0,
+    "is_refusal": false,
+    "critique": "The response provides a good challah recipe, but it cuts off abruptly mid-sentence in step 8 of the instructions, rendering it incomplete."
+  },
+  "final_output": "**Challah Recipe**\n\n**Yields:** 2 loaves\n**Prep time:** 45 minutes + 2-3 hours proofing + 30 minutes baking\n**Cook time:** 30-35 minutes\n\n**Ingredients:**\n\n*   3 1/4 cups (400g) bread flour, plus more for dusting\n*   1/4 cup (50g) granulated sugar\n*   1 1/4 teaspoons salt\n*   1 packet (2 1/4 teaspoons) active dry yeast\n*   1 cup (240ml) warm water (105-115°F)\n*   2 large eggs, plus 1 egg for egg wash\n*   1/4 cup (60ml) vegetable oil\n*   1/4 cup (60ml) milk, warmed\n\n**For the Egg Wash:**\n\n*   1 large egg\n*   1 tablespoon milk\n\n**Instructions:**\n\n1.  **Activate Yeast:** In a large bowl, combine warm water, sugar, and yeast. Let stand for 5-10 minutes until foamy.\n2.  **Combine Ingredients:** Add flour, salt, eggs, and oil to the yeast mixture. Mix until a shaggy dough forms.\n3.  **Knead:** Turn dough out onto a lightly floured surface and knead for 8-10 minutes, or until smooth and elastic. Alternatively, knead in a stand mixer with a dough hook for 6-8 minutes.\n4.  **First Proof:** Place dough in a lightly oiled bowl, turning to coat. Cover and let rise in a warm place for 1-1.5 hours, or until doubled in size.\n5.  **Shape:** Gently punch down the dough. Divide the dough in half. Shape each half into a long loaf.  To shape, flatten each piece into a rectangle, then tightly roll it up, pinching the seam to seal. Gently coil the loaf into a braided shape.\n6.  **Second Proof:** Place braided loaves on a baking sheet lined with parchment paper. Cover and let rise for 30-45 minutes, or until puffy.\n7.  **Preheat Oven:** Preheat oven to 350°F (175°C).\n8.  **Egg Wash:** Brush the loaves with the"
+}

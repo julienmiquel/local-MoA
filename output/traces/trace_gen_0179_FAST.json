@@ -1,0 +1,43 @@
+{
+  "generation_id": 179,
+  "timestamp": "2026-08-24T21:43:58.449563",
+  "dataset": "koala",
+  "instruction": "Is online casino legal in India?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.956,
+  "total_latency_s": 3.07,
+  "tokens_count": 69,
+  "char_len": 462,
+  "word_len": 69,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.956,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.11,
+      "output": "Online casino legality in India is complex and varies by state. There is no single national law regulating online casinos. Goa and Sikkim have legal frameworks for online gambling, including casinos. Other states have banned online casinos, and the legal status is generally considered ambiguous in most other states. The central government has attempted to regulate online gambling through the Information Technology Act, 2000, but its effectiveness is debated."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Online casino legality in India is complex and varies by state. There is no single national law regulating online casinos. Goa and Sikkim have legal frameworks for online gambling, including casinos. Other states have banned online casinos, and the legal status is generally considered ambiguous in most other states. The central government has attempted to regulate online gambling through the Information Technology Act, 2000, but its effectiveness is debated."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response is highly accurate, nuanced, and informative. Gambling in India is a state subject, making the candidate's explanation far superior to the oversimplified reference output."
+  },
+  "final_output": "Online casino legality in India is complex and varies by state. There is no single national law regulating online casinos. Goa and Sikkim have legal frameworks for online gambling, including casinos. Other states have banned online casinos, and the legal status is generally considered ambiguous in most other states. The central government has attempted to regulate online gambling through the Information Technology Act, 2000, but its effectiveness is debated."
+}

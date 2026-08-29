@@ -1,0 +1,42 @@
+{
+  "topology_id": "topo_dseb_01_fast_matrix_moa",
+  "name": "Topo DSEB-A: Fast-NLI Matrix & Disjunctive Epistemic Blackboard MoA",
+  "description": "High-throughput Epistemic State Machine with Tier-1 Fast NLI Matrix (<15ms), Disjunctive Soft-JTMS, and Physical Speculative Context Rollback.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "hypotheses_proposers": [
+      {
+        "role": "tactical_hypothesizer_a",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.4,
+        "max_tokens": 220
+      },
+      {
+        "role": "tactical_hypothesizer_b",
+        "model": "smollm2:1.7b",
+        "temperature": 0.3,
+        "max_tokens": 220
+      }
+    ],
+    "epistemic_blackboard": {
+      "jtms_gate_default": "OR",
+      "tier1_nli_engine": "fast_matrix",
+      "max_rollbacks": 3
+    },
+    "safe_probe_sandbox": {
+      "enabled": true,
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 1.5
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

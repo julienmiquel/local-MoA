@@ -1,0 +1,30 @@
+{
+  "topology_id": "topo_cosci_06_jtms_empirical_prober",
+  "name": "Topo Cosci 06: Neuro-Symbolic JTMS Empirical Prober",
+  "description": "Synergistic DGBS + EDB hybrid linking Disjunctive JTMS dependency DAGs directly with AST-Safe executable Python probes for algebraic truth cascades.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "hypothesis_generator": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.3,
+      "max_tokens": 250
+    },
+    "ast_probe_engine": {
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "jtms_dag": {
+      "default_gate": "OR"
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

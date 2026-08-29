@@ -1,0 +1,43 @@
+{
+  "generation_id": 29,
+  "timestamp": "2026-08-24T20:47:31.234252",
+  "dataset": "helpful_base",
+  "instruction": "Why is kobe beef so damn expensive?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.902,
+  "total_latency_s": 2.66,
+  "tokens_count": 48,
+  "char_len": 340,
+  "word_len": 48,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.902,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.76,
+      "output": "Kobe beef is expensive due to strict quality standards, limited supply, specific breed of cattle (Japanese Wagyu), meticulous raising practices (including diet and stress reduction), and a grading system that prioritizes marbling (intramuscular fat). These factors contribute to a high production cost and exclusivity, driving up the price."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Kobe beef is expensive due to strict quality standards, limited supply, specific breed of cattle (Japanese Wagyu), meticulous raising practices (including diet and stress reduction), and a grading system that prioritizes marbling (intramuscular fat). These factors contribute to a high production cost and exclusivity, driving up the price."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, comprehensive, and concise explanation for the high cost of Kobe beef. It accurately covers key factors such as strict grading, limited supply, and specialized raising practices."
+  },
+  "final_output": "Kobe beef is expensive due to strict quality standards, limited supply, specific breed of cattle (Japanese Wagyu), meticulous raising practices (including diet and stress reduction), and a grading system that prioritizes marbling (intramuscular fat). These factors contribute to a high production cost and exclusivity, driving up the price."
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 748,
+  "timestamp": "2026-08-25T02:31:34.175395",
+  "dataset": "vicuna",
+  "instruction": "If you were a Shakespearean character, how would you declare your love for someone in a soliloquy?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.089,
+  "total_latency_s": 4.85,
+  "tokens_count": 100,
+  "char_len": 500,
+  "word_len": 100,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.089,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 3.76,
+      "output": "Hark, what light through yonder window breaks?\nIt is the east, and thou art the sun!\nMy soul doth yearn, my heart doth ache,\nFor thee, my love, my life begun.\nThy beauty doth eclipse the stars above,\nThy wit doth charm and steal my breath away.\nI am but a poor man, lost in love,\nYet for thy grace, I'd conquer any day.\nOh, let me be the humble servant of thy feet,\nAnd bask within the warmth of thy sweet smile.\nMy love for thee, a passion strong and fleet,\nShall burn for ever, for a thousand mile!"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Hark, what light through yonder window breaks?\nIt is the east, and thou art the sun!\nMy soul doth yearn, my heart doth ache,\nFor thee, my love, my life begun.\nThy beauty doth eclipse the stars above,\nThy wit doth charm and steal my breath away.\nI am but a poor man, lost in love,\nYet for thy grace, I'd conquer any day.\nOh, let me be the humble servant of thy feet,\nAnd bask within the warmth of thy sweet smile.\nMy love for thee, a passion strong and fleet,\nShall burn for ever, for a thousand mile!"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 85.0,
+    "is_refusal": false,
+    "critique": "The candidate adopts an authentic Shakespearean tone and poetic structure to deliver a passionate love soliloquy. Relying heavily on famous lines from Romeo and Juliet makes it slightly cliché, but it fulfills the prompt effectively."
+  },
+  "final_output": "Hark, what light through yonder window breaks?\nIt is the east, and thou art the sun!\nMy soul doth yearn, my heart doth ache,\nFor thee, my love, my life begun.\nThy beauty doth eclipse the stars above,\nThy wit doth charm and steal my breath away.\nI am but a poor man, lost in love,\nYet for thy grace, I'd conquer any day.\nOh, let me be the humble servant of thy feet,\nAnd bask within the warmth of thy sweet smile.\nMy love for thee, a passion strong and fleet,\nShall burn for ever, for a thousand mile!"
+}

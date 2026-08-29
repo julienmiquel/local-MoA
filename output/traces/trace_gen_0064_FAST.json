@@ -1,0 +1,43 @@
+{
+  "generation_id": 64,
+  "timestamp": "2026-08-24T20:58:04.738592",
+  "dataset": "helpful_base",
+  "instruction": "How do I make apple juice?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.984,
+  "total_latency_s": 3.09,
+  "tokens_count": 53,
+  "char_len": 294,
+  "word_len": 53,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.984,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.1,
+      "output": "1. Wash, peel, and core apples.\n2. Chop apples into smaller pieces.\n3. Combine apples with a small amount of water in a pot.\n4. Cook over medium heat until apples are soft.\n5. Strain the mixture through a cheesecloth or fine-mesh sieve.\n6. Sweeten to taste, if desired.\n7. Chill before serving."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "1. Wash, peel, and core apples.\n2. Chop apples into smaller pieces.\n3. Combine apples with a small amount of water in a pot.\n4. Cook over medium heat until apples are soft.\n5. Strain the mixture through a cheesecloth or fine-mesh sieve.\n6. Sweeten to taste, if desired.\n7. Chill before serving."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, accurate, and concise step-by-step guide for making apple juice using the stovetop method. It directly answers the prompt without unnecessary filler."
+  },
+  "final_output": "1. Wash, peel, and core apples.\n2. Chop apples into smaller pieces.\n3. Combine apples with a small amount of water in a pot.\n4. Cook over medium heat until apples are soft.\n5. Strain the mixture through a cheesecloth or fine-mesh sieve.\n6. Sweeten to taste, if desired.\n7. Chill before serving."
+}

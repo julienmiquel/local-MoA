@@ -1,0 +1,43 @@
+{
+  "generation_id": 74,
+  "timestamp": "2026-08-24T21:00:04.717894",
+  "dataset": "helpful_base",
+  "instruction": "Best way to defrost a refrigerator freezer?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.891,
+  "total_latency_s": 2.5,
+  "tokens_count": 44,
+  "char_len": 260,
+  "word_len": 44,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.891,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.61,
+      "output": "Unplug the refrigerator. Remove all food. Place towels and trays inside to absorb water. Allow the ice to melt naturally. Speed up the process with fans, bowls of hot water, or a hairdryer (carefully). Clean and dry the interior. Plug the refrigerator back in."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Unplug the refrigerator. Remove all food. Place towels and trays inside to absorb water. Allow the ice to melt naturally. Speed up the process with fans, bowls of hot water, or a hairdryer (carefully). Clean and dry the interior. Plug the refrigerator back in."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, step-by-step, and safe guide on how to defrost a freezer. It correctly highlights key safety precautions like unplugging the unit and using heating elements carefully."
+  },
+  "final_output": "Unplug the refrigerator. Remove all food. Place towels and trays inside to absorb water. Allow the ice to melt naturally. Speed up the process with fans, bowls of hot water, or a hairdryer (carefully). Clean and dry the interior. Plug the refrigerator back in."
+}

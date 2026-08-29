@@ -1,0 +1,43 @@
+{
+  "generation_id": 79,
+  "timestamp": "2026-08-24T21:01:34.358557",
+  "dataset": "helpful_base",
+  "instruction": "What do the different octane values of gasoline mean?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.893,
+  "total_latency_s": 2.55,
+  "tokens_count": 45,
+  "char_len": 339,
+  "word_len": 45,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.893,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.66,
+      "output": "Higher octane gasoline is more resistant to engine knocking or pinging. Octane rating measures a fuel's ability to withstand compression without pre-ignition. Lower octane fuels are suitable for lower-compression engines. Higher octane fuels are recommended for high-compression engines, turbocharged engines, or engines prone to knocking."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Higher octane gasoline is more resistant to engine knocking or pinging. Octane rating measures a fuel's ability to withstand compression without pre-ignition. Lower octane fuels are suitable for lower-compression engines. Higher octane fuels are recommended for high-compression engines, turbocharged engines, or engines prone to knocking."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The response is accurate, concise, and clearly explains the meaning of octane ratings and their relationship to engine compression and knocking."
+  },
+  "final_output": "Higher octane gasoline is more resistant to engine knocking or pinging. Octane rating measures a fuel's ability to withstand compression without pre-ignition. Lower octane fuels are suitable for lower-compression engines. Higher octane fuels are recommended for high-compression engines, turbocharged engines, or engines prone to knocking."
+}

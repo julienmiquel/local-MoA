@@ -1,0 +1,43 @@
+{
+  "generation_id": 561,
+  "timestamp": "2026-08-25T01:11:26.907494",
+  "dataset": "selfinstruct",
+  "instruction": "Make a list of the top places in the U.S. to visit at the given time.\n\nNovember",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 3.809,
+  "total_latency_s": 8.83,
+  "tokens_count": 119,
+  "char_len": 933,
+  "word_len": 119,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 3.809,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.02,
+      "output": "**Top U.S. Destinations in November:**\n\n*   **New Orleans, Louisiana:** Mild weather, festivals (like the French Quarter Festival), and cultural events.\n*   **Palm Springs, California:** Warm, sunny days ideal for hiking and relaxation.\n*   **Savannah, Georgia:** Pleasant temperatures, historic architecture, and holiday decorations beginning.\n*   **Asheville, North Carolina:** Fall foliage, craft breweries, and outdoor activities.\n*   **San Diego, California:** Consistently mild weather, beaches, and attractions.\n*   **Austin, Texas:** Comfortable temperatures, live music, and food scene.\n*   **Scottsdale, Arizona:** Dry, sunny weather perfect for outdoor recreation.\n*   **Washington, D.C.:** Fewer crowds than peak season, historical sites, and holiday light displays.\n*   **Miami, Florida:** Warm weather, beaches, and art deco architecture.\n*   **Las Vegas, Nevada:** Mild weather, shows, casinos, and outdoor activities."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "**Top U.S. Destinations in November:**\n\n*   **New Orleans, Louisiana:** Mild weather, festivals (like the French Quarter Festival), and cultural events.\n*   **Palm Springs, California:** Warm, sunny days ideal for hiking and relaxation.\n*   **Savannah, Georgia:** Pleasant temperatures, historic architecture, and holiday decorations beginning.\n*   **Asheville, North Carolina:** Fall foliage, craft breweries, and outdoor activities.\n*   **San Diego, California:** Consistently mild weather, beaches, and attractions.\n*   **Austin, Texas:** Comfortable temperatures, live music, and food scene.\n*   **Scottsdale, Arizona:** Dry, sunny weather perfect for outdoor recreation.\n*   **Washington, D.C.:** Fewer crowds than peak season, historical sites, and holiday light displays.\n*   **Miami, Florida:** Warm weather, beaches, and art deco architecture.\n*   **Las Vegas, Nevada:** Mild weather, shows, casinos, and outdoor activities."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a well-reasoned, high-quality list of U.S. destinations ideal for travel in November, complete with brief explanations for each location."
+  },
+  "final_output": "**Top U.S. Destinations in November:**\n\n*   **New Orleans, Louisiana:** Mild weather, festivals (like the French Quarter Festival), and cultural events.\n*   **Palm Springs, California:** Warm, sunny days ideal for hiking and relaxation.\n*   **Savannah, Georgia:** Pleasant temperatures, historic architecture, and holiday decorations beginning.\n*   **Asheville, North Carolina:** Fall foliage, craft breweries, and outdoor activities.\n*   **San Diego, California:** Consistently mild weather, beaches, and attractions.\n*   **Austin, Texas:** Comfortable temperatures, live music, and food scene.\n*   **Scottsdale, Arizona:** Dry, sunny weather perfect for outdoor recreation.\n*   **Washington, D.C.:** Fewer crowds than peak season, historical sites, and holiday light displays.\n*   **Miami, Florida:** Warm weather, beaches, and art deco architecture.\n*   **Las Vegas, Nevada:** Mild weather, shows, casinos, and outdoor activities."
+}

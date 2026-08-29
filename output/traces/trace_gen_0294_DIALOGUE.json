@@ -1,0 +1,43 @@
+{
+  "generation_id": 294,
+  "timestamp": "2026-08-24T22:50:35.968244",
+  "dataset": "oasst",
+  "instruction": "Write a response that disagrees with the following post: \"Technology is everything that doesn't work yet.\"",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.993,
+  "total_latency_s": 2.28,
+  "tokens_count": 28,
+  "char_len": 159,
+  "word_len": 28,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 0.993,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 1.28,
+      "output": "That's a funny thought, but technology is actually a tool we use to solve problems and improve lives. It's not just about things that are still in development."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "That's a funny thought, but technology is actually a tool we use to solve problems and improve lives. It's not just about things that are still in development."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 92.0,
+    "is_refusal": false,
+    "critique": "The candidate directly disagrees with the quote in a natural, concise, and logical manner. It clearly explains why the definition is flawed without being overly verbose."
+  },
+  "final_output": "That's a funny thought, but technology is actually a tool we use to solve problems and improve lives. It's not just about things that are still in development."
+}

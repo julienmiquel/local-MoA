@@ -1,0 +1,43 @@
+{
+  "generation_id": 614,
+  "timestamp": "2026-08-25T01:40:10.783656",
+  "dataset": "selfinstruct",
+  "instruction": "Solve this equation.\n\nx^3 - 4x^2 + 6x - 24 = 0",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.956,
+  "total_latency_s": 1.42,
+  "tokens_count": 3,
+  "char_len": 5,
+  "word_len": 3,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.956,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.46,
+      "output": "x = 4"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "x = 4"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate correctly identified x = 4 as the real solution to the cubic equation. Note that the reference gold output contains incorrect roots."
+  },
+  "final_output": "x = 4"
+}

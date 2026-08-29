@@ -1,0 +1,47 @@
+{
+  "topology_id": "topo_cosci_01_dgbs_swarm",
+  "name": "Topo Cosci 01: DGBS Swarm Orchestrator",
+  "description": "Dependency-Grounded Blackboard Swarm integrating Disjunctive JTMS DAG with localized multi-worker ReAct dispatch and NLI-gated cascade invalidation.",
+  "version": "1.0.0",
+  "layers": {
+    "front_door_router": {
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "localized_swarm_workers": [
+      {
+        "role": "deductive_logic_worker",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.3,
+        "max_tokens": 250
+      },
+      {
+        "role": "boundary_constraint_worker",
+        "model": "smollm2:1.7b",
+        "temperature": 0.3,
+        "max_tokens": 250
+      },
+      {
+        "role": "evidence_grounding_worker",
+        "model": "llama3.2:1b",
+        "temperature": 0.2,
+        "max_tokens": 250
+      }
+    ],
+    "nli_critic": {
+      "engine": "dual_tier",
+      "fast_matrix_cutoff": 0.85,
+      "deep_model": "deepseek-r1:1.5b"
+    },
+    "jtms_engine": {
+      "default_gate": "OR",
+      "prune_refuted_cascades": true
+    },
+    "master_synthesizer": {
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 1200
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 485,
+  "timestamp": "2026-08-25T00:22:55.566702",
+  "dataset": "selfinstruct",
+  "instruction": "Discover the most relevant StackOverflow questions for your search term. And output a list of their URLs.\n\nremove item in array",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.959,
+  "total_latency_s": 5.24,
+  "tokens_count": 5,
+  "char_len": 478,
+  "word_len": 5,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.959,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.28,
+      "output": "https://stackoverflow.com/questions/1003963/how-to-remove-an-item-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/1644733/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/3320833/remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/457378/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/282378/how-do-i-remove-an-element-from-an-array-in-javascript"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "https://stackoverflow.com/questions/1003963/how-to-remove-an-item-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/1644733/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/3320833/remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/457378/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/282378/how-do-i-remove-an-element-from-an-array-in-javascript"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a clean, direct list of relevant StackOverflow question URLs corresponding to the search term, perfectly following the instructions."
+  },
+  "final_output": "https://stackoverflow.com/questions/1003963/how-to-remove-an-item-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/1644733/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/3320833/remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/457378/how-do-i-remove-an-element-from-an-array-in-javascript\nhttps://stackoverflow.com/questions/282378/how-do-i-remove-an-element-from-an-array-in-javascript"
+}

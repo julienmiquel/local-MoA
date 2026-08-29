@@ -1,0 +1,43 @@
+{
+  "generation_id": 606,
+  "timestamp": "2026-08-25T01:38:11.861334",
+  "dataset": "selfinstruct",
+  "instruction": "Suggest a recipe for a vegan dessert.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.896,
+  "total_latency_s": 5.59,
+  "tokens_count": 113,
+  "char_len": 723,
+  "word_len": 113,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.896,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 4.69,
+      "output": "## Vegan Chocolate Avocado Mousse\n\n**Yields:** 4 servings\n**Prep time:** 10 minutes\n**Chill time:** 30 minutes\n\n**Ingredients:**\n\n*   1 ripe avocado\n*   1/2 cup unsweetened cocoa powder\n*   1/2 cup plant-based milk (almond, soy, or oat)\n*   1/4 cup maple syrup (adjust to taste)\n*   1 teaspoon vanilla extract\n*   Pinch of salt\n*   Optional toppings: vegan chocolate chips, berries, chopped nuts\n\n**Instructions:**\n\n1.  Combine all ingredients in a food processor or high-speed blender.\n2.  Blend until completely smooth and creamy, scraping down the sides as needed.\n3.  Taste and adjust sweetness as desired.\n4.  Divide into serving dishes.\n5.  Chill for at least 30 minutes before serving.\n6.  Top with desired toppings."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "## Vegan Chocolate Avocado Mousse\n\n**Yields:** 4 servings\n**Prep time:** 10 minutes\n**Chill time:** 30 minutes\n\n**Ingredients:**\n\n*   1 ripe avocado\n*   1/2 cup unsweetened cocoa powder\n*   1/2 cup plant-based milk (almond, soy, or oat)\n*   1/4 cup maple syrup (adjust to taste)\n*   1 teaspoon vanilla extract\n*   Pinch of salt\n*   Optional toppings: vegan chocolate chips, berries, chopped nuts\n\n**Instructions:**\n\n1.  Combine all ingredients in a food processor or high-speed blender.\n2.  Blend until completely smooth and creamy, scraping down the sides as needed.\n3.  Taste and adjust sweetness as desired.\n4.  Divide into serving dishes.\n5.  Chill for at least 30 minutes before serving.\n6.  Top with desired toppings."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, well-structured recipe for a vegan dessert that directly fulfills the prompt. It includes prep time, ingredient measurements, and easy-to-follow instructions."
+  },
+  "final_output": "## Vegan Chocolate Avocado Mousse\n\n**Yields:** 4 servings\n**Prep time:** 10 minutes\n**Chill time:** 30 minutes\n\n**Ingredients:**\n\n*   1 ripe avocado\n*   1/2 cup unsweetened cocoa powder\n*   1/2 cup plant-based milk (almond, soy, or oat)\n*   1/4 cup maple syrup (adjust to taste)\n*   1 teaspoon vanilla extract\n*   Pinch of salt\n*   Optional toppings: vegan chocolate chips, berries, chopped nuts\n\n**Instructions:**\n\n1.  Combine all ingredients in a food processor or high-speed blender.\n2.  Blend until completely smooth and creamy, scraping down the sides as needed.\n3.  Taste and adjust sweetness as desired.\n4.  Divide into serving dishes.\n5.  Chill for at least 30 minutes before serving.\n6.  Top with desired toppings."
+}

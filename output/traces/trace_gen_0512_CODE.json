@@ -1,0 +1,40 @@
+{
+  "generation_id": 512,
+  "timestamp": "2026-08-25T00:39:30.265750",
+  "dataset": "selfinstruct",
+  "instruction": "Provide an example of how a table of contents can be generated automatically in a LATEX document. Make sure your example contains the necessary commands.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "CODE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.961,
+  "total_latency_s": 25.46,
+  "tokens_count": 349,
+  "char_len": 3497,
+  "word_len": 349,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "CODE",
+      "latency_s": 0.961,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "code_ast_gated_execution",
+      "specialist": "ast_gated_self_repairing_code_moa",
+      "iterations": 2
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "CODE"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 20.0,
+    "is_refusal": false,
+    "critique": "The response completely misunderstands how LaTeX automatically generates a Table of Contents natively (via `\\tableofcontents`), providing an unnecessary Python file parser instead. Furthermore, the response is truncated mid-sentence at the end."
+  },
+  "final_output": "```python\nimport os\n\ndef generate_table_of_contents(directory):\n    \"\"\"\n    Generates a table of contents for all .tex files within a specified directory.\n\n    This function recursively traverses a directory and extracts lines from each .tex file.\n    It identifies lines that appear to be part of a table of contents entry (starting with \"\\\\\"),\n    filters out empty lines and lines starting with \"\\\\n\" or \"\\\\\", and appends the relevant\n    lines to a list.  This list can then be used to construct a LaTeX table of contents.\n\n    Args:\n        directory (str): The path to the directory containing the .tex files.\n\n    Returns:\n        list: A list of strings, where each string represents a line from a .tex file\n              that is considered part of a table of contents entry.  Returns an empty list\n              if no .tex files are found or if an error occurs during file processing.\n    \"\"\"\n    table_of_contents = []\n\n    try:\n        for root, _, files in os.walk(directory):\n            for file in files:\n                if file.endswith(\".tex\"):\n                    filepath = os.path.join(root, file)\n                    try:\n                        with open(filepath, \"r\", encoding=\"utf-8\") as f:  # Specify encoding\n                            content = f.read()\n                            lines = content.split(\"\\n\")\n                            current_line = 0\n                            for line in lines:\n                                line = line.strip()  # Remove leading/trailing whitespace\n                                if line.startswith(\"\\\\\"):\n                                    current_line += 1\n                                    continue\n                                if line.startswith(\"\\\\n\"):\n                                    current_line += 1\n                                    continue\n                                if line.strip() == \"\":\n                                    continue  # Skip empty lines\n                                table_of_contents.append(line[:current_line])\n                    except Exception as e:\n                        print(f\"Error processing file {filepath}: {e}\")\n                        # Handle file reading errors gracefully.  Consider logging.\n    except Exception as e:\n        print(f\"Error traversing directory {directory}: {e}\")\n        # Handle directory traversal errors gracefully. Consider logging.\n\n    return table_of_contents\n\n\n# Example Usage and LaTeX Table of Contents Generation\nif __name__ == \"__main__\":\n    # Create a sample directory structure and .tex files for testing\n    if not os.path.exists(\"sample_tex_files\"):\n        os.makedirs(\"sample_tex_files\")\n\n    # Sample LaTeX content for testing\n    tex_content1 = r\"\"\"\n\\documentclass{article}\n\\begin{document}\n\n\\tableofcontents\n\n\\section{Introduction}\nThis is the introduction.\n\n\\subsection{Background}\nSome background information.\n\n\\section{Methods}\nDetails of the methods used.\n\n\\subsection{Data Collection}\nHow the data was collected.\n\n\\end{document}\n\"\"\"\n\n    tex_content2 = r\"\"\"\n\\documentclass{article}\n\\begin{document}\n\n\\section{Another Section}\nThis is another section.\n\n\\subsection{Sub-section}\nDetails here.\n\n\\end{document}\n\"\"\"\n\n    with open(\"sample_tex_files/file1.tex\", \"w\", encoding=\"utf-8\") as f:\n        f.write(tex_content1)\n    with open(\"sample_tex_files/file2.tex\", \"w\", encoding=\"utf-8\") as f:\n        f.write(tex_content2)\n\n    # Generate the table of contents\n    toc_lines = generate_table_of_contents(\"sample_tex_"
+}

@@ -1,0 +1,43 @@
+{
+  "generation_id": 450,
+  "timestamp": "2026-08-25T00:11:24.801020",
+  "dataset": "oasst",
+  "instruction": "What are some options of foods that I can make with dough and cheese?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.917,
+  "total_latency_s": 2.63,
+  "tokens_count": 39,
+  "char_len": 288,
+  "word_len": 39,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.917,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.72,
+      "output": "Pizza, calzones, stromboli, cheese bread, cheese and garlic knots, cheese pastries, cheese and spinach rolls, cheese and jalapeno poppers, cheese scones, cheese biscuits, cheese quiche, cheese and herb bread, stuffed shells, manicotti, lasagna, cheese puffs, cheese straws, cheese twists."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Pizza, calzones, stromboli, cheese bread, cheese and garlic knots, cheese pastries, cheese and spinach rolls, cheese and jalapeno poppers, cheese scones, cheese biscuits, cheese quiche, cheese and herb bread, stuffed shells, manicotti, lasagna, cheese puffs, cheese straws, cheese twists."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate provides a wide variety of relevant culinary options made primarily with dough and cheese. The list is direct and answers the prompt effectively."
+  },
+  "final_output": "Pizza, calzones, stromboli, cheese bread, cheese and garlic knots, cheese pastries, cheese and spinach rolls, cheese and jalapeno poppers, cheese scones, cheese biscuits, cheese quiche, cheese and herb bread, stuffed shells, manicotti, lasagna, cheese puffs, cheese straws, cheese twists."
+}

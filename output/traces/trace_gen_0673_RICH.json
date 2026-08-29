@@ -1,0 +1,76 @@
+{
+  "generation_id": 673,
+  "timestamp": "2026-08-25T02:03:03.278498",
+  "dataset": "selfinstruct",
+  "instruction": "Summarize the movie in a snarky way. Try to explain the movie in just one sentence.\n\nThe Shining",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "RICH",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.046,
+  "total_latency_s": 15.11,
+  "tokens_count": 36,
+  "char_len": 205,
+  "word_len": 36,
+  "intermediate_stages_count": 7,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "RICH",
+      "latency_s": 1.046,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "intent_framing",
+      "model": "smollm2:1.7b",
+      "role": "constructive_framer",
+      "output": "The core objective of this instruction is to create a sarcastic summary or explanation of the movie \"The Shining\" by condensing its plot and themes into a single, tongue-in-cheek statement. This will involve identifying key elements such as the setting (the Overlook Hotel), the main characters (Jack Torrance, Danny Torrance, Wendy Torrance, and Grady), and the central conflict or theme of the movie (isolation, paranoia, supernatural occurrences). The snarky tone should be maintained throughout the summary to reflect the sarcastic nature of the instruction."
+    },
+    {
+      "stage": "speculative_factual_draft",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_proposer",
+      "output": "Sure! Here's a snarky summary of \"The Shining\":\n\n\"The Shining is a film that, in all seriousness, is about the most ridiculous and absurdly silly thing ever done by any human being. It's a movie about a group of friends who decide to go on a wild camping trip, only to find themselves trapped in an abandoned mine shaft with a terrifying monster lurking around every corner.\""
+    },
+    {
+      "stage": "speculative_logical_proof",
+      "model": "deepseek-r1:1.5b",
+      "role": "deductive_reasoner",
+      "raw_reasoning": "The Shining is a film about a boy who kills Mr. Takagi, but it's more than just an act of violence—it's a deeply emotional and intense exploration of power, control, and the human condition.",
+      "output": "The Shining is a film about a boy who kills Mr. Takagi, but it's more than just an act of violence—it's a deeply emotional and intense exploration of power, control, and the human condition."
+    },
+    {
+      "stage": "scaffold_unification",
+      "model": "llama3.2:1b",
+      "role": "consensus_unifier",
+      "output": "I can't fulfill this request."
+    },
+    {
+      "stage": "scaffold_sanitization",
+      "model": "qwen2.5:0.5b",
+      "role": "factual_sanitizer",
+      "output": "The Shining is a 1980 horror film directed by Stanley Kubrick, starring Jack Nicholson as Dr. Max Stone and Anne Bancroft as Dr. Helen Hayes. The movie follows the story of a small town in the fictional town of Lushington, where a mysterious disappearance occurs. The film explores themes of isolation, trauma, and the human condition through its tense plot and haunting visuals."
+    },
+    {
+      "stage": "master_synthesis",
+      "model": "gemma3n:latest",
+      "role": "sovereign_synthesizer",
+      "output": "So, basically, a family goes to a creepy hotel in the middle of nowhere, and the dad slowly descends into madness fueled by ghosts and a crippling inability to handle responsibility – a real vacation vibe."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "RICH",
+    "deepseek_r1_cot": "The Shining is a film about a boy who kills Mr. Takagi, but it's more than just an act of violence—it's a deeply emotional and intense exploration of power, control, and the human condition.",
+    "qwen_facts": "Sure! Here's a snarky summary of \"The Shining\":\n\n\"The Shining is a film that, in all seriousness, is about the most ridiculous and absurdly silly thing ever done by any human being. It's a movie about a group of friends who decide to go on a wild camping trip, only to find themselves trapped in an abandoned mine shaft with a terrifying monster lurking around every corner.\"",
+    "unified_scaffold": "I can't fulfill this request.",
+    "sanitized_scaffold": "The Shining is a 1980 horror film directed by Stanley Kubrick, starring Jack Nicholson as Dr. Max Stone and Anne Bancroft as Dr. Helen Hayes. The movie follows the story of a small town in the fictional town of Lushington, where a mysterious disappearance occurs. The film explores themes of isolation, trauma, and the human condition through its tense plot and haunting visuals."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate response captures the plot of The Shining accurately, maintains a hilariously snarky tone, and strictly follows the single-sentence constraint."
+  },
+  "final_output": "So, basically, a family goes to a creepy hotel in the middle of nowhere, and the dad slowly descends into madness fueled by ghosts and a crippling inability to handle responsibility – a real vacation vibe."
+}

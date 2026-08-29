@@ -1,0 +1,43 @@
+{
+  "generation_id": 794,
+  "timestamp": "2026-08-25T02:57:02.985934",
+  "dataset": "vicuna",
+  "instruction": "Solve for x in the equation 3x + 10 = 5(x - 2).",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.938,
+  "total_latency_s": 2.23,
+  "tokens_count": 20,
+  "char_len": 50,
+  "word_len": 20,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.938,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.29,
+      "output": "3x + 10 = 5x - 10\n10 + 10 = 5x - 3x\n20 = 2x\nx = 10"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "3x + 10 = 5x - 10\n10 + 10 = 5x - 3x\n20 = 2x\nx = 10"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a clear, accurate, step-by-step solution to the equation, correctly arriving at x = 10."
+  },
+  "final_output": "3x + 10 = 5x - 10\n10 + 10 = 5x - 3x\n20 = 2x\nx = 10"
+}

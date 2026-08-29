@@ -1,0 +1,43 @@
+{
+  "generation_id": 484,
+  "timestamp": "2026-08-25T00:22:47.809577",
+  "dataset": "selfinstruct",
+  "instruction": "Come up with some search queries on google about coding stuff.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.931,
+  "total_latency_s": 4.19,
+  "tokens_count": 68,
+  "char_len": 536,
+  "word_len": 68,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.931,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 3.26,
+      "output": "*   \"Python tutorial for beginners\"\n*   \"JavaScript framework comparison 2024\"\n*   \"React hooks examples\"\n*   \"SQL query optimization techniques\"\n*   \"C++ memory management best practices\"\n*   \"HTML accessibility guidelines\"\n*   \"Docker tutorial for developers\"\n*   \"Git branching strategies\"\n*   \"Machine learning algorithms explained\"\n*   \"Data structures interview questions\"\n*   \"API design patterns\"\n*   \"Typescript vs JavaScript\"\n*   \"Web development portfolio examples\"\n*   \"Coding challenges websites\"\n*   \"Debugging techniques\""
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*   \"Python tutorial for beginners\"\n*   \"JavaScript framework comparison 2024\"\n*   \"React hooks examples\"\n*   \"SQL query optimization techniques\"\n*   \"C++ memory management best practices\"\n*   \"HTML accessibility guidelines\"\n*   \"Docker tutorial for developers\"\n*   \"Git branching strategies\"\n*   \"Machine learning algorithms explained\"\n*   \"Data structures interview questions\"\n*   \"API design patterns\"\n*   \"Typescript vs JavaScript\"\n*   \"Web development portfolio examples\"\n*   \"Coding challenges websites\"\n*   \"Debugging techniques\""
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The candidate provided a well-structured list of realistic, diverse, and relevant search queries covering various aspects of programming and web development."
+  },
+  "final_output": "*   \"Python tutorial for beginners\"\n*   \"JavaScript framework comparison 2024\"\n*   \"React hooks examples\"\n*   \"SQL query optimization techniques\"\n*   \"C++ memory management best practices\"\n*   \"HTML accessibility guidelines\"\n*   \"Docker tutorial for developers\"\n*   \"Git branching strategies\"\n*   \"Machine learning algorithms explained\"\n*   \"Data structures interview questions\"\n*   \"API design patterns\"\n*   \"Typescript vs JavaScript\"\n*   \"Web development portfolio examples\"\n*   \"Coding challenges websites\"\n*   \"Debugging techniques\""
+}

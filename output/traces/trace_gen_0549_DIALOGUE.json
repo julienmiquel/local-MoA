@@ -1,0 +1,43 @@
+{
+  "generation_id": 549,
+  "timestamp": "2026-08-25T01:00:28.087617",
+  "dataset": "selfinstruct",
+  "instruction": "Write an email to attendees as a reminder that the event is coming up.",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.862,
+  "total_latency_s": 7.04,
+  "tokens_count": 45,
+  "char_len": 299,
+  "word_len": 45,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 4.862,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 2.18,
+      "output": "Subject: Reminder: [Event Name] is happening soon!\n\nHi everyone,\n\nJust a friendly reminder that [Event Name] is happening on [Date] at [Time] in [Location]!\n\nWe're looking forward to seeing you there. \n\n[Optional: Include a link to the event details or agenda.]\n\nBest,\n\n[Your Name/Organization Name]"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Subject: Reminder: [Event Name] is happening soon!\n\nHi everyone,\n\nJust a friendly reminder that [Event Name] is happening on [Date] at [Time] in [Location]!\n\nWe're looking forward to seeing you there. \n\n[Optional: Include a link to the event details or agenda.]\n\nBest,\n\n[Your Name/Organization Name]"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 95.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, concise, and professional reminder email template with useful placeholders for event details."
+  },
+  "final_output": "Subject: Reminder: [Event Name] is happening soon!\n\nHi everyone,\n\nJust a friendly reminder that [Event Name] is happening on [Date] at [Time] in [Location]!\n\nWe're looking forward to seeing you there. \n\n[Optional: Include a link to the event details or agenda.]\n\nBest,\n\n[Your Name/Organization Name]"
+}

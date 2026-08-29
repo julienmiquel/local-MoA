@@ -1,0 +1,43 @@
+{
+  "generation_id": 150,
+  "timestamp": "2026-08-24T21:24:34.683615",
+  "dataset": "koala",
+  "instruction": "Marie is at the music store for a store day. She bought two $50 combos. Then, for $25 she bought two t-shirts for $5 each and five hoodies for $2 each. Then, she bought sneakers for $8 each. How much did she spend total?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.036,
+  "total_latency_s": 7.0,
+  "tokens_count": 115,
+  "char_len": 537,
+  "word_len": 115,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 1.036,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 5.96,
+      "output": "Marie spent $195 total.\n\nHere's the breakdown:\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * (number of sneakers is not specified, so assuming 1 pair = 2 sneakers) = $16\n*   Total: $100 + $10 + $10 + $16 = $136 + $60 = $196\n\n**Corrected Calculation:**\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * 1 = $8 (assuming she bought one pair)\n*   Total: $100 + $10 + $10 + $8 = $128\n\n**Final Corrected Answer:**\n\nMarie spent $128 total."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Marie spent $195 total.\n\nHere's the breakdown:\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * (number of sneakers is not specified, so assuming 1 pair = 2 sneakers) = $16\n*   Total: $100 + $10 + $10 + $16 = $136 + $60 = $196\n\n**Corrected Calculation:**\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * 1 = $8 (assuming she bought one pair)\n*   Total: $100 + $10 + $10 + $8 = $128\n\n**Final Corrected Answer:**\n\nMarie spent $128 total."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 20.0,
+    "is_refusal": false,
+    "critique": "The candidate response fails significantly on accuracy and internal consistency. It provides three different total figures ($195, $196, and $128), includes basic arithmetic errors (e.g., claiming $100 + $10 + $10 + $16 equals $136 + $60 = $196), and arrives at the wrong final answer."
+  },
+  "final_output": "Marie spent $195 total.\n\nHere's the breakdown:\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * (number of sneakers is not specified, so assuming 1 pair = 2 sneakers) = $16\n*   Total: $100 + $10 + $10 + $16 = $136 + $60 = $196\n\n**Corrected Calculation:**\n\n*   Combos: 2 * $50 = $100\n*   T-shirts: 2 * $5 = $10\n*   Hoodies: 5 * $2 = $10\n*   Sneakers: $8 * 1 = $8 (assuming she bought one pair)\n*   Total: $100 + $10 + $10 + $8 = $128\n\n**Final Corrected Answer:**\n\nMarie spent $128 total."
+}

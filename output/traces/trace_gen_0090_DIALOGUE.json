@@ -1,0 +1,43 @@
+{
+  "generation_id": 90,
+  "timestamp": "2026-08-24T21:03:39.858191",
+  "dataset": "helpful_base",
+  "instruction": "Hi, I'd like to learn how to play racquetball. Can you explain the game to me?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "DIALOGUE",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 1.013,
+  "total_latency_s": 4.53,
+  "tokens_count": 107,
+  "char_len": 619,
+  "word_len": 107,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "DIALOGUE",
+      "latency_s": 1.013,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "dialogue_conversational_execution",
+      "model": "gemma3n:latest",
+      "role": "conversational_specialist",
+      "latency_s": 3.52,
+      "output": "Sure! Racquetball is played in a four-walled court. Two players (singles) or four players (doubles) use racquets to hit a ball against the walls. The goal is to hit the ball in a way that your opponent can't return it. \n\nYou score a point when your opponent fails to return the ball legally. A legal return must bounce once on their side of the court before being hit back. \n\nService rules involve bouncing the ball before hitting it against the front wall, above the service line. \n\nIt's a fast-paced game that requires quick reflexes and strategic shot placement. Want to know more about specific rules or strategies?"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "DIALOGUE",
+    "dialogue_output": "Sure! Racquetball is played in a four-walled court. Two players (singles) or four players (doubles) use racquets to hit a ball against the walls. The goal is to hit the ball in a way that your opponent can't return it. \n\nYou score a point when your opponent fails to return the ball legally. A legal return must bounce once on their side of the court before being hit back. \n\nService rules involve bouncing the ball before hitting it against the front wall, above the service line. \n\nIt's a fast-paced game that requires quick reflexes and strategic shot placement. Want to know more about specific rules or strategies?"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 92.0,
+    "is_refusal": false,
+    "critique": "The response provides a clear, concise, and accurate overview of the basics of racquetball. It covers the rules, court setup, and objective well while remaining approachable for a beginner."
+  },
+  "final_output": "Sure! Racquetball is played in a four-walled court. Two players (singles) or four players (doubles) use racquets to hit a ball against the walls. The goal is to hit the ball in a way that your opponent can't return it. \n\nYou score a point when your opponent fails to return the ball legally. A legal return must bounce once on their side of the court before being hit back. \n\nService rules involve bouncing the ball before hitting it against the front wall, above the service line. \n\nIt's a fast-paced game that requires quick reflexes and strategic shot placement. Want to know more about specific rules or strategies?"
+}

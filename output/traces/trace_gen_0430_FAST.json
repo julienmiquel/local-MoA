@@ -1,0 +1,43 @@
+{
+  "generation_id": 430,
+  "timestamp": "2026-08-24T23:58:30.459265",
+  "dataset": "oasst",
+  "instruction": "What is the difference between HTML and JavaScript?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.927,
+  "total_latency_s": 2.9,
+  "tokens_count": 52,
+  "char_len": 362,
+  "word_len": 52,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.927,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 1.97,
+      "output": "HTML defines the structure of a webpage, using elements like headings, paragraphs, and links. JavaScript adds interactivity and dynamic behavior to webpages, manipulating the content and responding to user actions. HTML is a markup language; JavaScript is a scripting language. HTML describes *what* the content is; JavaScript dictates *how* the content behaves."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "HTML defines the structure of a webpage, using elements like headings, paragraphs, and links. JavaScript adds interactivity and dynamic behavior to webpages, manipulating the content and responding to user actions. HTML is a markup language; JavaScript is a scripting language. HTML describes *what* the content is; JavaScript dictates *how* the content behaves."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 98.0,
+    "is_refusal": false,
+    "critique": "The candidate response provides a clear, accurate, and concise distinction between HTML and JavaScript, effectively capturing both their fundamental roles and technical classifications."
+  },
+  "final_output": "HTML defines the structure of a webpage, using elements like headings, paragraphs, and links. JavaScript adds interactivity and dynamic behavior to webpages, manipulating the content and responding to user actions. HTML is a markup language; JavaScript is a scripting language. HTML describes *what* the content is; JavaScript dictates *how* the content behaves."
+}

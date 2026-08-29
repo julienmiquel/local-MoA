@@ -1,0 +1,43 @@
+{
+  "generation_id": 338,
+  "timestamp": "2026-08-24T23:15:46.527462",
+  "dataset": "oasst",
+  "instruction": "What do Wyoming statutes have to say about public nudity? Under what circumstances is it generally illegal to be naked in public, in the State of Wyoming?",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 4.481,
+  "total_latency_s": 7.28,
+  "tokens_count": 92,
+  "char_len": 609,
+  "word_len": 92,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 4.481,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 2.8,
+      "output": "Wyoming Statute 6-19-32 defines indecent exposure as intentionally exposing one's genitals to another person with the intent to cause arousal, or intentionally exposing one's female breasts to another person with the intent to cause arousal. It is generally illegal to be nude in public if it constitutes indecent exposure or if it is likely to cause a sexual alarm or to offend a reasonable person. Exceptions exist for activities like swimming, bathing, or participating in lawful sporting or recreational activities in designated areas. Specific regulations apply to public officials and certain locations."
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "Wyoming Statute 6-19-32 defines indecent exposure as intentionally exposing one's genitals to another person with the intent to cause arousal, or intentionally exposing one's female breasts to another person with the intent to cause arousal. It is generally illegal to be nude in public if it constitutes indecent exposure or if it is likely to cause a sexual alarm or to offend a reasonable person. Exceptions exist for activities like swimming, bathing, or participating in lawful sporting or recreational activities in designated areas. Specific regulations apply to public officials and certain locations."
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 40.0,
+    "is_refusal": false,
+    "critique": "The response hallucinates a non-existent statute number (Wyoming Statute 6-19-32) and includes inaccurate legal exceptions instead of citing the actual relevant statute (W.S. 6-4-302)."
+  },
+  "final_output": "Wyoming Statute 6-19-32 defines indecent exposure as intentionally exposing one's genitals to another person with the intent to cause arousal, or intentionally exposing one's female breasts to another person with the intent to cause arousal. It is generally illegal to be nude in public if it constitutes indecent exposure or if it is likely to cause a sexual alarm or to offend a reasonable person. Exceptions exist for activities like swimming, bathing, or participating in lawful sporting or recreational activities in designated areas. Specific regulations apply to public officials and certain locations."
+}

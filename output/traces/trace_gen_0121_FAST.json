@@ -1,0 +1,43 @@
+{
+  "generation_id": 121,
+  "timestamp": "2026-08-24T21:12:36.657229",
+  "dataset": "helpful_base",
+  "instruction": "what is the name of chris tucker first movie",
+  "architecture_tag": "topo_omni_01_context_adaptive_omni_router_moa",
+  "routed_intent": "FAST",
+  "routing_engine": "gemma3n:latest (T=0.0 Light-LLM)",
+  "routing_latency_s": 0.907,
+  "total_latency_s": 1.3,
+  "tokens_count": 1,
+  "char_len": 8,
+  "word_len": 1,
+  "intermediate_stages_count": 2,
+  "intermediate_traces": [
+    {
+      "stage": "semantic_intent_routing",
+      "model": "gemma3n:latest",
+      "role": "universal_semantic_router",
+      "routed_intent": "FAST",
+      "latency_s": 0.907,
+      "confidence": "deterministic_zero_temperature"
+    },
+    {
+      "stage": "fast_path_direct_lookup",
+      "model": "gemma3n:latest",
+      "role": "fast_factual_responder",
+      "latency_s": 0.39,
+      "output": "*Friday*"
+    }
+  ],
+  "decomposed_reasoning_tokens": {
+    "route_decision": "FAST",
+    "fast_path_output": "*Friday*"
+  },
+  "evaluation": {
+    "judge_model": "gemini-3.6-flash",
+    "score": 100.0,
+    "is_refusal": false,
+    "critique": "The response is direct, perfectly accurate based on the reference standard, and provides the exact answer requested without unnecessary filler."
+  },
+  "final_output": "*Friday*"
+}
