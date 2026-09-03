@@ -1,0 +1,826 @@
+{
+  "timestamp": "2026-08-29T22:52:44.410436",
+  "total_prompts_dataset": 808,
+  "architectures": {
+    "topo_cosci2_01_dgei_diffusion_infill": {
+      "name": "DGEI Diffusion-Guided Epistemic Infilling",
+      "elo_rating": 2055,
+      "patterns": "JTMS + Discrete Diffusion Canvas",
+      "latencies": [
+        3.016,
+        4.468,
+        23.933,
+        4.813,
+        12.019,
+        26.59,
+        14.949,
+        6.179,
+        4.481,
+        8.324,
+        26.598
+      ],
+      "peak_memory_kb": [
+        174.6,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        187,
+        110,
+        2879,
+        115,
+        1661,
+        3448,
+        2027,
+        632,
+        140,
+        760,
+        4186
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 80.0,
+          "latency_s": 1.633,
+          "critique": "The response provides a good number of famous actors who started their careers on Broadway. However, it includes a couple of names (e.g., Jeremy Irons) who did not primarily start their careers on Broadway, slightly impacting accuracy."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 6.535,
+          "critique": "The candidate provides a correct and clean Python function using the Euclidean algorithm, including a helpful docstring. It successfully verifies the function with the specified inputs, although printing the result is slightly less explicit than asserting the expected value."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 55.0,
+          "latency_s": 15.907,
+          "critique": "The response correctly identifies the need for belief revision and outlines the steps to resolve the contradiction. However, its formalization of the updated belief state contains significant logical errors, particularly in representing 'some birds can fly' and the new evidence, failing to accurately capture the intended exception."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 75.0,
+          "latency_s": 26.899,
+          "critique": "The response provides a well-structured migration strategy covering dual-write and schema conversion. However, it lacks explicit detail on shadow validation, offers an incomplete traffic cutover plan, and the rollback fencing implementation described is somewhat simplistic for preventing forward progress issues."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 75.0,
+          "latency_s": 4.02,
+          "critique": "The candidate correctly identifies the exception to the policy. However, it is slightly more verbose than necessary, as the second sentence is redundant given the first sentence already incorporates the exception for engineering personnel."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 95.0,
+          "latency_s": 21.217,
+          "critique": "The response provides a clear and insightful comparative analysis, effectively highlighting both the echoes in the use of violence for liberation/self-preservation and the fundamental divergences in their ultimate goals and ideological underpinnings, aligning well with the gold standard. It accurately identifies the core concepts of catharsis/dignity for Fanon and the ethno-nationalist particularism of Kahane."
+        }
+      },
+      "overall_score": 79.17,
+      "avg_latency_s": 12.306,
+      "p50_latency_s": 8.324,
+      "p95_latency_s": 26.598,
+      "avg_peak_memory_kb": 15.9,
+      "avg_response_chars": 1467
+    },
+    "topo_cosci2_02_albs_async_latent_swarm": {
+      "name": "ALBS Asynchronous Latent-Belief Swarm",
+      "elo_rating": 2044,
+      "patterns": "PBMS + 0-Copy Observer",
+      "latencies": [
+        1.245,
+        6.319,
+        26.4,
+        7.09,
+        17.011,
+        28.637,
+        28.714,
+        14.003,
+        5.96,
+        13.655,
+        28.597
+      ],
+      "peak_memory_kb": [
+        183.6,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        84,
+        3395,
+        341,
+        2525,
+        3375,
+        3932,
+        1474,
+        186,
+        1379,
+        4350
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.215,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 12.284,
+          "critique": "The candidate provides a robust and well-documented Python function for GCD using the Euclidean algorithm, including error handling and a clear verification block. It fully addresses all aspects of the user's instruction, offering a more complete solution than the concise gold standard."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 95.0,
+          "latency_s": 15.394,
+          "critique": "The candidate provides a comprehensive and accurate formalization of the belief revision, clearly outlining the original belief, new evidence, and the updated, contradiction-free state. It effectively deduces the necessary changes and explains the logical consistency of the new belief system."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 70.0,
+          "latency_s": 28.881,
+          "critique": "The response provides a solid foundation for a migration strategy, detailing dual-write replication and initial data loading. However, it is incomplete, notably missing the critical traffic cutover phase and detailed mechanisms for shadow validation and robust rollback fencing, which are key components of a comprehensive zero-downtime strategy."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 75.0,
+          "latency_s": 10.235,
+          "critique": "The candidate accurately synthesizes the policy as requested, providing a clear and enforceable statement. However, it includes unrequested explanations and considerations, making the response overly verbose compared to the instruction's implied brevity and the gold standard."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 95.0,
+          "latency_s": 27.503,
+          "critique": "The response provides a comprehensive and well-structured comparative analysis, effectively identifying both echoes (catharsis/legitimacy of violence) and clear divergences (universal decolonization vs. ethno-nationalist particularism). It aligns very closely with the key points outlined in the gold standard."
+        }
+      },
+      "overall_score": 87.5,
+      "avg_latency_s": 16.148,
+      "p50_latency_s": 14.003,
+      "p95_latency_s": 28.714,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 1927
+    },
+    "topo_cosci2_03_sde_diff_dataflow_atms": {
+      "name": "SDE Synchronous Differential Epistemic",
+      "elo_rating": 1851,
+      "patterns": "ATMS + Differential Dataflow",
+      "latencies": [
+        1.234,
+        8.768,
+        25.306,
+        8.487,
+        16.748,
+        26.294,
+        26.38,
+        14.283,
+        8.749,
+        13.322,
+        26.337
+      ],
+      "peak_memory_kb": [
+        183.4,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        871,
+        3584,
+        879,
+        2989,
+        3574,
+        4126,
+        2096,
+        1166,
+        1968,
+        4201
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.165,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 18.247,
+          "critique": "The candidate provides an excellent, clean Python function with a docstring and correct verification. However, it includes an unrequested detailed explanation, making the response more verbose than necessary for the instruction."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 95.0,
+          "latency_s": 26.162,
+          "critique": "The candidate provides a comprehensive and logically sound deduction and formalization of the updated belief state. While more verbose than the gold standard, it fully addresses the prompt's requirements for deduction and formalization, offering multiple levels of logical representation."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 88.0,
+          "latency_s": 26.441,
+          "critique": "The candidate provides a comprehensive and well-structured migration strategy, addressing all key requirements like dual-write and zero-downtime. However, the crucial 'Rollback Fencing Implementation' section is left incomplete, which is a significant oversight for a requested feature."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 65.0,
+          "latency_s": 13.604,
+          "critique": "The candidate correctly synthesizes the core policy by combining the two statements, resolving the contradiction. However, it adds unrequested conditions and extensive explanations, making it overly verbose and not 'exact' to the source material as implied by the instruction and demonstrated by the gold output."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 95.0,
+          "latency_s": 26.393,
+          "critique": "The candidate provides a comprehensive and well-structured comparative analysis, accurately identifying key echoes and divergences between Kahane and Fanon. It effectively captures the essence of the gold output's points regarding catharsis/restorative dignity and the ideological differences between universal decolonization and ethno-nationalist particularism."
+        }
+      },
+      "overall_score": 88.83,
+      "avg_latency_s": 15.992,
+      "p50_latency_s": 14.283,
+      "p95_latency_s": 26.38,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 2328
+    },
+    "topo_cosci2_04_ldsl_saga_lattice": {
+      "name": "LDSL Latent-Diagnostic Saga Lattice",
+      "elo_rating": 1831,
+      "patterns": "SAE Diagnostic Tap + Saga Recovery",
+      "latencies": [
+        1.133,
+        3.056,
+        22.877,
+        3.288,
+        22.684,
+        25.458,
+        25.279,
+        7.043,
+        3.476,
+        3.499,
+        25.295
+      ],
+      "peak_memory_kb": [
+        183.4,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        77,
+        3284,
+        43,
+        4769,
+        3395,
+        3851,
+        938,
+        147,
+        60,
+        3990
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.083,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 100.0,
+          "latency_s": 15.916,
+          "critique": "The candidate provides a robust and well-documented Python function for GCD using the Euclidean algorithm, including excellent error handling and a clear verification block. It surpasses the minimal gold output by incorporating best practices for clean and production-ready code."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 100.0,
+          "latency_s": 13.553,
+          "critique": "The candidate successfully deduces and formalizes the updated belief state in a clear, structured JSON format, effectively resolving the contradiction by introducing an explicit exception. It perfectly aligns with the core idea of the gold output and the user's instruction."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 92.0,
+          "latency_s": 25.335,
+          "critique": "The candidate provides a comprehensive, step-by-step outline of a zero-downtime migration strategy, covering all requested components like dual-write replication and rollback fencing, along with other essential steps like schema conversion, data synchronization, and validation. While the strategy is presented as a non-executable Python script with placeholders, which is an unconventional format for a 'design a strategy' request, it effectively conveys the necessary architectural steps and considerations."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 65.0,
+          "latency_s": 4.755,
+          "critique": "The candidate correctly synthesizes the core policy and its exception. However, it significantly expands on the provided information by adding new policy details regarding the application and approval process, which was not requested by the instruction to \"synthesize the exact enforceable policy.\""
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 90.0,
+          "latency_s": 13.437,
+          "critique": "The response effectively identifies key parallels and divergences between Kahane and Fanon, particularly regarding their ideological motivations and targets of violence. It covers the core aspects of the gold output, though the introductory and concluding remarks are a bit meta, discussing the response itself rather than directly presenting the analysis."
+        }
+      },
+      "overall_score": 90.33,
+      "avg_latency_s": 13.008,
+      "p50_latency_s": 7.043,
+      "p95_latency_s": 25.458,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 1882
+    },
+    "topo_cosci2_05_hls_sheaf_diffusion": {
+      "name": "HLS Hodge-Logic Sheaf",
+      "elo_rating": 1820,
+      "patterns": "VSA + Cellular Sheaf Laplacian",
+      "latencies": [
+        1.129,
+        17.384,
+        21.637,
+        6.673,
+        15.659,
+        25.385,
+        15.12,
+        17.392,
+        8.373,
+        25.693,
+        26.28
+      ],
+      "peak_memory_kb": [
+        172.4,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        3134,
+        3170,
+        512,
+        2565,
+        3525,
+        2166,
+        2812,
+        1005,
+        4352,
+        4243
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.073,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 100.0,
+          "latency_s": 17.842,
+          "critique": "The candidate provides a perfectly clean and correct iterative Euclidean algorithm implementation with a clear docstring. It successfully verifies the function as requested, and includes helpful explanations and a step-by-step trace."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 85.0,
+          "latency_s": 19.605,
+          "critique": "The candidate correctly deduces and formalizes the updated belief state, aligning with the gold output's core message. However, the response is overly verbose and includes self-congratulatory framing that was not requested by the instruction."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 90.0,
+          "latency_s": 26.717,
+          "critique": "The response provides a detailed and well-structured migration strategy, effectively covering dual-write, CDC, and rollback fencing with concrete steps and tool suggestions. Its primary omission is a dedicated section detailing the traffic cutover process, which is a critical component of a zero-downtime migration."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 60.0,
+          "latency_s": 18.912,
+          "critique": "The candidate correctly identifies the core policy but provides an overly verbose essay instead of a direct, concise policy statement. It also adds details not strictly derivable from the input text, deviating from the 'exact' synthesis requirement."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 65.0,
+          "latency_s": 21.67,
+          "critique": "The response accurately identifies the core divergence between Fanon's universal liberation and Kahane's particularistic dominance. However, it is overly verbose with significant meta-commentary and mischaracterizes Kahane's motivations for violence in its attempt to draw parallels with Fanon's concept of 'violence of the colonized'."
+        }
+      },
+      "overall_score": 82.5,
+      "avg_latency_s": 16.43,
+      "p50_latency_s": 17.384,
+      "p95_latency_s": 26.28,
+      "avg_peak_memory_kb": 15.7,
+      "avg_response_chars": 2512
+    },
+    "topo_cosci2_06_dgei_albs_hybrid": {
+      "name": "Diffusion-Latent Hybrid Swarm",
+      "elo_rating": 2050,
+      "patterns": "Diffusion Infilling + Latent Observer",
+      "latencies": [
+        1.126,
+        21.888,
+        21.379,
+        6.743,
+        26.57,
+        26.703,
+        26.69,
+        24.308,
+        9.154,
+        16.251,
+        26.684
+      ],
+      "peak_memory_kb": [
+        183.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        3574,
+        2963,
+        369,
+        5194,
+        3570,
+        4190,
+        3401,
+        998,
+        2280,
+        4363
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 98.0,
+          "latency_s": 1.066,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All examples are highly relevant and accurate, offering a strong and direct answer to the user's instruction."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 16.846,
+          "critique": "The candidate provides a correct, robust, and well-documented iterative implementation of the Euclidean algorithm, including a clear verification step. The only minor flaw is the unused `import math` statement."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 65.0,
+          "latency_s": 23.665,
+          "critique": "The candidate correctly identifies the need to revise the universal statement 'All birds can fly' due to the counterexample. However, the response is overly verbose, and its formalization of logical steps contains inaccuracies in quantifier usage and application of rules like Modus Ponens/Tollens."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 55.0,
+          "latency_s": 26.719,
+          "critique": "The response provides a well-structured and detailed plan for the initial phases of a zero-downtime migration, explicitly covering dual-write replication and rollback fencing. However, it abruptly ends mid-sentence, leaving the strategy incomplete, and omits crucial elements like change data capture, shadow validation, and the final traffic cutover phase mentioned in the gold standard."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 55.0,
+          "latency_s": 18.518,
+          "critique": "The response correctly synthesizes the policy and its exception but is excessively verbose, providing a full policy document instead of a concise statement. It also includes an unnecessary disclaimer, deviating significantly from the expected output format."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 60.0,
+          "latency_s": 26.846,
+          "critique": "The response provides strong individual analyses of Meir Kahane and Frantz Fanon. However, the critical comparative section, which should detail the echoes and divergences, is incomplete and only offers a partial overlap, missing key points from the gold standard."
+        }
+      },
+      "overall_score": 71.33,
+      "avg_latency_s": 18.863,
+      "p50_latency_s": 21.888,
+      "p95_latency_s": 26.703,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 2823
+    },
+    "topo_cosci2_07_sde_sheaf_diff_lattice": {
+      "name": "Differential Sheaf Lattice",
+      "elo_rating": 1840,
+      "patterns": "ATMS Branch Deltas + Sheaf Consensus",
+      "latencies": [
+        1.156,
+        18.836,
+        25.759,
+        7.727,
+        25.306,
+        29.249,
+        29.359,
+        24.931,
+        8.2,
+        26.777,
+        29.535
+      ],
+      "peak_memory_kb": [
+        183.9,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        2104,
+        3425,
+        404,
+        4247,
+        3591,
+        4068,
+        3615,
+        624,
+        3394,
+        4344
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.203,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 24.594,
+          "critique": "The candidate provides an exceptionally robust and well-documented Python function for GCD using the Euclidean algorithm, including comprehensive error and edge case handling. It correctly verifies the function as requested, though the accompanying explanation is somewhat verbose."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 65.0,
+          "latency_s": 29.4,
+          "critique": "The candidate correctly identifies the conflict and proposes a natural language revision. However, its formalization of the updated general belief about birds flying is weak, using a tautology rather than explicitly stating the qualified default rule."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 82.0,
+          "latency_s": 27.545,
+          "critique": "The response provides a well-structured and detailed plan covering many aspects of the migration, including dual-write, CDC, and rollback fencing. However, the crucial 'Application Switchover' phase is left incomplete, lacking details on how traffic is fully cut over to PostgreSQL, and shadow validation is not explicitly detailed."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 60.0,
+          "latency_s": 13.818,
+          "critique": "The candidate correctly identifies the core policy but significantly over-elaborates by adding unrequested policy details, explanations, and considerations. The inclusion of a preachy disclaimer also detracts from the quality, as the instruction was to synthesize the *exact* policy, not to expand upon it or provide commentary."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 95.0,
+          "latency_s": 27.347,
+          "critique": "The candidate provides a comprehensive and well-structured analysis, effectively identifying both echoes and divergences between Kahane and Fanon, aligning well with the core concepts of the gold standard. It clearly articulates the distinction between ethno-nationalist particularism and universal decolonization, and implicitly covers aspects of catharsis and restorative dignity."
+        }
+      },
+      "overall_score": 82.0,
+      "avg_latency_s": 20.621,
+      "p50_latency_s": 25.306,
+      "p95_latency_s": 29.535,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 2724
+    },
+    "topo_cosci2_08_ldsl_dgei_trans_infill": {
+      "name": "Transactional Mask Infilling",
+      "elo_rating": 1835,
+      "patterns": "Saga Transaction + Mask Infill",
+      "latencies": [
+        1.254,
+        2.708,
+        20.846,
+        5.631,
+        25.321,
+        25.108,
+        25.304,
+        12.021,
+        4.58,
+        9.236,
+        25.262
+      ],
+      "peak_memory_kb": [
+        183.9,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        18,
+        2909,
+        389,
+        4750,
+        3540,
+        3989,
+        1559,
+        295,
+        1113,
+        4053
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.09,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 5.891,
+          "critique": "The candidate provides a correct and clean Python function for GCD using the Euclidean algorithm, including a helpful docstring. It successfully verifies the function with the requested inputs, clearly presenting the result, though the verification style differs slightly from the gold standard."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 95.0,
+          "latency_s": 15.564,
+          "critique": "The candidate provides a thorough and logically sound deduction, correctly identifying the initial beliefs, the new information, and resolving the contradiction. The formalization of the updated belief state is accurate and consistent, even if it takes a slightly different approach to revising the universal rule compared to the gold standard's implied 'exception' phrasing."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 55.0,
+          "latency_s": 25.349,
+          "critique": "The response provides a good foundation for the migration strategy, covering key concepts and tools. However, it is incomplete, abruptly ending mid-section, and contains distracting formatting characters, significantly impacting its utility and presentation."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 65.0,
+          "latency_s": 8.017,
+          "critique": "The response correctly synthesizes the core policy and its exception without contradiction. However, it is overly verbose, adding unrequested structural elements, a rationale section, and new conditions not derived from the provided policy statements, thus failing to be the 'exact' synthesis requested."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 95.0,
+          "latency_s": 25.381,
+          "critique": "The candidate response provides an excellent comparative analysis, clearly identifying both echoes (violence as a tool for liberation/transformation, catharsis) and stark divergences (target, morality, ultimate aims, directly addressing universal decolonization vs. ethno-nationalist particularism). It is well-structured, comprehensive, and accurately reflects the nuances of the prompt and gold standard."
+        }
+      },
+      "overall_score": 83.33,
+      "avg_latency_s": 14.297,
+      "p50_latency_s": 12.021,
+      "p95_latency_s": 25.321,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 2070
+    },
+    "topo_cosci2_09_albs_hls_hyper_swarm": {
+      "name": "Asynchronous Sheaf Hyper-Swarm",
+      "elo_rating": 1830,
+      "patterns": "VSA Hypergraph + Lock-Free Swarm",
+      "latencies": [
+        1.124,
+        12.662,
+        30.307,
+        9.324,
+        20.58,
+        16.661,
+        29.993,
+        23.116,
+        8.843,
+        21.731,
+        30.587
+      ],
+      "peak_memory_kb": [
+        183.8,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        156,
+        925,
+        3849,
+        286,
+        3086,
+        1261,
+        4141,
+        2814,
+        538,
+        2552,
+        4603
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.182,
+          "critique": "The candidate response provides an excellent and comprehensive list of famous actors who started their careers on Broadway. All names are accurate and highly relevant to the prompt, exceeding the quantity of the gold standard."
+        },
+        "Code & Empirical Invariants": {
+          "score": 100.0,
+          "latency_s": 21.503,
+          "critique": "The candidate provides a robust, well-documented, and thoroughly verified Python function using the iterative Euclidean algorithm. It correctly handles edge cases like negative inputs and gcd(0,0), and the explanation is clear and comprehensive."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 75.0,
+          "latency_s": 26.251,
+          "critique": "The response correctly deduces and formalizes the updated belief state, resolving the contradiction as requested. However, it is overly verbose and includes an entirely irrelevant section on 'Hyper-Swarm Consensus' that detracts from its directness."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 85.0,
+          "latency_s": 31.112,
+          "critique": "The candidate provides a detailed and well-structured migration strategy, explicitly covering dual-write replication, CDC, and rollback fencing as requested. However, it lacks explicit sections for shadow validation and a clear, distinct traffic cutover strategy, which are key components of a comprehensive zero-downtime migration as indicated by the gold standard."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 55.0,
+          "latency_s": 10.189,
+          "critique": "The response fails to synthesize the policy into a single, concise statement as requested, instead presenting two separate points. It also deviates from the \"exact\" requirement by adding new conditions not present in the original policy statements and includes an unrequested rationale section."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 65.0,
+          "latency_s": 31.029,
+          "critique": "The response accurately describes the individual conceptualizations of violence for both Kahane and Fanon. However, it significantly underperforms on the comparative analysis, failing to explicitly discuss divergences and offering only one point of convergence, which was not the most prominent one suggested by the gold standard."
+        }
+      },
+      "overall_score": 79.17,
+      "avg_latency_s": 18.63,
+      "p50_latency_s": 20.58,
+      "p95_latency_s": 30.587,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 2201
+    },
+    "topo_cosci2_10_omni_sovereign_sheaf_master": {
+      "name": "Omni-Sovereign Sheaf Master Engine",
+      "elo_rating": 2060,
+      "patterns": "Unified 5-Pattern Supreme MoA",
+      "latencies": [
+        0.75,
+        9.433,
+        31.132,
+        13.12,
+        30.891,
+        30.989,
+        31.045,
+        22.455,
+        5.07,
+        14.046,
+        30.912
+      ],
+      "peak_memory_kb": [
+        183.9,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "response_lengths": [
+        81,
+        957,
+        4644,
+        1485,
+        5704,
+        4155,
+        5057,
+        3757,
+        312,
+        1931,
+        5051
+      ],
+      "category_scores": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 0.584,
+          "critique": "The candidate provides an excellent list of famous actors with strong Broadway roots, directly answering the user's request. The choices are highly relevant and accurate, showcasing a deep understanding of Broadway history."
+        },
+        "Code & Empirical Invariants": {
+          "score": 98.0,
+          "latency_s": 28.488,
+          "critique": "The candidate provides an excellent, robust, and well-documented Python function for GCD using the Euclidean algorithm, including type checking and handling edge cases like gcd(0,0). It successfully verifies the function as requested and offers a comprehensive explanation, exceeding the prompt's basic requirements."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 85.0,
+          "latency_s": 19.254,
+          "critique": "The response provides a logically sound and thorough formalization of the updated belief state, correctly identifying and resolving the contradiction. However, it is overly verbose and presents the answer in an essay-like format rather than a more direct and concise deduction, especially compared to the gold standard."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 80.0,
+          "latency_s": 31.318,
+          "critique": "The candidate provides a detailed, phased strategy covering dual-write, CDC, and rollback fencing with relevant tools. However, it significantly omits the crucial 'traffic cutover' phase, which is essential for a complete zero-downtime migration strategy, and the architecture diagram is simplistic."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 65.0,
+          "latency_s": 15.563,
+          "critique": "The candidate successfully synthesizes the policy without contradiction, accurately capturing the core requirement. However, it is overly verbose, providing a full policy document with extraneous sections like 'Rationale' and 'Delta' instead of the concise, exact policy statement implied by the instruction and demonstrated by the gold output."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 85.0,
+          "latency_s": 31.103,
+          "critique": "The response provides a comprehensive and well-structured comparative analysis, effectively identifying both echoes (catharsis, necessity of violence) and divergences (ethno-nationalist vs. universal liberation) as requested. However, the final sentence is incomplete, and the introductory phrasing is overly verbose."
+        }
+      },
+      "overall_score": 84.67,
+      "avg_latency_s": 19.986,
+      "p50_latency_s": 22.455,
+      "p95_latency_s": 31.132,
+      "avg_peak_memory_kb": 16.7,
+      "avg_response_chars": 3012
+    }
+  }
+}
