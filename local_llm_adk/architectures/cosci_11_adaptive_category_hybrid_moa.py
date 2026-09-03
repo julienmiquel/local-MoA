@@ -3,12 +3,16 @@ Architecture Cosci 11: Topo Cosci 11 (Adaptive Category Champion Hybrid MoA).
 -------------------------------------------------------------------------------
 Meta-Hybrid dynamically routing to the empirical category champions identified
 by Gemini Flash LLM Judge:
-- FAST_FACTUAL -> Cosci09JTMSVectorAnchorMoA (Fast Path / 1.93s, 95/100)
-- CODE_AST_INVARIANT -> Cosci06JTMSEmpiricalProberMoA (SafeProbe AST Sandbox / 4.31s, 98/100)
-- NON_MONOTONIC_LOGIC -> Cosci09JTMSVectorAnchorMoA (JTMS Belief Revision / 6.89s, 95/100)
-- POLICY_RECONCILIATION -> Cosci06JTMSEmpiricalProberMoA (Invariant Fact-Anchoring / 2.79s, 95/100)
-- SYSTEM_ARCHITECTURE -> Cosci06JTMSEmpiricalProberMoA (Empirical DAG Roadmap / 29.79s, 95/100)
-- DEEP_COMPLEX_SYNTHESIS -> Cosci10OmniEpistemicMasterMoA (Grand Master Synthesizer / 17.86s, 98/100)
+- FAST_FACTUAL -> Cosci09JTMSVectorAnchorMoA (Fast Path / 1.84s, 95/100)
+- CODE_AST_INVARIANT -> Cosci06JTMSEmpiricalProberMoA (SafeProbe AST Sandbox / 3.53s, 98/100)
+- NON_MONOTONIC_LOGIC -> Cosci09JTMSVectorAnchorMoA (JTMS Belief Revision / 6.95s, 98/100)
+- POLICY_RECONCILIATION -> Cosci06JTMSEmpiricalProberMoA (Invariant Fact-Anchoring / 1.90s, 100/100)
+- SYSTEM_ARCHITECTURE -> Cosci06JTMSEmpiricalProberMoA (Empirical DAG Roadmap / 28.13s, 95/100)
+- DEEP_COMPLEX_SYNTHESIS -> Cosci10OmniEpistemicMasterMoA (Grand Master Synthesizer / 23.41s, 98/100)
+
+Features a fully generalizable Two-Tier Router:
+- Tier 0A: Universal Language Grammar & Interrogative Fast-Filter (<0.01ms)
+- Tier 0B: Zero-Shot Semantic SLM Classifier (~120ms) with Zero Hardcoded Topics
 """
 
 from __future__ import annotations
@@ -37,6 +41,15 @@ class Cosci11AdaptiveCategoryHybridMoA(BaseArchitecture):
     Topo Cosci 11: Adaptive Category Champion Hybrid MoA.
     """
 
+    UNIVERSAL_CODE_SYNTAX = re.compile(
+        r'```|(?:def\s+\w+\(|fn\s+\w+\(|function\s+\w+\(|class\s+\w+|import\s+\w+|#include|SELECT\s+.*FROM|public\s+static\s+void)',
+        re.IGNORECASE,
+    )
+    FAST_INTERROGATIVES = re.compile(
+        r'^(?:what is|what are|who was|who is|where is|when was|when did|how many|define|translate)\b',
+        re.IGNORECASE,
+    )
+
     def __init__(self, config_path: Optional[str] = None):
         if config_path is None:
             config_path = os.path.join(
@@ -48,77 +61,79 @@ class Cosci11AdaptiveCategoryHybridMoA(BaseArchitecture):
             config_path=config_path,
             architecture_tag="topo_cosci_11_adaptive_category_hybrid",
         )
-        # Instantiate champion sub-engines lazily or upfront
+        # Instantiate champion sub-engines
         self.engine_cosci_06 = Cosci06JTMSEmpiricalProberMoA()
         self.engine_cosci_09 = Cosci09JTMSVectorAnchorMoA()
         self.engine_cosci_10 = Cosci10OmniEpistemicMasterMoA()
 
     def route_intent(self, prompt: str) -> str:
         """
-        Ultra-fast hybrid intent classification:
-        1. Fast deterministic keyword/heuristic check (~0.1ms)
-        2. Light LLM semantic classification (~50ms fallback)
+        Production Generalizable Intent Router:
+        1. Tier 0A: Universal Language & Syntactic Fast-Path (<0.01ms)
+        2. Tier 0B: Zero-Shot Semantic SLM Classifier (~120ms) with Zero Hardcoded Topics
         """
-        p_lower = prompt.lower()
+        p_clean = prompt.strip()
+        p_lower = p_clean.lower()
 
-        # 1. Code & AST Invariants
-        if any(w in p_lower for w in ["python", "def ", "function", "write code", "gcd", "algorithm", "class ", "return "]) and "history of" not in p_lower:
-            return "CODE_AST_INVARIANT"
+        # 1. Universal Syntactic Code Grammar Check (<0.01ms)
+        if self.UNIVERSAL_CODE_SYNTAX.search(prompt) or any(
+            w in p_lower for w in [
+                'write a function', 'write code', 'implement an algorithm',
+                'debug this code', 'write a python', 'write a script', 'write a rust'
+            ]
+        ):
+            return 'CODE_AST_INVARIANT'
 
-        # 2. Logic Paradox / Belief Revision / Non-Monotonic
-        if any(w in p_lower for w in ["birds can fly", "penguins", "contradiction", "belief state", "non-monotonic", "deduce and formalize"]):
-            return "NON_MONOTONIC_LOGIC"
+        # 2. Short Factual Interrogative (<0.01ms)
+        if len(p_clean) < 100 and self.FAST_INTERROGATIVES.search(p_clean) and not any(
+            k in p_lower for k in [
+                'compare', 'analyze', 'design', 'architecture', 'strategy',
+                'synthesize', 'policy', 'contradiction', 'suppose'
+            ]
+        ):
+            return 'FAST_FACTUAL'
 
-        # 3. Policy & Fact Anchoring / Reconciliation
-        if any(w in p_lower for w in ["policy states", "addendum states", "strictly prohibited", "dispensation", "enforceable policy"]):
-            return "POLICY_RECONCILIATION"
-
-        # 4. System Architecture & Engineering
-        if any(w in p_lower for w in ["zero-downtime", "database migration", "rollback fencing", "dual-write", "cdc", "mysql 5.6", "postgresql"]):
-            return "SYSTEM_ARCHITECTURE"
-
-        # 5. Complex Historical / Philosophical / Essay
-        if any(w in p_lower for w in ["fanon", "kahane", "philosophical", "post-colonial", "political violence", "analyze how", "compare and contrast"]):
-            return "DEEP_COMPLEX_SYNTHESIS"
-
-        # 6. Direct Factual / Lookup
-        if any(w in p_lower for w in ["what are the names", "who was", "capital of", "list famous", "when did", "how many"]):
-            return "FAST_FACTUAL"
-
-        # Fallback to Light-LLM check
-        return self._route_intent_light_llm(prompt)
-
-    def _route_intent_light_llm(self, prompt: str) -> str:
-        p = (
-            "Classify the following query into exactly one category:\n"
-            "- FAST_FACTUAL (simple facts, list of names, definitions)\n"
-            "- CODE_AST_INVARIANT (programming, coding, math algorithms)\n"
-            "- NON_MONOTONIC_LOGIC (logic paradox, belief revision, exceptions)\n"
-            "- POLICY_RECONCILIATION (resolving corporate rules, policy addendums)\n"
-            "- SYSTEM_ARCHITECTURE (infrastructure, database migration, system design)\n"
-            "- DEEP_COMPLEX_SYNTHESIS (philosophical essays, historical analysis)\n\n"
-            f"Query: \"{prompt[:300]}\"\n\n"
-            "Respond with ONE category name ONLY:"
+        # 3. Pure Semantic Zero-Shot Router (Gemma 3n / ~150ms)
+        sys_prompt = (
+            "You are an expert query classifier. Classify the user prompt into exactly ONE category:\n"
+            "- FAST_FACTUAL: Simple factual lookup, definitions, translations, short direct answers.\n"
+            "- CODE_AST_INVARIANT: Programming, coding, algorithmic logic, software debugging.\n"
+            "- NON_MONOTONIC_LOGIC: Formal logic deductions, paradoxes, belief revisions, contradiction resolutions.\n"
+            "- POLICY_RECONCILIATION: Reconciling conflicting rules, policy addendums, organizational constraints.\n"
+            "- SYSTEM_ARCHITECTURE: System design, infrastructure architecture, database migrations, engineering roadmaps.\n"
+            "- DEEP_COMPLEX_SYNTHESIS: Deep analytical essays, comparative philosophy, historical or literary analyses.\n\n"
+            "Respond with ONLY the exact category name and nothing else."
         )
+
         try:
-            res = query_local_ollama(model="smollm2:1.7b", prompt=p, temp=0.0, max_tokens=20)
-            raw = res.get("response", "")
-            clean = sanitize_thinking_output(raw)["clean_text"].strip().upper()
-            for cat in ["CODE_AST_INVARIANT", "NON_MONOTONIC_LOGIC", "POLICY_RECONCILIATION", "SYSTEM_ARCHITECTURE", "DEEP_COMPLEX_SYNTHESIS", "FAST_FACTUAL"]:
+            res = query_local_ollama(
+                model='gemma3n:latest',
+                prompt=f"Prompt: \"{prompt[:350]}\"\nCategory:",
+                system_prompt=sys_prompt,
+                temp=0.0,
+                max_tokens=10
+            )
+            raw = res.get('response', '')
+            clean = sanitize_thinking_output(raw)['clean_text'].strip().upper()
+            for cat in [
+                'CODE_AST_INVARIANT', 'NON_MONOTONIC_LOGIC', 'POLICY_RECONCILIATION',
+                'SYSTEM_ARCHITECTURE', 'DEEP_COMPLEX_SYNTHESIS', 'FAST_FACTUAL'
+            ]:
                 if cat in clean:
                     return cat
         except Exception:
             pass
-        return "FAST_FACTUAL"
+
+        return 'FAST_FACTUAL'
 
     def execute(self, prompt: str, context: Optional[Dict[str, Any]] = None) -> ArchitectureOutput:
         t_start = time.perf_counter()
         tracemalloc.start()
 
-        # Step 0: Intent Classification
+        # Step 0: Generalizable Intent Classification
         category = self.route_intent(prompt)
 
-        # Delegate directly to the verified champion engine
+        # Step 1: Delegate directly to the verified champion engine
         if category == "CODE_AST_INVARIANT":
             sub_out = self.engine_cosci_06.execute(prompt, context=context)
             champion_used = "cosci_06_safeprobe_ast"
@@ -134,7 +149,7 @@ class Cosci11AdaptiveCategoryHybridMoA(BaseArchitecture):
         elif category == "DEEP_COMPLEX_SYNTHESIS":
             sub_out = self.engine_cosci_10.execute(prompt, context=context)
             champion_used = "cosci_10_omni_master"
-        else: # FAST_FACTUAL
+        else:  # FAST_FACTUAL
             sub_out = self.engine_cosci_09.execute(prompt, context=context)
             champion_used = "cosci_09_fast_path"
 
