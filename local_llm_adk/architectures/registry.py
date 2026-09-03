@@ -84,11 +84,54 @@ from local_llm_adk.architectures.cosci_08_empirical_vector_anchor_moa import Cos
 from local_llm_adk.architectures.cosci_09_jtms_vector_anchor_moa import Cosci09JTMSVectorAnchorMoA
 from local_llm_adk.architectures.cosci_10_omni_epistemic_master_moa import Cosci10OmniEpistemicMasterMoA
 from local_llm_adk.architectures.cosci_11_adaptive_category_hybrid_moa import Cosci11AdaptiveCategoryHybridMoA
+from local_llm_adk.architectures.cosci_12_supreme_category_hybrid_moa import Cosci12SupremeCategoryHybridMoA
+from local_llm_adk.architectures.cosci_13_omni_empirical_supreme_hybrid_moa import Cosci13OmniEmpiricalSupremeHybridMoA
 from local_llm_adk.architectures.hbg_tot_dialectical_tree_moa import HBGToTDialecticalTreeMoA
+from local_llm_adk.architectures.cosci2_top10_architectures import (
+    Cosci201DGEIDiffusionInfillMoA,
+    Cosci202ALBSAsyncLatentSwarmMoA,
+    Cosci203SDEDiffDataflowATMSMoA,
+    Cosci204LDSLSagaLatticeMoA,
+    Cosci205HLSSheafDiffusionMoA,
+    Cosci206DGEIALBSHybridMoA,
+    Cosci207SDESheafDiffLatticeMoA,
+    Cosci208LDSLDGEITransInfillMoA,
+    Cosci209ALBSHLSHyperSwarmMoA,
+    Cosci210OmniSovereignSheafMasterMoA,
+)
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # Omni-Empirical Supreme Meta-Hybrid (Generation 8)
+    "topo_cosci_13_omni_empirical_supreme_hybrid": Cosci13OmniEmpiricalSupremeHybridMoA,
+    "cosci_13": Cosci13OmniEmpiricalSupremeHybridMoA,
+    "omni_empirical_hybrid": Cosci13OmniEmpiricalSupremeHybridMoA,
+    # Supreme Multi-Lingual Category Champion Hybrid Engine (Generation 7.5)
+    "topo_cosci_12_supreme_category_hybrid": Cosci12SupremeCategoryHybridMoA,
+    "cosci_12": Cosci12SupremeCategoryHybridMoA,
+    "supreme_hybrid": Cosci12SupremeCategoryHybridMoA,
+    # 10 Novel Generation-7 Co-Scientist Set 2 Architectures (Session 8668682542785660925)
+    "topo_cosci2_01_dgei_diffusion_infill": Cosci201DGEIDiffusionInfillMoA,
+    "topo_cosci2_02_albs_async_latent_swarm": Cosci202ALBSAsyncLatentSwarmMoA,
+    "topo_cosci2_03_sde_diff_dataflow_atms": Cosci203SDEDiffDataflowATMSMoA,
+    "topo_cosci2_04_ldsl_saga_lattice": Cosci204LDSLSagaLatticeMoA,
+    "topo_cosci2_05_hls_sheaf_diffusion": Cosci205HLSSheafDiffusionMoA,
+    "topo_cosci2_06_dgei_albs_hybrid": Cosci206DGEIALBSHybridMoA,
+    "topo_cosci2_07_sde_sheaf_diff_lattice": Cosci207SDESheafDiffLatticeMoA,
+    "topo_cosci2_08_ldsl_dgei_trans_infill": Cosci208LDSLDGEITransInfillMoA,
+    "topo_cosci2_09_albs_hls_hyper_swarm": Cosci209ALBSHLSHyperSwarmMoA,
+    "topo_cosci2_10_omni_sovereign_sheaf_master": Cosci210OmniSovereignSheafMasterMoA,
+    "cosci2_01": Cosci201DGEIDiffusionInfillMoA,
+    "cosci2_02": Cosci202ALBSAsyncLatentSwarmMoA,
+    "cosci2_03": Cosci203SDEDiffDataflowATMSMoA,
+    "cosci2_04": Cosci204LDSLSagaLatticeMoA,
+    "cosci2_05": Cosci205HLSSheafDiffusionMoA,
+    "cosci2_06": Cosci206DGEIALBSHybridMoA,
+    "cosci2_07": Cosci207SDESheafDiffLatticeMoA,
+    "cosci2_08": Cosci208LDSLDGEITransInfillMoA,
+    "cosci2_09": Cosci209ALBSHLSHyperSwarmMoA,
+    "cosci2_10": Cosci210OmniSovereignSheafMasterMoA,
     # Meta-Hybrid Adaptive Category Champion
     "topo_cosci_11_adaptive_category_hybrid": Cosci11AdaptiveCategoryHybridMoA,
     "cosci_11": Cosci11AdaptiveCategoryHybridMoA,
@@ -96,7 +139,7 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     # Flagship H-BG-ToT (Hierarchical Blackboard-Gated Dialectical Tree of Thoughts)
     "topo_hbg_tot_dialectical_tree": HBGToTDialecticalTreeMoA,
     "hbg_tot": HBGToTDialecticalTreeMoA,
-    # 10 Novel Co-Scientist Tournament Variation Architectures
+    # 10 Novel Co-Scientist Tournament Variation Architectures (Set 1)
     "topo_cosci_01_dgbs_swarm": Cosci01DGBSSwarmMoA,
     "topo_cosci_02_edb_empirical_probe": Cosci02EDBEmpiricalProbeMoA,
     "topo_cosci_03_seb_speculative_rollback": Cosci03SEBSpeculativeRollbackMoA,
