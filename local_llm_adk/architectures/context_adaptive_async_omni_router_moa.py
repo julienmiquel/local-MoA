@@ -37,32 +37,28 @@ async def async_query_ollama(
     max_tokens: int = 500,
     retries: int = 3,
 ) -> Dict[str, Any]:
-    """Non-blocking async query to local Ollama with retry logic."""
-    payload = {
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {"temperature": temp, "num_predict": max_tokens},
+    """Redirects all async queries strictly to native llama-server (Metal MPS)."""
+    from local_llm_adk.inference.llama_server_manager import query_llama_server
+    import asyncio
+    loop = asyncio.get_running_loop()
+    res = await loop.run_in_executor(
+        None,
+        lambda: query_llama_server(
+            model=model,
+            prompt=prompt,
+            temp=temp,
+            max_tokens=max_tokens,
+        )
+    )
+    raw_text = res.get("response", "")
+    dur = res.get("wall_time_s", 0.1)
+    eval_count = len(raw_text.split())
+    return {
+        "response": raw_text,
+        "eval_count": eval_count,
+        "duration_s": dur,
+        "tps": round(eval_count / max(0.01, dur), 1),
     }
-    for attempt in range(retries):
-        try:
-            t0 = time.perf_counter()
-            resp = await client.post(f"{OLLAMA_BASE_URL}/api/generate", json=payload, timeout=60.0)
-            dur = time.perf_counter() - t0
-            data = resp.json()
-            raw_text = data.get("response", "")
-            eval_count = data.get("eval_count", len(raw_text.split()))
-            return {
-                "response": raw_text,
-                "eval_count": eval_count,
-                "duration_s": dur,
-                "tps": round(eval_count / max(0.01, dur), 1),
-            }
-        except Exception as e:
-            if attempt == retries - 1:
-                return {"response": "", "eval_count": 0, "duration_s": 0.0, "error": str(e)}
-            await asyncio.sleep(0.5 * (attempt + 1))
-    return {"response": "", "eval_count": 0, "duration_s": 0.0}
 
 
 class ContextAdaptiveAsyncOmniRouterMoA(BaseArchitecture):

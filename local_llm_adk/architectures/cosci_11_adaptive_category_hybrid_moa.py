@@ -79,12 +79,21 @@ class Cosci11AdaptiveCategoryHybridMoA(BaseArchitecture):
         if self.UNIVERSAL_CODE_SYNTAX.search(prompt) or any(
             w in p_lower for w in [
                 'write a function', 'write code', 'implement an algorithm',
-                'debug this code', 'write a python', 'write a script', 'write a rust'
+                'debug this code', 'write a python', 'write a script', 'write a rust',
+                'écris une fonction', 'implémente', 'code python', 'script python'
             ]
         ):
             return 'CODE_AST_INVARIANT'
 
-        # 2. Short Factual Interrogative (<0.01ms)
+        # 2. Universal Systems & Distributed Consensus Fast-Path (<0.01ms)
+        if any(w in p_lower for w in ['raft', 'paxos', 'consensus', 'quorum', 'lamport', 'crdt', 'chandy-lamport', 'système distribué']):
+            return 'SYSTEM_ARCHITECTURE'
+
+        # 3. Formal Logic, Proofs & Paradoxes Fast-Path (<0.01ms)
+        if any(w in p_lower for w in ['démontre', 'théorème', 'condorcet', 'markov', 'chernoff', 'paradoxe', 'bayesien', 'preuve']):
+            return 'NON_MONOTONIC_LOGIC'
+
+        # 4. Short Factual Interrogative (<0.01ms)
         if len(p_clean) < 100 and self.FAST_INTERROGATIVES.search(p_clean) and not any(
             k in p_lower for k in [
                 'compare', 'analyze', 'design', 'architecture', 'strategy',

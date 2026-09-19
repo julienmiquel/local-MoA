@@ -1,0 +1,60 @@
+{
+  "topology_id": "topo_cosci_11_adaptive_category_hybrid",
+  "name": "Adaptive Category Champion Hybrid MoA (Google ADK Edition)",
+  "description": "Meta-Hybrid orchestrated on Google ADK (LlmAgent, Runner, InMemorySessionService) routing dynamically to the category champions: cosci_02 (Code/System/Policy) and cosci_10 (Factual/Logic/Synthesis).",
+  "version": "2.0.0-adk",
+  "framework": "google_adk",
+  "runner": "google.adk.runners.Runner",
+  "session_service": "google.adk.sessions.InMemorySessionService",
+  "adk_root_agent": "cosci11_adaptive_category_hybrid_adk_agent",
+  "rank_in_matrix": 3,
+  "score_global": 92.17,
+  "category_scores": {
+    "FAST_FACTUAL": 70.0,
+    "CODE_AST_INVARIANT": 100.0,
+    "NON_MONOTONIC_LOGIC": 98.0,
+    "SYSTEM_ARCHITECTURE": 90.0,
+    "POLICY_RECONCILIATION": 100.0,
+    "DEEP_COMPLEX_SYNTHESIS": 95.0
+  },
+  "stages": [
+    {
+      "stage_id": "stage_0_adaptive_router",
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci11_stage0_adaptive_router",
+      "type": "intent_classification",
+      "model": "smollm2:1.7b",
+      "timeout_s": 2.0
+    },
+    {
+      "stage_id": "stage_1_specialized_champion_pipeline",
+      "adk_agent_type": "google.adk.agents.BaseAgent",
+      "adk_agent_name": "cosci11_stage1_champion_dispatcher",
+      "type": "dynamic_category_dispatch",
+      "supported_branches": [
+        "FAST_FACTUAL",
+        "CODE_AST_INVARIANT",
+        "NON_MONOTONIC_LOGIC",
+        "SYSTEM_ARCHITECTURE",
+        "POLICY_RECONCILIATION",
+        "DEEP_COMPLEX_SYNTHESIS"
+      ]
+    },
+    {
+      "stage_id": "stage_2_master_synthesis",
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci11_stage2_master_synthesis",
+      "type": "sovereign_synthesis",
+      "model": "gemma3n:latest",
+      "temperature": 0.3,
+      "max_tokens": 2048
+    }
+  ],
+  "runtime_parameters": {
+    "enable_ast_sandbox": true,
+    "enable_jtms_graph": true,
+    "enable_vector_rag": true,
+    "fast_path_latency_target_s": 2.0,
+    "code_latency_target_s": 4.5
+  }
+}

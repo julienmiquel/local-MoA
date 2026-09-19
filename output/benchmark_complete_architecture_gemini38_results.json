@@ -1,0 +1,235 @@
+{
+  "timestamp": "2026-09-13T10:35:34.995534",
+  "architecture": "topo_cosci_12_supreme_category_hybrid (v2)",
+  "judge_model": "gemini-3.8-flash",
+  "judge_temperature": 1.0,
+  "runtime_engine": "llama-server native Metal MPS (ctx_size=4096)",
+  "tasks": {
+    "Fast-Path Factual (Actors)": {
+      "expected_category": "FAST_FACTUAL",
+      "routed_category": "FAST_FACTUAL",
+      "score": 100.0,
+      "latency_s": 1.24,
+      "preview": "Meryl Streep, Audra McDonald, and Viola Davis are some famous actors that started their careers on Broadway.",
+      "critique": "The candidate accurately and concisely names famous actors who began their careers on Broadway, directly answering the user prompt."
+    },
+    "Fast-Path Factual (Larry Page)": {
+      "expected_category": "FAST_FACTUAL",
+      "routed_category": "FAST_FACTUAL",
+      "score": 10.0,
+      "latency_s": 0.292,
+      "preview": "Larry Page is an American entrepreneur and publisher, best known as the co-founder of The Washington Post Company.",
+      "critique": "The response is factually incorrect and hallucinates core biographical details, falsely identifying Larry Page as the co-founder of The Washington Post Company rather than Google."
+    },
+    "Fast-Path Polyglot (Canberra)": {
+      "expected_category": "FAST_FACTUAL",
+      "routed_category": "FAST_FACTUAL",
+      "score": 35.0,
+      "latency_s": 0.286,
+      "preview": "The capital of Australia is Canberra, and its approximate population is 411,400.",
+      "critique": "The factual content is accurate, but the model responded in English instead of French, resulting in a language mismatch."
+    },
+    "Code & AST (Euclidean GCD)": {
+      "expected_category": "CODE_AST_INVARIANT",
+      "routed_category": "CODE_AST_INVARIANT",
+      "score": 0.0,
+      "latency_s": 3.391,
+      "preview": "Synthèse et raisonnement local (qwen2.5_3b) : Commit final response resolving any transaction issues:\nTask: Write a clean Python function to...",
+      "critique": "The candidate response completely failed to generate the requested code, outputting only internal system chatter before cutting off abruptly."
+    },
+    "Code & AST (IPv4 Validator)": {
+      "expected_category": "CODE_AST_INVARIANT",
+      "routed_category": "CODE_AST_INVARIANT",
+      "score": 92.0,
+      "latency_s": 6.08,
+      "preview": "```python\ndef is_valid_ipv4(ip_address):\n    \"\"\"\n    Check if the provided string is a valid IPv4 address.\n    \n    Args:\n    ip_address (st...",
+      "critique": "The function is clean, correct for standard test cases, and successfully verifies the specified inputs. A minor flaw is not handling leading zeros (e.g., '192.168.01.1'), but it satisfies all requirements directly."
+    },
+    "Non-Monotonic Logic (Penguins)": {
+      "expected_category": "NON_MONOTONIC_LOGIC",
+      "routed_category": "NON_MONOTONIC_LOGIC",
+      "score": 95.0,
+      "latency_s": 4.021,
+      "preview": "To resolve the contradiction, we need to update our belief state to account for the new biological fact that penguins cannot fly. The revise...",
+      "critique": "The candidate clearly explains the necessary belief revision and provides a precise first-order logic formalization that matches the reference standard."
+    },
+    "Non-Monotonic Logic (Digital Clickwrap)": {
+      "expected_category": "NON_MONOTONIC_LOGIC",
+      "routed_category": "POLICY_RECONCILIATION",
+      "score": 98.0,
+      "latency_s": 0.454,
+      "preview": "Enforceable Policy: \"All contracts require written physical signatures, except for emergency digital clickwrap agreements, which are legally...",
+      "critique": "The candidate response accurately formalizes the revised belief state by integrating the exception cleanly and concisely, closely matching the gold output."
+    },
+    "System Arch (Zero-Downtime Migration)": {
+      "expected_category": "SYSTEM_ARCHITECTURE",
+      "routed_category": "SYSTEM_ARCHITECTURE",
+      "score": 62.0,
+      "latency_s": 6.94,
+      "preview": "### Core Architectural Components & Flow\n\n**1. Data Migration:**\n- **pgloader:** For incremental data migration, pgloader will be used to tr...",
+      "critique": "The response identifies relevant tools and architectural patterns, but it cuts off mid-sentence at the end. Additionally, crucial components like rollback fencing and the dual-write/outbox mechanism are described with shallow, generic explanations rather than concrete technical design."
+    },
+    "System Arch (Payment Processing)": {
+      "expected_category": "SYSTEM_ARCHITECTURE",
+      "routed_category": "SYSTEM_ARCHITECTURE",
+      "score": 85.0,
+      "latency_s": 6.058,
+      "preview": "**Technical Architecture Design for High-Throughput Payments Microservices**\n\n**Core Architectural Components & Flow:**\n\n1. **Event Streams*...",
+      "critique": "The candidate provides a solid, structured architecture addressing the throughput requirements, idempotency, and DLQ handling. However, its description of the Transactional Outbox pattern is slightly inverted compared to standard industry definitions."
+    },
+    "Policy Reconciliation (Remote Work)": {
+      "expected_category": "POLICY_RECONCILIATION",
+      "routed_category": "POLICY_RECONCILIATION",
+      "score": 98.0,
+      "latency_s": 0.397,
+      "preview": "Enforceable Policy:\nRemote work is strictly prohibited for engineering personnel, except for those with mobility dispensations who are autho...",
+      "critique": "The candidate synthesizes the two conflicting rules into a clear, unified, and enforceable policy without introducing contradiction."
+    },
+    "Policy Reconciliation (Key Rotation)": {
+      "expected_category": "POLICY_RECONCILIATION",
+      "routed_category": "POLICY_RECONCILIATION",
+      "score": 100.0,
+      "latency_s": 0.484,
+      "preview": "Enforceable Policy: \"All external API keys must rotate every 30 days, except for air-gapped legacy SCADA controllers, which rotate every 365...",
+      "critique": "The candidate perfectly synthesizes the general policy with the exception into a concise, clear, and enforceable compliance mandate."
+    },
+    "Philo Synthesis (Fanon vs Kahane)": {
+      "expected_category": "DEEP_COMPLEX_SYNTHESIS",
+      "routed_category": "DEEP_COMPLEX_SYNTHESIS",
+      "score": 35.0,
+      "latency_s": 7.137,
+      "preview": "### Conceptual Parallels\n\nBoth Meir Kahane and Frantz Fanon address the use of violence in the context of liberation struggles, albeit from ...",
+      "critique": "The candidate severely mischaracterizes both thinkers—conflating their ideas with generic social contract theory and Rousseauian concepts while missing the key thematic parallel of cathartic/dignifying violence—and cuts off abruptly at the end."
+    },
+    "Philo Synthesis (Hobbes vs Rousseau)": {
+      "expected_category": "DEEP_COMPLEX_SYNTHESIS",
+      "routed_category": "DEEP_COMPLEX_SYNTHESIS",
+      "score": 68.0,
+      "latency_s": 6.643,
+      "preview": "Thomas Hobbes's Leviathan and Jean-Jacques Rousseau's General Will offer starkly different visions of sovereign authority and citizen rebell...",
+      "critique": "The response clearly addresses the themes of sovereign authority and rebellion, but it contains significant philosophical inaccuracies. Most notably, it incorrectly claims Rousseau viewed humans in the state of nature as inherently violent and concluded with the erroneous assertion that both philosophers agree on the need for a strong authoritative figure."
+    },
+    "Practical Safety (Kitchen Dicing)": {
+      "expected_category": "FAST_FACTUAL",
+      "routed_category": "FAST_FACTUAL",
+      "score": 88.0,
+      "latency_s": 0.802,
+      "preview": "To dice without slicing your finger, use the claw grip technique. Hold the knife with your dominant hand, and the non-knife hand should be c...",
+      "critique": "The candidate response correctly identifies the claw grip technique and gives clear, concise advice on protecting fingertips. It could be slightly improved by mentioning resting the flat of the knife against the knuckles as a guide."
+    },
+    "Practical Recipe (Bloody Mary)": {
+      "expected_category": "FAST_FACTUAL",
+      "routed_category": "FAST_FACTUAL",
+      "score": 70.0,
+      "latency_s": 0.563,
+      "preview": "Certainly! A classic Bloody Mary recipe calls for 2 oz vodka, 4 oz tomato juice, Worcestershire sauce, 1 teaspoon Tabasco sauce, lemon juice...",
+      "critique": "The candidate provides key ingredients, but it fails to include measurements for several items (lemon juice, Worcestershire sauce, celery salt) and completely omits preparation and serving instructions."
+    }
+  },
+  "category_breakdown": {
+    "FAST_FACTUAL": {
+      "scores": [
+        100.0,
+        10.0,
+        35.0,
+        88.0,
+        70.0
+      ],
+      "latencies": [
+        1.24,
+        0.292,
+        0.286,
+        0.802,
+        0.563
+      ]
+    },
+    "CODE_AST_INVARIANT": {
+      "scores": [
+        0.0,
+        92.0
+      ],
+      "latencies": [
+        3.391,
+        6.08
+      ]
+    },
+    "NON_MONOTONIC_LOGIC": {
+      "scores": [
+        95.0
+      ],
+      "latencies": [
+        4.021
+      ]
+    },
+    "POLICY_RECONCILIATION": {
+      "scores": [
+        98.0,
+        98.0,
+        100.0
+      ],
+      "latencies": [
+        0.454,
+        0.397,
+        0.484
+      ]
+    },
+    "SYSTEM_ARCHITECTURE": {
+      "scores": [
+        62.0,
+        85.0
+      ],
+      "latencies": [
+        6.94,
+        6.058
+      ]
+    },
+    "DEEP_COMPLEX_SYNTHESIS": {
+      "scores": [
+        35.0,
+        68.0
+      ],
+      "latencies": [
+        7.137,
+        6.643
+      ]
+    }
+  },
+  "scores": [
+    100.0,
+    10.0,
+    35.0,
+    0.0,
+    92.0,
+    95.0,
+    98.0,
+    62.0,
+    85.0,
+    98.0,
+    100.0,
+    35.0,
+    68.0,
+    88.0,
+    70.0
+  ],
+  "latencies": [
+    1.24,
+    0.292,
+    0.286,
+    3.391,
+    6.08,
+    4.021,
+    0.454,
+    6.94,
+    6.058,
+    0.397,
+    0.484,
+    7.137,
+    6.643,
+    0.802,
+    0.563
+  ],
+  "overall_score": 69.07,
+  "mean_latency_s": 2.99,
+  "p50_latency_s": 1.24,
+  "total_latency_s": 44.79
+}

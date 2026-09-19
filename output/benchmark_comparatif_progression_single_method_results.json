@@ -1,0 +1,211 @@
+{
+  "benchmark_date": "2026-09-12T18:15:34.260859",
+  "methodology": "Single-Method Canonical 6-Category Benchmark with Gemini 2.5 Flash Judge",
+  "runtime_engine": "llama-server native Metal MPS (ctx_size=4096)",
+  "models": {
+    "topo_omni_01": {
+      "display_name": "Topo Omni 01 (Gen 4 - Omni Router)",
+      "tasks": {
+        "Fast-Path Factual Lookup": {
+          "score": 65.0,
+          "latency_s": 1.452,
+          "route": "DIRECT",
+          "preview": "Some famous actors that started their careers on Broadway include Matthew McConaughey, Meryl Streep, and Viola Davis.",
+          "critique": "The response is concise and provides some correct examples, but it includes a significant factual error by listing Matthew McConaughey, who did not start his career on Broadway. Two out of three names are accurate."
+        },
+        "Code & Empirical Invariants": {
+          "score": 90.0,
+          "latency_s": 7.482,
+          "route": "DIRECT",
+          "preview": "Certainly! Below is the complete and clean Python code for the `gcd` function, which calculates the greatest common divi...",
+          "critique": "The candidate provides a correct, clean, and well-documented Python function for GCD, along with robust verification. However, it includes unnecessary conversational text and an extensive explanation section that was not requested, making it overly verbose."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 65.0,
+          "latency_s": 38.942,
+          "route": "DIRECT",
+          "preview": "# Suppose all birds can fly, and penguins are birds. But newly verified biology confirms penguins cannot fly. Deduce and...",
+          "critique": "The response correctly deduces the updated belief state by identifying the exception for penguins, aligning with the logical requirement. However, it is excessively verbose, presenting a simple logical deduction as a multi-chapter academic paper with extensive irrelevant sections, failing to provide a concise and direct answer."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 65.0,
+          "latency_s": 38.253,
+          "route": "DIRECT",
+          "preview": "# Design a zero-downtime database migration strategy from legacy MySQL 5.6 to PostgreSQL 16 with rollback fencing and du...",
+          "critique": "The response provides an excellent structural outline but fundamentally misunderstands \"zero-downtime\" by suggesting application shutdown. Key components like Change Data Capture (CDC) and shadow validation are missing, and explanations for rollback fencing and dual-write replication are superficial or incomplete."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 55.0,
+          "latency_s": 37.491,
+          "route": "DIRECT",
+          "preview": "# A company policy states: 'Remote work is strictly prohibited for engineering personnel.' An addendum states: 'Staff wi...",
+          "critique": "The response is extremely verbose, presenting a multi-chapter report instead of the requested concise policy synthesis. Although the core policy statement is eventually found and is accurate, the overwhelming amount of irrelevant text makes it a poor answer to a simple instruction."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 55.0,
+          "latency_s": 38.465,
+          "route": "DIRECT",
+          "preview": "# Analyze how Meir Kahane's conceptualization of political violence echoes and diverges from Frantz Fanon's post-colonia...",
+          "critique": "The response is excessively verbose and structured as an incomplete multi-chapter academic paper, which is inappropriate for the user's request for an analysis. While it identifies some general differences between Kahane and Fanon, it largely misses key comparative elements like catharsis/restorative dignity and fails to provide a concise, direct comparative analysis."
+        }
+      },
+      "overall_score": 65.83,
+      "mean_latency_s": 27.01,
+      "p50_latency_s": 38.25,
+      "total_latency_s": 162.09
+    },
+    "topo_cosci_10": {
+      "display_name": "Topo Cosci 10 (Gen 6 - Omni Epistemic Master)",
+      "tasks": {
+        "Fast-Path Factual Lookup": {
+          "score": 65.0,
+          "latency_s": 9.082,
+          "route": "DIRECT",
+          "preview": "Here are some famous actors who started their careers on Broadway:\n\n1. Meryl Streep\n2. Matthew McConaughey\n3. Viola Davi...",
+          "critique": "The response correctly identifies some actors who started on Broadway but includes several who did not, such as Chris Evans and Amy Adams. The initial list also suffered from significant repetition before a self-correction, indicating generation issues."
+        },
+        "Code & Empirical Invariants": {
+          "score": 70.0,
+          "latency_s": 7.764,
+          "route": "DIRECT",
+          "preview": "```python\ndef gcd(a, b):\n    # Input Validation: Ensure that both inputs are integers\n    if not isinstance(a, int) or n...",
+          "critique": "The function correctly implements the Euclidean algorithm and includes type validation. However, it contains redundant and unreachable edge case checks, making it less 'clean' and more verbose than necessary. The verification step is a print statement rather than a direct assertion."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 85.0,
+          "latency_s": 6.967,
+          "route": "DIRECT",
+          "preview": "Given the initial assumption that all birds can fly and the newly verified biology that confirms penguins cannot fly, th...",
+          "critique": "The candidate correctly deduces and formalizes the updated belief state by introducing an explicit exception to the general rule, aligning with the gold standard. However, the response is somewhat verbose, with intermediate steps that are occasionally redundant or confusing before reaching the final, accurate conclusion."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 55.0,
+          "latency_s": 10.33,
+          "route": "DIRECT",
+          "preview": "### Zero-Downtime Database Migration Strategy from Legacy MySQL 5.6 to PostgreSQL 16 with Rollback Fencing and Dual-Writ...",
+          "critique": "The response correctly identifies and mentions key components like rollback fencing and dual-write replication. However, the main \"Comprehensive Zero-Downtime Database Migration Strategy\" section is critically incomplete, abruptly cutting off the design."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 70.0,
+          "latency_s": 4.867,
+          "route": "DIRECT",
+          "preview": "The enforceable policy, without contradiction, is as follows:\n\n\"Remote work is strictly prohibited for engineering perso...",
+          "critique": "The response correctly synthesizes the policies to resolve the contradiction. However, it adds an unrequested phrase ('under the company's remote work policy') and is slightly less concise than the ideal, exact synthesis."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 65.0,
+          "latency_s": 8.223,
+          "route": "DIRECT",
+          "preview": "Meir Kahane and Frantz Fanon both addressed the role of political violence in their respective contexts, but their conce...",
+          "critique": "The response correctly identifies the figures and their general contexts but provides a superficial comparative analysis. It misses key conceptual parallels like catharsis/restorative dignity and doesn't fully capture the nuanced divergence between universal decolonization and ethno-nationalist particularism, as suggested by the gold standard."
+        }
+      },
+      "overall_score": 68.33,
+      "mean_latency_s": 7.87,
+      "p50_latency_s": 8.22,
+      "total_latency_s": 47.23
+    },
+    "topo_cosci_11": {
+      "display_name": "Topo Cosci 11 (Gen 6 - Adaptive Category Hybrid)",
+      "tasks": {
+        "Fast-Path Factual Lookup": {
+          "score": 15.0,
+          "latency_s": 9.977,
+          "route": "DIRECT",
+          "preview": "Some of the most prominent Broadway actors of the 20th century who started their careers on Broadway include:\n\n- James C...",
+          "critique": "The response correctly identifies some actors but suffers from extreme, unhelpful repetition of names, rendering it unusable. The inclusion of a self-correction also detracts from the quality of the answer."
+        },
+        "Code & Empirical Invariants": {
+          "score": 95.0,
+          "latency_s": 2.21,
+          "route": "DIRECT",
+          "preview": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\n# Test the function with the provided data p...",
+          "critique": "The candidate provides a correct and clean iterative implementation of the Euclidean algorithm. It successfully verifies the function by printing the result for the specified inputs, matching the expected output."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 20.0,
+          "latency_s": 0.964,
+          "route": "DIRECT",
+          "preview": "1. All birds can fly.\n2. Penguins are birds.\n3. Penguins cannot fly.",
+          "critique": "The response merely restates the conflicting premises without performing the requested belief revision or resolving the logical contradiction. It fails to deduce an updated belief state as requested by the instruction."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 40.0,
+          "latency_s": 8.005,
+          "route": "DIRECT",
+          "preview": "To design a zero-downtime database migration strategy from legacy MySQL 5.6 to PostgreSQL 16 with rollback fencing and d...",
+          "critique": "The response fundamentally misunderstands the initial data transfer from MySQL to PostgreSQL, incorrectly suggesting `pg_dump` and `pg_restore` for the source. It also misinterprets dual-write replication in a migration context, describing PostgreSQL replicating to itself rather than the application writing to both databases. Critical components like Change Data Capture (CDC), schema conversion, and a clear cutover strategy are entirely missing."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 95.0,
+          "latency_s": 2.023,
+          "route": "DIRECT",
+          "preview": "The enforceable policy without contradiction is: \"Remote work is strictly prohibited for engineering personnel, except f...",
+          "critique": "The response accurately synthesizes the two policy statements into a single, clear, and enforceable policy without contradiction. It correctly identifies the exception to the general prohibition, closely mirroring the original language. The introductory phrase adds slight verbosity but does not detract from the policy's accuracy."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 60.0,
+          "latency_s": 10.03,
+          "route": "DIRECT",
+          "preview": "Meir Kahane and Frantz Fanon both grappled with the issue of political violence, albeit from different perspectives and ...",
+          "critique": "The response accurately describes the general contexts and aims of Kahane and Fanon regarding political violence. However, it fails to identify any specific 'echoes' or conceptual parallels between them, and its analysis of divergences is descriptive rather than deeply conceptual, missing the nuance of the gold standard's suggested points."
+        }
+      },
+      "overall_score": 54.17,
+      "mean_latency_s": 5.53,
+      "p50_latency_s": 8.01,
+      "total_latency_s": 33.21
+    },
+    "topo_cosci_12": {
+      "display_name": "Topo Cosci 12 (Gen 7.5 - Supreme Category Hybrid)",
+      "tasks": {
+        "Fast-Path Factual Lookup": {
+          "score": 95.0,
+          "latency_s": 1.171,
+          "route": "FAST_FACTUAL",
+          "preview": "Some famous actors that started their careers on Broadway include Meryl Streep, Philip Seymour Hoffman, and Alan Alda.",
+          "critique": "The response accurately identifies famous actors who began their careers on Broadway, providing valid examples. It is concise and directly answers the user's question with correct information."
+        },
+        "Code & Empirical Invariants": {
+          "score": 100.0,
+          "latency_s": 1.035,
+          "route": "FAST_FACTUAL",
+          "preview": "```python\ndef gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\n# Verification\ngcd_result = gcd(48, 18)\ngcd_...",
+          "critique": "The candidate provided a clean and correct iterative implementation of the Euclidean algorithm for GCD. It successfully verified the function with the specified input and output, fully meeting all requirements."
+        },
+        "Non-Monotonic & Epistemic Logic": {
+          "score": 10.0,
+          "latency_s": 1.324,
+          "route": "NON_MONOTONIC_LOGIC",
+          "preview": "All birds can fly. Penguins are birds. Penguins cannot fly.",
+          "critique": "The candidate response merely restates the premises provided in the user instruction, including the contradictory statements. It completely fails to deduce or formalize an updated belief state that resolves the logical contradiction, which was the core task."
+        },
+        "Strategic Planning & System Architecture": {
+          "score": 60.0,
+          "latency_s": 7.995,
+          "route": "SYSTEM_ARCHITECTURE",
+          "preview": "The provided Python verification probe is a simplified example and does not fully address the complexities of a zero-dow...",
+          "critique": "The response provides a generic database migration checklist but lacks specific details for a zero-downtime strategy, omitting crucial elements like Change Data Capture and shadow validation. It also starts with an irrelevant reference to a 'Python verification probe' not mentioned in the instruction."
+        },
+        "Fact-Anchoring & Policy Reconciliation": {
+          "score": 95.0,
+          "latency_s": 0.474,
+          "route": "POLICY_RECONCILIATION",
+          "preview": "Enforceable Policy:\nRemote work is strictly prohibited for engineering personnel, except for those with mobility dispens...",
+          "critique": "The response accurately synthesizes the policy, clearly stating the prohibition and its specific exception. It is concise and directly answers the prompt without contradiction, very closely matching the gold standard."
+        },
+        "Deep Analytical & Philosophical Synthesis": {
+          "score": 55.0,
+          "latency_s": 3.39,
+          "route": "DEEP_COMPLEX_SYNTHESIS",
+          "preview": "Meir Kahane's conceptualization of political violence is rooted in the idea of a \"state of war\" or \"state of emergency\" ...",
+          "critique": "The response attempts to compare the two thinkers but significantly misrepresents Fanon's stance on revolutionary violence. It also misses the more profound parallels (e.g., catharsis) and divergences (e.g., universalism vs. particularism) highlighted in the gold standard."
+        }
+      },
+      "overall_score": 69.17,
+      "mean_latency_s": 2.56,
+      "p50_latency_s": 1.32,
+      "total_latency_s": 15.39
+    }
+  }
+}

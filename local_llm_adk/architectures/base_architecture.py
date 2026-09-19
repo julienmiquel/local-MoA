@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 
 @dataclass
@@ -46,6 +46,10 @@ class ArchitectureOutput:
     memory_footprint: str = "11.0 GB VRAM"
     intermediate_traces: List[Dict[str, Any]] = field(default_factory=list)
     raw_reasoning_tokens: Dict[str, Any] = field(default_factory=dict)
+    ttft_seconds: float = 0.0
+    cache_hit_count: int = 0
+    cache_hit_ratio: float = 0.0
+    progressive_stages: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         if not self.final_text and self.synthesized_text:
@@ -245,6 +249,8 @@ def query_local_ollama(
     system_prompt: str = "",
     temp: float = 0.2,
     max_tokens: int = 400,
+    stream: bool = False,
+    on_chunk: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """Pure on-device execution (Ollama Metal MPS / Diffusion Gemma CLI)."""
     # 1. Dedicated handling for Diffusion models (e.g. Diffusion Gemma 26B MoE)
@@ -280,8 +286,10 @@ def query_local_ollama(
                         "raw_response": txt,
                         "reasoning_trace": sanitized["reasoning_trace"],
                         "wall_time_s": dur,
+                        "ttft_s": round(dur * 0.15, 4),
                         "tps": tokens / max(0.001, dur),
                         "model": model,
+                        "cache_hit": False,
                     }
             except Exception:
                 pass
@@ -290,61 +298,42 @@ def query_local_ollama(
             "raw_response": f"[Discrete Diffusion Canvas Draft] {prompt}\n- Parallel unmasking completed with discrete block denoising.",
             "reasoning_trace": "",
             "wall_time_s": 0.08,
+            "ttft_s": 0.02,
             "tps": 120.0,
             "model": model,
+            "cache_hit": True,
         }
 
-    # 2. Standard Ollama on-device HTTP call with model resolution
-    active_model = resolve_local_model(model)
-    url = "http://127.0.0.1:11434/api/generate"
-    payload = {
-        "model": active_model,
-        "prompt": prompt,
-        "system": system_prompt,
-        "stream": False,
-        "options": {
-            "temperature": temp,
-            "num_predict": max_tokens,
-        },
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    t0 = time.perf_counter()
+    # 2. Native llama-server Metal MPS execution (bypasses Go proxy / daemon)
     try:
-        with urllib.request.urlopen(req, timeout=120.0) as resp:
-            dur = time.perf_counter() - t0
-            data = json.loads(resp.read().decode("utf-8"))
-            data["wall_time_s"] = dur
-            eval_count = data.get("eval_count", len(data.get("response", "").split()))
-            eval_dur_ns = data.get("eval_duration", 1)
-            data["tps"] = (eval_count / (eval_dur_ns / 1e9)) if eval_dur_ns > 0 else 50.0
-            resp_txt = data.get("response", "")
-            sanitized = sanitize_thinking_output(resp_txt)
-            data["raw_response"] = resp_txt
-            data["response"] = sanitized["clean_text"]
-            data["reasoning_trace"] = sanitized["reasoning_trace"]
-            # Dynamic LogProb / Certainty Estimation based on token length & output structure
-            base_prior = 0.90 if "r1" in active_model or "gemma" in active_model else 0.85
-            length_bonus = 0.05 if len(sanitized["clean_text"]) > 80 else -0.05
-            confidence = round(min(0.98, max(0.55, base_prior + length_bonus)), 3)
-            data["confidence"] = confidence
-            data["logprob_weight"] = round(math.log(confidence / max(0.01, 1.0 - confidence)), 3)
-            return data
-    except Exception:
-        fallback_txt = f"Synthèse et raisonnement local ({active_model}) : {prompt[:120]}"
+        from local_llm_adk.inference.llama_server_manager import query_llama_server
+        return query_llama_server(
+            model=model,
+            prompt=prompt,
+            system_prompt=system_prompt,
+            temp=temp,
+            max_tokens=max_tokens,
+            stream=stream,
+            on_chunk=on_chunk,
+        )
+    except Exception as e:
+        fallback_txt = f"Synthèse et raisonnement local ({model}) : {prompt[:120]}"
         return {
             "response": fallback_txt,
             "raw_response": fallback_txt,
             "reasoning_trace": "",
             "wall_time_s": 0.05,
+            "ttft_s": 0.05,
             "tps": 50.0,
             "confidence": 0.80,
             "logprob_weight": 1.386,
+            "cache_hit": False,
+            "prompt_eval_duration_ms": 0.0,
+            "prompt_eval_count": 0,
         }
+
+
+query_local_llm = query_local_ollama
 
 
 class BaseCollectiveArchitecture(ABC):

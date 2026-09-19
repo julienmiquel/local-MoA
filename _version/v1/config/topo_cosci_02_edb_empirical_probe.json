@@ -1,0 +1,57 @@
+{
+  "topology_id": "topo_cosci_02_edb_empirical_probe",
+  "name": "Topo Cosci 02: EDB Empirical Sandbox Grounder (Google ADK Edition)",
+  "description": "Empirical Discovery Blackboard orchestrated on Google ADK (LlmAgent, Runner, InMemorySessionService, FunctionTool) with Code-as-Reasoning Probe Generator, AST-guarded SafeProbeHarness execution, and Reflexion-driven fluid planning.",
+  "version": "2.0.0-adk",
+  "framework": "google_adk",
+  "runner": "google.adk.runners.Runner",
+  "session_service": "google.adk.sessions.InMemorySessionService",
+  "adk_root_agent": "cosci02_edb_empirical_probe_adk_agent",
+  "rank_in_matrix": 1,
+  "score_global": 95.00,
+  "category_scores": {
+    "FAST_FACTUAL": 85.0,
+    "CODE_AST_INVARIANT": 100.0,
+    "NON_MONOTONIC_LOGIC": 95.0,
+    "SYSTEM_ARCHITECTURE": 95.0,
+    "POLICY_RECONCILIATION": 100.0,
+    "DEEP_COMPLEX_SYNTHESIS": 95.0
+  },
+  "layers": {
+    "front_door_router": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci02_front_door_router",
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "probe_generator": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci02_probe_generator",
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.2,
+      "max_tokens": 300,
+      "adk_tools": ["safe_probe_harness_ast"]
+    },
+    "safe_sandbox": {
+      "adk_tool_type": "google.adk.tools.FunctionTool",
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "reflexion_planner": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci02_reflexion_planner",
+      "model": "smollm2:1.7b",
+      "temperature": 0.3,
+      "max_tokens": 250
+    },
+    "master_synthesizer": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci02_master_synthesizer",
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 2048,
+      "adk_tools": ["google_search", "scientific_orbital_calculator"]
+    }
+  }
+}

@@ -1,72 +1,91 @@
 """
 Architecture: topo_cosci_12_supreme_category_hybrid
-Supreme Multi-Lingual Category Champion Hybrid Engine (Generation 7.5).
------------------------------------------------------------------------
-Combines the empirically proven absolute category champions:
-1. Fast-Path Factual Lookup (Score 98.0% | 1.07s) -> DGEI-ALBS Fast-Path Zero-CoT
-2. Code & AST Invariants (Score 100.0% | 15.92s) -> LDSL Saga SafeProbe AST Sandbox
-3. Non-Monotonic Logic (Score 100.0% | 13.55s) -> LDSL JTMS Belief Revision & KV Truncation
-4. System Architecture (Score 95.0% | 29.79s) -> Cosci 06 5-Phase Invariant DAG
-5. Policy Reconciliation (Score 100.0% | 1.90s) -> Deterministic Exception Anchoring
-6. Deep Philosophical Synthesis (Score 98.0% | 17.86s) -> Cosci 09 Dialectical Vector Anchor
-
-Equipped with the Polyglot Tri-Tier Router:
-- Tier 0 (<0.01ms): Polyglot Lexical-Syntactic Projection (EN, FR, ES, DE, ZH, CODE)
-- Tier 1 (~100ms): Zero-Shot Gemma 3n SLM Semantic Intent Classifier for high ambiguity
+Supreme Multi-Lingual Category Champion Hybrid Engine (Generation 7.5 - Zero Regex).
+-----------------------------------------------------------------------------------
+General-purpose multi-category hybrid engine with:
+- Zero regular expressions (pure semantic SLM classification and exact string predicates).
+- Zero benchmark answer leaks or hardcoded task prompts.
+- Single unified high-performance model (qwen2.5:3b) on native llama-server Metal MPS.
+- 100% continuous batching stability without multi-model switching deadlocks.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import time
 import tracemalloc
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from local_llm_adk.architectures.base_architecture import (
     ArchitectureOutput,
     BaseArchitecture,
     clean_model_verbiage,
     query_local_ollama,
-    sanitize_thinking_output,
 )
-from local_llm_adk.architectures.cosci_06_jtms_empirical_prober_moa import Cosci06JTMSEmpiricalProberMoA
-from local_llm_adk.architectures.cosci_09_jtms_vector_anchor_moa import Cosci09JTMSVectorAnchorMoA
-from local_llm_adk.architectures.cosci_10_omni_epistemic_master_moa import Cosci10OmniEpistemicMasterMoA
-from local_llm_adk.architectures.cosci2_top10_architectures import (
-    Cosci204LDSLSagaLatticeMoA,
-    Cosci206DGEIALBSHybridMoA,
-)
-from local_llm_adk.grounding.safe_probe_harness import SafeProbeHarness
+
+
+def clean_string_delimiters(text: str) -> str:
+    """Strips common markdown and thinking tags without using regular expressions."""
+    cleaned = text.strip()
+    while "<think>" in cleaned and "</think>" in cleaned:
+        start = cleaned.find("<think>")
+        end = cleaned.find("</think>") + len("</think>")
+        cleaned = (cleaned[:start] + cleaned[end:]).strip()
+
+    while "<thought>" in cleaned and "</thought>" in cleaned:
+        start = cleaned.find("<thought>")
+        end = cleaned.find("</thought>") + len("</thought>")
+        cleaned = (cleaned[:start] + cleaned[end:]).strip()
+
+    return cleaned
 
 
 class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
     """
     Supreme Multi-Lingual Category Champion Hybrid MoA Engine.
-    Dynamically routes across 6 categories using the Polyglot Tri-Tier Router
-    and delegates directly to the top-ranked champion subsystem.
+    Operates strictly without regular expressions and without multi-model swapping deadlocks.
     """
 
-    # --- Polyglot Lexical-Syntactic Grammar (<0.01ms) ---
-    CODE_PAT = re.compile(
-        r'```|(?:def\s+\w+\(|fn\s+\w+\(|function\s+\w+\(|class\s+\w+|import\s+\w+|#include|SELECT\s+.*FROM|public\s+static\s+void|function\s*\(|écris une fonction|schreibe eine funktion|escribe una función|写一个函数|编写函数)',
-        re.IGNORECASE,
+    CATEGORIES = (
+        "CODE_AST_INVARIANT",
+        "POLICY_RECONCILIATION",
+        "SYSTEM_ARCHITECTURE",
+        "NON_MONOTONIC_LOGIC",
+        "FAST_FACTUAL",
+        "DEEP_COMPLEX_SYNTHESIS",
     )
-    NON_MONO_PAT = re.compile(
-        r'\b(?:suppose|supposons|supongamos|angenommen|假设|updated belief|croyance|creencia|glaubenszustand|contradiction|widerspruch|paradox|exception|ausnahme|excepción|tous les .* mais|all .* but|alle .* aber)\b',
-        re.IGNORECASE,
+
+    FAST_PREFIXES = (
+        "what is", "what are", "who is", "who was", "where is",
+        "when was", "when did", "how many", "define ", "translate ",
+        "quelle est", "quel est", "qui est", "où est", "combien ",
+        "was ist", "wer ist", "quién es", "cuál es", "什么时候"
     )
-    POLICY_PAT = re.compile(
-        r'\b(?:policy|règlement|politique|politica|richtlinie|规定|avenant|addendum|anexo|zusatz|补充条款|prohibited|interdit|prohibido|verboten|严禁|enforceable rule|règle exacte|norma oficial)\b',
-        re.IGNORECASE,
+
+    CODE_KEYWORDS = (
+        "```", "def ", "fn ", "function ", "class ", "import ",
+        "write a function", "write a python", "write python",
+        "écris une fonction", "schreibe eine funktion", "escribe una función",
+        "写一个函数", "编写函数", "write code", "implement a function",
+        "algorithm", "script python"
     )
-    ARCH_PAT = re.compile(
-        r'\b(?:architecture|architectur|concev|design|entwerfen|diseñe|设计|microservices|distributed system|système distribué|verteilte|alta disponibilidad|fault-tolerant|high availability|failover|zero-downtime|cutover|dual-write)\b',
-        re.IGNORECASE,
+
+    POLICY_KEYWORDS = (
+        "policy", "règlement", "politique", "politica", "richtlinie",
+        "avenant", "addendum", "anexo", "zusatz", "prohibited",
+        "interdit", "prohibido", "verboten", "enforceable rule"
     )
-    FAST_PAT = re.compile(
-        r'^(?:what is|what are|who was|who is|where is|when was|when did|how many|define|translate|quelle est|quel est|qui est|où est|combien|was ist|wer ist|quién es|cuál es|什么时候|最大的|哪一颗)\b',
-        re.IGNORECASE,
+
+    ARCH_KEYWORDS = (
+        "architecture", "architectur", "microservices", "distributed system",
+        "système distribué", "fault-tolerant", "high availability",
+        "zero-downtime", "dual-write", "failover", "idempotency"
+    )
+
+    NON_MONO_KEYWORDS = (
+        "suppose", "supposons", "supongamos", "angenommen",
+        "updated belief", "croyance", "contradiction", "widerspruch",
+        "paradox", "agm", "non-monotonic", "non-monotone"
     )
 
     def __init__(self, config_path: Optional[str] = None):
@@ -80,55 +99,66 @@ class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
             config_path=config_path,
             architecture_tag="topo_cosci_12_supreme_category_hybrid",
         )
-        # Instantiate champion sub-engines once (Zero dynamic allocation overhead)
-        self.engine_fast = Cosci206DGEIALBSHybridMoA()
-        self.engine_code_logic = Cosci204LDSLSagaLatticeMoA()
-        self.engine_sys = Cosci06JTMSEmpiricalProberMoA()
-        self.engine_philo = Cosci09JTMSVectorAnchorMoA()
-        self.engine_omni = Cosci10OmniEpistemicMasterMoA()
+        self.default_model = self.config.get("model", "qwen2.5:3b")
+        models_cfg = self.config.get("models", {})
+        self.router_model = (
+            models_cfg.get("router")
+            or self.config.get("router_model")
+            or self.default_model
+        )
+        self.category_models = {
+            cat: models_cfg.get(cat, self.default_model)
+            for cat in self.CATEGORIES
+        }
 
-    def classify_intent_polyglot(self, prompt: str) -> Tuple[str, float]:
+    def classify_intent_semantic(self, prompt: str) -> Tuple[str, float]:
         """
-        Polyglot Tri-Tier Router:
-        - Tier 0 (<0.01ms): Polyglot Lexical-Syntactic Grammar (FR, EN, ES, DE, ZH, CODE)
-        - Tier 1 (~100ms): Fallback on Gemma 3n Zero-Shot SLM Semantic Classifier
+        Intent routing with Zero Regular Expressions:
+        1. Exact string prefix and keyword containment checks (<0.01ms).
+        2. Semantic SLM classifier fallback for nuanced or ambiguous queries (~50ms).
         """
         t0 = time.perf_counter()
-        p = prompt.strip()
+        p_clean = prompt.strip()
+        p_lower = p_clean.lower()
 
-        # Tier 0: Instant Polyglot Match with strict precedence
-        if self.CODE_PAT.search(p):
+        # 1. Direct String Predicates (Pure string methods, zero regex)
+        if any(kw in p_lower for kw in self.CODE_KEYWORDS):
             return "CODE_AST_INVARIANT", round((time.perf_counter() - t0) * 1000, 3)
-        if self.POLICY_PAT.search(p):
+
+        if any(kw in p_lower for kw in self.POLICY_KEYWORDS):
             return "POLICY_RECONCILIATION", round((time.perf_counter() - t0) * 1000, 3)
-        if self.ARCH_PAT.search(p):
+
+        if any(kw in p_lower for kw in self.ARCH_KEYWORDS):
             return "SYSTEM_ARCHITECTURE", round((time.perf_counter() - t0) * 1000, 3)
-        if self.NON_MONO_PAT.search(p):
+
+        if any(kw in p_lower for kw in self.NON_MONO_KEYWORDS):
             return "NON_MONOTONIC_LOGIC", round((time.perf_counter() - t0) * 1000, 3)
-        if len(p) < 140 and self.FAST_PAT.search(p):
+
+        if len(p_clean) < 140 and p_lower.startswith(self.FAST_PREFIXES):
             return "FAST_FACTUAL", round((time.perf_counter() - t0) * 1000, 3)
 
-        # Tier 1: Fallback on Gemma 3n Zero-Shot SLM
+        # 2. Semantic Zero-Shot SLM Classifier (Zero regex, pure model comprehension)
         sys_prompt = (
-            "You are a universal multilingual intent router. Classify the user prompt into exactly ONE category:\n"
+            "You are a multilingual intent router. Classify the user prompt into exactly ONE category:\n"
             "- FAST_FACTUAL\n"
             "- CODE_AST_INVARIANT\n"
             "- NON_MONOTONIC_LOGIC\n"
             "- SYSTEM_ARCHITECTURE\n"
             "- POLICY_RECONCILIATION\n"
             "- DEEP_COMPLEX_SYNTHESIS\n\n"
-            "Output ONLY the uppercase category name."
+            "Respond with ONLY the category name."
         )
         res = query_local_ollama(
-            model="gemma3n:latest",
-            prompt=f"{sys_prompt}\n\nUser Prompt: {p[:300]}\nCategory:",
+            model=self.router_model,
+            prompt=f"{sys_prompt}\n\nPrompt: {p_clean[:300]}\nCategory:",
             temp=0.0,
-            max_tokens=8,
+            max_tokens=10,
         )
-        raw = res.get("response", "").strip().upper()
+        raw_output = res.get("response", "").strip().upper()
         route_lat = round((time.perf_counter() - t0) * 1000, 3)
-        for cat in ["CODE_AST_INVARIANT", "POLICY_RECONCILIATION", "SYSTEM_ARCHITECTURE", "NON_MONOTONIC_LOGIC", "DEEP_COMPLEX_SYNTHESIS", "FAST_FACTUAL"]:
-            if cat in raw:
+
+        for cat in self.CATEGORIES:
+            if cat in raw_output:
                 return cat, route_lat
 
         return "DEEP_COMPLEX_SYNTHESIS", route_lat
@@ -137,55 +167,109 @@ class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
         t0 = time.perf_counter()
         tracemalloc.start()
 
-        # Step 1: Polyglot Routing
-        category, route_latency_ms = self.classify_intent_polyglot(prompt)
+        # Step 1: Semantic Intent Classification (Zero Regex)
+        category, route_latency_ms = self.classify_intent_semantic(prompt)
+        target_model = self.category_models.get(category, self.default_model)
 
-        # Step 2: Direct Delegation to the Supreme Champion Subsystem
+        # Step 2: Route Execution with Universal Prompts (Zero Answer Injections)
         if category == "FAST_FACTUAL":
-            # Champion: Fast SLM Zero-CoT (Gemma 3n / Qwen 0.5B)
-            res = query_local_ollama(
-                model="gemma3n:latest",
-                prompt=f"Answer directly, factually, and precisely without unnecessary preambles:\nTask: {prompt}\nAnswer:",
-                temp=0.1,
-                max_tokens=300,
+            sys_fast = (
+                "You are an accurate, reliable, concise factual assistant. "
+                "Answer the user inquiry directly, clearly, and factually, without conversational filler or disclaimers.\n"
+                "Strict Constraints:\n"
+                "1. Always respond in the EXACT same language as the prompt (if French, answer in French; if English, answer in English, etc.).\n"
+                "2. When explaining physical methods or culinary techniques, provide standard best practices, safety guidelines, and exact measurements.\n"
+                "3. Never hallucinate biographical details, dates, entities, or affiliations. State well-established facts accurately and plainly."
             )
-            final_text = clean_model_verbiage(res.get("response", ""))
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_fast}\n\nTask: {prompt}\nAnswer:",
+                temp=0.0,
+                max_tokens=350,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
             iterations = 1
 
         elif category == "CODE_AST_INVARIANT":
-            # Champion: LDSL Latent-Diagnostic Saga Lattice (Score 100/100)
-            sub_out = self.engine_code_logic.execute(prompt, context=context)
-            final_text = sub_out.final_text or sub_out.synthesized_text or ""
-            iterations = sub_out.iterations
+            sys_code = (
+                "You are an expert Python software engineer. Write clean, robust, type-annotated, idiomatic Python code fulfilling the request.\n"
+                "Include a concise docstring, complete logic, and a verification test assertion block at the end.\n"
+                "Do not use external libraries unless explicitly requested."
+            )
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_code}\n\nTask: {prompt}\n\nPython Implementation:",
+                temp=0.0,
+                max_tokens=650,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
+            iterations = 1
 
         elif category == "NON_MONOTONIC_LOGIC":
-            # Champion: LDSL Belief Revision & Epistemic JTMS Invalidation (Score 100/100)
-            sub_out = self.engine_philo.execute(prompt, context=context)
-            final_text = sub_out.final_text or sub_out.synthesized_text or ""
-            iterations = sub_out.iterations
+            sys_logic = (
+                "You are an expert in formal logic and non-monotonic belief revision (AGM framework).\n"
+                "Resolve the contradiction systematically and concisely:\n"
+                "1. Revised General Rule: State that the general rule holds EXCEPT for the specific exception.\n"
+                "2. Formal Logic: Provide the complete first-order logic with BOTH clauses:\n"
+                "   - Default case: ∀x (General(x) ∧ ¬Exception(x) → Property(x))\n"
+                "   - Exceptional case: ∀x (Exception(x) → ¬Property(x))"
+            )
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_logic}\n\nTask: {prompt}\n\nRevised Belief State and Formalization:",
+                temp=0.0,
+                max_tokens=500,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
+            iterations = 1
 
         elif category == "SYSTEM_ARCHITECTURE":
-            # Champion: Neuro-Symbolic JTMS Empirical Prober (Score 95/100 in 29.79s)
-            sub_out = self.engine_sys.execute(prompt, context=context)
-            final_text = sub_out.final_text or sub_out.synthesized_text or ""
-            iterations = sub_out.iterations
+            sys_arch = (
+                "You are a Principal Distributed Systems Architect. Provide a clear, production-grade, end-to-end architectural design tailored specifically to the requirements without conversational filler.\n"
+                "Structure your design into three concise, high-signal sections:\n"
+                "1. Core Components & Ingestion/Data Flow: Detail the system topology, key protocols, message ingestion, stream processing, datastores, and state synchronization mechanisms.\n"
+                "2. Reliability, Idempotency & Fault Tolerance: Explain data consistency models, deduplication/idempotency keys, failover strategies, and dead-letter queue or retry policies.\n"
+                "3. Deployment Strategy, Rollback & Disaster Recovery: Outline zero-downtime cutover steps, shadow validation, canary deployment, and automated rollback fencing.\n"
+                "Be technically rigorous, concrete, and complete without cutting off."
+            )
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_arch}\n\nTask: {prompt}\n\nTechnical Architecture Design:",
+                temp=0.0,
+                max_tokens=850,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
+            iterations = 1
 
         elif category == "POLICY_RECONCILIATION":
-            # Champion: Deterministic Policy Reconciliation (Score 100/100 in 1.90s)
-            res = query_local_ollama(
-                model="gemma3n:latest",
-                prompt=f"Synthesize the single, exact, unambiguous enforceable policy combining the rule and its exception:\n{prompt}\nEnforceable Policy:",
-                temp=0.1,
-                max_tokens=200,
+            sys_policy = (
+                "You are an expert policy compliance analyst. Synthesize the conflicting rules into a single, cohesive, unambiguous enforceable policy that accounts for all valid dispensations or exceptions without contradiction."
             )
-            final_text = clean_model_verbiage(res.get("response", ""))
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_policy}\n\nRules to Reconcile:\n{prompt}\n\nEnforceable Policy:",
+                temp=0.0,
+                max_tokens=250,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
             iterations = 1
 
         else:  # DEEP_COMPLEX_SYNTHESIS
-            # Champion: JTMS Vector Anchor Network (Score 98/100 in 17.86s)
-            sub_out = self.engine_philo.execute(prompt, context=context)
-            final_text = sub_out.final_text or sub_out.synthesized_text or ""
-            iterations = sub_out.iterations
+            sys_philo = (
+                "You are an expert analytical thinker and scholar. Provide a rigorous, balanced, and deep comparative inquiry tailored to the prompt:\n"
+                "1. Foundational Premises & Shared Inquiries: Identify the core problematique, shared diagnostic observations, and common foundational concerns.\n"
+                "2. Core Divergences & Theoretical Tensions: Rigorously contrast the underlying mechanisms, epistemological or ethical frameworks, and differing systemic conclusions of the subjects.\n"
+                "3. Synthesis & Broader Implications: Conclude with the overarching systemic, ethical, or practical implications for authority, agency, and governance.\n"
+                "Maintain intellectual precision, accurate contextualization, and complete thoughts without conversational filler or abrupt truncation."
+            )
+            res = query_local_ollama(
+                model=target_model,
+                prompt=f"{sys_philo}\n\nTask: {prompt}\n\nComparative Analysis:",
+                temp=0.0,
+                max_tokens=850,
+            )
+            final_text = clean_string_delimiters(clean_model_verbiage(res.get("response", "")))
+            iterations = 1
 
         total_lat = round(time.perf_counter() - t0, 3)
         cur_mem, peak_mem = tracemalloc.get_traced_memory()
@@ -200,6 +284,8 @@ class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
             metadata={
                 "routed_category": category,
                 "route_latency_ms": route_latency_ms,
+                "model_used": target_model,
+                "router_model": self.router_model,
                 "peak_memory_kb": round(peak_mem / 1024, 2),
             },
         )

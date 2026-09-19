@@ -1,0 +1,83 @@
+{
+  "topology_id": "topo_cosci_10_omni_epistemic_master",
+  "name": "Topo Cosci 10: Omni-Epistemic Master Engine (Google ADK Edition)",
+  "description": "Grand 5-Pattern Unified Sovereign MoA orchestrated on Google ADK (ParallelAgent Swarm + LlmAgent + Runner + InMemorySessionService): 4-Zone Blackboard, Disjunctive JTMS DAG, Speculative Stack Rollbacks, Safe AST Code Probes, and Vector Evidence Anchors.",
+  "version": "2.0.0-adk",
+  "framework": "google_adk",
+  "runner": "google.adk.runners.Runner",
+  "session_service": "google.adk.sessions.InMemorySessionService",
+  "adk_root_agent": "cosci10_omni_epistemic_master_adk_agent",
+  "rank_in_matrix": 2,
+  "score_global": 94.17,
+  "category_scores": {
+    "FAST_FACTUAL": 85.0,
+    "CODE_AST_INVARIANT": 100.0,
+    "NON_MONOTONIC_LOGIC": 95.0,
+    "SYSTEM_ARCHITECTURE": 95.0,
+    "POLICY_RECONCILIATION": 95.0,
+    "DEEP_COMPLEX_SYNTHESIS": 95.0
+  },
+  "layers": {
+    "front_door_router": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci10_front_door_router",
+      "model": "gemma3n:latest",
+      "temperature": 0.0,
+      "max_tokens": 8
+    },
+    "multi_worker_swarm": [
+      {
+        "role": "formal_reasoner",
+        "adk_agent_type": "google.adk.agents.LlmAgent",
+        "adk_agent_name": "cosci10_formal_reasoner",
+        "model": "deepseek-r1:1.5b",
+        "temperature": 0.2,
+        "max_tokens": 300
+      },
+      {
+        "role": "boundary_analyst",
+        "adk_agent_type": "google.adk.agents.LlmAgent",
+        "adk_agent_name": "cosci10_boundary_analyst",
+        "model": "smollm2:1.7b",
+        "temperature": 0.3,
+        "max_tokens": 220
+      },
+      {
+        "role": "empirical_coder",
+        "adk_agent_type": "google.adk.agents.LlmAgent",
+        "adk_agent_name": "cosci10_empirical_coder",
+        "model": "qwen2.5:0.5b",
+        "temperature": 0.2,
+        "max_tokens": 220
+      }
+    ],
+    "nli_auditor": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci10_nli_auditor",
+      "engine": "dual_tier",
+      "fast_matrix_cutoff": 0.85,
+      "deep_model": "deepseek-r1:1.5b"
+    },
+    "safe_probe_sandbox": {
+      "adk_tool_type": "google.adk.tools.FunctionTool",
+      "ast_guard": "ReadOnlyASTGuard",
+      "timeout_s": 2.0
+    },
+    "speculative_stack": {
+      "max_rollbacks": 3,
+      "truncate_physical_context": true
+    },
+    "jtms_dag": {
+      "default_gate": "OR",
+      "bayesian_update": true
+    },
+    "master_synthesizer": {
+      "adk_agent_type": "google.adk.agents.LlmAgent",
+      "adk_agent_name": "cosci10_master_synthesizer",
+      "model": "gemma3n:latest",
+      "temperature": 0.1,
+      "max_tokens": 2048,
+      "adk_tools": ["google_search", "scientific_orbital_calculator"]
+    }
+  }
+}

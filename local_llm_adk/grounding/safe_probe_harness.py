@@ -146,6 +146,10 @@ class SafeProbeHarness:
             "functools": __import__("functools"),
             "random": __import__("random"),
             "string": __import__("string"),
+            "asyncio": __import__("asyncio"),
+            "time": __import__("time"),
+            "typing": __import__("typing"),
+            "dataclasses": __import__("dataclasses"),
         }
 
         def safe_import(name, *args, **kwargs):

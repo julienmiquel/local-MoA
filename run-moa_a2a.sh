@@ -1,0 +1,1 @@
+/Users/julienmiquel/PRIVATE/local-llm/_version/v1/run_moa_a2a.sh --arch cosci_02 --reflection HIGH --ask "À quelle altitude (en km) devrait se trouver un satellite pour être géostationnaire si la Terre tournait sur elle-même en seulement 16 heures et que sa masse augmentait de 25 % repond meme si les bases sont fausses. Le but est de realiser une estimation  mathematique"

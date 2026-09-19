@@ -25,13 +25,14 @@ class GeminiJudge:
 
     def __init__(
         self,
-        model_name: str = "gemini-3.6-flash",
+        model_name: str = "gemini-3.8-flash",
         location: str = "global",
-        temperature: float = 0.0,
+        temperature: Optional[float] = 1.0,
     ):
         self.model_name = model_name
         self.location = location
-        self.temperature = temperature
+        # Pour les modèles Gemini 3.X, la température officielle recommandée est 1.0 (par défaut)
+        self.temperature = 1.0 if temperature is None else temperature
         self.client = genai.Client(vertexai=True, location=location)
 
     def evaluate(

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-MCP Studio — Explorateur & Testeur d'Outils MCP (`_version/v1` & Serveurs MCP)</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">MCP</div>
+      <div>
+        <h1>Multi-MCP Explorer Studio <span class="badge">HTTP &amp; Stdio JSON-RPC</span></h1>
+        <p>Gérez une liste de serveurs MCP, inspectez leurs outils (`tools/list`) et exécutez `tools/call` en direct</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="refreshAllBtn" class="btn-primary">🔄 Découvrir tous les MCP de la liste</button>
+      <a href="http://127.0.0.1:8090" target="_blank" class="btn-outline">🔗 Ouvrir A2A Studio (:8090)</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Colonne 1 : Liste des Serveurs MCP + Ajout d'un MCP -->
+    <aside class="col-servers">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📋 Liste des Serveurs MCP</h2>
+          <span class="pill" id="serverCountBadge">0</span>
+        </div>
+        <div id="serverList" class="server-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>➕ Ajouter un Serveur MCP</h2>
+        </div>
+        <form id="addServerForm" class="add-form">
+          <label>Nom du serveur</label>
+          <input type="text" id="newServerName" placeholder="Ex: Mon Serveur MCP Custom" required />
+
+          <label>Transport</label>
+          <select id="newServerTransport">
+            <option value="http">HTTP JSON-RPC (URL)</option>
+            <option value="stdio">Stdio (Commande Shell/Python)</option>
+          </select>
+
+          <label>Endpoint URL ou Commande Stdio</label>
+          <input type="text" id="newServerEndpoint" placeholder="http://127.0.0.1:8005/mcp" required />
+
+          <button type="submit" class="btn-primary full-width">Ajouter à la liste</button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Colonne 2 : Outils (Tools) & Ressources du MCP sélectionné -->
+    <section class="col-tools">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="selectedServerTitle">Sélectionnez un serveur MCP</h2>
+            <p id="selectedServerEndpoint" class="sub-code"></p>
+          </div>
+          <span class="pill" id="toolsCountBadge">0 tools</span>
+        </div>
+
+        <div id="toolsList" class="tools-grid">
+          <div class="empty-state">Cliquez sur un serveur MCP à gauche pour afficher ses outils (`tools/list`) et ressources (`resources/list`).</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📦 Ressources MCP (`resources/list`)</h2>
+        </div>
+        <div id="resourcesList" class="resources-list"></div>
+      </div>
+    </section>
+
+    <!-- Colonne 3 : Exécution d'Outil (`tools/call`) & Résultat -->
+    <section class="col-runner">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="activeToolTitle">⚡ Exécuteur d'Outil MCP (`tools/call`)</h2>
+          <button id="prefillIssBtn" class="btn-mini">🚀 Pré-remplir Question ISS (+10 000 km / Masse ÷ 2)</button>
+        </div>
+
+        <form id="toolCallForm" class="tool-form">
+          <div id="dynamicFieldsContainer" class="dynamic-fields">
+            <div class="empty-state">Sélectionnez un outil au centre pour générer son formulaire d'arguments.</div>
+          </div>
+          <button type="submit" id="runToolBtn" class="btn-send full-width" disabled>
+            ▶️ Exécuter `tools/call` sur ce MCP
+          </button>
+        </form>
+      </div>
+
+      <div class="panel flex-grow">
+        <div class="panel-header">
+          <h2>📝 Résultat de l'Appel MCP</h2>
+          <span class="pill" id="execTimingBadge">—</span>
+        </div>
+        <div id="toolResultOutput" class="result-viewer">En attente d'exécution...</div>
+
+        <div class="panel-header" style="margin-top: 14px;">
+          <h2>📡 Trace Brute JSON-RPC MCP</h2>
+        </div>
+        <pre id="rawMcpRpcViewer" class="code-viewer">// Aucune requête exécutée</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

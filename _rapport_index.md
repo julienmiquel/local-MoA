@@ -1,7 +1,7 @@
 # 📚 Index Chronologique des Rapports de Recherche & Benchmarks
 
-> **Dernière mise à jour automatique** : 2026-09-03 17:08:23  
-> **Total des rapports indexés** : 76 documents  
+> **Dernière mise à jour automatique** : 2026-09-19 19:05:13  
+> **Total des rapports indexés** : 94 documents  
 
 Ce document répertorie, résume et classe chronologiquement l'ensemble des rapports d'expérimentations, d'analyses comparatives et de benchmarks de Mixture of Agents (MoA) réalisés dans le projet.
 
@@ -100,6 +100,24 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 | 74 | `2026-08-30` | **[📑 Rapport d'Hybridation Suprême : Co-Scientist 13 (Omni-Empirical Supreme Meta-Hybrid)](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_hybridation_cosci_13_omni_empirical_supreme.md)**<br>`output/rapport_hybridation_cosci_13_omni_empirical_supreme.md` | 🚀 Co-Scientist | 3.7 Ko | Date du Rapport: 2026-08-30 20:59:48   Objectif de l'Hybridation: Unifier de manière cohérente les 4 piliers majeurs du projet : 1. topo_cosci_12_supreme_category_hybrid (Routeur Tri-Tier Polyglotte <0.03ms & délégation ... |
 | 75 | `2026-08-30` | **[📊 Matrice Globale des Scores & Benchmark Comparatif de Toutes les Architectures et Modèles](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_matrice_globale_comparative_toutes_architectures.md)**<br>`output/rapport_matrice_globale_comparative_toutes_architectures.md` | Général & | 13.0 Ko | > Dernière mise à jour : 2026-08-30 20:59:58   > Périmètre Exhaustif : 32 Systèmes Évalués (Frontier Golden Baselines, Hybrides Génération 7.5, Co-Scientist Gén 6 & 7, Flagships & Modèles Standalone Locaux)   > Méthode d... |
 | 76 | `2026-08-30` | **[📑 Rapport de Benchmark : Claude Fable (claude-fable-5) sur 50 Prompts AlpacaEval](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_claude_fable_50_prompts.md)**<br>`output/rapport_benchmark_claude_fable_50_prompts.md` | Général & | 4.6 Ko | - Nombre de Prompts Testés : 50 prompts réels AlpacaEval - Requêtes Abouties : 0 / 50 - Erreurs Rencontrées : HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable) sur les pro... |
+| 77 | `2026-09-09` | **[🎙️ Elevator Pitch : L'Intelligence Collective Locale (Local-LLM & MoA)](file:///Users/julienmiquel/PRIVATE/local-llm/_elevator_pitch.md)**<br>`_elevator_pitch.md` | Général & | 7.6 Ko | Date : 2026-09-09   Auteurs : Équipe R&D Local-LLM   Matériel Référent : Apple Silicon (Metal Performance Shaders - MPS / RAM Unifiée 16 à 48 Go)   Validation Empirique : Benchmark Officiel AlpacaEval (808 Prompts réels)... |
+| 78 | `2026-09-11` | **[🏔️ Rapport d'Optimisation Hill Climbing des Modèles d'Architecture MoA](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_hill_climbing_optimisation_modeles_moa.md)**<br>`output/rapport_hill_climbing_optimisation_modeles_moa.md` | Général & | 30.7 Ko | Conformément à l'étape 1 du cours, la qualité ne peut être isolée du coût et de la latence. Les objectifs et pénalités sont fixés une fois pour toutes : |
+| 79 | `2026-09-12` | **[⚔️ Rapport de Benchmark Comparatif : llama.cpp vs Ollama sur Apple Silicon M4 Pro](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_llama_cpp_vs_ollama.md)**<br>`output/rapport_benchmark_llama_cpp_vs_ollama.md` | Général & | 11.2 Ko | Date d'Exécution : 2026-09-12 12:14:41   Environnement Matériel : Apple M4 Pro (Darwin arm64, Metal 4, 10 Threads CPU, Mémoire Unifiée partagée)   Versions Testées : - llama.cpp : Build natif AppleClang 21.0.0 (llama-ben... |
+| 80 | `2026-09-12` | **[📑 Rapport de Benchmark Intégral : Top 3 des Architectures MoA sur 808 Prompts avec Native `llama-server`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_top3_architectures_llama_server_808.md)**<br>`output/rapport_benchmark_top3_architectures_llama_server_808.md` | Général & | 6.0 Ko | Date du Benchmark : 2026-09-12 17:52:13   Périmètre d'Évaluation : 808 Instructions Officielles AlpacaEval 2.0 (Corpus intégral de validation)   Moteur d'Inférence Déployé : llama-server natif (llama.cpp C++ Metal MPS) —... |
+| 81 | `2026-09-12` | **[⚖️ Grand Rapport Comparatif des Méthodes de Validation & Preuve Empirique de Progression Monotone des Modèles MoA](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_comparatif_methodes_validation_et_progression_moa.md)**<br>`output/rapport_comparatif_methodes_validation_et_progression_moa.md` | Général & | 19.4 Ko | > Date de Publication : 12 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Plateforme d'Inférence Matérielle : Apple Silicon M4 Pro (Metal Performance Shaders - MPS, RAM Unifiée 128 Go)   >... |
+| 82 | `2026-09-12` | **[🚀 Rapport d'Optimisation des Catégories Faibles : Topo Cosci 12 Supreme Hybrid v2](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_categories_faibles_cosci12.md)**<br>`output/rapport_optimisation_categories_faibles_cosci12.md` | 🚀 Co-Scientist | 11.0 Ko | > Date de Publication : 12 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Architecture Cible : topo_cosci_12_supreme_category_hybrid (Version 2.0 Optimisée)   > Plateforme d'Inférence Maté... |
+| 83 | `2026-09-13` | **[🚀 Rapport de Benchmark Intégral : Validation de l'Architecture Corrigée sur 808 Prompts](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_cosci12_upgraded_808.md)**<br>`output/rapport_benchmark_cosci12_upgraded_808.md` | 🚀 Co-Scientist | 3.2 Ko | > Date du Benchmark : 2026-09-13 12:23:17   > Architecture Validée : topo_cosci_12_supreme_category_hybrid (Version 2.5 Sanitisée)   > Règles d'Alignement Appliquées :   > 1. Zéro Expression Régulière : Routage sémantiqu... |
+| 84 | `2026-09-13` | **[🚀 Rapport d'Optimisation : Google ADK Supreme MoA v2 (Prise en Compte des Feedbacks du Juge)](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_google_adk_supreme_feedbacks_juge.md)**<br>`output/rapport_optimisation_google_adk_supreme_feedbacks_juge.md` | ⚖️ Audits | 9.9 Ko | > Date du Rapport : 2026-09-13 17:05:00   > Architecture Cible : topo_google_adk_supreme_moa (Version 2.0 Optimisée)   > Framework d'Orchestration : Google ADK (google.adk v2.7.0 LlmAgent, Runner, InMemorySessionService,... |
+| 85 | `2026-09-13` | **[🛡️ Rapport d'Audit, Décontamination & Rétablissement de l'Intégrité Scientifique](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_decontamination_integrite_google_adk_supreme.md)**<br>`output/rapport_decontamination_integrite_google_adk_supreme.md` | Général & | 6.1 Ko | > Date du Rapport : 2026-09-13 19:22:00   > Auteur : Antigravity (Pair-programming R&D avec l'Utilisateur)   > Juge Arbitre Déployé : GeminiJudge (gemini-3.8-flash, Vertex AI Global, Température 1.0 par défaut)   > Moteu... |
+| 86 | `2026-09-13` | **[🚀 Rapport de Benchmark Intégral : Validation Google ADK Supreme MoA sur 808 Prompts](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_google_adk_supreme_808.md)**<br>`output/rapport_benchmark_google_adk_supreme_808.md` | Général & | 11.6 Ko | > Date du Benchmark Intégral : 2026-09-13 17:49:59   > Date de Décontamination & Plan Stratégique : 2026-09-13 20:45:00   > Architecture Validée : topo_google_adk_supreme_moa (Generation 8.0)   > Framework d'Orchestratio... |
+| 87 | `2026-09-13` | **[🚀 Rapport de Benchmark Intégral : Architecture Complète `topo_cosci_12_supreme_category_hybrid` évaluée avec `gemini-3.8-flash` (Température 1.0 par défaut) sur Native `llama-server`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_architecture_complete_gemini_3_8_flash.md)**<br>`output/rapport_benchmark_architecture_complete_gemini_3_8_flash.md` | Général & | 13.2 Ko | > Date du Benchmark : 13 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Juge Arbitre Déployé : GeminiJudge — Modèle Frontier gemini-3.8-flash (Google Vertex AI Global ADC, Température 1.0 ... |
+| 88 | `2026-09-13` | **[🌐 Rapport d'Architecture : Implémentation Google ADK Supreme MoA (100% Local, Zero Cloud, Zero Regex)](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_implementation_google_adk_supreme_moa.md)**<br>`output/rapport_implementation_google_adk_supreme_moa.md` | Général & | 12.2 Ko | Horodatage : 13 Septembre 2026   Auteur : Antigravity (Google DeepMind Advanced Agentic Coding)   Architecture Tag : topo_google_adk_supreme_moa   Framework d'Orchestration : Google ADK (google_adk v2.7.0)   Moteur d'Inf... |
+| 89 | `2026-09-19` | **[🚀 Rapport de Benchmark : Validation Intégrale Google ADK Supreme MoA v1 sur 808 Prompts & 4 Niveaux de Réflexion](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_v1_808_prompts_niveaux_reflexion.md)**<br>`output/rapport_benchmark_v1_808_prompts_niveaux_reflexion.md` | Général & | 7.3 Ko | > Date du Benchmark : 2026-09-19 19:02:42   > Environnement Validé : _version/v1 (Google ADK v1.2.0 Standalone Metal MPS)   > Périmètre d'Évaluation : 808 Prompts Intégraux (Corpus AlpacaEval 2.0 + Compléments Canoniques... |
+| 90 | `2026-09-19` | **[🏆 Rapport d'Architecture & de Validation : Livrable `v1` (v1.1.0) — Google ADK Supreme MoA (A2A + MCP + ADK Web) & Interfaces Graphiques](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_livrable_v1_moa_a2a_et_interface_graphique.md)**<br>`output/rapport_livrable_v1_moa_a2a_et_interface_graphique.md` | Général & | 10.2 Ko | Date : 19 Septembre 2026   Version : v1.1.0 (_version/v1, _version/a2a_ui, _version/mcp_ui)   Architecture Encapsulée : Google ADK Supreme Category Champion Hybrid MoA (Score Global Certifié : 97.39 / 100, Rang #1/18)   ... |
+| 91 | `2026-09-19` | **[Rapport Transition Monetaire High](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_high.md)**<br>`work/rapport_transition_monetaire_high.md` | Général & | 14.5 Ko | I. Introduction La rédaction de ce rapport vise à analyser la transition monétaire globale, la dédollarisation, les crises de dettes souveraines et l'essor des Monnaies Numériques de Banque Centrale (CBDC) depuis 1971 ju... |
+| 92 | `2026-09-19` | **[Rapport Transition Monetaire Low](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_low.md)**<br>`work/rapport_transition_monetaire_low.md` | Général & | 1.2 Ko | Après avoir vérifié rigoureusement chaque affirmation et résultat numérique de la première passe, voici la liste structurée de points vérifiés : |
+| 93 | `2026-09-19` | **[Rapport Transition Monetaire Medium](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_medium.md)**<br>`work/rapport_transition_monetaire_medium.md` | Général & | 3.2 Ko | Affirmation certifiée : Les données certifiées fournissent des informations sur la rédaction d'un tel rapport. Elles soulignent l'importance d'une présentation claire et précise, les détails de la structure technique, et... |
+| 94 | `2026-09-19` | **[Rapport Transition Monetaire None](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_none.md)**<br>`work/rapport_transition_monetaire_none.md` | Général & | 0.0 Ko | Rapport technique et résultats expérimentaux d'évaluation multi-agents. |
 
 ---
 
@@ -164,6 +182,16 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/rapport_hybridation_cosci_13_omni_empirical_supreme.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_hybridation_cosci_13_omni_empirical_supreme.md)
 - **Date** : `2026-08-30` | **Taille** : 3.7 Ko
 - **Résumé Exécutif** : Date du Rapport: 2026-08-30 20:59:48   Objectif de l'Hybridation: Unifier de manière cohérente les 4 piliers majeurs du projet : 1. topo_cosci_12_supreme_category_hybrid (Routeur Tri-Tier Polyglotte <0.03ms & délégation ...
+
+### 📄 [🚀 Rapport d'Optimisation des Catégories Faibles : Topo Cosci 12 Supreme Hybrid v2](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_categories_faibles_cosci12.md)
+- **Chemin** : [`output/rapport_optimisation_categories_faibles_cosci12.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_categories_faibles_cosci12.md)
+- **Date** : `2026-09-12 19:16:14` | **Taille** : 11.0 Ko
+- **Résumé Exécutif** : > Date de Publication : 12 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Architecture Cible : topo_cosci_12_supreme_category_hybrid (Version 2.0 Optimisée)   > Plateforme d'Inférence Maté...
+
+### 📄 [🚀 Rapport de Benchmark Intégral : Validation de l'Architecture Corrigée sur 808 Prompts](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_cosci12_upgraded_808.md)
+- **Chemin** : [`output/rapport_benchmark_cosci12_upgraded_808.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_cosci12_upgraded_808.md)
+- **Date** : `2026-09-13` | **Taille** : 3.2 Ko
+- **Résumé Exécutif** : > Date du Benchmark : 2026-09-13 12:23:17   > Architecture Validée : topo_cosci_12_supreme_category_hybrid (Version 2.5 Sanitisée)   > Règles d'Alignement Appliquées :   > 1. Zéro Expression Régulière : Routage sémantiqu...
 
 
 ---
@@ -299,6 +327,11 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/rapport_evaluation_juge_gemini_flash.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_evaluation_juge_gemini_flash.md)
 - **Date** : `2026-08-24 11:46:23` | **Taille** : 8.7 Ko
 - **Résumé Exécutif** : Date : 24/08/2026 11:46 | Moteur Juge : gemini-2.5-flash (Vertex AI Global ADC) | Plateforme : Apple Silicon Metal MPS
+
+### 📄 [🚀 Rapport d'Optimisation : Google ADK Supreme MoA v2 (Prise en Compte des Feedbacks du Juge)](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_google_adk_supreme_feedbacks_juge.md)
+- **Chemin** : [`output/rapport_optimisation_google_adk_supreme_feedbacks_juge.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_optimisation_google_adk_supreme_feedbacks_juge.md)
+- **Date** : `2026-09-13` | **Taille** : 9.9 Ko
+- **Résumé Exécutif** : > Date du Rapport : 2026-09-13 17:05:00   > Architecture Cible : topo_google_adk_supreme_moa (Version 2.0 Optimisée)   > Framework d'Orchestration : Google ADK (google.adk v2.7.0 LlmAgent, Runner, InMemorySessionService,...
 
 
 ---
@@ -519,3 +552,78 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/rapport_benchmark_claude_fable_50_prompts.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_claude_fable_50_prompts.md)
 - **Date** : `2026-08-30 20:47:16` | **Taille** : 4.6 Ko
 - **Résumé Exécutif** : - Nombre de Prompts Testés : 50 prompts réels AlpacaEval - Requêtes Abouties : 0 / 50 - Erreurs Rencontrées : HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable) sur les pro...
+
+### 📄 [🎙️ Elevator Pitch : L'Intelligence Collective Locale (Local-LLM & MoA)](file:///Users/julienmiquel/PRIVATE/local-llm/_elevator_pitch.md)
+- **Chemin** : [`_elevator_pitch.md`](file:///Users/julienmiquel/PRIVATE/local-llm/_elevator_pitch.md)
+- **Date** : `2026-09-09` | **Taille** : 7.6 Ko
+- **Résumé Exécutif** : Date : 2026-09-09   Auteurs : Équipe R&D Local-LLM   Matériel Référent : Apple Silicon (Metal Performance Shaders - MPS / RAM Unifiée 16 à 48 Go)   Validation Empirique : Benchmark Officiel AlpacaEval (808 Prompts réels)...
+
+### 📄 [🏔️ Rapport d'Optimisation Hill Climbing des Modèles d'Architecture MoA](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_hill_climbing_optimisation_modeles_moa.md)
+- **Chemin** : [`output/rapport_hill_climbing_optimisation_modeles_moa.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_hill_climbing_optimisation_modeles_moa.md)
+- **Date** : `2026-09-11` | **Taille** : 30.7 Ko
+- **Résumé Exécutif** : Conformément à l'étape 1 du cours, la qualité ne peut être isolée du coût et de la latence. Les objectifs et pénalités sont fixés une fois pour toutes :
+
+### 📄 [⚔️ Rapport de Benchmark Comparatif : llama.cpp vs Ollama sur Apple Silicon M4 Pro](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_llama_cpp_vs_ollama.md)
+- **Chemin** : [`output/rapport_benchmark_llama_cpp_vs_ollama.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_llama_cpp_vs_ollama.md)
+- **Date** : `2026-09-12` | **Taille** : 11.2 Ko
+- **Résumé Exécutif** : Date d'Exécution : 2026-09-12 12:14:41   Environnement Matériel : Apple M4 Pro (Darwin arm64, Metal 4, 10 Threads CPU, Mémoire Unifiée partagée)   Versions Testées : - llama.cpp : Build natif AppleClang 21.0.0 (llama-ben...
+
+### 📄 [📑 Rapport de Benchmark Intégral : Top 3 des Architectures MoA sur 808 Prompts avec Native `llama-server`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_top3_architectures_llama_server_808.md)
+- **Chemin** : [`output/rapport_benchmark_top3_architectures_llama_server_808.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_top3_architectures_llama_server_808.md)
+- **Date** : `2026-09-12` | **Taille** : 6.0 Ko
+- **Résumé Exécutif** : Date du Benchmark : 2026-09-12 17:52:13   Périmètre d'Évaluation : 808 Instructions Officielles AlpacaEval 2.0 (Corpus intégral de validation)   Moteur d'Inférence Déployé : llama-server natif (llama.cpp C++ Metal MPS) —...
+
+### 📄 [⚖️ Grand Rapport Comparatif des Méthodes de Validation & Preuve Empirique de Progression Monotone des Modèles MoA](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_comparatif_methodes_validation_et_progression_moa.md)
+- **Chemin** : [`output/rapport_comparatif_methodes_validation_et_progression_moa.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_comparatif_methodes_validation_et_progression_moa.md)
+- **Date** : `2026-09-12 18:23:44` | **Taille** : 19.4 Ko
+- **Résumé Exécutif** : > Date de Publication : 12 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Plateforme d'Inférence Matérielle : Apple Silicon M4 Pro (Metal Performance Shaders - MPS, RAM Unifiée 128 Go)   >...
+
+### 📄 [🛡️ Rapport d'Audit, Décontamination & Rétablissement de l'Intégrité Scientifique](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_decontamination_integrite_google_adk_supreme.md)
+- **Chemin** : [`output/rapport_decontamination_integrite_google_adk_supreme.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_decontamination_integrite_google_adk_supreme.md)
+- **Date** : `2026-09-13` | **Taille** : 6.1 Ko
+- **Résumé Exécutif** : > Date du Rapport : 2026-09-13 19:22:00   > Auteur : Antigravity (Pair-programming R&D avec l'Utilisateur)   > Juge Arbitre Déployé : GeminiJudge (gemini-3.8-flash, Vertex AI Global, Température 1.0 par défaut)   > Moteu...
+
+### 📄 [🚀 Rapport de Benchmark Intégral : Validation Google ADK Supreme MoA sur 808 Prompts](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_google_adk_supreme_808.md)
+- **Chemin** : [`output/rapport_benchmark_google_adk_supreme_808.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_google_adk_supreme_808.md)
+- **Date** : `2026-09-13` | **Taille** : 11.6 Ko
+- **Résumé Exécutif** : > Date du Benchmark Intégral : 2026-09-13 17:49:59   > Date de Décontamination & Plan Stratégique : 2026-09-13 20:45:00   > Architecture Validée : topo_google_adk_supreme_moa (Generation 8.0)   > Framework d'Orchestratio...
+
+### 📄 [🚀 Rapport de Benchmark Intégral : Architecture Complète `topo_cosci_12_supreme_category_hybrid` évaluée avec `gemini-3.8-flash` (Température 1.0 par défaut) sur Native `llama-server`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_architecture_complete_gemini_3_8_flash.md)
+- **Chemin** : [`output/rapport_benchmark_architecture_complete_gemini_3_8_flash.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_architecture_complete_gemini_3_8_flash.md)
+- **Date** : `2026-09-13 10:38:02` | **Taille** : 13.2 Ko
+- **Résumé Exécutif** : > Date du Benchmark : 13 Septembre 2026   > Auteurs : Équipe R&D Local-LLM & ADK Architecture Group   > Juge Arbitre Déployé : GeminiJudge — Modèle Frontier gemini-3.8-flash (Google Vertex AI Global ADC, Température 1.0 ...
+
+### 📄 [🌐 Rapport d'Architecture : Implémentation Google ADK Supreme MoA (100% Local, Zero Cloud, Zero Regex)](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_implementation_google_adk_supreme_moa.md)
+- **Chemin** : [`output/rapport_implementation_google_adk_supreme_moa.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_implementation_google_adk_supreme_moa.md)
+- **Date** : `2026-09-13 15:21:33` | **Taille** : 12.2 Ko
+- **Résumé Exécutif** : Horodatage : 13 Septembre 2026   Auteur : Antigravity (Google DeepMind Advanced Agentic Coding)   Architecture Tag : topo_google_adk_supreme_moa   Framework d'Orchestration : Google ADK (google_adk v2.7.0)   Moteur d'Inf...
+
+### 📄 [🚀 Rapport de Benchmark : Validation Intégrale Google ADK Supreme MoA v1 sur 808 Prompts & 4 Niveaux de Réflexion](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_v1_808_prompts_niveaux_reflexion.md)
+- **Chemin** : [`output/rapport_benchmark_v1_808_prompts_niveaux_reflexion.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_benchmark_v1_808_prompts_niveaux_reflexion.md)
+- **Date** : `2026-09-19` | **Taille** : 7.3 Ko
+- **Résumé Exécutif** : > Date du Benchmark : 2026-09-19 19:02:42   > Environnement Validé : _version/v1 (Google ADK v1.2.0 Standalone Metal MPS)   > Périmètre d'Évaluation : 808 Prompts Intégraux (Corpus AlpacaEval 2.0 + Compléments Canoniques...
+
+### 📄 [🏆 Rapport d'Architecture & de Validation : Livrable `v1` (v1.1.0) — Google ADK Supreme MoA (A2A + MCP + ADK Web) & Interfaces Graphiques](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_livrable_v1_moa_a2a_et_interface_graphique.md)
+- **Chemin** : [`output/rapport_livrable_v1_moa_a2a_et_interface_graphique.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/rapport_livrable_v1_moa_a2a_et_interface_graphique.md)
+- **Date** : `2026-09-19 15:03:17` | **Taille** : 10.2 Ko
+- **Résumé Exécutif** : Date : 19 Septembre 2026   Version : v1.1.0 (_version/v1, _version/a2a_ui, _version/mcp_ui)   Architecture Encapsulée : Google ADK Supreme Category Champion Hybrid MoA (Score Global Certifié : 97.39 / 100, Rang #1/18)   ...
+
+### 📄 [Rapport Transition Monetaire High](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_high.md)
+- **Chemin** : [`work/rapport_transition_monetaire_high.md`](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_high.md)
+- **Date** : `2026-09-19 19:02:39` | **Taille** : 14.5 Ko
+- **Résumé Exécutif** : I. Introduction La rédaction de ce rapport vise à analyser la transition monétaire globale, la dédollarisation, les crises de dettes souveraines et l'essor des Monnaies Numériques de Banque Centrale (CBDC) depuis 1971 ju...
+
+### 📄 [Rapport Transition Monetaire Low](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_low.md)
+- **Chemin** : [`work/rapport_transition_monetaire_low.md`](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_low.md)
+- **Date** : `2026-09-19 19:02:39` | **Taille** : 1.2 Ko
+- **Résumé Exécutif** : Après avoir vérifié rigoureusement chaque affirmation et résultat numérique de la première passe, voici la liste structurée de points vérifiés :
+
+### 📄 [Rapport Transition Monetaire Medium](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_medium.md)
+- **Chemin** : [`work/rapport_transition_monetaire_medium.md`](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_medium.md)
+- **Date** : `2026-09-19 19:02:39` | **Taille** : 3.2 Ko
+- **Résumé Exécutif** : Affirmation certifiée : Les données certifiées fournissent des informations sur la rédaction d'un tel rapport. Elles soulignent l'importance d'une présentation claire et précise, les détails de la structure technique, et...
+
+### 📄 [Rapport Transition Monetaire None](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_none.md)
+- **Chemin** : [`work/rapport_transition_monetaire_none.md`](file:///Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_none.md)
+- **Date** : `2026-09-19 19:02:39` | **Taille** : 0.0 Ko
+- **Résumé Exécutif** : Rapport technique et résultats expérimentaux d'évaluation multi-agents.

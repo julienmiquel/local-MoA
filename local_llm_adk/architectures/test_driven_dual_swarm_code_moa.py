@@ -47,48 +47,55 @@ class TestDrivenDualSwarmCodeMoA(BaseArchitecture):
             chunks = retriever.retrieve(prompt, top_k=2)
             ctx = "\n".join([c.chunk.content for c in chunks])
 
-        # Stage 1: Test & Invariant Generator (SmolLM2 1.7B)
+        # Stage 1: In-Distribution Refined Test & Invariant Generator (SmolLM2 1.7B)
         test_cfg = cfg.get("test_generator", {})
+        prompt_test = (
+            f"As an Expert QA Engineer, provide concise unit test assertions and invariants for this task:\n"
+            f"Task: {prompt}\n"
+            f"Context: {ctx}\n"
+            f"Requirements: Capture all exact numerical bounds, timeouts, HTTP codes, and edge cases.\n"
+            f"Unit Tests:"
+        )
         t_res = query_local_ollama(
             model=test_cfg.get("model", "smollm2:1.7b"),
-            prompt=safe_format(
-                test_cfg.get("prompt_template", "Task: {prompt}\nTests:"),
-                prompt=prompt,
-                ctx=ctx,
-            ),
+            prompt=prompt_test,
             temp=test_cfg.get("temperature", 0.1),
             max_tokens=test_cfg.get("max_tokens", 300),
         )
         tests = t_res.get("response", "")
 
-        # Stage 2: Swarm Developer (Qwen 2.5)
+        # Stage 2: Swarm Developer with Exact Signature & Invariant Retention (Qwen 2.5)
         dev_cfg = cfg.get("swarm_developer", {})
+        prompt_dev = (
+            f"As a Senior Developer, implement clean Python code fulfilling all specifications and test invariants.\n"
+            f"Task: {prompt}\n"
+            f"Rule: Retain the EXACT function/class name, signature, and parameters specified in the task.\n"
+            f"Test Invariants:\n{tests[:1200]}\n"
+            f"Code:"
+        )
         d_res = query_local_ollama(
             model=dev_cfg.get("model", "qwen2.5:0.5b"),
-            prompt=safe_format(
-                dev_cfg.get("prompt_template", "Task: {prompt}\nTests: {tests}\nCode:"),
-                prompt=prompt,
-                tests=tests[:250],
-            ),
+            prompt=prompt_dev,
             temp=dev_cfg.get("temperature", 0.1),
             max_tokens=dev_cfg.get("max_tokens", 500),
         )
         code = d_res.get("response", "")
 
-        # Stage 3: Unified Code Synthesizer (Gemma 3n)
+        # Stage 3: In-Distribution Model-Refined Synthesizer (Gemma 3n)
         synth_cfg = cfg.get("unified_code_synthesizer", {})
         system_cleaner = (
-            "You are a Lead Software Engineer. "
-            "Output clear, complete code and test cases without unnecessary conversational filler."
+            "As a Lead Software Engineer, provide concise, complete code and test cases. Avoid conversational preamble."
+        )
+        prompt_synth = (
+            f"Task: {prompt}\n"
+            f"Rule: Strictly preserve the exact signature, function name, docstring invariants, and constants from the task.\n"
+            f"Implementation Draft:\n{code}\n"
+            f"Test Invariants:\n{tests[:1200]}\n"
+            f"Deliver the verified, production-ready Python solution:"
         )
         s_res = query_local_ollama(
             model=synth_cfg.get("model", "gemma3n:latest"),
-            prompt=safe_format(
-                synth_cfg.get("prompt_template", "Implementation:\n{code}\nTests:\n{tests}\nTask: {prompt}"),
-                code=code,
-                tests=tests[:250],
-                prompt=prompt,
-            ),
+            prompt=prompt_synth,
             system_prompt=system_cleaner,
             temp=synth_cfg.get("temperature", 0.1),
             max_tokens=synth_cfg.get("max_tokens", 800),

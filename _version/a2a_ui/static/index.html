@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A2A Protocol Studio — Universal Agent-to-Agent Client & MoA Inspector</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Top Bar: Universal A2A Endpoint Selector & Status -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">A2A</div>
+      <div class="brand-title">
+        <h1>A2A Protocol Studio <span class="badge-v1">Universal Client</span></h1>
+        <p>Interrogation JSON-RPC 2.0 & Inspection Épistémique Multi-Services (`_version/v1` & Agents A2A)</p>
+      </div>
+    </div>
+
+    <div class="endpoint-controls">
+      <div class="preset-group">
+        <label for="presetSelect">Préréglage</label>
+        <select id="presetSelect" title="Sélectionner un service A2A">
+          <option value="http://127.0.0.1:8000">_version/v1 — Google ADK Supreme MoA (:8000)</option>
+          <option value="http://127.0.0.1:8001">Service A2A Secondaire / Externe (:8001)</option>
+          <option value="http://localhost:8080">Agent A2A Local (:8080)</option>
+          <option value="custom">URL Personnalisée...</option>
+        </select>
+      </div>
+
+      <div class="url-group">
+        <label for="a2aEndpointInput">Endpoint Serveur A2A</label>
+        <input
+          type="url"
+          id="a2aEndpointInput"
+          value="http://127.0.0.1:8000"
+          placeholder="http://127.0.0.1:8000"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="arch-group">
+        <label for="architectureSelect">Architecture MoA Active</label>
+        <select id="architectureSelect" title="Basculer entre les 4 architectures MoA ADK">
+          <option value="topo_google_adk_supreme_moa">🏆 Supreme MoA v1 (Auto / Hybride Suprême)</option>
+          <option value="topo_cosci_02_edb_empirical_probe">🥇 #1 Cosci 02 — EDB Empirical Probe (95.00)</option>
+          <option value="topo_cosci_10_omni_epistemic_master">🥈 #2 Cosci 10 — Omni-Epistemic Master (94.17)</option>
+          <option value="topo_cosci_11_adaptive_category_hybrid">🥉 #3 Cosci 11 — Adaptive Category Hybrid (92.17)</option>
+        </select>
+      </div>
+
+      <div class="arch-group">
+        <label for="reflectionSelect">Niveau de Réflexion</label>
+        <select id="reflectionSelect" title="Niveau de réflexion multi-passes (NONE, LOW, MEDIUM, HIGH)">
+          <option value="NONE">⚡ NONE (1 Passe — Standard)</option>
+          <option value="LOW">🔎 LOW (2 Passes — Vérification des affirmations)</option>
+          <option value="MEDIUM">⚖️ MEDIUM (3 Passes — Critique NLI + Synthèse)</option>
+          <option value="HIGH">🛡️ HIGH (4 Passes — Audit Formel + Sandbox + Verdict)</option>
+        </select>
+      </div>
+
+      <div class="method-group">
+        <label for="rpcMethodSelect">Méthode JSON-RPC</label>
+        <select id="rpcMethodSelect">
+          <option value="message/send">message/send (A2A v0.2)</option>
+          <option value="tasks/send">tasks/send (A2A v0.1)</option>
+        </select>
+      </div>
+
+      <div class="transport-group">
+        <label for="transportModeSelect">Mode Réseau</label>
+        <select id="transportModeSelect">
+          <option value="proxy">Proxy A2A Universel (Zéro-CORS)</option>
+          <option value="direct">Fetch Navigateur Direct</option>
+        </select>
+      </div>
+
+      <button id="connectBtn" class="btn-primary">
+        <span>🔌 Découvrir AgentCard</span>
+      </button>
+    </div>
+
+    <div class="connection-status" id="connectionBadge">
+      <span class="dot offline" id="statusDot"></span>
+      <span id="statusText">En attente de découverte...</span>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Workspace -->
+  <main class="workspace">
+    <!-- Left Sidebar: Discovered AgentCard & 6 Canonical MoA Test Prompts -->
+    <aside class="sidebar-left">
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>🪪 AgentCard Découverte</h2>
+          <span class="pill" id="protocolVersionBadge">A2A</span>
+        </div>
+        <div id="agentCardSummary" class="agent-card-summary">
+          <div class="empty-hint">Cliquez sur « Découvrir AgentCard » pour inspecter `/.well-known/agent.json`.</div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>🎯 Compétences (Skills A2A)</h2>
+          <span class="pill" id="skillsCountBadge">0</span>
+        </div>
+        <div id="skillsList" class="skills-list"></div>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>⚡ Prompts de Test par Catégorie MoA</h2>
+        </div>
+        <div class="quick-prompts" id="quickPromptsList">
+          <button class="prompt-chip" data-prompt="Combien de temps mets l'ISS a faire le tour de la terre si elle etait 10000 km plus elignee de la terre et la terre avait une masse 2 fois moins elevee que celle actuelle ? Ne repond pas tant que tu n'as pas la reponse exacte. Va chercher la donnee qu'il te manque. Explique ta reponse en detail avec le detail des calculs.">
+            <span class="chip-cat cat-synthesis">ASTROPHYSIQUE &amp; KEPLER (ISS)</span>
+            <span class="chip-text">Période orbitale ISS (+10 000 km &amp; Masse Terre ÷ 2)</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Quelle est la capitale et la population de l'Australie ?">
+            <span class="chip-cat cat-factual">FAST_FACTUAL</span>
+            <span class="chip-text">Capitale &amp; population de l'Australie (FR)</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Write a Python function to compute the greatest common divisor (GCD) of two integers using the Euclidean algorithm, including type annotations and assertions.">
+            <span class="chip-cat cat-code">CODE_AST_INVARIANT</span>
+            <span class="chip-text">Algorithme PGCD d'Euclide typé + assertions</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Suppose we hold the default belief that birds can fly. We then learn that penguins are birds, but penguins cannot fly. Resolve this contradiction using AGM belief revision and first-order predicate logic.">
+            <span class="chip-cat cat-logic">NON_MONOTONIC_LOGIC</span>
+            <span class="chip-text">Révision de croyances AGM (Oiseaux / Manchots)</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Design a zero-downtime database migration architecture from MySQL 5.6 to PostgreSQL 16 for a high-throughput transactional system with CDC and rollback fencing.">
+            <span class="chip-cat cat-arch">SYSTEM_ARCHITECTURE</span>
+            <span class="chip-text">Architecture Migration Zero-Downtime CDC</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Synthesize these two company rules into a single enforceable policy statement: Rule 1: Remote work is strictly prohibited for all core engineering staff. Addendum B: Employees with certified medical dispensations are authorized to work remotely up to 4 days per week.">
+            <span class="chip-cat cat-policy">POLICY_RECONCILIATION</span>
+            <span class="chip-text">Réconciliation Règlement Télétravail & Dispense</span>
+          </button>
+          <button class="prompt-chip" data-prompt="Compare and contrast Thomas Hobbes and Jean-Jacques Rousseau on the state of nature, sovereignty, and the legitimacy of rebellion.">
+            <span class="chip-cat cat-synthesis">DEEP_COMPLEX_SYNTHESIS</span>
+            <span class="chip-text">Synthèse Dialectique : Hobbes vs Rousseau</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Pane: Interactive A2A Chat & Task Execution -->
+    <section class="chat-pane">
+      <div class="chat-toolbar">
+        <div class="active-endpoint-banner">
+          <span>Cible active :</span>
+          <code id="activeTargetLabel">http://127.0.0.1:8000</code>
+          <span id="llamaStatusBadge" class="llama-badge">llama-server: vérification...</span>
+        </div>
+        <button id="clearChatBtn" class="btn-secondary" title="Effacer la conversation">🗑️ Effacer</button>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="welcome-banner">
+          <h3>Bienvenue dans A2A Protocol Studio</h3>
+          <p>
+            Cette interface graphique interroge le livrable autonome <code>_version/v1</code> ou <strong>n'importe quel autre serveur d'agent compatible A2A</strong> via JSON-RPC 2.0 (<code>message/send</code> / <code>tasks/send</code>).
+          </p>
+          <div class="welcome-grid">
+            <div class="welcome-step">
+              <strong>1. Découverte</strong>
+              <span>Interroge automatiquement <code>/.well-known/agent.json</code> pour charger les capacités de l'agent.</span>
+            </div>
+            <div class="welcome-step">
+              <strong>2. Dialogue A2A</strong>
+              <span>Envoie des requêtes normalisées <code>Part(kind="text")</code> et décode les <code>Task</code> &amp; <code>Artifacts</code>.</span>
+            </div>
+            <div class="welcome-step">
+              <strong>3. Inspection JTMS &amp; MoA</strong>
+              <span>Visualise la catégorie routée, le graphe de vérité <code>DisjunctiveJTMS</code> et les preuves Grounding.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-input-bar">
+        <textarea
+          id="promptInput"
+          rows="2"
+          placeholder="Posez votre question au service A2A sélectionné... (Entrée pour envoyer, Maj+Entrée pour nouvelle ligne)"
+          required
+        ></textarea>
+        <button type="submit" id="sendBtn" class="btn-send">
+          <span>Envoyer A2A</span>
+          <span class="send-shortcut">↵</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Right Sidebar: MoA Epistemic Telemetry, DisjunctiveJTMS Graph & Raw JSON-RPC -->
+    <aside class="sidebar-right">
+      <div class="inspector-tabs">
+        <button class="tab-btn active" data-tab="tab-telemetry">🧠 MoA & JTMS</button>
+        <button class="tab-btn" data-tab="tab-jsonrpc">📡 JSON-RPC 2.0</button>
+        <button class="tab-btn" data-tab="tab-rawcard">🪪 JSON AgentCard</button>
+      </div>
+
+      <!-- Tab 1: MoA & JTMS Epistemic Telemetry -->
+      <div id="tab-telemetry" class="tab-content active">
+        <div id="telemetryContainer" class="telemetry-container">
+          <div class="empty-hint">
+            Exécutez une requête A2A pour inspecter en direct le routage sémantique MoA, l'agent Google ADK activé, le Grounding <code>googleSearch</code> et le graphe de vérité <code>DisjunctiveJTMS</code>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Raw JSON-RPC 2.0 Request / Response & cURL -->
+      <div id="tab-jsonrpc" class="tab-content">
+        <div class="rpc-block">
+          <div class="rpc-block-header">
+            <h3>📤 Requête JSON-RPC 2.0 Envoyée</h3>
+            <button id="copyCurlBtn" class="btn-mini">📋 Copier cURL</button>
+          </div>
+          <pre id="rpcRequestPre" class="code-viewer">// Aucune requête envoyée</pre>
+        </div>
+
+        <div class="rpc-block">
+          <div class="rpc-block-header">
+            <h3>📥 Réponse JSON-RPC 2.0 Reçue</h3>
+            <button id="copyResponseBtn" class="btn-mini">📋 Copier JSON</button>
+          </div>
+          <pre id="rpcResponsePre" class="code-viewer">// Aucune réponse reçue</pre>
+        </div>
+      </div>
+
+      <!-- Tab 3: Raw AgentCard JSON -->
+      <div id="tab-rawcard" class="tab-content">
+        <div class="rpc-block">
+          <div class="rpc-block-header">
+            <h3>🪪 Descripteur `/.well-known/agent.json`</h3>
+          </div>
+          <pre id="rawAgentCardPre" class="code-viewer">// Non chargé</pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

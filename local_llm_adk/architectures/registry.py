@@ -86,6 +86,7 @@ from local_llm_adk.architectures.cosci_10_omni_epistemic_master_moa import Cosci
 from local_llm_adk.architectures.cosci_11_adaptive_category_hybrid_moa import Cosci11AdaptiveCategoryHybridMoA
 from local_llm_adk.architectures.cosci_12_supreme_category_hybrid_moa import Cosci12SupremeCategoryHybridMoA
 from local_llm_adk.architectures.cosci_13_omni_empirical_supreme_hybrid_moa import Cosci13OmniEmpiricalSupremeHybridMoA
+from local_llm_adk.architectures.google_adk_supreme_moa import GoogleAdkSupremeCategoryHybridMoA
 from local_llm_adk.architectures.hbg_tot_dialectical_tree_moa import HBGToTDialecticalTreeMoA
 from local_llm_adk.architectures.cosci2_top10_architectures import (
     Cosci201DGEIDiffusionInfillMoA,
@@ -103,6 +104,10 @@ from local_llm_adk.architectures.cosci2_top10_architectures import (
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # Google ADK Supreme Category Champion MoA Engine (Generation 8.0 - Native Google ADK + JTMS + BB)
+    "topo_google_adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
+    "google_adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
+    "adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
     # Omni-Empirical Supreme Meta-Hybrid (Generation 8)
     "topo_cosci_13_omni_empirical_supreme_hybrid": Cosci13OmniEmpiricalSupremeHybridMoA,
     "cosci_13": Cosci13OmniEmpiricalSupremeHybridMoA,

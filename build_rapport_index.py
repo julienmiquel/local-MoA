@@ -20,7 +20,7 @@ OUTPUT_INDEX_PATH = os.path.join(OUTPUT_DIR, "_rapport_index.md")
 # Excluded paths / patterns
 EXCLUDED_PATTERNS = [
     ".git", ".venv", "llama.cpp", "node_modules", "skills",
-    "_rapport_index.md", "README.md", "tutorial.md"
+    "_rapport_index.md", "README.md", "tutorial.md", "todo.md", "TODO.md"
 ]
 
 def is_report_file(rel_path: str) -> bool:

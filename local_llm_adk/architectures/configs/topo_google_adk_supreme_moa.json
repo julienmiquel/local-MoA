@@ -1,0 +1,85 @@
+{
+  "architecture_tag": "topo_google_adk_supreme_moa",
+  "name": "Google ADK Supreme Category Champion MoA Engine",
+  "framework": "google_adk",
+  "generation": 8.0,
+  "zero_cloud": true,
+  "zero_regex": true,
+  "categories": [
+    "FAST_FACTUAL",
+    "CODE_AST_INVARIANT",
+    "NON_MONOTONIC_LOGIC",
+    "SYSTEM_ARCHITECTURE",
+    "POLICY_RECONCILIATION",
+    "DEEP_COMPLEX_SYNTHESIS"
+  ],
+  "epistemic": {
+    "blackboard": "EpistemicBlackboard",
+    "jtms": "DisjunctiveJTMS",
+    "truth_maintenance": "dependency_cascade_verification"
+  },
+  "model": "qwen2.5:3b",
+  "router_model": "qwen2.5:3b",
+  "models": {
+    "router": "qwen2.5:3b",
+    "FAST_FACTUAL": "qwen2.5:3b",
+    "CODE_AST_INVARIANT": "qwen2.5:3b",
+    "NON_MONOTONIC_LOGIC": "qwen2.5:3b",
+    "SYSTEM_ARCHITECTURE": "qwen2.5:3b",
+    "POLICY_RECONCILIATION": "qwen2.5:3b",
+    "DEEP_COMPLEX_SYNTHESIS": "qwen2.5:3b"
+  },
+  "layers": {
+    "router": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.0,
+      "max_tokens": 10
+    },
+    "agents": {
+      "FAST_FACTUAL": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 450
+      },
+      "CODE_AST_INVARIANT": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 650
+      },
+      "NON_MONOTONIC_LOGIC": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 600
+      },
+      "SYSTEM_ARCHITECTURE": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 1500
+      },
+      "POLICY_RECONCILIATION": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 350
+      },
+      "DEEP_COMPLEX_SYNTHESIS": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 1500
+      }
+    }
+  },
+  "backend": "llama_server_metal_mps",
+  "runner": "google.adk.runners.Runner",
+  "session_service": "google.adk.sessions.InMemorySessionService",
+  "tools": [
+    "google_search"
+  ],
+  "grounding": {
+    "tool": "google_search",
+    "trigger": "autonomous_when_needed",
+    "sources": [
+      "Wikipedia Knowledge Core",
+      "Web Factual Snippets"
+    ]
+  }
+}

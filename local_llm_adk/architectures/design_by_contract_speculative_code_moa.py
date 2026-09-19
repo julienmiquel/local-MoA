@@ -87,7 +87,7 @@ class DesignByContractSpeculativeCodeMoA(BaseArchitecture):
             model=auditor_cfg.get("model", "gemma3n:latest"),
             prompt=safe_format(
                 auditor_cfg.get("prompt_template", "Contract:\n{contract}\nImplementation:\n{implementation}\nTask: {prompt}"),
-                contract=contract[:300],
+                contract=contract[:1200],
                 implementation=clean_impl,
                 prompt=prompt,
             ),
