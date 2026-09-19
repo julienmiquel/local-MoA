@@ -84,3 +84,47 @@ Run automated operational checks across all configured models (`diffusion_gemma`
 - **Load Time (`Load(s)`)**: Time required to load weights into Apple Silicon unified memory / GPU VRAM.
 - **Generation Time (`Gen(s)`)**: Active generation duration for the output response.
 - **Token Speed (`Speed(t/s)`)**: Tokens generated per second (`tokens/sec`).
+
+---
+
+## 🏆 Flagship: Livrable `v1` (v1.2.0) — Google ADK Supreme MoA & Workspace FS
+
+Le projet intègre désormais une distribution de production autonome dans [`_version/v1/`](file:///Users/julienmiquel/PRIVATE/local-llm/_version/v1/) et répliquée dans [`local_llm_adk/architectures/`](file:///Users/julienmiquel/PRIVATE/local-llm/local_llm_adk/architectures/) :
+
+### 🌟 Fonctionnalités Clés du Livrable `v1.2.0`
+1. **Google ADK Native Orchestration** : 6 LlmAgents spécialisés par catégorie + intégration des Top-3 architectures du Score Matrix (`Cosci 02`, `Cosci 10`, `Cosci 11`).
+2. **Outil de Gestion de Workspace (`workspace_fs`)** :
+   - `workspace_read_file(file_path)` : Lecture sécurisée dans `work/`.
+   - `workspace_write_file(file_path, content, append=False)` : Création et mise à jour de rapports ou code.
+   - `workspace_list_files(subpath="")` : Exploration du répertoire de travail.
+   - **Protection Anti-Traversal** : Isolation étanche empêchant toute écriture hors du dossier `work/`.
+3. **Moteur de Réflexion Épistémique Multi-Passes (4 Niveaux)** :
+   - `--reflection NONE` (1 passe — 8.0s) : Délibération directe.
+   - `--reflection LOW` (2 passes — 15.8s) : Audit factuel et calculatoire point par point.
+   - `--reflection MEDIUM` (3 passes — 22.9s) : Critique contradictoire NLI (`deepseek-r1`) + consolidation (`qwen2.5`).
+   - `--reflection HIGH` (4 passes — 35.8s) : Swarm parallèle + Sonde d'invariant Sandbox Python AST + Verdict souverain (`gemma3n`).
+4. **Multi-Protocoles d'Interopérabilité** :
+   - **A2A (Agent-to-Agent)** : `GET /.well-known/agent.json` + JSON-RPC 2.0 (`message/send`).
+   - **MCP (Model Context Protocol)** : Dual-transport (Stdio & HTTP sur `/mcp`) avec 11 outils exposés.
+   - **Google ADK Web** : `adk web` découvrant nativement `moa_engine.root_agent`.
+5. **Validation Métrologique Certifiée** :
+   - Question orbitale ISS résolue exactement : $T_2 = 30\,589{,}61\text{ s} = 509{,}83\text{ min} = \text{8h 29min 50s}$.
+   - Question Terre 16h / masse +25% géostationnaire : $h \approx 28\,347\text{ km}$.
+   - Génération de documents longs (> 14 000 car.) sans troncature persistés directement dans `work/`.
+   - Benchmark intégral sur 808 prompts réels (AlpacaEval 2.0) : 100% de succès, $p50 = 6{,}78\text{ s}$.
+
+### 🚀 Commandes Rapides
+```bash
+# 1. Lancer les tests complets multi-protocoles
+.venv/bin/python _version/v1/test_v1_protocols.py
+
+# 2. Interroger via A2A avec niveau de réflexion
+_version/v1/run_moa_a2a.sh --reflection HIGH --ask "Combien de temps met l'ISS a faire le tour de la terre si elle etait 10000 km plus eloignee..."
+
+# 3. Lancer le serveur MCP HTTP
+_version/v1/run_mcp.sh --http --port 8005
+
+# 4. Lancer les Studios Web Explorers
+_version/a2a_ui/run_ui.sh --port 8090      # Studio A2A
+_version/mcp_ui/run_mcp_ui.sh --port 8091  # Studio MCP Multi-Server
+```
