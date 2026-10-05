@@ -140,7 +140,7 @@ def run_elastic_moa_benchmark():
 
     for t in EVALUATION_TASKS:
         print(f"  ⚡ Tâche '{t['id']}'...", end="", flush=True)
-        out = engine.execute_workflow(t["prompt"], required_facts=t["required_facts"])
+        out = engine.execute_workflow(t["prompt"])
         
         # Scoring based on factual correctness and completeness
         score = out.completeness_score

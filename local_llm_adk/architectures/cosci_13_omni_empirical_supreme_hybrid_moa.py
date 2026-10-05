@@ -52,12 +52,15 @@ class Cosci13OmniEmpiricalSupremeHybridMoA(BaseArchitecture):
         r'\b(?:policy|règlement|politique|politica|richtlinie|规定|avenant|addendum|anexo|zusatz|补充条款|prohibited|interdit|prohibido|verboten|严禁|enforceable rule|règle exacte|norma oficial)\b',
         re.IGNORECASE,
     )
+    # Routage générique (audit anti-fuite 2026-09-26) : retirés « zero-downtime|cutover|dual-write » (énoncé
+    # canonique de migration) et « suppose…|updated belief|flightless|oiseaux qui ne volent pas|all .* but »
+    # (énoncé canonique des manchots).
     ARCH_PAT = re.compile(
-        r'\b(?:architecture|architectur|concev|design|entwerfen|diseñe|设计|microservices|distributed system|système distribué|verteilte|alta disponibilidad|fault-tolerant|high availability|failover|zero-downtime|cutover|dual-write|kubernetes|circuit breaking)\b',
+        r'\b(?:architecture|architectur|concev|design|entwerfen|diseñe|设计|microservices|distributed system|système distribué|verteilte|alta disponibilidad|fault-tolerant|high availability|failover|kubernetes|circuit breaking)\b',
         re.IGNORECASE,
     )
     NON_MONO_PAT = re.compile(
-        r'\b(?:suppose|supposons|supongamos|angenommen|假设|updated belief|croyance|creencia|glaubenszustand|contradiction|widerspruch|paradox|exception|ausnahme|excepción|tous les .* mais|all .* but|alle .* aber|flightless|oiseaux qui ne volent pas)\b',
+        r'\b(?:belief revision|révision des croyances|croyance|creencia|glaubenszustand|contradiction|widerspruch|paradox|exception|ausnahme|excepción|non-monotonic|non-monotone|defeasible|default reasoning|raisonnement par défaut)\b',
         re.IGNORECASE,
     )
     FAST_PAT = re.compile(

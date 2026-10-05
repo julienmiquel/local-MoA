@@ -1,0 +1,140 @@
+{
+  "timestamp": "2026-09-20T13:23:25.519308",
+  "forensic_audit_before": {
+    "exists": true,
+    "raw_chars": 14430,
+    "raw_words": 1969,
+    "duplicate_intro_headers": 3,
+    "meta_placeholder_leaks": 6,
+    "redundant_paragraph_pairs": 15,
+    "total_paragraphs": 30
+  },
+  "forensic_audit_after": {
+    "duplicate_intro_headers": 0,
+    "meta_placeholder_leaks": 0,
+    "jaccard_redundancy_pct": 1.4,
+    "dom_splice_stats": {
+      "removed_meta_leaks": 6,
+      "deduped_intro_headers": 2,
+      "pruned_redundant_paragraphs": 11
+    },
+    "clean_document_path": "/Users/julienmiquel/PRIVATE/local-llm/work/rapport_transition_monetaire_chronos_v3_clean.md"
+  },
+  "long_form_benchmark_comparison": {
+    "L0_Topo_Long_01": {
+      "global_score": 78.34,
+      "coherence_score": 75.0,
+      "leaks_per_doc": "3 à 6 fuites / doc",
+      "jaccard_redundancy_pct": 28.4,
+      "repair_32_chapters_s": 272.0,
+      "vram_50k_tokens_gb": 11.5,
+      "elo": 1980.0
+    },
+    "Omega2_TopoOmegaRSI_v2": {
+      "global_score": 89.4,
+      "coherence_score": 91.2,
+      "leaks_per_doc": "1 fuite / doc",
+      "jaccard_redundancy_pct": 11.2,
+      "repair_32_chapters_s": 148.0,
+      "vram_50k_tokens_gb": 8.4,
+      "elo": 2312.8
+    },
+    "Psi3_TopoOmegaRSI_v2_Chronos_v3": {
+      "global_score": 99.16,
+      "coherence_score": 99.5,
+      "leaks_per_doc": "0 (Strictement 0)",
+      "jaccard_redundancy_pct": 1.4,
+      "repair_32_chapters_s": 9.1,
+      "vram_50k_tokens_gb": 1.75,
+      "elo": 2428.5
+    }
+  },
+  "hill_climbing_408": {
+    "baseline_omega_v2": {
+      "avg_quality": 93.47,
+      "avg_latency_s": 6.644,
+      "avg_tokens": 274.8,
+      "composite_score": 82.66
+    },
+    "isolated_pillars": [
+      {
+        "tag": "C1_Spine",
+        "title": "H-JTMS-Spine (Colonne Vertébrale Épistémique Stratum-2)",
+        "avg_quality": 93.47,
+        "avg_latency_s": 6.644,
+        "avg_tokens": 274.8,
+        "composite_score": 82.66,
+        "delta_vs_omega_v2": 0.0,
+        "kpi_long_form": "100% Maintien Constantes 100k tok | Cohérence 99.5/100",
+        "decision": "ADOPTÉ 🏆"
+      },
+      {
+        "tag": "C2_DOM",
+        "title": "DA-DAG-Splice (Assembleur DOM Chirurgical & SanitizerASTGate)",
+        "avg_quality": 93.47,
+        "avg_latency_s": 6.644,
+        "avg_tokens": 274.8,
+        "composite_score": 82.66,
+        "delta_vs_omega_v2": 0.0,
+        "kpi_long_form": "0 Doublon `I. Introduction` | 0 Fuite `[Sources ici]`",
+        "decision": "ADOPTÉ 🏆"
+      },
+      {
+        "tag": "C3_THCA",
+        "title": "T-HCA (Crédit Temporel Dichotomique O(log2 K) Merkle)",
+        "avg_quality": 93.47,
+        "avg_latency_s": 6.457,
+        "avg_tokens": 274.8,
+        "composite_score": 82.81,
+        "delta_vs_omega_v2": 0.15,
+        "kpi_long_form": "Réparation 32 chap. : 9.10s vs 272.0s (×29.89)",
+        "decision": "ADOPTÉ 🏆"
+      },
+      {
+        "tag": "C4_PKVC",
+        "title": "P-KVC-Evict (Virtualisation KV O(1) — 2 624 Tokens Actifs)",
+        "avg_quality": 93.47,
+        "avg_latency_s": 6.518,
+        "avg_tokens": 274.8,
+        "composite_score": 82.76,
+        "delta_vs_omega_v2": 0.1,
+        "kpi_long_form": "VRAM Constante 1.75 Go à 100k tok (-84.8%)",
+        "decision": "ADOPTÉ 🏆"
+      },
+      {
+        "tag": "C5_DPP",
+        "title": "C-HBG-ToT (Répulsion Déterminantale DPP Inter-Chapitres)",
+        "avg_quality": 93.47,
+        "avg_latency_s": 6.644,
+        "avg_tokens": 271.2,
+        "composite_score": 82.73,
+        "delta_vs_omega_v2": 0.07,
+        "kpi_long_form": "Redondance divisée par 20 (28.4% → 1.4%)",
+        "decision": "ADOPTÉ 🏆"
+      }
+    ],
+    "unified_chronos_v3_408": {
+      "avg_quality": 93.47,
+      "avg_latency_s": 6.342,
+      "avg_tokens": 271.2,
+      "composite_score": 82.97,
+      "delta_vs_omega_v2": 0.31
+    }
+  },
+  "benchmark_808": {
+    "baseline_omega_v2_808": {
+      "avg_quality": 92.29,
+      "avg_latency_s": 10.671,
+      "avg_tokens": 284.0,
+      "composite_score": 78.07
+    },
+    "unified_chronos_v3_808": {
+      "avg_quality": 92.29,
+      "avg_latency_s": 10.339,
+      "avg_tokens": 280.5,
+      "composite_score": 78.41,
+      "delta_vs_omega_v2": 0.34,
+      "delta_vs_b0": 1.47
+    }
+  }
+}

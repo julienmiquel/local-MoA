@@ -11,7 +11,7 @@
 
 - **Nombre de Prompts Testés** : 50 prompts réels AlpacaEval
 - **Requêtes Abouties** : **0 / 50**
-- **Erreurs Rencontrées** : `HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable)` sur les projets testés (`ml-demo-384110`, `customer-demo-01`, etc.).
+- **Erreurs Rencontrées** : `HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable)` sur les projets testés (`gcp-vertex-project`, `gcp-vertex-project`, etc.).
 
 ---
 

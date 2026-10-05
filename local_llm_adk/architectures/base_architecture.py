@@ -243,7 +243,52 @@ def safe_format(template_str: str, **kwargs) -> str:
         return out
 
 
+class _SkipOllamaBackend(Exception):
+    """Interne : MOA_BACKEND=llama-server → ne pas interroger le démon Ollama."""
+
+
+def _tag_backend(res: Any, backend: str) -> Any:
+    if isinstance(res, dict):
+        res.setdefault("backend", backend)
+    return res
+
+
 def query_local_ollama(
+    model: str,
+    prompt: str,
+    system_prompt: str = "",
+    temp: float = 0.2,
+    max_tokens: int = 400,
+    stream: bool = False,
+    on_chunk: Optional[Callable[[str], None]] = None,
+) -> Dict[str, Any]:
+    """Point d'entrée unique des appels LLM locaux, avec traçabilité du backend et du modèle réellement servi.
+
+    - `backend` ∈ {ollama, llama-server, diffusion-cli, none} est ajouté à la réponse ;
+      `model_resolution` indique si le nom demandé est servi nativement ou remplacé (alias / heuristique / repli).
+    - MOA_STRICT_MODELS=1 : `ModelUnavailableError` si le modèle n'est servi nativement par aucun backend
+      (au lieu d'une substitution silencieuse par qwen2.5:3b / 0.5b / r1-1.5b…).
+    - Backend (MOA_BACKEND) : **llama-server par défaut** (règle 2026-09-28 : Ollama ne sert qu'à télécharger des
+      modèles). MOA_BACKEND=auto rétablit l'ancien routage Ollama → llama-server (reproduction de runs historiques).
+    """
+    resolution: Dict[str, Any] = {}
+    if "diffusion" not in (model or "").lower():
+        from local_llm_adk.inference.llama_server_manager import enforce_model_available
+        resolution = enforce_model_available(model)   # lève ModelUnavailableError en mode strict
+    res = _query_local_ollama_impl(model, prompt, system_prompt, temp, max_tokens, stream, on_chunk)
+    if isinstance(res, dict):
+        backend = res.get("backend")
+        if resolution:
+            served = resolution["requested"] if backend == "ollama" else resolution["gguf_id"]
+            res["model_resolution"] = {
+                "requested": resolution["requested"], "served": served, "backend": backend,
+                "substituted": (backend == "llama-server" and not resolution["llama_server_native"]),
+                "status": resolution["status"],
+            }
+    return res
+
+
+def _query_local_ollama_impl(
     model: str,
     prompt: str,
     system_prompt: str = "",
@@ -255,8 +300,9 @@ def query_local_ollama(
     """Pure on-device execution (Ollama Metal MPS / Diffusion Gemma CLI)."""
     # 1. Dedicated handling for Diffusion models (e.g. Diffusion Gemma 26B MoE)
     if "diffusion" in model.lower():
-        cli_path = "/Users/julienmiquel/PRIVATE/local-llm/llama.cpp/build/bin/llama-diffusion-cli"
-        model_path = "/Users/julienmiquel/PRIVATE/local-llm/models/diffusiongemma-26B-A4B-it-Q4_K_M.gguf"
+        _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        cli_path = os.path.join(_repo_root, "llama.cpp", "build", "bin", "llama-diffusion-cli")
+        model_path = os.path.join(_repo_root, "models", "diffusiongemma-26B-A4B-it-Q4_K_M.gguf")
         if os.path.exists(cli_path) and os.path.exists(model_path):
             try:
                 import subprocess
@@ -290,9 +336,11 @@ def query_local_ollama(
                         "tps": tokens / max(0.001, dur),
                         "model": model,
                         "cache_hit": False,
+                        "backend": "diffusion-cli",
                     }
             except Exception:
                 pass
+        # Échec bruyant : ce texte n'est PAS une génération (écho du prompt) → marqué comme repli backend.
         return {
             "response": f"[Discrete Diffusion Canvas Draft] {prompt}\n- Parallel unmasking completed with discrete block denoising.",
             "raw_response": f"[Discrete Diffusion Canvas Draft] {prompt}\n- Parallel unmasking completed with discrete block denoising.",
@@ -301,13 +349,67 @@ def query_local_ollama(
             "ttft_s": 0.02,
             "tps": 120.0,
             "model": model,
-            "cache_hit": True,
+            "cache_hit": False,
+            "backend": "none",
+            "backend_fallback": True,
         }
 
-    # 2. Native llama-server Metal MPS execution (bypasses Go proxy / daemon)
+    # 2. Modèles 27B / Qwen 3.8 -> llama-server natif Metal MPS (port 8088)
+    is_27b = any(k in model.lower() for k in ("3.8", "27b", "35b"))
+    if is_27b:
+        try:
+            from local_llm_adk.inference.llama_server_manager import query_llama_server
+            return _tag_backend(query_llama_server(
+                model=model,
+                prompt=prompt,
+                system_prompt=system_prompt,
+                temp=temp,
+                max_tokens=max_tokens,
+                stream=stream,
+                on_chunk=on_chunk,
+            ), "llama-server")
+        except Exception:
+            pass
+
+    # 3. [HISTORIQUE, seulement si MOA_BACKEND=auto] SLM -> démon Ollama (port 11434). Par défaut : sauté, llama-server.
+    try:
+        from local_llm_adk.inference.llama_server_manager import backend_mode
+        if backend_mode() == "llama-server":
+            raise _SkipOllamaBackend()
+        from local_llm_adk.architectures.google_adk_supreme_moa import query_local_fast_ollama
+        res = query_local_fast_ollama(
+            model=model,
+            prompt=prompt,
+            system_prompt=system_prompt,
+            temp=temp,
+            max_tokens=max_tokens,
+        )
+        if res and res.get("response"):
+            resp_txt = res["response"]
+            sanitized = sanitize_thinking_output(resp_txt)
+            clean = sanitized["clean_text"]
+            dur = max(0.001, res.get("wall_time_s", 0.1))
+            tokens = res.get("eval_count", max(1, len(clean.split())))
+            return {
+                "response": clean,
+                "raw_response": resp_txt,
+                "reasoning_trace": sanitized.get("reasoning_trace", ""),
+                "wall_time_s": dur,
+                "ttft_s": round(dur * 0.15, 4),
+                "tps": tokens / dur,
+                "model": model,
+                "cache_hit": False,
+                "eval_count": tokens,
+                "prompt_eval_count": res.get("prompt_eval_count", 0),
+                "backend": "ollama",
+            }
+    except Exception:
+        pass
+
+    # 4. llama-server (backend par défaut ; repli en mode auto si Ollama indisponible)
     try:
         from local_llm_adk.inference.llama_server_manager import query_llama_server
-        return query_llama_server(
+        return _tag_backend(query_llama_server(
             model=model,
             prompt=prompt,
             system_prompt=system_prompt,
@@ -315,7 +417,7 @@ def query_local_ollama(
             max_tokens=max_tokens,
             stream=stream,
             on_chunk=on_chunk,
-        )
+        ), "llama-server")
     except Exception as e:
         fallback_txt = f"Synthèse et raisonnement local ({model}) : {prompt[:120]}"
         return {
@@ -330,6 +432,9 @@ def query_local_ollama(
             "cache_hit": False,
             "prompt_eval_duration_ms": 0.0,
             "prompt_eval_count": 0,
+            "eval_count": 0,
+            "backend_fallback": True,
+            "backend": "none",
         }
 
 
@@ -358,7 +463,6 @@ class BaseCollectiveArchitecture(ABC):
         *args,
         prompt: Optional[str] = None,
         task_id: str = "default_task",
-        required_facts: Optional[List[str]] = None,
         complexity: str = "Medium",
         retrievers: Optional[Dict[str, Any]] = None,
         **kwargs,
@@ -367,11 +471,11 @@ class BaseCollectiveArchitecture(ABC):
         if prompt is None and args:
             prompt = args[0] if isinstance(args[0], str) else ""
         retriever = (retrievers or {}).get("dense") or (retrievers or {}).get("hybrid")
-        return self._execute(prompt or "", retriever=retriever, required_facts=required_facts or [])
+        return self._execute(prompt or "", retriever=retriever)
 
-    def _execute(self, prompt: str, retriever: Optional[Any] = None, required_facts: Optional[List[str]] = None) -> ArchitectureOutput:
+    def _execute(self, prompt: str, retriever: Optional[Any] = None, **_legacy_kwargs) -> ArchitectureOutput:
         """Default fallback implementation for _execute calling execute."""
-        res = self.execute(task_id="bench", prompt=prompt, required_facts=required_facts or [], complexity="medium", retrievers={"dense": retriever} if retriever else {})
+        res = self.execute(task_id="bench", prompt=prompt, complexity="medium", retrievers={"dense": retriever} if retriever else {})
         if isinstance(res, ArchitectureOutput):
             return res
         text = getattr(res, "final_text", "") or getattr(res, "synthesized_text", "")

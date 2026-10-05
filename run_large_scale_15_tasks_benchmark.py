@@ -71,7 +71,7 @@ def run_large_scale_benchmark():
     for idx, t in enumerate(LARGE_SCALE_BENCHMARK_TASKS, 1):
         print(f"  ⚡ [{idx:02d}/15] {t.category} : '{t.task_id}'...", end="", flush=True)
         t0 = time.perf_counter()
-        out = engine.execute_workflow(t.prompt, required_facts=t.required_facts)
+        out = engine.execute_workflow(t.prompt)
         dur = time.perf_counter() - t0
 
         score = out.completeness_score

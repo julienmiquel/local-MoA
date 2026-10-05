@@ -1,0 +1,16 @@
+{
+  "topology_id": "topo_google_adk_slm_nano_swarm_moa",
+  "name": "Google ADK SLM Nano Swarm MoA Engine",
+  "framework": "google_adk",
+  "description": "Native Google ADK (LlmAgent, Runner, InMemorySessionService) Frugal Swarm (<4.5GB VRAM) leveraging Qwen 2.5 0.5B (Router), Qwen 2.5 Coder 1.5B (Code + SafeProbeAST), DeepSeek-R1 1.5B (Deliberative Reasoning), and Llama 3.2 1B (Synthesizer). Supports Hill Climbing unit isolation.",
+  "category_type": "Google_ADK_Frugal_Nano_Swarm",
+  "memory_footprint": "< 4.5 GB VRAM",
+  "models": {
+    "router": "qwen2.5:0.5b",
+    "code": "qwen2.5-coder:1.5b",
+    "reasoning": "deepseek-r1:1.5b",
+    "factual": "smollm2:1.7b",
+    "strategy": "qwen2.5:3b",
+    "synthesizer": "llama3.2:1b"
+  }
+}

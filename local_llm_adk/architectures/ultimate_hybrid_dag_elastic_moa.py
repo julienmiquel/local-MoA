@@ -17,6 +17,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class UltimateHybridDAGElasticMoAArchitecture(BaseCollectiveArchitecture):
@@ -30,10 +31,10 @@ class UltimateHybridDAGElasticMoAArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -60,7 +61,7 @@ class UltimateHybridDAGElasticMoAArchitecture(BaseCollectiveArchitecture):
             txt = res.get("response", "")
             w = self._get_weight(prop.get("competence_prior", 0.75))
             proposals_weighted.append((prop["model"], w, txt))
-            agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
         # Stage 2: Nitzan-Paroush Log-Odds Consensus Node
         node_2_cfg = cfg["dag_node_2_nitzan_paroush_consensus"]
@@ -89,7 +90,7 @@ class UltimateHybridDAGElasticMoAArchitecture(BaseCollectiveArchitecture):
         )
 
         for itm in [consensus_res, proof_res, critic_res]:
-            agent_failures.append({f for f in required_facts if f.lower() not in itm.get("response", "").lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in itm.get("response", "").lower()})
 
         # Stage 4: Certified Final Synthesis (Gemma 3n)
         node_4_cfg = cfg["dag_node_4_certified_synthesis"]
@@ -104,22 +105,22 @@ class UltimateHybridDAGElasticMoAArchitecture(BaseCollectiveArchitecture):
         # Stage 5: Completeness Sentinel Loop
         comp_cfg = cfg.get("dag_node_5_completeness_loop", {})
         if comp_cfg.get("enabled", True):
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = retrievers.get("hybrid", retrievers["dense"]).retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = retrievers.get("hybrid", retrievers["dense"]).retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=comp_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_checklist}",
                     temp=comp_cfg.get("temperature", 0.2),
                     max_tokens=comp_cfg.get("max_tokens", 500),
                 )
                 final_text = refine_res.get("response", final_text)
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

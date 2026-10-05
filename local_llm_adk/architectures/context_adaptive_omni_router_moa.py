@@ -27,6 +27,7 @@ from local_llm_adk.architectures.ast_gated_self_repairing_code_moa import ASTGat
 from local_llm_adk.architectures.master_grand_hybrid_moa import MasterGrandHybridMoA
 from local_llm_adk.architectures.anti_refusal_intent_reframer_moa import AntiRefusalIntentReFramerMoA
 from local_llm_adk.architectures.hierarchical_recursive_long_form_moa import HierarchicalRecursiveLongFormMoA
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
@@ -75,7 +76,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -100,7 +101,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
         # 2. Specialist Dispatch
         if routed_intent == "LONG_FORM":
             # Route LONG_FORM : Hierarchical Recursive Tree MoA (10k-100k tokens multi-chapter engine)
-            res = self.long_form_specialist._execute(prompt, retriever, required_facts)
+            res = self.long_form_specialist._execute(prompt, retriever)
             final_text = res.final_text
             iterations = res.iterations
             intermediate_traces.extend(res.intermediate_traces)
@@ -134,7 +135,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             raw_reasoning["dialogue_output"] = final_text
 
         elif routed_intent == "CODE":
-            res = self.code_specialist._execute(prompt, retriever, required_facts)
+            res = self.code_specialist._execute(prompt, retriever)
             final_text = res.final_text
             iterations = res.iterations
             intermediate_traces.append({
@@ -144,7 +145,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             })
 
         elif routed_intent == "SENSITIVE":
-            res = self.antirefusal_specialist._execute(prompt, retriever, required_facts)
+            res = self.antirefusal_specialist._execute(prompt, retriever)
             final_text = res.final_text
             iterations = res.iterations
             intermediate_traces.append({
@@ -154,7 +155,7 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             })
 
         elif routed_intent == "RICH":
-            res = self.rich_specialist._execute(prompt, retriever, required_facts)
+            res = self.rich_specialist._execute(prompt, retriever)
             final_text = res.final_text
             iterations = res.iterations
             intermediate_traces.extend(res.intermediate_traces)
@@ -188,9 +189,9 @@ class ContextAdaptiveOmniRouterMoA(BaseArchitecture):
             raw_reasoning["fast_path_output"] = final_text
 
         total_lat = round(time.perf_counter() - t0, 2)
-        required_facts = required_facts or []
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0 if required_facts else 95.0
+        prompt_checklist = prompt_checklist_from(prompt)
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0 if prompt_checklist else 95.0
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,

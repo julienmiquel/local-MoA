@@ -304,6 +304,7 @@ class SafeProbeHarness:
         "datetime",
         "typing",
         "dataclasses",
+        "re",
     }
 
     FORBIDDEN_CALLS = {

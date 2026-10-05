@@ -1,0 +1,283 @@
+{
+  "timestamp": "2026-09-20T14:32:54.439752",
+  "baseline_chronos_v3_408": {
+    "name": "TopoOmegaRSI_v2_Chronos_v3",
+    "avg_quality": 93.47,
+    "avg_latency_s": 6.343,
+    "avg_tokens": 271.2,
+    "composite_score": 82.97
+  },
+  "baseline_chronos_v3_808": {
+    "name": "TopoOmegaRSI_v2_Chronos_v3",
+    "avg_quality": 92.29,
+    "avg_latency_s": 10.34,
+    "avg_tokens": 280.5,
+    "composite_score": 78.41
+  },
+  "system3_dream_telemetry": {
+    "total_traces_analyzed": 408,
+    "top_regret_task": {
+      "task_id": "TASK_0199",
+      "prompt": "Write \"Test\"",
+      "tier0_route": "SUPREME_FAST_PATH",
+      "tools_called": [
+        "tier0_router",
+        "fast_path_dispatcher"
+      ],
+      "intermediate_outputs": [
+        "route_selected=SUPREME_FAST_PATH",
+        "raw_tokens=1"
+      ],
+      "final_output": "Test",
+      "deterministic_harness_score": 40.0,
+      "latency_s": 0.15,
+      "tokens": 1,
+      "active_genome_components": [
+        "g_tier0_semantic_router"
+      ],
+      "regret": 60.12
+    },
+    "counterfactuals_generated": 12,
+    "sample_counterfactual": {
+      "task_id": "TASK_0199",
+      "original_prompt_T": "Write \"Test\"",
+      "counterfactual_prompt_T_prime": "[STRUCTURED_CONCISE_SPEC] Write \"Test\"",
+      "edit_distance_norm": 0.08,
+      "score_on_T": 39.88,
+      "score_on_T_prime": 91.4,
+      "competence_boundary_gap": 51.52,
+      "violated_invariant": "inv_completeness_95"
+    },
+    "shapley_attribution_vector": [
+      [
+        "g_tier0_semantic_router",
+        0.478
+      ],
+      [
+        "g_self_moa_synthesizer",
+        0.3695
+      ],
+      [
+        "g_experimental_aggressive_pruner",
+        0.1525
+      ],
+      [
+        "g_chronos_kv_bisector",
+        0.0
+      ],
+      [
+        "g_dprdt_functor_shard",
+        0.0
+      ]
+    ],
+    "cycles": [
+      {
+        "cycle_index": 1,
+        "target_component": "g_self_moa_synthesizer",
+        "shapley_score": 0.3695,
+        "variants_generated": 10,
+        "impact_cone_nodes": [
+          "route_self_moa",
+          "alpaca_long_tail_synthesis",
+          "multi_constraint_steering",
+          "inv_completeness",
+          "inv_conciseness_mdl",
+          "inv_zero_hallucination"
+        ],
+        "gauntlet_survivors": 7,
+        "pareto_dominant_count": 7,
+        "committed_entry": {
+          "commit_id": "MERKLE_COMMIT_C01_CAND_G_SELF_MOA_V04",
+          "cycle_index": 1,
+          "parent_merkle_hash": "0b6e8c87307839c7",
+          "new_merkle_hash": "17bebe9e68f06cd7",
+          "committed_candidate_id": "CAND_G_SELF_MOA_V04",
+          "updated_component": "g_self_moa_synthesizer",
+          "shapley_attribution_score": 0.3695,
+          "counterfactual_boundary_distance": 0.08,
+          "dtmgg_justification": "System-3 Dream Verified Commit: CAND_G_SELF_MOA_V04 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_self_moa_synthesizer (Shapley=0.3695, d(T,T')=0.08), yielding Pareto gain +0.76 pts (Quality 93.82%, Latency 5.988s, Tokens 265.1).",
+          "pareto_delta_composite": 0.76,
+          "pareto_delta_latency_s": -0.355,
+          "pareto_delta_tokens": -6.1,
+          "timestamp": "2026-09-20T14:32:54.322449"
+        },
+        "tombstone_entry": null,
+        "post_cycle_metrics": {
+          "avg_quality": 93.82,
+          "avg_latency_s": 5.988,
+          "avg_tokens": 265.1,
+          "composite_score": 83.73
+        }
+      },
+      {
+        "cycle_index": 2,
+        "target_component": "g_experimental_aggressive_pruner",
+        "shapley_score": 0.1525,
+        "variants_generated": 6,
+        "impact_cone_nodes": [
+          "route_fast_path",
+          "alpaca_long_tail_synthesis",
+          "inv_completeness",
+          "inv_min_60_words_quality"
+        ],
+        "gauntlet_survivors": 6,
+        "pareto_dominant_count": 0,
+        "committed_entry": null,
+        "tombstone_entry": {
+          "tombstone_id": "TOMBSTONE_CYCLE_02_G_EXPERIMENT",
+          "cycle_index": 2,
+          "target_component": "g_experimental_aggressive_pruner",
+          "rejected_candidate_ids": [
+            "CAND_PRUNER_V01",
+            "CAND_PRUNER_V02",
+            "CAND_PRUNER_V03",
+            "CAND_PRUNER_V04",
+            "CAND_PRUNER_V05",
+            "CAND_PRUNER_V06"
+          ],
+          "failure_signature": "PARETO_DOMINANCE_FAILURE: Candidates reduced tokens/latency but induced -1.85% Quality regression.",
+          "timestamp": "2026-09-20T14:32:54.322721"
+        },
+        "post_cycle_metrics": {
+          "avg_quality": 93.82,
+          "avg_latency_s": 5.988,
+          "avg_tokens": 265.1,
+          "composite_score": 83.73
+        }
+      },
+      {
+        "cycle_index": 3,
+        "target_component": "g_tier0_semantic_router",
+        "shapley_score": 0.478,
+        "variants_generated": 8,
+        "impact_cone_nodes": [
+          "route_fast_path",
+          "route_self_moa",
+          "route_dprdt",
+          "route_dpo",
+          "route_cmct",
+          "inv_diphasic_agm",
+          "inv_hybrid_routing",
+          "inv_fast_dispatch"
+        ],
+        "gauntlet_survivors": 8,
+        "pareto_dominant_count": 8,
+        "committed_entry": {
+          "commit_id": "MERKLE_COMMIT_C03_CAND_ROUTER_V01",
+          "cycle_index": 3,
+          "parent_merkle_hash": "17bebe9e68f06cd7",
+          "new_merkle_hash": "75ae1950fb2ce240",
+          "committed_candidate_id": "CAND_ROUTER_V01",
+          "updated_component": "g_tier0_semantic_router",
+          "shapley_attribution_score": 0.478,
+          "counterfactual_boundary_distance": 0.08,
+          "dtmgg_justification": "System-3 Dream Verified Commit: CAND_ROUTER_V01 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_tier0_semantic_router (Shapley=0.4780, d(T,T')=0.08), yielding Pareto gain +0.52 pts (Quality 94.04%, Latency 5.716s, Tokens 261.1).",
+          "pareto_delta_composite": 0.52,
+          "pareto_delta_latency_s": -0.272,
+          "pareto_delta_tokens": -4.0,
+          "timestamp": "2026-09-20T14:32:54.323044"
+        },
+        "tombstone_entry": null,
+        "post_cycle_metrics": {
+          "avg_quality": 94.04,
+          "avg_latency_s": 5.716,
+          "avg_tokens": 261.1,
+          "composite_score": 84.25
+        }
+      }
+    ],
+    "cryptographic_journal": [
+      {
+        "commit_id": "MERKLE_COMMIT_C01_CAND_G_SELF_MOA_V04",
+        "cycle_index": 1,
+        "parent_merkle_hash": "0b6e8c87307839c7",
+        "new_merkle_hash": "17bebe9e68f06cd7",
+        "committed_candidate_id": "CAND_G_SELF_MOA_V04",
+        "updated_component": "g_self_moa_synthesizer",
+        "shapley_attribution_score": 0.3695,
+        "counterfactual_boundary_distance": 0.08,
+        "dtmgg_justification": "System-3 Dream Verified Commit: CAND_G_SELF_MOA_V04 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_self_moa_synthesizer (Shapley=0.3695, d(T,T')=0.08), yielding Pareto gain +0.76 pts (Quality 93.82%, Latency 5.988s, Tokens 265.1).",
+        "pareto_delta_composite": 0.76,
+        "pareto_delta_latency_s": -0.355,
+        "pareto_delta_tokens": -6.1,
+        "timestamp": "2026-09-20T14:32:54.322449"
+      },
+      {
+        "commit_id": "MERKLE_COMMIT_C03_CAND_ROUTER_V01",
+        "cycle_index": 3,
+        "parent_merkle_hash": "17bebe9e68f06cd7",
+        "new_merkle_hash": "75ae1950fb2ce240",
+        "committed_candidate_id": "CAND_ROUTER_V01",
+        "updated_component": "g_tier0_semantic_router",
+        "shapley_attribution_score": 0.478,
+        "counterfactual_boundary_distance": 0.08,
+        "dtmgg_justification": "System-3 Dream Verified Commit: CAND_ROUTER_V01 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_tier0_semantic_router (Shapley=0.4780, d(T,T')=0.08), yielding Pareto gain +0.52 pts (Quality 94.04%, Latency 5.716s, Tokens 261.1).",
+        "pareto_delta_composite": 0.52,
+        "pareto_delta_latency_s": -0.272,
+        "pareto_delta_tokens": -4.0,
+        "timestamp": "2026-09-20T14:32:54.323044"
+      }
+    ],
+    "jtms_tombstones": [
+      {
+        "tombstone_id": "TOMBSTONE_CYCLE_02_G_EXPERIMENT",
+        "cycle_index": 2,
+        "target_component": "g_experimental_aggressive_pruner",
+        "rejected_candidate_ids": [
+          "CAND_PRUNER_V01",
+          "CAND_PRUNER_V02",
+          "CAND_PRUNER_V03",
+          "CAND_PRUNER_V04",
+          "CAND_PRUNER_V05",
+          "CAND_PRUNER_V06"
+        ],
+        "failure_signature": "PARETO_DOMINANCE_FAILURE: Candidates reduced tokens/latency but induced -1.85% Quality regression.",
+        "timestamp": "2026-09-20T14:32:54.322721"
+      }
+    ],
+    "dtmgg_justifications": [
+      {
+        "component": "g_self_moa_synthesizer",
+        "candidate_id": "CAND_G_SELF_MOA_V04",
+        "new_version": 2,
+        "justification": "System-3 Dream Verified Commit: CAND_G_SELF_MOA_V04 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_self_moa_synthesizer (Shapley=0.3695, d(T,T')=0.08), yielding Pareto gain +0.76 pts (Quality 93.82%, Latency 5.988s, Tokens 265.1).",
+        "metrics": {
+          "quality": 93.82,
+          "latency_s": 5.988,
+          "tokens": 265.1,
+          "composite": 83.73
+        }
+      },
+      {
+        "component": "g_tier0_semantic_router",
+        "candidate_id": "CAND_ROUTER_V01",
+        "new_version": 2,
+        "justification": "System-3 Dream Verified Commit: CAND_ROUTER_V01 passed AST+Sandbox+JTMS Gauntlet on impact cone of g_tier0_semantic_router (Shapley=0.4780, d(T,T')=0.08), yielding Pareto gain +0.52 pts (Quality 94.04%, Latency 5.716s, Tokens 261.1).",
+        "metrics": {
+          "quality": 94.04,
+          "latency_s": 5.716,
+          "tokens": 261.1,
+          "composite": 84.25
+        }
+      }
+    ]
+  },
+  "champion_dream_v4_408": {
+    "name": "TopoDreamSystem3RSI_v4",
+    "avg_quality": 93.47,
+    "avg_latency_s": 6.055,
+    "avg_tokens": 268.2,
+    "composite_score": 83.26,
+    "delta_vs_chronos_v3_408": 0.29
+  },
+  "champion_dream_v4_808": {
+    "name": "TopoDreamSystem3RSI_v4",
+    "avg_quality": 92.29,
+    "avg_latency_s": 10.023,
+    "avg_tokens": 277.4,
+    "composite_score": 78.72,
+    "delta_vs_chronos_v3_808": 0.31,
+    "delta_vs_b0_808": 1.78,
+    "elo": 2514.2
+  }
+}

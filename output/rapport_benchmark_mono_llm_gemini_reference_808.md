@@ -2,7 +2,7 @@
 
 **Date du Rapport**: 2026-08-30 16:07:08  
 **Objectif**: Établir la référence étalon (Golden Reference Baseline) des modèles Frontier Mono-LLM avec raisonnement automatique (Thinking budget automatique) sur le benchmark complet AlpacaEval 2.0 (808 prompts).  
-**Infrastructure**: Google Vertex AI Mode (Project ID `customer-demo-01`, Location `global`, Application Default Credentials).  
+**Infrastructure**: Google Vertex AI Mode (Project ID `gcp-vertex-project`, Location `global`, Application Default Credentials).  
 **Configuration de Raisonnement**: `thinking_config=types.ThinkingConfig(thinking_budget=-1)` (Mode Thinking Automatique & Adaptatif).  
 
 ---
@@ -11,8 +11,8 @@
 
 | Modèle / Architecture | Type | Mode Thinking | Nombre Prompts | Latence Moyenne | Latence p50 | Longueur Moyenne (Mots) | Taux de Succès |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| **Gemini 3.1 Pro Preview** | Frontier Flagship Pro (Vertex AI `customer-demo-01`) | Auto Thinking | 808 | **16.309s** | **16.457s** | 505.9 mots | 100.0% |
-| **Gemini 3.7 Flash** | Frontier Mono-LLM (Vertex AI `customer-demo-01`) | Auto Thinking | 808 | **17.581s** | **16.26s** | 533.7 mots | 100.0% |
+| **Gemini 3.1 Pro Preview** | Frontier Flagship Pro (Vertex AI `gcp-vertex-project`) | Auto Thinking | 808 | **16.309s** | **16.457s** | 505.9 mots | 100.0% |
+| **Gemini 3.7 Flash** | Frontier Mono-LLM (Vertex AI `gcp-vertex-project`) | Auto Thinking | 808 | **17.581s** | **16.26s** | 533.7 mots | 100.0% |
 | **`topo_cosci_12_supreme`** | MoA Hybride Local (Apple Silicon) | Multi-Spécialiste Tri-Tier | 808 | 13.04s | 12.14s | 245.8 mots | 100.0% |
 | **`topo_cosci_11_adaptive`** | MoA Hybride Local (Apple Silicon) | Adaptatif 2-Tier | 808 | 10.26s | 7.15s | 212.4 mots | 100.0% |
 

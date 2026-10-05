@@ -13,6 +13,7 @@ A premier local multi-agent architecture designed to surpass frontier models
 from __future__ import annotations
 
 import math
+import re
 import time
 from typing import Any, Dict, List, Optional, Set
 
@@ -29,6 +30,22 @@ from local_llm_adk.context.extreme_context_engine import (
     TreatiseOutlineDAG,
 )
 from local_llm_adk.tools.tool_executor import LocalToolRegistry, ToolExecutionResult
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
+
+_PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _fill_template(template: str, **values: Any) -> str:
+    """Substitue uniquement les `{nom}` fournis ; le reste du gabarit est laissé tel quel.
+
+    Les gabarits Titan contiennent des exemples JSON littéraux (`<tool_call>{"tool": ...}`)
+    qui font planter `str.format` (KeyError '"tool"'). Passage unique : les valeurs
+    substituées (ex. un prompt contenant des accolades) ne sont jamais ré-interprétées.
+    """
+    return _PLACEHOLDER_RE.sub(
+        lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0),
+        template,
+    )
 
 
 class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
@@ -51,7 +68,6 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
         *args,
         task_id: str = "titan_task",
         prompt: Optional[str] = None,
-        required_facts: Optional[List[str]] = None,
         complexity: str = "Critical",
         retrievers: Optional[Dict[str, Any]] = None,
         **kwargs,
@@ -61,14 +77,14 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
         elif len(args) == 2:
             task_id, prompt = args[0], args[1]
         elif len(args) == 3:
-            task_id, prompt, required_facts = args[0], args[1], args[2]
+            task_id, prompt, _ = args[0], args[1], args[2]
         elif len(args) == 4:
-            task_id, prompt, required_facts, complexity = args[0], args[1], args[2], args[3]
+            task_id, prompt, _, complexity = args[0], args[1], args[2], args[3]
         elif len(args) >= 5:
-            task_id, prompt, required_facts, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
+            task_id, prompt, _, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
 
         prompt = prompt or ""
-        required_facts = required_facts or []
+        prompt_checklist = prompt_checklist_from(prompt)
         retrievers = retrievers or {}
 
         t0 = time.perf_counter()
@@ -111,7 +127,8 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
                 "prompt_template",
                 "Contexte RAG : {ctx}\nQuestion : {prompt}\nDéveloppe avec outils <tool_call> si calcul requis :",
             )
-            p_prompt = p_template.format(
+            p_prompt = _fill_template(
+                p_template,
                 ctx=ctx[:300],
                 prompt=prompt,
                 id=prop.get("id", f"titan_p{idx}"),
@@ -131,7 +148,7 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
             executed_tools.extend(tool_results)
 
             proposals.append(augmented_text)
-            agent_failures.append({f for f in required_facts if f.lower() not in augmented_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in augmented_text.lower()})
 
             # Nitzan-Paroush Log-Odds weight
             p_i = prop.get("accuracy_prior", 0.92)
@@ -176,7 +193,8 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
             "Réponse finale d'excellence :"
         )
 
-        synth_prompt = synth_tpl.format(
+        synth_prompt = _fill_template(
+            synth_tpl,
             weighted_draft=weighted_draft,
             drafts=weighted_draft,
             ctx=ctx,
@@ -196,20 +214,21 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
         # ---------------------------------------------------------
         sent_cfg = layers.get("completeness_sentinel", {})
         if sent_cfg.get("enabled", True):
-            missed_facts = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_facts:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = active_retriever.retrieve(f"Points critiques manquants: {' '.join(missed_facts)}", top_k=1) if active_retriever else []
+                gap_chunks = active_retriever.retrieve(f"Points critiques manquants: {' '.join(missed_checklist)}", top_k=1) if active_retriever else []
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
 
                 sent_tpl = sent_cfg.get(
                     "prompt_template",
                     "{final_text}\nComplément contextuel : {gap_ctx}\nIntègre impérativement les faits requis : {missed_final}",
                 )
-                sent_prompt = sent_tpl.format(
+                sent_prompt = _fill_template(
+                    sent_tpl,
                     final_text=final_text,
                     gap_ctx=gap_ctx,
-                    missed_final=missed_facts,
+                    missed_final=", ".join(missed_checklist),
                 )
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", synth_model),
@@ -225,7 +244,7 @@ class TitanExtremeMoAEngine(BaseCollectiveArchitecture):
             task_id=task_id,
             prompt=prompt,
             synthesized_text=final_text,
-            required_facts=required_facts,
+            required_facts=prompt_checklist,
             citations=citations,
             agent_failures=agent_failures,
             iterations_count=iterations,

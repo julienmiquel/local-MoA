@@ -17,7 +17,9 @@ Pipeline Flow:
 
 from __future__ import annotations
 
+import logging
 import math
+import os
 import time
 from typing import Any, Dict, List, Optional
 
@@ -26,6 +28,7 @@ from local_llm_adk.architectures.base_architecture import (
     BaseCollectiveArchitecture,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 def safe_format(template_str: str, **kwargs) -> str:
@@ -36,8 +39,68 @@ def safe_format(template_str: str, **kwargs) -> str:
     return res
 
 
+# Clés de couche effectivement interprétées par execute() (toute autre clé est ignorée).
+PROPOSER_KEYS = ("heterogeneous_proposers", "proposers", "cot_streams", "dynamic_proposers",
+                 "nano_cot_draft_swarm", "tier_2_speculative_swarm")
+REASONER_KEYS = ("lemma_prover", "cot_generator", "tier_3_deep_reasoner")
+VOTER_KEYS = ("dag_intermediate_voter", "arbitrator", "cot_unifier", "speculative_skeleton_builder")
+SYNTH_KEYS = ("certified_synthesizer", "speculative_target_editor", "master_synthesizer", "final_synthesizer",
+              "adaptive_aggregator", "synthesizer", "mono_model")
+FAST_KEYS = ("tier_1_fast_path", "tier_1_fast_nano")
+SENTINEL_KEYS = ("completeness_sentinel", "sentinel_loop")
+OTHER_KEYS = ("logprob_weighting", "credibility_weighting", "tier_2_deliberative_cot")
+RECOGNIZED_LAYER_KEYS = frozenset(PROPOSER_KEYS + REASONER_KEYS + VOTER_KEYS + SYNTH_KEYS + FAST_KEYS
+                                  + SENTINEL_KEYS + OTHER_KEYS)
+_logger = logging.getLogger(__name__)
+_WARNED_TAGS: set = set()
+
+
+def audit_layers(config: Dict[str, Any]) -> Dict[str, Any]:
+    """Pipeline RÉELLEMENT exécuté par le moteur pour une config (échecs bruyants, rapport 2026-09-27).
+
+    `degenerate` = aucun proposeur NI synthétiseur reconnu → un seul appel au synthétiseur par défaut.
+    """
+    layers = config.get("layers") or {}
+    keys = set(layers.keys())
+    has = lambda group: any(k in keys for k in group)  # noqa: E731
+    stages = [name for name, group in (("fast_path", FAST_KEYS), ("proposers", PROPOSER_KEYS),
+                                       ("reasoner", REASONER_KEYS), ("voter", VOTER_KEYS),
+                                       ("synthesizer", SYNTH_KEYS), ("sentinel", SENTINEL_KEYS)) if has(group)]
+    unrecognized = sorted(keys - RECOGNIZED_LAYER_KEYS)
+    return {
+        "effective_stages": stages,
+        "unrecognized_layers": unrecognized,
+        "degenerate": not has(PROPOSER_KEYS) and not has(SYNTH_KEYS) and not has(REASONER_KEYS),
+        "default_synthesizer": not has(SYNTH_KEYS),
+    }
+
+
+def strict_layers() -> bool:
+    return str(os.environ.get("MOA_STRICT_LAYERS", "0")).strip().lower() in ("1", "true", "yes", "on")
+
+
 class DeclarativeMoAEngine(BaseCollectiveArchitecture):
     """Universal Declarative MoA Architecture Engine (Option A)."""
+
+    def layer_audit(self) -> Dict[str, Any]:
+        """Audit mis en cache ; avertit une fois par tag si des couches sont ignorées ; lève en mode strict."""
+        audit = getattr(self, "_layer_audit_cache", None)
+        if audit is None:
+            audit = audit_layers(self.config)
+            self._layer_audit_cache = audit
+        problem = audit["unrecognized_layers"] or audit["degenerate"]
+        if problem and strict_layers():
+            raise ValueError(
+                f"[{self.architecture_tag}] config non exécutable fidèlement par DeclarativeMoAEngine : couches ignorées "
+                f"{audit['unrecognized_layers']} ; étapes réelles {audit['effective_stages'] or ['synthèse par défaut seule']}"
+                f"{' (DÉGÉNÉRÉE : un seul appel au synthétiseur par défaut)' if audit['degenerate'] else ''}. "
+                f"MOA_STRICT_LAYERS=0 pour exécuter quand même.")
+        if problem and self.architecture_tag not in _WARNED_TAGS:
+            _WARNED_TAGS.add(self.architecture_tag)
+            _logger.warning("[%s] couches ignorées par DeclarativeMoAEngine : %s ; étapes réelles : %s%s",
+                            self.architecture_tag, audit["unrecognized_layers"], audit["effective_stages"],
+                            " — DÉGÉNÉRÉE (1 appel au synthétiseur par défaut)" if audit["degenerate"] else "")
+        return audit
 
     def _should_fast_path_exit(self, prompt: str, complexity: str) -> bool:
         """Determines if a query qualifies for early-exit fast-path routing."""
@@ -54,7 +117,6 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         *args,
         prompt: Optional[str] = None,
         task_id: str = "default_task",
-        required_facts: Optional[List[str]] = None,
         complexity: str = "Medium",
         retrievers: Optional[Dict[str, Any]] = None,
         **kwargs,
@@ -65,14 +127,15 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         elif len(args) == 2:
             task_id, prompt = args[0], args[1]
         elif len(args) == 3:
-            task_id, prompt, required_facts = args[0], args[1], args[2]
+            task_id, prompt, _ = args[0], args[1], args[2]
         elif len(args) == 4:
-            task_id, prompt, required_facts, complexity = args[0], args[1], args[2], args[3]
+            task_id, prompt, _, complexity = args[0], args[1], args[2], args[3]
         elif len(args) >= 5:
-            task_id, prompt, required_facts, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
+            task_id, prompt, _, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
 
         prompt = prompt or ""
-        required_facts = required_facts or []
+        audit = self.layer_audit()
+        prompt_checklist = prompt_checklist_from(prompt)
 
         t0 = time.perf_counter()
         citations: List[str] = []
@@ -119,6 +182,7 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
                 iterations_count=iterations,
                 proposers_count=1,
                 proposals=[final_text],
+                metadata={"layer_audit": audit, "routed_category": "FAST_PATH"},
             )
 
         # ---------------------------------------------------------
@@ -292,8 +356,8 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
         n_proposers = max(1, len(proposals))
         total_lat = round(time.perf_counter() - t0, 2)
 
-        matched = [f for f in required_facts if f.lower() in final_text.lower()] if required_facts else []
-        completeness = ((len(matched) / max(1, len(required_facts))) * 100.0) if required_facts else 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()] if prompt_checklist else []
+        completeness = ((len(matched) / max(1, len(prompt_checklist))) * 100.0) if prompt_checklist else 100.0
         final_score = completeness
 
         return ArchitectureOutput(
@@ -308,4 +372,5 @@ class DeclarativeMoAEngine(BaseCollectiveArchitecture):
             completeness_percent=round(completeness, 1),
             grounding_percent=round(completeness, 1),
             task_id=task_id,
+            metadata={"layer_audit": audit},
         )

@@ -30,6 +30,7 @@ from local_llm_adk.rag.retrievers import (
     GraphEntityRetriever,
     HybridRRFRetriever,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 @dataclass
@@ -138,9 +139,9 @@ class SuperMoAEngine:
         arch_tag: str,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
-        complexity: str,
+        complexity: str, **_legacy_kwargs,
     ) -> SuperMoAExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -169,7 +170,7 @@ class SuperMoAEngine:
                 res = self._query_ollama(m_id, f"{role}\nContexte: {ctx}\nQuestion: {prompt}", max_tokens=300)
                 txt = res.get("response", "")
                 proposals.append(txt)
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
             synth_prompt = (
                 f"Agrège ces {len(proposals)} perspectives en 1 réponse définitive :\n"
@@ -180,12 +181,12 @@ class SuperMoAEngine:
             final_text = synth_res.get("response", "")
 
             # Phase 5: Completeness Loop
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = self.hybrid_retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = self.hybrid_retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
-                refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément: {gap_ctx}\nIntègre: {missed_final}")
+                refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément: {gap_ctx}\nIntègre: {missed_checklist}")
                 final_text = refine_res.get("response", final_text)
 
         # ======================================================================
@@ -199,7 +200,7 @@ class SuperMoAEngine:
                 citations.append(chunk.chunk.chunk_id)
             res = self._query_ollama("gemma3n:latest", f"Contexte:\n{ctx}\n\nQuestion: {prompt}", max_tokens=500)
             final_text = res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in final_text.lower()})
 
         # ======================================================================
         # 3. 🌟 NOUVEAU : Topo 1 + Vote Pondéré par Crédibilité Nitzan-Paroush
@@ -222,7 +223,7 @@ class SuperMoAEngine:
                 txt = res.get("response", "")
                 weight = self.get_nitzan_paroush_weight(m_id)
                 proposals_weighted.append((m_id, weight, txt))
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
             # Nitzan-Paroush Weighted Synthesis
             weighted_context = "\n\n".join(
@@ -238,12 +239,12 @@ class SuperMoAEngine:
             final_text = synth_res.get("response", "")
 
             # Completeness Loop
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = self.hybrid_retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = self.hybrid_retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
-                refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}")
+                refine_res = self._query_ollama("gemma3n:latest", f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_checklist}")
                 final_text = refine_res.get("response", final_text)
 
         # ======================================================================
@@ -270,8 +271,8 @@ class SuperMoAEngine:
             )
             txt_j = judge_res.get("response", "")
 
-            agent_failures.append({f for f in required_facts if f.lower() not in txt_g.lower()})
-            agent_failures.append({f for f in required_facts if f.lower() not in txt_j.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_g.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_j.lower()})
 
             # Reconcile using Nitzan-Paroush weights
             final_res = self._query_ollama(
@@ -307,7 +308,7 @@ class SuperMoAEngine:
             txt_d = delib_node_3.get("response", "")
 
             for itm in [p1_q, p1_l, vote_sub_claims, delib_node_3]:
-                agent_failures.append({f for f in required_facts if f.lower() not in itm.get("response", "").lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in itm.get("response", "").lower()})
 
             # DAG Node 4: Final Synthesis & Completeness Verification
             c = self.hybrid_retriever.retrieve(prompt, 1)
@@ -340,8 +341,8 @@ class SuperMoAEngine:
             stage2 = self._query_ollama("deepseek-r1:1.5b", f"DAG Stage 2 (Vote et Validation des Lemmes):\n{txt_s1[:300]}", max_tokens=300)
             txt_s2 = stage2.get("response", "")
 
-            agent_failures.append({f for f in required_facts if f.lower() not in txt_s1.lower()})
-            agent_failures.append({f for f in required_facts if f.lower() not in txt_s2.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_s1.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_s2.lower()})
 
             # DAG Stage 3: Final Certified Output
             stage3 = self._query_ollama("gemma3n:latest", f"DAG Stage 3 (Génération Certifiée):\nLemmes validés: {txt_s2[:300]}\nQuestion: {prompt}", max_tokens=500)
@@ -359,7 +360,7 @@ class SuperMoAEngine:
 
             for b in [b1, b2, b3]:
                 txt = b.get("response", "")
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
             # Final Self-Synthesis on DeepSeek-R1
             synth_r1 = self._query_ollama(
@@ -381,7 +382,7 @@ class SuperMoAEngine:
 
             for b in [b1, b2, b3]:
                 txt = b.get("response", "")
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
             # Final Compact Synthesis
             synth_lfm = self._query_ollama(
@@ -402,7 +403,7 @@ class SuperMoAEngine:
 
             for b in [branch_1, branch_2, branch_3]:
                 txt = b.get("response", "")
-                agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+                agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
             synth_res = self._query_ollama("gemma3n:latest", f"Auto-Synthèse Gemma :\n{branch_1.get('response','')[:250]}\n{branch_2.get('response','')[:250]}\n{branch_3.get('response','')[:250]}\nQuestion: {prompt}", max_tokens=450)
             final_text = synth_res.get("response", "")
@@ -414,13 +415,13 @@ class SuperMoAEngine:
             n_proposers = 1
             res = self._query_ollama("gemma3n:latest", prompt, max_tokens=450)
             final_text = res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in final_text.lower()})
 
         total_lat = round(time.perf_counter() - t0, 2)
 
         # Metric evaluations
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower():

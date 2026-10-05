@@ -1,0 +1,113 @@
+{
+  "n_common": 382,
+  "members": [
+    "qwen2.5:7b",
+    "gemma3n:e4b",
+    "qwen2.5:3b",
+    "qwen3.8:27b-q4_K_M"
+  ],
+  "judge_sig": "gemini__gemini-3.8-flash__t0__ref2",
+  "ref12_objcat": 68.912,
+  "member_objcat": {
+    "qwen2.5:7b": 68.541,
+    "gemma3n:e4b": 72.807,
+    "qwen2.5:3b": 61.642,
+    "qwen3.8:27b-q4_K_M": 47.516
+  },
+  "oracle_objcat": 81.12,
+  "oracle_gain_vs_ref12": 12.208,
+  "oracle_share_by_member": {
+    "gemma3n:e4b": 163,
+    "qwen2.5:7b": 98,
+    "qwen2.5:3b": 94,
+    "qwen3.8:27b-q4_K_M": 27
+  },
+  "pair_oracles": {
+    "qwen2.5:7b+gemma3n:e4b": {
+      "oracle": 78.287,
+      "beta_cofail_Q<60": 0.1257
+    },
+    "qwen2.5:7b+qwen2.5:3b": {
+      "oracle": 72.595,
+      "beta_cofail_Q<60": 0.2068
+    },
+    "qwen2.5:7b+qwen3.8:27b-q4_K_M": {
+      "oracle": 72.832,
+      "beta_cofail_Q<60": 0.1257
+    },
+    "gemma3n:e4b+qwen2.5:3b": {
+      "oracle": 76.774,
+      "beta_cofail_Q<60": 0.1492
+    },
+    "gemma3n:e4b+qwen3.8:27b-q4_K_M": {
+      "oracle": 76.362,
+      "beta_cofail_Q<60": 0.1178
+    },
+    "qwen2.5:3b+qwen3.8:27b-q4_K_M": {
+      "oracle": 69.938,
+      "beta_cofail_Q<60": 0.1466
+    }
+  },
+  "static_table": {
+    "GENERAL": {
+      "best": "gemma3n:e4b",
+      "n": 286,
+      "objcat_by_member": {
+        "qwen2.5:7b": 65.671,
+        "gemma3n:e4b": 70.257,
+        "qwen2.5:3b": 60.448,
+        "qwen3.8:27b-q4_K_M": 40.504
+      },
+      "ref12_objcat": 65.484
+    },
+    "RESEARCH": {
+      "best": "gemma3n:e4b",
+      "n": 65,
+      "objcat_by_member": {
+        "qwen2.5:7b": 78.317,
+        "gemma3n:e4b": 83.306,
+        "qwen2.5:3b": 65.181,
+        "qwen3.8:27b-q4_K_M": 69.057
+      },
+      "ref12_objcat": 81.072
+    },
+    "LONG_DOC": {
+      "best": "gemma3n:e4b",
+      "n": 12,
+      "objcat_by_member": {
+        "qwen2.5:7b": 72.516,
+        "gemma3n:e4b": 76.133,
+        "qwen2.5:3b": 63.832,
+        "qwen3.8:27b-q4_K_M": 62.096
+      },
+      "ref12_objcat": 75.195
+    },
+    "CODE": {
+      "best": "qwen2.5:7b",
+      "n": 19,
+      "objcat_by_member": {
+        "qwen2.5:7b": 75.794,
+        "gemma3n:e4b": 73.169,
+        "qwen2.5:3b": 66.128,
+        "qwen3.8:27b-q4_K_M": 70.151
+      },
+      "ref12_objcat": 74.946
+    }
+  },
+  "static_table_objcat": 72.937,
+  "static_table_gain_vs_ref12": 4.025,
+  "learned_router_objcat_cv5": 68.289,
+  "learned_router_share_of_oracle_gain": -0.051,
+  "H-20261003-01_criterion": {
+    "oracle_ge_ref12_plus_3": true,
+    "learned_ge_30pct": false
+  },
+  "disagreement_auroc_ref12_fail": 0.6333,
+  "escalation_threshold": {
+    "disagreement_ge": 0.8182,
+    "rate": 0.202,
+    "fail_rate_escalated": 0.416,
+    "fail_rate_kept": 0.2
+  },
+  "escalate_to_27b_sim_objcat": 65.881
+}

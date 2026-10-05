@@ -18,6 +18,7 @@ from local_llm_adk.architectures.base_architecture import (
 
 
 from local_llm_adk.tools.llm_complexity_classifier import LLMComplexityClassifier
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture):
@@ -30,10 +31,10 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -61,7 +62,7 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
                 max_tokens=nano_cfg.get("max_tokens", 250),
             )
             final_text = res.get("response", "")
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in final_text.lower()})
             n_props = 1
 
         # TIER 2 & 3: Speculative Swarm + Deep Reasoner + Sentinel Loop
@@ -115,10 +116,10 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
             # Stage D: Completeness Sentinel Loop
             sent_cfg = cfg.get("completeness_sentinel", {})
             if sent_cfg.get("enabled", True):
-                missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-                if missed_final:
+                missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+                if missed_checklist:
                     iterations += 1
-                    gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                    gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                     gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                     sent_template = sent_cfg.get(
                         "prompt_template",
@@ -127,7 +128,7 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
                     sent_prompt = sent_template.format(
                         final_text=final_text,
                         gap_ctx=gap_ctx,
-                        missed_final=missed_final,
+                        missed_final=missed_checklist,
                     )
                     refine_res = query_local_ollama(
                         model=sent_cfg.get("refiner_model", "gemma3n:latest"),
@@ -137,13 +138,13 @@ class MasterEntropyGatedSpeculativeHybridArchitecture(BaseCollectiveArchitecture
                     )
                     final_text = refine_res.get("response", final_text)
 
-            agent_failures.append({f for f in required_facts if f.lower() not in drafts[0].lower()})
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in drafts[0].lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in final_text.lower()})
             n_props = 3
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

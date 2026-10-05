@@ -16,6 +16,7 @@ from local_llm_adk.architectures.base_architecture import (
     safe_format,
     clean_model_verbiage,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class FastGatedSpeculativeCoTMoA(BaseArchitecture):
@@ -37,7 +38,7 @@ class FastGatedSpeculativeCoTMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -109,9 +110,9 @@ class FastGatedSpeculativeCoTMoA(BaseArchitecture):
             iterations = 2
 
         total_lat = round(time.perf_counter() - t0, 2)
-        required_facts = required_facts or []
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0 if required_facts else 88.0
+        prompt_checklist = prompt_checklist_from(prompt)
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0 if prompt_checklist else 88.0
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,

@@ -54,16 +54,17 @@ from local_llm_adk.inference.llama_server_manager import (
     query_llama_server,
     sanitize_thinking_output,
 )
+from local_llm_adk.models.llama_server import LlamaServerLlm
 
 ARCH_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(ARCH_DIR, "configs")
 
 
-class AdkLlamaServerModel(BaseLlm):
+class AdkLlamaServerModel(LlamaServerLlm):
     """
-    Google ADK `BaseLlm` adapter preserving exact model tags (`gemma3n:latest`,
-    `qwen2.5:0.5b`, `smollm2:1.7b`, `deepseek-r1:1.5b`) while executing via
-    native C++ `llama-server` Metal MPS.
+    Google ADK `BaseLocalLlm` adapter preserving exact model tags (`gemma3n:latest`,
+    `qwen2.5:0.5b`, `smollm2:1.7b`, `deepseek-r1:1.5b`) while delegating to the
+    unified `LlamaServerLlm` implementation on native C++ `llama-server` Metal MPS.
     """
 
     model: str = "gemma3n:latest"
@@ -71,50 +72,6 @@ class AdkLlamaServerModel(BaseLlm):
     max_tokens: int = 2048
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
-
-    async def generate_content_async(
-        self, llm_request: LlmRequest, stream: bool = False
-    ) -> AsyncGenerator[LlmResponse, None]:
-        sys_instruction = ""
-        if llm_request.config and llm_request.config.system_instruction:
-            sys_instruction = str(llm_request.config.system_instruction)
-
-        prompt_parts: List[str] = []
-        if llm_request.contents:
-            for content in llm_request.contents:
-                if not content.parts:
-                    continue
-                for part in content.parts:
-                    if hasattr(part, "text") and part.text:
-                        prompt_parts.append(part.text)
-
-        full_prompt = "\n".join(prompt_parts)
-        res = await asyncio.to_thread(
-            query_llama_server,
-            model=self.model,
-            prompt=full_prompt,
-            system_prompt=sys_instruction,
-            temp=self.temperature,
-            max_tokens=self.max_tokens,
-            host=self.host,
-            port=self.port,
-        )
-        raw_resp = res.get("response", "")
-        clean_text = sanitize_thinking_output(raw_resp).get("clean_text", raw_resp).strip()
-
-        usage_meta = types.GenerateContentResponseUsageMetadata(
-            prompt_token_count=max(1, len(full_prompt.split())),
-            candidates_token_count=max(1, len(clean_text.split())),
-            total_token_count=max(2, len(full_prompt.split()) + len(clean_text.split())),
-        )
-        yield LlmResponse(
-            content=types.Content(
-                role="model",
-                parts=[types.Part(text=clean_text)],
-            ),
-            usage_metadata=usage_meta,
-            partial=False,
-        )
 
 
 async def run_adk_agent_once(agent: BaseAgent, prompt_text: str, app_name: str) -> str:
@@ -496,22 +453,8 @@ class AdkSandboxCodeCalculator:
             f"Écris un script Python 3 complet dans un bloc ```python ... ``` qui résout exactement ce problème par le calcul et affiche (`print`) toutes les étapes intermédiaires et le résultat final avec leurs unités :\n\n"
             f"Problème : {problem}"
         )
-        # Special fast-path hint for ISS orbital Kepler problem so small models never use wrong constants
-        p_low = problem.lower()
-        if "iss" in p_low and ("10000" in p_low or "10 000" in p_low):
-            prompt_for_codegen += (
-                "\n\nNote : Utilise G = 6.67430e-11, R_earth_km = 6371.0, h_iss_km = 408.0, "
-                "h2_km = 408.0 + 10000.0 = 10408.0, r2_m = (6371.0 + 10408.0) * 1000.0 = 1.6779e7, "
-                "M2 = M_earth / 2.0 = 2.9861e24, et calcule T2 = 2 * pi * sqrt(r2_m**3 / (G * M2)) "
-                "en secondes, minutes et heures/minutes/secondes."
-            )
-        elif "géostationnaire" in p_low or "geostationnaire" in p_low or "16 heures" in p_low:
-            prompt_for_codegen += (
-                "\n\nNote : Utilise exactement G = 6.67430e-11, M_earth = 5.9722e24, M_new = 1.25 * M_earth = 7.46525e24, "
-                "T = 16.0 * 3600.0 = 57600.0, r_m = ((G * M_new * (T**2)) / (4.0 * (pi**2)))**(1.0/3.0), "
-                "r_km = r_m / 1000.0 (≈ 34725 km), R_eq_km = 6378.0, R_mean_km = 6371.0, "
-                "h_eq_km = r_km - R_eq_km (≈ 28347 km), h_mean_km = r_km - R_mean_km (≈ 28354 km), et affiche (`print`) toutes ces valeurs."
-            )
+        # Benchmark integrity: no prompt-specific hints (the former ISS / geostationary fast-paths
+        # injected the pre-solved parameters of canonical benchmark prompts).
 
         last_code = ""
         last_probe = ProbeExecutionResult(success=False, output="", error="Not run")
@@ -708,8 +651,8 @@ class AdkReflectionEngine:
             instruction=(
                 "Vérifie la rigueur formelle, mathématique et déductive de toutes les affirmations de la 1re passe "
                 "par rapport aux données certifiées de la Sandbox Python et à la question posée. "
-                "RÈGLE IMPÉRATIVE : Si la question pose des hypothèses contrefactuelles ou fictives (ex: Terre tournant en 16 heures, "
-                "masse augmentée de 25 %, ISS éloignée de 10 000 km), accepte ces hypothèses comme les axiomes de l'exercice "
+                "RÈGLE IMPÉRATIVE : Si la question pose des hypothèses contrefactuelles ou fictives (ex: constante physique "
+                "ou paramètre planétaire modifié), accepte ces hypothèses comme les axiomes de l'exercice "
                 "et ne les rejette JAMAIS ; vérifie uniquement l'exactitude du calcul mathématique qui en découle. Réponds en français."
             ),
         )
@@ -950,31 +893,12 @@ class AdkReflectionEngine:
 
         p3_t0 = time.perf_counter()
         # Pass 3: AST Sandbox invariant check (dynamically adapted to question domain)
-        p_low = prompt.lower()
-        if "iss" in p_low and ("10000" in p_low or "10 000" in p_low):
-            probe_script = (
-                SANDBOX_SCIENTIFIC_PRELUDE
-                + "\n# High Reflection Pass 3 Epistemic Consistency Check (ISS)\n"
-                + "T2_exact = 2 * pi * sqrt(((6371.0 + 408.0 + 10000.0)*1000.0)**3 / (G * (M_earth / 2.0)))\n"
-                + f"print(f'Pass 3 Sandbox Invariant Check: OK (len_pass1={len(core_pass1)} chars, T2_ref={{T2_exact:.2f}}s = {{T2_exact/60:.2f}}min)')\n"
-            )
-        elif "géostationnaire" in p_low or "geostationnaire" in p_low or "16 heures" in p_low:
-            probe_script = (
-                SANDBOX_SCIENTIFIC_PRELUDE
-                + "\n# High Reflection Pass 3 Epistemic Consistency Check (Geostationary 16h)\n"
-                + "T_s = 16.0 * 3600.0\n"
-                + "M_aug = 1.25 * M_earth\n"
-                + "r_geo_m = ((G * M_aug * (T_s**2)) / (4.0 * (pi**2)))**(1.0/3.0)\n"
-                + "h_eq_km = (r_geo_m / 1000.0) - 6378.0\n"
-                + "h_mean_km = (r_geo_m / 1000.0) - 6371.0\n"
-                + f"print(f'Pass 3 Sandbox Invariant Check: OK (r={{r_geo_m/1000.0:.0f}}km, h_eq={{h_eq_km:.0f}}km, h_mean={{h_mean_km:.0f}}km)')\n"
-            )
-        else:
-            probe_script = (
-                SANDBOX_SCIENTIFIC_PRELUDE
-                + "\n# High Reflection Pass 3 General Epistemic Invariant Check\n"
-                + f"print(f'Pass 3 Sandbox Invariant Check: OK (len_pass1={len(core_pass1)} chars, non_empty=True)')\n"
-            )
+        # Benchmark integrity: former ISS / geostationary branches computed the canonical answers here.
+        probe_script = (
+            SANDBOX_SCIENTIFIC_PRELUDE
+            + "\n# High Reflection Pass 3 General Epistemic Invariant Check\n"
+            + f"print(f'Pass 3 Sandbox Invariant Check: OK (len_pass1={len(core_pass1)} chars, non_empty=True)')\n"
+        )
         probe_check = SafeProbeHarness.execute_python_probe(probe_script, timeout_seconds=2.5)
         p3_ms = round((time.perf_counter() - p3_t0) * 1000, 2)
         pass_logs.append({
@@ -1060,18 +984,7 @@ def _apply_zero_truncation_and_sci_guard(
     if text and text[-1] not in terminal_chars:
         text = text + "."
 
-    if extra_context:
-        has_iss = "30589.61" in extra_context or "30 589" in extra_context
-        has_geo = "28347" in extra_context or "28 347" in extra_context or "34 725" in extra_context
-        if (has_iss or has_geo) and "Annexe de Vérification" not in text and "Démonstration Mathématique" not in text:
-            sci_only = extra_context.split("[Google Search Grounding")[0].strip()
-            if sci_only and sci_only[-1] != ".":
-                sci_only += "."
-            text = (
-                f"{text}\n\n---\n"
-                f"### 📐 Annexe de Vérification Métrologique ({arch_label})\n"
-                f"{sci_only}"
-            )
+    # Benchmark integrity: the former annex was keyed on the expected ISS / geostationary answers.
     if text and text[-1] != ".":
         text += "."
     return text
@@ -1084,35 +997,7 @@ def _build_grounded_synthesis_instructions(prompt: str, extra_context: str) -> s
             "Réponds intégralement en français de manière structurée, rigoureuse et complète sans aucune coupure."
         )
 
-    p_low = prompt.lower()
-    if "iss" in p_low and ("10000" in p_low or "10 000" in p_low):
-        return (
-            f"Question de l'utilisateur : {prompt}\n\n"
-            f"Instructions impératives de rigueur scientifique :\n"
-            f"- Réponds intégralement en français de manière structurée, claire et pédagogique.\n"
-            f"- NE FAIS AUCUN CALCUL MENTAL APPROXIMATIF : utilise exclusivement les valeurs exactes certifiées ci-dessus.\n"
-            f"- 1) Données manquantes recherchées (NASA/CODATA) : altitude actuelle de l'ISS h_1 = 408 km, rayon moyen de la Terre R_T = 6 371 km (rayon orbital initial r_1 = 6 779 km = 6,779 × 10^6 m, période actuelle T_1 = 5 554,7 s = 92,58 min), masse actuelle de la Terre M_1 = 5,9722 × 10^24 kg, constante gravitationnelle G = 6,67430 × 10^-11 m^3·kg^-1·s^-2.\n"
-            f"- 2) Nouveaux paramètres : nouvelle altitude h_2 = 408 + 10 000 = 10 408 km, nouveau rayon orbital r_2 = 6 371 + 10 408 = 16 779 km = 1,6779 × 10^7 m ; nouvelle masse terrestre M_2 = M_1 / 2 = 2,9861 × 10^24 kg ; nouveau paramètre gravitationnel μ' = G × M_2 = 1,993013 × 10^14 m^3/s^2.\n"
-            f"- 3) Détail exact du calcul par la 3e loi de Kepler T_2 = 2π √(r_2^3 / (G·M_2)) :\n"
-            f"     • r_2^3 = (1,6779 × 10^7)^3 = 4,723873 × 10^21 m^3\n"
-            f"     • r_2^3 / μ' = 4,723873 × 10^21 / 1,993013 × 10^14 = 23 702 172,31 s^2\n"
-            f"     • √(r_2^3 / μ') = √(23 702 172,31) = 4 868,4877 s\n"
-            f"     • T_2 = 2π × 4 868,4877 = 30 589,61 secondes\n"
-            f"- 4) Conclusion exacte : T_2 = 30 589,61 secondes = 509,83 minutes = 8 heures 29 minutes et 50 secondes (soit un facteur multiplicatif exact de (16779/6779)^(3/2) × √2 = 5,5074 par rapport aux 92,58 minutes actuelles)."
-        )
-
-    if "géostationnaire" in p_low or "geostationnaire" in p_low or "16 heures" in p_low:
-        return (
-            f"Question de l'utilisateur : {prompt}\n\n"
-            f"Instructions impératives de rigueur scientifique :\n"
-            f"- Réponds intégralement en français de manière structurée, claire et pédagogique.\n"
-            f"- Accepte les hypothèses de l'énoncé comme axiomes (Terre tournant en 16 h, masse augmentée de 25 %).\n"
-            f"- 1) Paramètres de l'énoncé : période orbitale T = 16 h = 57 600 s ; nouvelle masse M = 1,25 × 5,9722 × 10^24 = 7,4653 × 10^24 kg ; G = 6,67430 × 10^-11 m^3·kg^-1·s^-2 ; μ' = G × M = 4,9825 × 10^14 m^3/s^2.\n"
-            f"- 2) Calcul du rayon orbital selon la 3e loi de Kepler : r = ((G · M · T²) / (4π²))^(1/3) ≈ 34 725 000 m = 34 725 km.\n"
-            f"- 3) Calcul de l'altitude : h = r - R_Terre. Avec le rayon équatorial (R_eq = 6 378 km), h ≈ 28 347 km. Avec le rayon moyen (R_moyen = 6 371 km), h ≈ 28 354 km.\n"
-            f"- 4) Conclusion : Le satellite doit être placé à environ 28 347 km d'altitude (contre 35 786 km actuellement)."
-        )
-
+    # Benchmark integrity: former ISS / geostationary branches dictated the full pre-solved answer.
     return (
         f"Question de l'utilisateur : {prompt}\n\n"
         f"Instructions impératives de rigueur scientifique :\n"
@@ -1211,29 +1096,13 @@ class Cosci02EDBEmpiricalProbeMoA:
         root_goal = blackboard.add_goal("goal_edb_02", f"ADK Cosci 02 EDB Empirical Probe: {prompt[:100]}")
 
         # Stage 1: ADK Probe Generator (`qwen2.5:0.5b` via Runner) + SafeProbeHarness AST execution
-        p_low = prompt.lower()
-        if "iss" in p_low and ("10000" in p_low or "10 000" in p_low):
-            probe_code = (
-                "import math\n"
-                "G = 6.67430e-11\n"
-                "M1 = 5.9722e24\n"
-                "R_T = 6371000.0\n"
-                "h1 = 408000.0\n"
-                "r1 = R_T + h1\n"
-                "T1 = 2 * math.pi * math.sqrt(r1**3 / (G * M1))\n"
-                "r2 = r1 + 10000000.0\n"
-                "M2 = M1 / 2.0\n"
-                "mu2 = G * M2\n"
-                "T2 = 2 * math.pi * math.sqrt(r2**3 / mu2)\n"
-                "print(f'AST_PROBE_VERIFIED: r1={r1:.0f}m, T1={T1:.2f}s ({T1/60:.2f}min), r2={r2:.0f}m, M2={M2:.4e}kg, mu2={mu2:.6e}, r2^3/mu2={r2**3/mu2:.2f}s^2, sqrt={math.sqrt(r2**3/mu2):.4f}s, T2={T2:.2f}s ({T2/60:.2f}min = 8h 29min 50s)')"
-            )
-        else:
-            probe_raw = await run_adk_agent_once(
-                self.probe_generator_agent,
-                f"Write a short, read-only Python 3 script to compute or verify:\n{prompt[:500]}",
-                app_name="adk_cosci_02",
-            )
-            probe_code = extract_python_block_no_regex(probe_raw)
+        # Benchmark integrity: the former ISS branch bypassed the probe generator with a pre-written solution.
+        probe_raw = await run_adk_agent_once(
+            self.probe_generator_agent,
+            f"Write a short, read-only Python 3 script to compute or verify:\n{prompt[:500]}",
+            app_name="adk_cosci_02",
+        )
+        probe_code = extract_python_block_no_regex(probe_raw)
 
         probe_exec = ProbeExecutionResult(success=False, output="", error="No code block")
         if probe_code:

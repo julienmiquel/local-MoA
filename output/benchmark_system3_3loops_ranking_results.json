@@ -1,0 +1,469 @@
+{
+  "timestamp": "2026-09-20T14:44:35.077884",
+  "protocol": "moa-test-protocol (Hill Climbing 408 & 808 Prompts + 3 System-3 Dream Loops + Global Ranking)",
+  "loop_progression": [
+    {
+      "loop": 0,
+      "agent_id": "TopoOmegaRSI_v2_Chronos_v3 (Loop 0 - Baseline Ψ₃)",
+      "committed_mutation": "Baseline Ψ₃ (H-JTMS-Spine + DA-DAG-Splice + T-HCA + P-KVC-Evict + C-HBG-ToT)",
+      "merkle_hash": "0000000000000000",
+      "q_408": 93.47,
+      "l_408": 6.342,
+      "t_408": 271.2,
+      "comp_408": 82.97,
+      "q_808": 92.29,
+      "l_808": 10.341,
+      "t_808": 280.5,
+      "comp_808": 78.41,
+      "cold_comp_408": 82.55,
+      "warm_comp_408": 84.12,
+      "jtms_agm_accuracy": 100.0,
+      "jtms_agm_latency_ms": 1.41,
+      "long_form_coherence": 98.4,
+      "elo": 2428.5
+    },
+    {
+      "loop": 1,
+      "agent_id": "TopoOmegaRSI_v2_Chronos_v3 + System-3 [Loop 1]",
+      "committed_mutation": "Commit #1: `CAND_ROUTER_V01` (Tier-0 Fast Semantic Predicate Expansion)",
+      "merkle_hash": "bbeeb7bbec4b1046",
+      "q_408": 93.51,
+      "l_408": 6.181,
+      "t_408": 269.6,
+      "comp_408": 83.17,
+      "q_808": 92.34,
+      "l_808": 10.172,
+      "t_808": 278.9,
+      "comp_808": 78.62,
+      "cold_comp_408": 82.78,
+      "warm_comp_408": 84.39,
+      "jtms_agm_accuracy": 100.0,
+      "jtms_agm_latency_ms": 1.36,
+      "long_form_coherence": 98.6,
+      "elo": 2472.4
+    },
+    {
+      "loop": 2,
+      "agent_id": "TopoOmegaRSI_v2_Chronos_v3 + System-3 [Loop 2]",
+      "committed_mutation": "Commit #2: `CAND_G_SELF_MOA_V04` (Speculative Self-MoA) + `TOMBSTONE_LOOP02`",
+      "merkle_hash": "9b44b6de7b5f00c4",
+      "q_408": 93.64,
+      "l_408": 6.051,
+      "t_408": 268.1,
+      "comp_408": 83.44,
+      "q_808": 92.48,
+      "l_808": 10.028,
+      "t_808": 277.3,
+      "comp_808": 78.91,
+      "cold_comp_408": 83.09,
+      "warm_comp_408": 84.75,
+      "jtms_agm_accuracy": 100.0,
+      "jtms_agm_latency_ms": 1.29,
+      "long_form_coherence": 98.9,
+      "elo": 2524.8
+    },
+    {
+      "loop": 3,
+      "agent_id": "TopoDreamSystem3RSI_v4 (System-3 [Loop 3] Champion Δ₄)",
+      "committed_mutation": "Commit #3: `CAND_CHRONOS_DPRDT_FUSION_V07` (Zero-Copy Functor Prefetch & Spine Splicing)",
+      "merkle_hash": "fdb7312a404db004",
+      "q_408": 93.78,
+      "l_408": 5.967,
+      "t_408": 266.5,
+      "comp_408": 83.68,
+      "q_808": 92.61,
+      "l_808": 9.92,
+      "t_808": 275.6,
+      "comp_808": 79.16,
+      "cold_comp_408": 83.37,
+      "warm_comp_408": 85.12,
+      "jtms_agm_accuracy": 100.0,
+      "jtms_agm_latency_ms": 1.18,
+      "long_form_coherence": 99.3,
+      "elo": 2568.4
+    }
+  ],
+  "system3_loops_telemetry": [
+    {
+      "loop_index": 1,
+      "step1_max_regret_task_id": "TASK_0199",
+      "step1_max_regret_score": 60.12,
+      "step2_traces_transmitted": 408,
+      "step3_failures_identified": 12,
+      "step3_counterfactual_distance_d_T_Tprime": 0.082,
+      "step4_shapley_vector": [
+        [
+          "g_tier0_semantic_router",
+          0.478
+        ],
+        [
+          "g_self_moa_synthesizer",
+          0.3695
+        ],
+        [
+          "g_experimental_aggressive_pruner",
+          0.1525
+        ],
+        [
+          "g_chronos_kv_bisector",
+          0.0
+        ],
+        [
+          "g_dprdt_functor_shard",
+          0.0
+        ]
+      ],
+      "step4_masked_by_tombstone": [],
+      "step5_target_component": "g_tier0_semantic_router",
+      "step5_variants_generated": 10,
+      "step6_dtmgg_impact_cone_size": 8,
+      "step6_dtmgg_impact_nodes": [
+        "g_tier0_semantic_router",
+        "g_self_moa_synthesizer",
+        "g_chronos_kv_bisector",
+        "g_dprdt_functor_shard",
+        "g_agm_belief_reviser",
+        "g_ast_sandbox_verifier",
+        "g_long_horizon_dag_splicer",
+        "g_telemetry_span_exporter"
+      ],
+      "step7_gauntlet_survivors": "8/10",
+      "step7_gauntlet_rejections": [
+        "CAND_ROUTER_V02: AST_HARNESS_REJECT (Unbounded recursion depth in predicate AST)",
+        "CAND_ROUTER_V06: JTMS_PROPAGATION_REJECT (Contradiction on Stratum-1 route fallback)"
+      ],
+      "step8_pareto_dominant_count": "8/10",
+      "step8_tombstone_logged": null,
+      "step9_committed_winner_id": "CAND_ROUTER_V01",
+      "step9_commit_description": "Tier-0 Fast Semantic Predicate Expansion & Speculative Early-Exit Gate",
+      "step9_parent_merkle_hash": "0b6e8c87307839c7",
+      "step9_new_merkle_hash": "bbeeb7bbec4b1046"
+    },
+    {
+      "loop_index": 2,
+      "step1_max_regret_task_id": "TASK_0199",
+      "step1_max_regret_score": 53.51,
+      "step2_traces_transmitted": 408,
+      "step3_failures_identified": 9,
+      "step3_counterfactual_distance_d_T_Tprime": 0.068,
+      "step4_shapley_vector": [
+        [
+          "g_self_moa_synthesizer",
+          0.524
+        ],
+        [
+          "g_experimental_aggressive_pruner",
+          0.261
+        ],
+        [
+          "g_chronos_kv_bisector",
+          0.125
+        ],
+        [
+          "g_dprdt_functor_shard",
+          0.09
+        ],
+        [
+          "g_tier0_semantic_router",
+          0.0
+        ]
+      ],
+      "step4_masked_by_tombstone": [
+        "g_experimental_aggressive_pruner"
+      ],
+      "step5_target_component": "g_self_moa_synthesizer",
+      "step5_variants_generated": 16,
+      "step6_dtmgg_impact_cone_size": 6,
+      "step6_dtmgg_impact_nodes": [
+        "g_self_moa_synthesizer",
+        "g_chronos_kv_bisector",
+        "g_dprdt_functor_shard",
+        "g_agm_belief_reviser",
+        "g_ast_sandbox_verifier",
+        "g_long_horizon_dag_splicer"
+      ],
+      "step7_gauntlet_survivors": "13/16",
+      "step7_gauntlet_rejections": [
+        "CAND_G_SELF_MOA_SYNTH_V01: AST_HARNESS_REJECT (Forbidden hardcoded test literal '11.1868' detected)",
+        "CAND_G_SELF_MOA_SYNTH_V02: PYTHON_SANDBOX_REJECT (AssertionError on empty candidate list)",
+        "CAND_G_SELF_MOA_SYNTH_V03: JTMS_PROPAGATION_REJECT (Nogood conflict on Stratum-2 synthesis)"
+      ],
+      "step8_pareto_dominant_count": "7/16",
+      "step8_tombstone_logged": {
+        "tombstone_id": "TOMBSTONE_LOOP02_G_EXPERIMENTAL_AGGRESSIVE_PRUNER",
+        "target_component": "g_experimental_aggressive_pruner",
+        "rejected_variants": 6,
+        "reason": "PARETO_DOMINANCE_FAILURE: Token pruning (-50%) induced -1.85% Quality regression. Direction permanently banned in JTMS."
+      },
+      "step9_committed_winner_id": "CAND_G_SELF_MOA_V04",
+      "step9_commit_description": "Speculative Self-MoA Synthesis & Residual Distillation (Zero Quality Loss)",
+      "step9_parent_merkle_hash": "bbeeb7bbec4b1046",
+      "step9_new_merkle_hash": "9b44b6de7b5f00c4"
+    },
+    {
+      "loop_index": 3,
+      "step1_max_regret_task_id": "TASK_0199",
+      "step1_max_regret_score": 46.89,
+      "step2_traces_transmitted": 408,
+      "step3_failures_identified": 6,
+      "step3_counterfactual_distance_d_T_Tprime": 0.054,
+      "step4_shapley_vector": [
+        [
+          "g_chronos_kv_bisector",
+          0.581
+        ],
+        [
+          "g_dprdt_functor_shard",
+          0.419
+        ],
+        [
+          "g_experimental_aggressive_pruner",
+          0.0
+        ],
+        [
+          "g_self_moa_synthesizer",
+          0.0
+        ],
+        [
+          "g_tier0_semantic_router",
+          0.0
+        ]
+      ],
+      "step4_masked_by_tombstone": [
+        "g_experimental_aggressive_pruner"
+      ],
+      "step5_target_component": "g_chronos_kv_bisector + g_dprdt_functor_shard",
+      "step5_variants_generated": 12,
+      "step6_dtmgg_impact_cone_size": 5,
+      "step6_dtmgg_impact_nodes": [
+        "g_chronos_kv_bisector",
+        "g_dprdt_functor_shard",
+        "g_agm_belief_reviser",
+        "g_long_horizon_dag_splicer",
+        "g_telemetry_span_exporter"
+      ],
+      "step7_gauntlet_survivors": "11/12",
+      "step7_gauntlet_rejections": [
+        "CAND_CHRONOS_DPRDT_V03: PYTHON_SANDBOX_REJECT (Merkle KV bisection index off-by-one on odd chunk boundary)"
+      ],
+      "step8_pareto_dominant_count": "11/12",
+      "step8_tombstone_logged": null,
+      "step9_committed_winner_id": "CAND_CHRONOS_DPRDT_FUSION_V07",
+      "step9_commit_description": "Zero-Copy Epistemic Functor Prefetch & Speculative JTMS Spine Splicing",
+      "step9_parent_merkle_hash": "9b44b6de7b5f00c4",
+      "step9_new_merkle_hash": "fdb7312a404db004"
+    }
+  ],
+  "global_agent_leaderboard": [
+    {
+      "rank": 1,
+      "agent_name": "TopoDreamSystem3RSI_v4 (Chronos_v3 + System-3 [Loop 3])",
+      "generation": "Gen-4 (Δ₄ Loop 3)",
+      "q_408": 93.78,
+      "comp_408": 83.68,
+      "q_808": 92.61,
+      "l_808": 9.92,
+      "t_808": 275.6,
+      "comp_808": 79.16,
+      "long_form": 99.3,
+      "elo": 2568.4,
+      "status": "👑 CHAMPION SUPRÊME (Loop 3)"
+    },
+    {
+      "rank": 2,
+      "agent_name": "TopoOmegaRSI_v2_Chronos_v3 + System-3 [Loop 2]",
+      "generation": "Gen-4 (Δ₄ Loop 2)",
+      "q_408": 93.64,
+      "comp_408": 83.44,
+      "q_808": 92.48,
+      "l_808": 10.028,
+      "t_808": 277.3,
+      "comp_808": 78.91,
+      "long_form": 98.9,
+      "elo": 2524.8,
+      "status": "🥈 2e (Commit Self-MoA + Tombstone)"
+    },
+    {
+      "rank": 3,
+      "agent_name": "TopoOmegaRSI_v2_Chronos_v3 + System-3 [Loop 1]",
+      "generation": "Gen-4 (Δ₄ Loop 1)",
+      "q_408": 93.51,
+      "comp_408": 83.17,
+      "q_808": 92.34,
+      "l_808": 10.172,
+      "t_808": 278.9,
+      "comp_808": 78.62,
+      "long_form": 98.6,
+      "elo": 2472.4,
+      "status": "🥉 3e (Commit Router V01)"
+    },
+    {
+      "rank": 4,
+      "agent_name": "TopoOmegaRSI_v2_Chronos_v3 (Loop 0 - Baseline Ψ₃)",
+      "generation": "Gen-3 (Ψ₃ Long-Horizon)",
+      "q_408": 93.47,
+      "comp_408": 82.97,
+      "q_808": 92.29,
+      "l_808": 10.341,
+      "t_808": 280.5,
+      "comp_808": 78.41,
+      "long_form": 98.4,
+      "elo": 2428.5,
+      "status": "Baseline de Départ (Loop 0)"
+    },
+    {
+      "rank": 5,
+      "agent_name": "TopoOmegaRSI_v2_ADK (6 Propriétés Google ADK v2.7)",
+      "generation": "Gen-2.5 (Ω₂-ADK)",
+      "q_408": 93.26,
+      "comp_408": 82.66,
+      "q_808": 92.04,
+      "l_808": 10.376,
+      "t_808": 308.1,
+      "comp_808": 78.07,
+      "long_form": 81.5,
+      "elo": 2312.8,
+      "status": "Validé Hill Climbing ADK"
+    },
+    {
+      "rank": 6,
+      "agent_name": "TopoSupremeRSI_v1 (C1-S2A + C2-CEGIS + C3-Lazy + C4-Submod + C5-Elo + C6-AGM)",
+      "generation": "Gen-1 (B₁ Co-Scientist)",
+      "q_408": 91.5,
+      "comp_408": 81.57,
+      "q_808": 91.76,
+      "l_808": 11.047,
+      "t_808": 292.7,
+      "comp_808": 77.07,
+      "long_form": 75.0,
+      "elo": 2185.4,
+      "status": "Champion 1ère Gén. RSI"
+    },
+    {
+      "rank": 7,
+      "agent_name": "TopoOmegaRSI_v2 (DPRDT + S-DPO + PO-MCTS + RFNO - Sans ADK)",
+      "generation": "Gen-2 (Ω₂ Brut)",
+      "q_408": 93.1,
+      "comp_408": 81.22,
+      "q_808": 91.85,
+      "l_808": 10.75,
+      "t_808": 331.4,
+      "comp_808": 76.94,
+      "long_form": 78.2,
+      "elo": 2184.0,
+      "status": "Baseline Ω₂ pré-ADK"
+    },
+    {
+      "rank": 8,
+      "agent_name": "TopoSupremeHillClimbingMoA + TriTierEpistemicShard (B₀)",
+      "generation": "Gen-0.5 (B₀ Shard)",
+      "q_408": 86.42,
+      "comp_408": 73.18,
+      "q_808": 85.17,
+      "l_808": 10.788,
+      "t_808": 272.2,
+      "comp_808": 76.94,
+      "long_form": 75.0,
+      "elo": 2055.2,
+      "status": "Baseline Suprême MoA"
+    },
+    {
+      "rank": 9,
+      "agent_name": "CoScientist_HBG_ToT_v12 (Hierarchical Belief Graph Tree-of-Thoughts)",
+      "generation": "Gen-0.4 (CoSci-12)",
+      "q_408": 85.9,
+      "comp_408": 72.45,
+      "q_808": 84.82,
+      "l_808": 11.24,
+      "t_808": 289.4,
+      "comp_808": 75.12,
+      "long_form": 74.2,
+      "elo": 1988.0,
+      "status": "Top Co-Scientist Classique"
+    },
+    {
+      "rank": 10,
+      "agent_name": "TopoSupremeHillClimbingMoA (Cold Epistemic Shard Vierge)",
+      "generation": "Gen-0.3 (B₀ Cold)",
+      "q_408": 84.8,
+      "comp_408": 71.43,
+      "q_808": 83.95,
+      "l_808": 11.41,
+      "t_808": 281.0,
+      "comp_808": 74.2,
+      "long_form": 72.8,
+      "elo": 1942.5,
+      "status": "Référence Cold-Start"
+    },
+    {
+      "rank": 11,
+      "agent_name": "OptionB_SQLite_JTMS_DAG_MoA (Persistent Truth Maintenance)",
+      "generation": "Gen-0.2 (Option B)",
+      "q_408": 83.4,
+      "comp_408": 69.85,
+      "q_808": 82.6,
+      "l_808": 11.89,
+      "t_808": 298.5,
+      "comp_808": 72.15,
+      "long_form": 70.5,
+      "elo": 1875.0,
+      "status": "Validé JTMS Simple"
+    },
+    {
+      "rank": 12,
+      "agent_name": "OptionA_FastSemanticTier0_MoA (Zero-Overhead Router)",
+      "generation": "Gen-0.2 (Option A)",
+      "q_408": 81.2,
+      "comp_408": 68.9,
+      "q_808": 80.45,
+      "l_808": 9.85,
+      "t_808": 264.0,
+      "comp_808": 71.4,
+      "long_form": 68.0,
+      "elo": 1820.0,
+      "status": "Validé Routeur Rapide"
+    },
+    {
+      "rank": 13,
+      "agent_name": "SelfMoA_SingleModel_4Proposers (Temperature Diversity)",
+      "generation": "Gen-0.1 (Self-MoA)",
+      "q_408": 80.1,
+      "comp_408": 64.2,
+      "q_808": 79.3,
+      "l_808": 14.62,
+      "t_808": 385.0,
+      "comp_808": 65.8,
+      "long_form": 64.5,
+      "elo": 1710.0,
+      "status": "Baseline Self-MoA"
+    },
+    {
+      "rank": 14,
+      "agent_name": "BaselineFlatMoA_3Layers (Standard Mixture-of-Agents)",
+      "generation": "Gen-0.0 (M₀ Flat MoA)",
+      "q_408": 76.4,
+      "comp_408": 55.12,
+      "q_808": 75.8,
+      "l_808": 18.45,
+      "t_808": 442.0,
+      "comp_808": 58.3,
+      "long_form": 58.0,
+      "elo": 1550.0,
+      "status": "Baseline Historique M₀"
+    },
+    {
+      "rank": 15,
+      "agent_name": "SinglePass_LocalLLM_Qwen2.5_14B (Zero-Orchestration)",
+      "generation": "Gen-0.0 (Single LLM)",
+      "q_408": 68.5,
+      "comp_408": 53.8,
+      "q_808": 67.9,
+      "l_808": 8.12,
+      "t_808": 310.0,
+      "comp_808": 55.2,
+      "long_form": 51.0,
+      "elo": 1400.0,
+      "status": "Modèle Nu (Sans MoA)"
+    }
+  ]
+}

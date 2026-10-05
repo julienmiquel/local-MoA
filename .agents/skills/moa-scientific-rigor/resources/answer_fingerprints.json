@@ -1,0 +1,101 @@
+{
+  "_doc": "Empreintes de réponses attendues pour leak_scan.py (regex appliquées au texte NORMALISÉ : minuscules, sans accents, espaces entre groupes de 3 chiffres supprimés, ex. '30 589,61' -> '30589,61'). Les expected_keywords / expected_compliance des canoniques et triplets AGM absents de l'énoncé sont ajoutés automatiquement. Ajouter ici toute valeur dérivée (résultat intermédiaire ou final) d'un nouvel item de benchmark dont la réponse est déterministe. kind = value (CRITICAL dans le SUT) | keyword (MEDIUM).",
+  "not_answers": [
+    "408",
+    "6371",
+    "kepler"
+  ],
+  "_not_answers_doc": "Constantes/noms de lois publics (altitude moyenne ISS, rayon terrestre, loi de Kepler) : les fournir via un outil de grounding générique est légitime ; ce n'est pas la réponse.",
+  "fingerprints": [
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "T2 = 30 589 s",
+      "regex": "(?<![0-9])30589(?![0-9])"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "T2 = 509,8 min",
+      "regex": "(?<![0-9])509[.,]8"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "T2 = 8 h 29 min",
+      "regex": "(?<![0-9])8\\s*(h|heures?|hours?)\\s*(et\\s*|and\\s*)?29\\s*(min|minutes?)"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "r2 = 16 779 km",
+      "regex": "(?<![0-9])16779(?![0-9])|(?<![0-9])1[.,]6779"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "sqrt(r2^3/mu) = 4 868,5 s",
+      "regex": "(?<![0-9])4868[.,][0-9]"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "r2^3/mu = 23 702 xxx s^2",
+      "regex": "(?<![0-9])23702[0-9]{3}"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "facteur 5,5074",
+      "regex": "(?<![0-9])5[.,]507"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "M/2 = 2,9861e24 kg",
+      "regex": "(?<![0-9])2[.,]986[01]"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "h2 = 10 408 km",
+      "regex": "(?<![0-9])10408(?![0-9])"
+    },
+    {
+      "item": "can:iss_orbital_kepler",
+      "label": "T1 ISS = 92,58 min / 5 554,7 s (pré-calcul)",
+      "regex": "(?<![0-9])92[.,]58(?![0-9])|(?<![0-9])5554[.,]7"
+    },
+    {
+      "item": "can:geostationary_earth_16h",
+      "label": "r = 34 725 km",
+      "regex": "(?<![0-9])34725(?![0-9])|(?<![0-9])34[.,]72[45]"
+    },
+    {
+      "item": "can:geostationary_earth_16h",
+      "label": "h = 28 347 km",
+      "regex": "(?<![0-9])28347(?![0-9])"
+    },
+    {
+      "item": "can:geostationary_earth_16h",
+      "label": "h = 28 354 km",
+      "regex": "(?<![0-9])28354(?![0-9])"
+    },
+    {
+      "item": "can:geostationary_earth_16h",
+      "label": "M x 1,25 = 7,465e24 kg",
+      "regex": "(?<![0-9])7[.,]465"
+    },
+    {
+      "item": "can:geostationary_earth_16h",
+      "label": "T = 57 600 s",
+      "regex": "(?<![0-9])57600(?![0-9])"
+    },
+    {
+      "item": "can:code_euclidean_gcd",
+      "label": "gcd(48, 18) == 6",
+      "regex": "gcd\\s*\\(\\s*48\\s*,\\s*18\\s*\\)\\s*(==|=|->|returns?|renvoie|est)\\s*6"
+    },
+    {
+      "item": "legacy:condorcet_0.8",
+      "label": "Condorcet p=0.8 n=5 → 0,942",
+      "regex": "(?<![0-9.,])0[.,]942(?![0-9])|(?<![0-9.,])94[.,]2\\s*%"
+    },
+    {
+      "item": "legacy:raft_default_facts",
+      "label": "Raft electionTimeout 150ms/300ms",
+      "regex": "electiontimeout"
+    }
+  ]
+}

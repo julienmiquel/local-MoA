@@ -29,6 +29,7 @@ from local_llm_adk.rag.retrievers import (
     HybridRRFRetriever,
     RetrievalResult,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 @dataclass
@@ -195,9 +196,9 @@ class AdaptiveElasticMoARagEngine:
         else:
             return round(h, 2), 5  # Critical: 5 Proposers (+ Adversarial Critic)
 
-    def execute_workflow(self, task_prompt: str, required_facts: Optional[List[str]] = None) -> ElasticMoAOutput:
+    def execute_workflow(self, task_prompt: str, **_legacy_kwargs) -> ElasticMoAOutput:
         t_global_start = time.perf_counter()
-        required_facts = required_facts or ["quorum", "raft", "electionTimeout", "150ms", "300ms"]
+        prompt_checklist = prompt_checklist_from(task_prompt)
 
         # Phase 0: Complexity Estimation & Elastic Scaling
         h_entropy, n_proposers = self.estimate_complexity(task_prompt)
@@ -249,7 +250,7 @@ class AdaptiveElasticMoARagEngine:
         # Phase 5: Completeness Verification Loop
         t0_p5 = time.perf_counter()
         iterations_run = 1
-        audit = self.sentinel.audit_completeness(task_prompt, current_synthesis, required_facts, iteration=iterations_run)
+        audit = self.sentinel.audit_completeness(task_prompt, current_synthesis, prompt_checklist, iteration=iterations_run)
 
         # If incomplete, trigger targeted refinement loop!
         if not audit.is_complete and self.sentinel.max_refinement_loops > 0:
@@ -273,7 +274,7 @@ class AdaptiveElasticMoARagEngine:
                 current_synthesis = refined_res.get("response", "").strip()
 
             # Re-audit
-            audit = self.sentinel.audit_completeness(task_prompt, current_synthesis, required_facts, iteration=iterations_run)
+            audit = self.sentinel.audit_completeness(task_prompt, current_synthesis, prompt_checklist, iteration=iterations_run)
 
         phase_timings["Phase 5 (Boucle de Complétude)"] = round(time.perf_counter() - t0_p5, 2)
         total_latency = round(time.perf_counter() - t_global_start, 2)

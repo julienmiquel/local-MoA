@@ -1,0 +1,1572 @@
+{
+  "date": "2026-09-29",
+  "suite": "s808",
+  "task_objective_specs": {
+    "FAST_GENERAL": {
+      "label": "Questions rapides / Général (SLA ≤ 5s)",
+      "sla_s": 5.0,
+      "w_latency": 0.8,
+      "w_cost": 0.02
+    },
+    "CODE": {
+      "label": "Code, Algorithmes & Architecture logicielle (SLA ≤ 20s)",
+      "sla_s": 20.0,
+      "w_latency": 0.2,
+      "w_cost": 0.005
+    },
+    "RESEARCH": {
+      "label": "Recherche, STEM, Math, Logique & Analyse (SLA ≤ 30s)",
+      "sla_s": 30.0,
+      "w_latency": 0.15,
+      "w_cost": 0.004
+    },
+    "LONG_DOC": {
+      "label": "Rédaction de longs documents & Rapports (SLA ≤ 90s)",
+      "sla_s": 90.0,
+      "w_latency": 0.05,
+      "w_cost": 0.0
+    }
+  },
+  "summaries_s808": {
+    "ref2_mono_qwen25_3b_808": {
+      "n_total": 808,
+      "n_valid": 807,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 1,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 65.346,
+      "itt_composite_mean": 57.48,
+      "itt_composite_category_mean": 57.48,
+      "itt_composite_uniform_mean": 54.08,
+      "quality_mean": 65.346,
+      "composite_mean": 57.48,
+      "composite_category_mean": 57.48,
+      "composite_uniform_mean": 54.08,
+      "keyword_recall_mean": 52.38,
+      "latency_mean": 6.904,
+      "latency_p50": 6.462,
+      "latency_p90": 12.208,
+      "words_mean": 287.569,
+      "gen_tokens_mean": 0.0,
+      "llm_calls_mean": 0.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 64.505,
+          "itt_composite_mean": 54.085,
+          "itt_composite_category_mean": 54.085,
+          "itt_composite_uniform_mean": 54.085,
+          "latency_mean": 6.3,
+          "words_mean": 269.726
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 69.769,
+          "itt_composite_mean": 66.73,
+          "itt_composite_category_mean": 66.73,
+          "itt_composite_uniform_mean": 57.612,
+          "latency_mean": 7.861,
+          "words_mean": 293.418
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 65.497,
+          "itt_composite_mean": 63.05,
+          "itt_composite_category_mean": 63.05,
+          "itt_composite_uniform_mean": 52.871,
+          "latency_mean": 7.791,
+          "words_mean": 319.636
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 67.105,
+          "itt_composite_mean": 66.473,
+          "itt_composite_category_mean": 66.473,
+          "itt_composite_uniform_mean": 46.615,
+          "latency_mean": 12.652,
+          "words_mean": 518.421
+        }
+      }
+    },
+    "ref6_mono_3b_concise_e2_808": {
+      "n_total": 808,
+      "n_valid": 807,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 1,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 68.119,
+      "itt_composite_mean": 65.852,
+      "itt_composite_category_mean": 65.852,
+      "itt_composite_uniform_mean": 64.729,
+      "quality_mean": 68.119,
+      "composite_mean": 65.852,
+      "composite_category_mean": 65.852,
+      "composite_uniform_mean": 64.729,
+      "keyword_recall_mean": 35.714,
+      "latency_mean": 1.641,
+      "latency_p50": 1.192,
+      "latency_p90": 3.944,
+      "words_mean": 103.744,
+      "gen_tokens_mean": 141.463,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 67.748,
+          "itt_composite_mean": 64.788,
+          "itt_composite_category_mean": 64.788,
+          "itt_composite_uniform_mean": 64.788,
+          "latency_mean": 1.421,
+          "words_mean": 91.163
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 71.589,
+          "itt_composite_mean": 70.631,
+          "itt_composite_category_mean": 70.631,
+          "itt_composite_uniform_mean": 67.759,
+          "latency_mean": 1.961,
+          "words_mean": 111.473
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 68.0,
+          "itt_composite_mean": 67.203,
+          "itt_composite_category_mean": 67.203,
+          "itt_composite_uniform_mean": 63.915,
+          "latency_mean": 1.954,
+          "words_mean": 126.086
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 63.316,
+          "itt_composite_mean": 63.119,
+          "itt_composite_category_mean": 63.119,
+          "itt_composite_uniform_mean": 55.141,
+          "latency_mean": 3.935,
+          "words_mean": 251.368
+        }
+      }
+    },
+    "ref5_topo_fast_3b_cascade_808": {
+      "n_total": 808,
+      "n_valid": 808,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 70.157,
+      "itt_composite_mean": 67.584,
+      "itt_composite_category_mean": 67.584,
+      "itt_composite_uniform_mean": 65.149,
+      "quality_mean": 70.157,
+      "composite_mean": 67.584,
+      "composite_category_mean": 67.584,
+      "composite_uniform_mean": 65.149,
+      "keyword_recall_mean": 30.951,
+      "latency_mean": 3.12,
+      "latency_p50": 1.539,
+      "latency_p90": 8.965,
+      "words_mean": 125.624,
+      "gen_tokens_mean": 191.475,
+      "llm_calls_mean": 1.053,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 67.656,
+          "itt_composite_mean": 64.735,
+          "itt_composite_category_mean": 64.735,
+          "itt_composite_uniform_mean": 64.735,
+          "latency_mean": 1.419,
+          "words_mean": 89.325
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 75.429,
+          "itt_composite_mean": 73.387,
+          "itt_composite_category_mean": 73.387,
+          "itt_composite_uniform_mean": 67.262,
+          "latency_mean": 6.538,
+          "words_mean": 146.802
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 76.815,
+          "itt_composite_mean": 74.902,
+          "itt_composite_category_mean": 74.902,
+          "itt_composite_uniform_mean": 66.911,
+          "latency_mean": 6.764,
+          "words_mean": 224.623
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 64.0,
+          "itt_composite_mean": 63.662,
+          "itt_composite_category_mean": 63.662,
+          "itt_composite_uniform_mean": 52.949,
+          "latency_mean": 6.754,
+          "words_mean": 282.421
+        }
+      }
+    },
+    "ref3_topo_google_adk_supreme_qwen38_moa_808": {
+      "n_total": 808,
+      "n_valid": 808,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 73.054,
+      "itt_composite_mean": 46.483,
+      "itt_composite_category_mean": 46.483,
+      "itt_composite_uniform_mean": 35.636,
+      "quality_mean": 73.054,
+      "composite_mean": 46.483,
+      "composite_category_mean": 46.483,
+      "composite_uniform_mean": 35.636,
+      "keyword_recall_mean": 70.239,
+      "latency_mean": 39.376,
+      "latency_p50": 40.862,
+      "latency_p90": 67.645,
+      "words_mean": 295.844,
+      "gen_tokens_mean": 450.156,
+      "llm_calls_mean": 0.917,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 71.987,
+          "itt_composite_mean": 36.698,
+          "itt_composite_category_mean": 36.698,
+          "itt_composite_uniform_mean": 36.698,
+          "latency_mean": 36.907,
+          "words_mean": 288.177
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 72.736,
+          "itt_composite_mean": 62.429,
+          "itt_composite_category_mean": 62.429,
+          "itt_composite_uniform_mean": 31.505,
+          "latency_mean": 44.63,
+          "words_mean": 276.33
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 77.596,
+          "itt_composite_mean": 69.802,
+          "itt_composite_category_mean": 69.802,
+          "itt_composite_uniform_mean": 36.464,
+          "latency_mean": 43.239,
+          "words_mean": 327.046
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 69.211,
+          "itt_composite_mean": 66.481,
+          "itt_composite_category_mean": 66.481,
+          "itt_composite_uniform_mean": 18.293,
+          "latency_mean": 54.596,
+          "words_mean": 362.053
+        }
+      }
+    },
+    "ref4_topo_supreme_omega_m100_system3_v5_808": {
+      "n_total": 808,
+      "n_valid": 808,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 55.272,
+      "itt_composite_mean": 39.488,
+      "itt_composite_category_mean": 39.488,
+      "itt_composite_uniform_mean": 33.995,
+      "quality_mean": 55.272,
+      "composite_mean": 39.488,
+      "composite_category_mean": 39.488,
+      "composite_uniform_mean": 33.995,
+      "keyword_recall_mean": 64.286,
+      "latency_mean": 22.474,
+      "latency_p50": 25.046,
+      "latency_p90": 25.566,
+      "words_mean": 164.886,
+      "gen_tokens_mean": 0.0,
+      "llm_calls_mean": 0.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 56.249,
+          "itt_composite_mean": 34.942,
+          "itt_composite_category_mean": 34.942,
+          "itt_composite_uniform_mean": 34.942,
+          "latency_mean": 22.462,
+          "words_mean": 166.817
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 58.813,
+          "itt_composite_mean": 53.889,
+          "itt_composite_category_mean": 53.889,
+          "itt_composite_uniform_mean": 39.115,
+          "latency_mean": 21.13,
+          "words_mean": 139.725
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 50.662,
+          "itt_composite_mean": 46.501,
+          "itt_composite_category_mean": 46.501,
+          "itt_composite_uniform_mean": 28.697,
+          "latency_mean": 23.158,
+          "words_mean": 171.914
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 46.842,
+          "itt_composite_mean": 45.652,
+          "itt_composite_category_mean": 45.652,
+          "itt_composite_uniform_mean": 24.315,
+          "latency_mean": 23.81,
+          "words_mean": 173.947
+        }
+      }
+    },
+    "ref1_mono_qwen38_27b_808": {
+      "n_total": 808,
+      "n_valid": 808,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 85.691,
+      "itt_composite_mean": 41.675,
+      "itt_composite_category_mean": 41.675,
+      "itt_composite_uniform_mean": 24.626,
+      "quality_mean": 85.691,
+      "composite_mean": 41.675,
+      "composite_category_mean": 41.675,
+      "composite_uniform_mean": 24.626,
+      "keyword_recall_mean": 47.619,
+      "latency_mean": 64.441,
+      "latency_p50": 65.138,
+      "latency_p90": 121.379,
+      "words_mean": 475.597,
+      "gen_tokens_mean": 764.396,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 547,
+          "itt_quality_mean": 85.344,
+          "itt_composite_mean": 26.363,
+          "itt_composite_category_mean": 26.363,
+          "itt_composite_uniform_mean": 26.363,
+          "latency_mean": 62.04,
+          "words_mean": 467.431
+        },
+        "CODE": {
+          "n": 91,
+          "itt_quality_mean": 85.187,
+          "itt_composite_mean": 71.784,
+          "itt_composite_category_mean": 71.784,
+          "itt_composite_uniform_mean": 31.576,
+          "latency_mean": 57.622,
+          "words_mean": 375.626
+        },
+        "RESEARCH": {
+          "n": 151,
+          "itt_quality_mean": 87.808,
+          "itt_composite_mean": 74.596,
+          "itt_composite_category_mean": 74.596,
+          "itt_composite_uniform_mean": 18.059,
+          "latency_mean": 73.757,
+          "words_mean": 537.146
+        },
+        "LONG_DOC": {
+          "n": 19,
+          "itt_quality_mean": 81.263,
+          "itt_composite_mean": 76.654,
+          "itt_composite_category_mean": 76.654,
+          "itt_composite_uniform_mean": -6.483,
+          "latency_mean": 92.175,
+          "words_mean": 700.316
+        }
+      }
+    }
+  },
+  "cofailure_all6_s808": {
+    "FAST_GENERAL": {
+      "n": 546,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref2_mono_qwen25_3b_808": 50.0,
+        "ref6_mono_3b_concise_e2_808": 42.67,
+        "ref5_topo_fast_3b_cascade_808": 42.31,
+        "ref3_topo_google_adk_supreme_qwen38_moa_808": 37.18,
+        "ref4_topo_supreme_omega_m100_system3_v5_808": 73.26,
+        "ref1_mono_qwen38_27b_808": 14.65
+      },
+      "beta_pct": 10.07,
+      "beta_count": 55,
+      "beta_indep_pct": 0.36,
+      "rho_mean": 0.316,
+      "n_eff": 2.32,
+      "oracle_quality": 89.51,
+      "oracle_objective": 75.54
+    },
+    "CODE": {
+      "n": 90,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref2_mono_qwen25_3b_808": 40.0,
+        "ref6_mono_3b_concise_e2_808": 40.0,
+        "ref5_topo_fast_3b_cascade_808": 31.11,
+        "ref3_topo_google_adk_supreme_qwen38_moa_808": 40.0,
+        "ref4_topo_supreme_omega_m100_system3_v5_808": 64.44,
+        "ref1_mono_qwen38_27b_808": 16.67
+      },
+      "beta_pct": 14.44,
+      "beta_count": 13,
+      "beta_indep_pct": 0.21,
+      "rho_mean": 0.39,
+      "n_eff": 2.03,
+      "oracle_quality": 89.8,
+      "oracle_objective": 84.92
+    },
+    "RESEARCH": {
+      "n": 151,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref2_mono_qwen25_3b_808": 47.02,
+        "ref6_mono_3b_concise_e2_808": 46.36,
+        "ref5_topo_fast_3b_cascade_808": 35.1,
+        "ref3_topo_google_adk_supreme_qwen38_moa_808": 27.81,
+        "ref4_topo_supreme_omega_m100_system3_v5_808": 81.46,
+        "ref1_mono_qwen38_27b_808": 13.25
+      },
+      "beta_pct": 5.3,
+      "beta_count": 8,
+      "beta_indep_pct": 0.23,
+      "rho_mean": 0.226,
+      "n_eff": 2.82,
+      "oracle_quality": 92.37,
+      "oracle_objective": 87.36
+    },
+    "LONG_DOC": {
+      "n": 19,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref2_mono_qwen25_3b_808": 47.37,
+        "ref6_mono_3b_concise_e2_808": 52.63,
+        "ref5_topo_fast_3b_cascade_808": 52.63,
+        "ref3_topo_google_adk_supreme_qwen38_moa_808": 47.37,
+        "ref4_topo_supreme_omega_m100_system3_v5_808": 84.21,
+        "ref1_mono_qwen38_27b_808": 26.32
+      },
+      "beta_pct": 21.05,
+      "beta_count": 4,
+      "beta_indep_pct": 1.38,
+      "rho_mean": 0.351,
+      "n_eff": 2.18,
+      "oracle_quality": 84.42,
+      "oracle_objective": 81.94
+    },
+    "GLOBAL": {
+      "n": 806,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref2_mono_qwen25_3b_808": 48.26,
+        "ref6_mono_3b_concise_e2_808": 43.3,
+        "ref5_topo_fast_3b_cascade_808": 39.95,
+        "ref3_topo_google_adk_supreme_qwen38_moa_808": 35.98,
+        "ref4_topo_supreme_omega_m100_system3_v5_808": 74.07,
+        "ref1_mono_qwen38_27b_808": 14.89
+      },
+      "beta_pct": 9.93,
+      "beta_count": 80,
+      "beta_indep_pct": 0.33,
+      "rho_mean": 0.309,
+      "n_eff": 2.36,
+      "oracle_quality": 89.96,
+      "oracle_objective": 78.95
+    }
+  },
+  "cofailure_top3_s808": {
+    "FAST_GENERAL": {
+      "n": 547,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 42.78,
+        "ref5_topo_fast_3b_cascade_808": 42.41,
+        "ref1_mono_qwen38_27b_808": 14.63
+      },
+      "beta_pct": 11.88,
+      "beta_count": 65,
+      "beta_indep_pct": 2.65,
+      "rho_mean": 0.477,
+      "n_eff": 1.54,
+      "oracle_quality": 87.51,
+      "oracle_objective": 72.98
+    },
+    "CODE": {
+      "n": 90,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 40.0,
+        "ref5_topo_fast_3b_cascade_808": 31.11,
+        "ref1_mono_qwen38_27b_808": 16.67
+      },
+      "beta_pct": 14.44,
+      "beta_count": 13,
+      "beta_indep_pct": 2.07,
+      "rho_mean": 0.519,
+      "n_eff": 1.47,
+      "oracle_quality": 88.92,
+      "oracle_objective": 83.39
+    },
+    "RESEARCH": {
+      "n": 151,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 46.36,
+        "ref5_topo_fast_3b_cascade_808": 35.1,
+        "ref1_mono_qwen38_27b_808": 13.25
+      },
+      "beta_pct": 7.95,
+      "beta_count": 12,
+      "beta_indep_pct": 2.16,
+      "rho_mean": 0.313,
+      "n_eff": 1.84,
+      "oracle_quality": 91.0,
+      "oracle_objective": 84.67
+    },
+    "LONG_DOC": {
+      "n": 19,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 52.63,
+        "ref5_topo_fast_3b_cascade_808": 52.63,
+        "ref1_mono_qwen38_27b_808": 26.32
+      },
+      "beta_pct": 21.05,
+      "beta_count": 4,
+      "beta_indep_pct": 7.29,
+      "rho_mean": 0.42,
+      "n_eff": 1.63,
+      "oracle_quality": 82.89,
+      "oracle_objective": 79.34
+    },
+    "GLOBAL": {
+      "n": 807,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 43.37,
+        "ref5_topo_fast_3b_cascade_808": 40.02,
+        "ref1_mono_qwen38_27b_808": 14.87
+      },
+      "beta_pct": 11.65,
+      "beta_count": 94,
+      "beta_indep_pct": 2.58,
+      "rho_mean": 0.45,
+      "n_eff": 1.58,
+      "oracle_quality": 88.21,
+      "oracle_objective": 76.48
+    }
+  },
+  "cofailure_slm2_s808": {
+    "FAST_GENERAL": {
+      "n": 547,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 42.78,
+        "ref5_topo_fast_3b_cascade_808": 42.41
+      },
+      "beta_pct": 36.01,
+      "beta_count": 197,
+      "beta_indep_pct": 18.14,
+      "rho_mean": 0.731,
+      "n_eff": 1.16,
+      "oracle_quality": 72.1,
+      "oracle_objective": 69.25
+    },
+    "CODE": {
+      "n": 90,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 40.0,
+        "ref5_topo_fast_3b_cascade_808": 31.11
+      },
+      "beta_pct": 24.44,
+      "beta_count": 22,
+      "beta_indep_pct": 12.44,
+      "rho_mean": 0.529,
+      "n_eff": 1.31,
+      "oracle_quality": 81.42,
+      "oracle_objective": 80.01
+    },
+    "RESEARCH": {
+      "n": 151,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 46.36,
+        "ref5_topo_fast_3b_cascade_808": 35.1
+      },
+      "beta_pct": 26.49,
+      "beta_count": 40,
+      "beta_indep_pct": 16.27,
+      "rho_mean": 0.429,
+      "n_eff": 1.4,
+      "oracle_quality": 81.15,
+      "oracle_objective": 79.8
+    },
+    "LONG_DOC": {
+      "n": 19,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 52.63,
+        "ref5_topo_fast_3b_cascade_808": 52.63
+      },
+      "beta_pct": 36.84,
+      "beta_count": 7,
+      "beta_indep_pct": 27.7,
+      "rho_mean": 0.367,
+      "n_eff": 1.46,
+      "oracle_quality": 71.05,
+      "oracle_objective": 70.77
+    },
+    "GLOBAL": {
+      "n": 807,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "ref6_mono_3b_concise_e2_808": 43.37,
+        "ref5_topo_fast_3b_cascade_808": 40.02
+      },
+      "beta_pct": 32.96,
+      "beta_count": 266,
+      "beta_indep_pct": 17.36,
+      "rho_mean": 0.643,
+      "n_eff": 1.22,
+      "oracle_quality": 74.81,
+      "oracle_objective": 72.46
+    }
+  },
+  "assembled_router_slm_s808": {
+    "n_total": 808,
+    "n_valid": 808,
+    "n_errors": 0,
+    "n_backend_fallback": 0,
+    "n_judge_fallback": 0,
+    "n_unjudged": 0,
+    "candidate_failure_rate": 0.0,
+    "itt_quality_mean": 70.292,
+    "itt_composite_mean": 67.686,
+    "itt_composite_category_mean": 67.686,
+    "itt_composite_uniform_mean": 65.036,
+    "quality_mean": 70.292,
+    "composite_mean": 67.686,
+    "composite_category_mean": 67.686,
+    "composite_uniform_mean": 65.036,
+    "keyword_recall_mean": 30.951,
+    "latency_mean": 3.26,
+    "latency_p50": 1.635,
+    "latency_p90": 9.096,
+    "words_mean": 132.417,
+    "gen_tokens_mean": 182.672,
+    "llm_calls_mean": 1.024,
+    "per_category": {
+      "FAST_GENERAL": {
+        "n": 547,
+        "itt_quality_mean": 67.748,
+        "itt_composite_mean": 64.788,
+        "itt_composite_category_mean": 64.788,
+        "itt_composite_uniform_mean": 64.788,
+        "latency_mean": 1.421,
+        "words_mean": 91.163
+      },
+      "CODE": {
+        "n": 91,
+        "itt_quality_mean": 75.429,
+        "itt_composite_mean": 73.387,
+        "itt_composite_category_mean": 73.387,
+        "itt_composite_uniform_mean": 67.262,
+        "latency_mean": 6.538,
+        "words_mean": 146.802
+      },
+      "RESEARCH": {
+        "n": 151,
+        "itt_quality_mean": 76.815,
+        "itt_composite_mean": 74.902,
+        "itt_composite_category_mean": 74.902,
+        "itt_composite_uniform_mean": 66.911,
+        "latency_mean": 6.764,
+        "words_mean": 224.623
+      },
+      "LONG_DOC": {
+        "n": 19,
+        "itt_quality_mean": 67.105,
+        "itt_composite_mean": 66.473,
+        "itt_composite_category_mean": 66.473,
+        "itt_composite_uniform_mean": 46.615,
+        "latency_mean": 12.652,
+        "words_mean": 518.421
+      }
+    }
+  },
+  "assembled_router_hybrid_s808": {
+    "n_total": 808,
+    "n_valid": 808,
+    "n_errors": 0,
+    "n_backend_fallback": 0,
+    "n_judge_fallback": 0,
+    "n_unjudged": 0,
+    "candidate_failure_rate": 0.0,
+    "itt_quality_mean": 70.625,
+    "itt_composite_mean": 67.925,
+    "itt_composite_category_mean": 67.925,
+    "itt_composite_uniform_mean": 63.787,
+    "quality_mean": 70.625,
+    "composite_mean": 67.925,
+    "composite_category_mean": 67.925,
+    "composite_uniform_mean": 63.787,
+    "keyword_recall_mean": 30.951,
+    "latency_mean": 5.13,
+    "latency_p50": 1.635,
+    "latency_p90": 9.806,
+    "words_mean": 136.694,
+    "gen_tokens_mean": 208.356,
+    "llm_calls_mean": 1.047,
+    "per_category": {
+      "FAST_GENERAL": {
+        "n": 547,
+        "itt_quality_mean": 67.748,
+        "itt_composite_mean": 64.788,
+        "itt_composite_category_mean": 64.788,
+        "itt_composite_uniform_mean": 64.788,
+        "latency_mean": 1.421,
+        "words_mean": 91.163
+      },
+      "CODE": {
+        "n": 91,
+        "itt_quality_mean": 75.429,
+        "itt_composite_mean": 73.387,
+        "itt_composite_category_mean": 73.387,
+        "itt_composite_uniform_mean": 67.262,
+        "latency_mean": 6.538,
+        "words_mean": 146.802
+      },
+      "RESEARCH": {
+        "n": 151,
+        "itt_quality_mean": 76.815,
+        "itt_composite_mean": 74.902,
+        "itt_composite_category_mean": 74.902,
+        "itt_composite_uniform_mean": 66.911,
+        "latency_mean": 6.764,
+        "words_mean": 224.623
+      },
+      "LONG_DOC": {
+        "n": 19,
+        "itt_quality_mean": 81.263,
+        "itt_composite_mean": 76.654,
+        "itt_composite_category_mean": 76.654,
+        "itt_composite_uniform_mean": -6.483,
+        "latency_mean": 92.175,
+        "words_mean": 700.316
+      }
+    }
+  },
+  "summaries_holdout60": {
+    "base_3b_ho60": {
+      "n_total": 60,
+      "n_valid": 60,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 67.4,
+      "itt_composite_mean": 60.149,
+      "itt_composite_category_mean": 60.149,
+      "itt_composite_uniform_mean": 57.755,
+      "quality_mean": 67.4,
+      "composite_mean": 60.149,
+      "composite_category_mean": 60.149,
+      "composite_uniform_mean": 57.755,
+      "keyword_recall_mean": null,
+      "latency_mean": 4.937,
+      "latency_p50": 4.597,
+      "latency_p90": 9.009,
+      "words_mean": 284.783,
+      "gen_tokens_mean": 391.95,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 42,
+          "itt_quality_mean": 66.857,
+          "itt_composite_mean": 57.41,
+          "itt_composite_category_mean": 57.41,
+          "itt_composite_uniform_mean": 57.41,
+          "latency_mean": 4.734,
+          "words_mean": 283.0
+        },
+        "CODE": {
+          "n": 5,
+          "itt_quality_mean": 43.6,
+          "itt_composite_mean": 39.997,
+          "itt_composite_category_mean": 39.997,
+          "itt_composite_uniform_mean": 29.187,
+          "latency_mean": 8.056,
+          "words_mean": 398.4
+        },
+        "RESEARCH": {
+          "n": 12,
+          "itt_quality_mean": 77.5,
+          "itt_composite_mean": 75.823,
+          "itt_composite_category_mean": 75.823,
+          "itt_composite_uniform_mean": 68.891,
+          "latency_mean": 4.488,
+          "words_mean": 250.917
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "itt_quality_mean": 88.0,
+          "itt_composite_mean": 87.838,
+          "itt_composite_category_mean": 87.838,
+          "itt_composite_uniform_mean": 81.445,
+          "latency_mean": 3.244,
+          "words_mean": 198.0
+        }
+      }
+    },
+    "cand_h03_3b_concise_ho60": {
+      "n_total": 60,
+      "n_valid": 60,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 70.8,
+      "itt_composite_mean": 68.41,
+      "itt_composite_category_mean": 68.41,
+      "itt_composite_uniform_mean": 67.624,
+      "quality_mean": 70.8,
+      "composite_mean": 68.41,
+      "composite_category_mean": 68.41,
+      "composite_uniform_mean": 67.624,
+      "keyword_recall_mean": null,
+      "latency_mean": 1.626,
+      "latency_p50": 1.138,
+      "latency_p90": 3.195,
+      "words_mean": 93.733,
+      "gen_tokens_mean": 127.783,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 42,
+          "itt_quality_mean": 72.119,
+          "itt_composite_mean": 68.991,
+          "itt_composite_category_mean": 68.991,
+          "itt_composite_uniform_mean": 68.991,
+          "latency_mean": 1.575,
+          "words_mean": 93.405
+        },
+        "CODE": {
+          "n": 5,
+          "itt_quality_mean": 52.4,
+          "itt_composite_mean": 51.75,
+          "itt_composite_category_mean": 51.75,
+          "itt_composite_uniform_mean": 49.8,
+          "latency_mean": 1.465,
+          "words_mean": 71.4
+        },
+        "RESEARCH": {
+          "n": 12,
+          "itt_quality_mean": 72.083,
+          "itt_composite_mean": 71.356,
+          "itt_composite_category_mean": 71.356,
+          "itt_composite_uniform_mean": 68.351,
+          "latency_mean": 1.944,
+          "words_mean": 108.833
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "itt_quality_mean": 92.0,
+          "itt_composite_mean": 91.961,
+          "itt_composite_category_mean": 91.961,
+          "itt_composite_uniform_mean": 90.619,
+          "latency_mean": 0.776,
+          "words_mean": 38.0
+        }
+      }
+    },
+    "cand_h04_3b7b_cascade_ho60": {
+      "n_total": 60,
+      "n_valid": 60,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 72.75,
+      "itt_composite_mean": 70.126,
+      "itt_composite_category_mean": 70.126,
+      "itt_composite_uniform_mean": 68.135,
+      "quality_mean": 72.75,
+      "composite_mean": 70.126,
+      "composite_category_mean": 70.126,
+      "composite_uniform_mean": 68.135,
+      "keyword_recall_mean": null,
+      "latency_mean": 2.93,
+      "latency_p50": 1.52,
+      "latency_p90": 7.141,
+      "words_mean": 113.533,
+      "gen_tokens_mean": 171.683,
+      "llm_calls_mean": 1.067,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 42,
+          "itt_quality_mean": 72.738,
+          "itt_composite_mean": 69.714,
+          "itt_composite_category_mean": 69.714,
+          "itt_composite_uniform_mean": 69.714,
+          "latency_mean": 1.512,
+          "words_mean": 90.738
+        },
+        "CODE": {
+          "n": 5,
+          "itt_quality_mean": 61.0,
+          "itt_composite_mean": 59.131,
+          "itt_composite_category_mean": 59.131,
+          "itt_composite_uniform_mean": 53.525,
+          "latency_mean": 6.484,
+          "words_mean": 114.4
+        },
+        "RESEARCH": {
+          "n": 12,
+          "itt_quality_mean": 75.833,
+          "itt_composite_mean": 74.092,
+          "itt_composite_category_mean": 74.092,
+          "itt_composite_uniform_mean": 66.807,
+          "latency_mean": 6.409,
+          "words_mean": 194.917
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "itt_quality_mean": 95.0,
+          "itt_composite_mean": 94.852,
+          "itt_composite_category_mean": 94.852,
+          "itt_composite_uniform_mean": 90.834,
+          "latency_mean": 2.958,
+          "words_mean": 90.0
+        }
+      }
+    },
+    "postfuite_supreme_holdout60": {
+      "n_total": 60,
+      "n_valid": 60,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 59.583,
+      "itt_composite_mean": 52.935,
+      "itt_composite_category_mean": 52.935,
+      "itt_composite_uniform_mean": 50.812,
+      "quality_mean": 59.583,
+      "composite_mean": 52.935,
+      "composite_category_mean": 52.935,
+      "composite_uniform_mean": 50.812,
+      "keyword_recall_mean": null,
+      "latency_mean": 4.583,
+      "latency_p50": 4.509,
+      "latency_p90": 7.963,
+      "words_mean": 255.233,
+      "gen_tokens_mean": 368.733,
+      "llm_calls_mean": 1.967,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 42,
+          "itt_quality_mean": 64.19,
+          "itt_composite_mean": 55.474,
+          "itt_composite_category_mean": 55.474,
+          "itt_composite_uniform_mean": 55.474,
+          "latency_mean": 4.373,
+          "words_mean": 260.905
+        },
+        "CODE": {
+          "n": 5,
+          "itt_quality_mean": 46.0,
+          "itt_composite_mean": 44.001,
+          "itt_composite_category_mean": 44.001,
+          "itt_composite_uniform_mean": 38.004,
+          "latency_mean": 4.83,
+          "words_mean": 206.6
+        },
+        "RESEARCH": {
+          "n": 12,
+          "itt_quality_mean": 47.0,
+          "itt_composite_mean": 45.107,
+          "itt_composite_category_mean": 45.107,
+          "itt_composite_uniform_mean": 37.264,
+          "latency_mean": 5.427,
+          "words_mean": 269.75
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "itt_quality_mean": 85.0,
+          "itt_composite_mean": 84.898,
+          "itt_composite_category_mean": 84.898,
+          "itt_composite_uniform_mean": 81.646,
+          "latency_mean": 2.042,
+          "words_mean": 86.0
+        }
+      }
+    },
+    "postfuite_cosci12_holdout60": {
+      "n_total": 60,
+      "n_valid": 60,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 44.267,
+      "itt_composite_mean": 40.356,
+      "itt_composite_category_mean": 40.356,
+      "itt_composite_uniform_mean": 38.886,
+      "quality_mean": 44.267,
+      "composite_mean": 40.356,
+      "composite_category_mean": 40.356,
+      "composite_uniform_mean": 38.886,
+      "keyword_recall_mean": null,
+      "latency_mean": 2.731,
+      "latency_p50": 2.224,
+      "latency_p90": 6.276,
+      "words_mean": 159.8,
+      "gen_tokens_mean": 230.783,
+      "llm_calls_mean": 1.9,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 42,
+          "itt_quality_mean": 47.214,
+          "itt_composite_mean": 42.066,
+          "itt_composite_category_mean": 42.066,
+          "itt_composite_uniform_mean": 42.066,
+          "latency_mean": 2.576,
+          "words_mean": 154.405
+        },
+        "CODE": {
+          "n": 5,
+          "itt_quality_mean": 30.0,
+          "itt_composite_mean": 28.929,
+          "itt_composite_category_mean": 28.929,
+          "itt_composite_uniform_mean": 25.716,
+          "latency_mean": 2.456,
+          "words_mean": 116.0
+        },
+        "RESEARCH": {
+          "n": 12,
+          "itt_quality_mean": 43.583,
+          "itt_composite_mean": 42.535,
+          "itt_composite_category_mean": 42.535,
+          "itt_composite_uniform_mean": 38.204,
+          "latency_mean": 2.797,
+          "words_mean": 157.083
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "itt_quality_mean": 0.0,
+          "itt_composite_mean": -0.49,
+          "itt_composite_category_mean": -0.49,
+          "itt_composite_uniform_mean": -20.606,
+          "latency_mean": 9.808,
+          "words_mean": 638.0
+        }
+      }
+    }
+  },
+  "cofailure_holdout60": {
+    "FAST_GENERAL": {
+      "n": 42,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "base_3b_ho60": 52.38,
+        "cand_h03_3b_concise_ho60": 40.48,
+        "cand_h04_3b7b_cascade_ho60": 33.33,
+        "postfuite_supreme_holdout60": 52.38,
+        "postfuite_cosci12_holdout60": 64.29
+      },
+      "beta_pct": 21.43,
+      "beta_count": 9,
+      "beta_indep_pct": 2.38,
+      "rho_mean": 0.401,
+      "n_eff": 1.92,
+      "oracle_quality": 82.43,
+      "oracle_objective": 78.64
+    },
+    "CODE": {
+      "n": 5,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "base_3b_ho60": 60.0,
+        "cand_h03_3b_concise_ho60": 60.0,
+        "cand_h04_3b7b_cascade_ho60": 40.0,
+        "postfuite_supreme_holdout60": 80.0,
+        "postfuite_cosci12_holdout60": 80.0
+      },
+      "beta_pct": 40.0,
+      "beta_count": 2,
+      "beta_indep_pct": 9.22,
+      "rho_mean": 0.66,
+      "n_eff": 1.37,
+      "oracle_quality": 72.0,
+      "oracle_objective": 70.06
+    },
+    "RESEARCH": {
+      "n": 12,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "base_3b_ho60": 33.33,
+        "cand_h03_3b_concise_ho60": 41.67,
+        "cand_h04_3b7b_cascade_ho60": 41.67,
+        "postfuite_supreme_holdout60": 75.0,
+        "postfuite_cosci12_holdout60": 66.67
+      },
+      "beta_pct": 16.67,
+      "beta_count": 2,
+      "beta_indep_pct": 2.89,
+      "rho_mean": 0.36,
+      "n_eff": 2.05,
+      "oracle_quality": 84.92,
+      "oracle_objective": 83.56
+    },
+    "LONG_DOC": {
+      "n": 1,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "base_3b_ho60": 0.0,
+        "cand_h03_3b_concise_ho60": 0.0,
+        "cand_h04_3b7b_cascade_ho60": 0.0,
+        "postfuite_supreme_holdout60": 0.0,
+        "postfuite_cosci12_holdout60": 100.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 5.0,
+      "oracle_quality": 95.0,
+      "oracle_objective": 94.85
+    },
+    "GLOBAL": {
+      "n": 60,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "base_3b_ho60": 48.33,
+        "cand_h03_3b_concise_ho60": 41.67,
+        "cand_h04_3b7b_cascade_ho60": 35.0,
+        "postfuite_supreme_holdout60": 58.33,
+        "postfuite_cosci12_holdout60": 66.67
+      },
+      "beta_pct": 21.67,
+      "beta_count": 13,
+      "beta_indep_pct": 2.74,
+      "rho_mean": 0.406,
+      "n_eff": 1.91,
+      "oracle_quality": 82.27,
+      "oracle_objective": 79.18
+    }
+  },
+  "summaries_dev92": {
+    "aa_mono3b_dev92_a": {
+      "n_total": 92,
+      "n_valid": 92,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 66.804,
+      "itt_composite_mean": 59.056,
+      "itt_composite_category_mean": 59.056,
+      "itt_composite_uniform_mean": 55.121,
+      "quality_mean": 66.804,
+      "composite_mean": 59.056,
+      "composite_category_mean": 59.056,
+      "composite_uniform_mean": 55.121,
+      "keyword_recall_mean": null,
+      "latency_mean": 5.987,
+      "latency_p50": 5.249,
+      "latency_p90": 11.512,
+      "words_mean": 344.663,
+      "gen_tokens_mean": 495.793,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 59,
+          "itt_quality_mean": 62.864,
+          "itt_composite_mean": 52.16,
+          "itt_composite_category_mean": 52.16,
+          "itt_composite_uniform_mean": 52.16,
+          "latency_mean": 5.484,
+          "words_mean": 315.864
+        },
+        "CODE": {
+          "n": 11,
+          "itt_quality_mean": 83.636,
+          "itt_composite_mean": 80.489,
+          "itt_composite_category_mean": 80.489,
+          "itt_composite_uniform_mean": 71.048,
+          "latency_mean": 6.311,
+          "words_mean": 377.0
+        },
+        "RESEARCH": {
+          "n": 19,
+          "itt_quality_mean": 67.263,
+          "itt_composite_mean": 64.907,
+          "itt_composite_category_mean": 64.907,
+          "itt_composite_uniform_mean": 55.169,
+          "latency_mean": 6.275,
+          "words_mean": 353.737
+        },
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 79.667,
+          "itt_composite_mean": 79.023,
+          "itt_composite_category_mean": 79.023,
+          "itt_composite_uniform_mean": 54.669,
+          "latency_mean": 12.872,
+          "words_mean": 735.0
+        }
+      }
+    },
+    "persona_b0c_dev92": {
+      "n_total": 92,
+      "n_valid": 92,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 69.413,
+      "itt_composite_mean": 66.694,
+      "itt_composite_category_mean": 66.694,
+      "itt_composite_uniform_mean": 65.134,
+      "quality_mean": 69.413,
+      "composite_mean": 66.694,
+      "composite_category_mean": 66.694,
+      "composite_uniform_mean": 65.134,
+      "keyword_recall_mean": null,
+      "latency_mean": 2.061,
+      "latency_p50": 1.514,
+      "latency_p90": 4.518,
+      "words_mean": 131.511,
+      "gen_tokens_mean": 182.75,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 59,
+          "itt_quality_mean": 67.525,
+          "itt_composite_mean": 63.832,
+          "itt_composite_category_mean": 63.832,
+          "itt_composite_uniform_mean": 63.832,
+          "latency_mean": 1.76,
+          "words_mean": 114.237
+        },
+        "CODE": {
+          "n": 11,
+          "itt_quality_mean": 83.091,
+          "itt_composite_mean": 81.665,
+          "itt_composite_category_mean": 81.665,
+          "itt_composite_uniform_mean": 77.386,
+          "latency_mean": 2.795,
+          "words_mean": 173.455
+        },
+        "RESEARCH": {
+          "n": 19,
+          "itt_quality_mean": 68.842,
+          "itt_composite_mean": 68.008,
+          "itt_composite_category_mean": 68.008,
+          "itt_composite_uniform_mean": 64.564,
+          "latency_mean": 2.107,
+          "words_mean": 129.632
+        },
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 60.0,
+          "itt_composite_mean": 59.751,
+          "itt_composite_category_mean": 59.751,
+          "itt_composite_uniform_mean": 49.427,
+          "latency_mean": 4.983,
+          "words_mean": 329.333
+        }
+      }
+    },
+    "persona_none3_dev92": {
+      "n_total": 92,
+      "n_valid": 92,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 67.283,
+      "itt_composite_mean": 60.088,
+      "itt_composite_category_mean": 60.088,
+      "itt_composite_uniform_mean": 56.137,
+      "quality_mean": 67.283,
+      "composite_mean": 60.088,
+      "composite_category_mean": 60.088,
+      "composite_uniform_mean": 56.137,
+      "keyword_recall_mean": null,
+      "latency_mean": 9.595,
+      "latency_p50": 7.931,
+      "latency_p90": 18.248,
+      "words_mean": 173.457,
+      "gen_tokens_mean": 779.978,
+      "llm_calls_mean": 4.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 59,
+          "itt_quality_mean": 66.0,
+          "itt_composite_mean": 56.209,
+          "itt_composite_category_mean": 56.209,
+          "itt_composite_uniform_mean": 56.209,
+          "latency_mean": 8.308,
+          "words_mean": 157.203
+        },
+        "CODE": {
+          "n": 11,
+          "itt_quality_mean": 72.727,
+          "itt_composite_mean": 69.419,
+          "itt_composite_category_mean": 69.419,
+          "itt_composite_uniform_mean": 59.492,
+          "latency_mean": 11.666,
+          "words_mean": 195.091
+        },
+        "RESEARCH": {
+          "n": 19,
+          "itt_quality_mean": 69.0,
+          "itt_composite_mean": 66.647,
+          "itt_composite_category_mean": 66.647,
+          "itt_composite_uniform_mean": 56.706,
+          "latency_mean": 10.555,
+          "words_mean": 192.474
+        },
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 61.667,
+          "itt_composite_mean": 60.605,
+          "itt_composite_category_mean": 60.605,
+          "itt_composite_uniform_mean": 38.812,
+          "latency_mean": 21.234,
+          "words_mean": 293.333
+        }
+      }
+    },
+    "persona_static_dev92": {
+      "n_total": 92,
+      "n_valid": 92,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 65.424,
+      "itt_composite_mean": 58.575,
+      "itt_composite_category_mean": 58.575,
+      "itt_composite_uniform_mean": 54.681,
+      "quality_mean": 65.424,
+      "composite_mean": 58.575,
+      "composite_category_mean": 58.575,
+      "composite_uniform_mean": 54.681,
+      "keyword_recall_mean": null,
+      "latency_mean": 9.031,
+      "latency_p50": 7.502,
+      "latency_p90": 17.512,
+      "words_mean": 175.913,
+      "gen_tokens_mean": 730.663,
+      "llm_calls_mean": 4.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 59,
+          "itt_quality_mean": 61.017,
+          "itt_composite_mean": 51.748,
+          "itt_composite_category_mean": 51.748,
+          "itt_composite_uniform_mean": 51.748,
+          "latency_mean": 7.688,
+          "words_mean": 155.932
+        },
+        "CODE": {
+          "n": 11,
+          "itt_quality_mean": 82.182,
+          "itt_composite_mean": 78.63,
+          "itt_composite_category_mean": 78.63,
+          "itt_composite_uniform_mean": 67.973,
+          "latency_mean": 12.113,
+          "words_mean": 225.909
+        },
+        "RESEARCH": {
+          "n": 19,
+          "itt_quality_mean": 68.684,
+          "itt_composite_mean": 66.526,
+          "itt_composite_category_mean": 66.526,
+          "itt_composite_uniform_mean": 57.418,
+          "latency_mean": 9.551,
+          "words_mean": 181.263
+        },
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 70.0,
+          "itt_composite_mean": 68.957,
+          "itt_composite_category_mean": 68.957,
+          "itt_composite_uniform_mean": 46.285,
+          "latency_mean": 20.853,
+          "words_mean": 351.667
+        }
+      }
+    },
+    "persona_dyn2n1_dev92": {
+      "n_total": 92,
+      "n_valid": 92,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 66.957,
+      "itt_composite_mean": 59.968,
+      "itt_composite_category_mean": 59.968,
+      "itt_composite_uniform_mean": 56.412,
+      "quality_mean": 66.957,
+      "composite_mean": 59.968,
+      "composite_category_mean": 59.968,
+      "composite_uniform_mean": 56.412,
+      "keyword_recall_mean": null,
+      "latency_mean": 9.031,
+      "latency_p50": 7.941,
+      "latency_p90": 16.448,
+      "words_mean": 165.989,
+      "gen_tokens_mean": 698.207,
+      "llm_calls_mean": 5.0,
+      "per_category": {
+        "FAST_GENERAL": {
+          "n": 59,
+          "itt_quality_mean": 63.746,
+          "itt_composite_mean": 54.138,
+          "itt_composite_category_mean": 54.138,
+          "itt_composite_uniform_mean": 54.138,
+          "latency_mean": 8.126,
+          "words_mean": 155.356
+        },
+        "CODE": {
+          "n": 11,
+          "itt_quality_mean": 79.909,
+          "itt_composite_mean": 76.721,
+          "itt_composite_category_mean": 76.721,
+          "itt_composite_uniform_mean": 67.159,
+          "latency_mean": 11.188,
+          "words_mean": 190.0
+        },
+        "RESEARCH": {
+          "n": 19,
+          "itt_quality_mean": 69.105,
+          "itt_composite_mean": 67.108,
+          "itt_composite_category_mean": 67.108,
+          "itt_composite_uniform_mean": 58.676,
+          "latency_mean": 8.851,
+          "words_mean": 167.421
+        },
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 69.0,
+          "itt_composite_mean": 67.998,
+          "itt_composite_category_mean": 67.998,
+          "itt_composite_uniform_mean": 47.403,
+          "latency_mean": 20.046,
+          "words_mean": 278.0
+        }
+      }
+    }
+  },
+  "longform3_live": {
+    "base_3b_longform3": {
+      "n_total": 3,
+      "n_valid": 3,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 32.667,
+      "itt_composite_mean": 31.765,
+      "itt_composite_category_mean": 31.765,
+      "itt_composite_uniform_mean": -0.631,
+      "quality_mean": 32.667,
+      "composite_mean": 31.765,
+      "composite_category_mean": 31.765,
+      "composite_uniform_mean": -0.631,
+      "keyword_recall_mean": null,
+      "latency_mean": 18.039,
+      "latency_p50": 17.895,
+      "latency_p90": 20.985,
+      "words_mean": 943.333,
+      "gen_tokens_mean": 1383.667,
+      "llm_calls_mean": 1.0,
+      "per_category": {
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 32.667,
+          "itt_composite_mean": 31.765,
+          "itt_composite_category_mean": 31.765,
+          "itt_composite_uniform_mean": -0.631,
+          "latency_mean": 18.039,
+          "words_mean": 943.333
+        }
+      }
+    },
+    "unified_router_longform3": {
+      "n_total": 3,
+      "n_valid": 3,
+      "n_errors": 0,
+      "n_backend_fallback": 0,
+      "n_judge_fallback": 0,
+      "n_unjudged": 0,
+      "candidate_failure_rate": 0.0,
+      "itt_quality_mean": 42.333,
+      "itt_composite_mean": 40.6,
+      "itt_composite_category_mean": 40.6,
+      "itt_composite_uniform_mean": 0.576,
+      "quality_mean": 42.333,
+      "composite_mean": 40.6,
+      "composite_category_mean": 40.6,
+      "composite_uniform_mean": 0.576,
+      "keyword_recall_mean": null,
+      "latency_mean": 34.655,
+      "latency_p50": 31.211,
+      "latency_p90": 42.897,
+      "words_mean": 701.667,
+      "gen_tokens_mean": 1515.667,
+      "llm_calls_mean": 1.333,
+      "per_category": {
+        "LONG_DOC": {
+          "n": 3,
+          "itt_quality_mean": 42.333,
+          "itt_composite_mean": 40.6,
+          "itt_composite_category_mean": 40.6,
+          "itt_composite_uniform_mean": 0.576,
+          "latency_mean": 34.655,
+          "words_mean": 701.667
+        }
+      }
+    }
+  }
+}

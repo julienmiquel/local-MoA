@@ -1,0 +1,60 @@
+{
+  "architecture_tag": "topo_5b_dag_voting_nitzan_paroush_semantic_gating_en",
+  "architecture_name": "🌟 Topo 5b : MoA DAG Voting + Nitzan-Paroush + Semantic Gating — neutral EN templates",
+  "category_type": "DAG-Voting",
+  "layers": {
+    "dag_node_1_proposers": [
+      {
+        "id": "node_1a_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Focus on the facts and technical details.",
+        "competence_prior": 0.72,
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "prompt_template": "{role}\nQuestion: {prompt}\n\nAnswer the question. Answer in the same language as the question."
+      },
+      {
+        "id": "node_1b_llama",
+        "model": "llama3.2:1b",
+        "role": "Focus on constraints, risks and formal correctness.",
+        "competence_prior": 0.74,
+        "temperature": 0.2,
+        "max_tokens": 250,
+        "prompt_template": "{role}\nQuestion: {prompt}\n\nAnswer the question. Answer in the same language as the question."
+      }
+    ],
+    "dag_node_2_nitzan_paroush_vote": {
+      "model": "smollm2:1.7b",
+      "prompt_template": "Question: {prompt}\n\nTwo candidate answers, with reliability weights (log-odds, higher = more reliable):\nAnswer A (w={w_a}): {proposal_a}\nAnswer B (w={w_b}): {proposal_b}\n\nKeep the correct points, preferring the more reliable answer when they conflict, and merge them into one answer.",
+      "temperature": 0.2,
+      "max_tokens": 250
+    },
+    "dag_node_3_deliberation": {
+      "model": "deepseek-r1:1.5b",
+      "competence_prior": 0.82,
+      "prompt_template": "Question: {prompt}\n\nMerged candidate answer:\n{approved_node_2}\n\nCheck this answer step by step, correct any error, and give the corrected answer.",
+      "temperature": 0.2,
+      "max_tokens": 350
+    },
+    "dag_node_4_certified_synthesis": {
+      "model": "gemma3n:latest",
+      "competence_prior": 0.85,
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500,
+      "prompt_template": "Question: {prompt}\n\nChecked draft:\n{proof}\n\nReference context (may be irrelevant): {ctx}\n\nWrite the best final answer to the question. Answer in the same language as the question.\nFinal answer:"
+    },
+    "dag_node_5_semantic_gating": {
+      "enabled": true,
+      "gating_threshold_percent": 90.0,
+      "refiner_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500,
+      "prompt_template": "Question: {prompt}\n\nDraft answer:\n{final_text}\n\nAdditional context (may be irrelevant): {gap_ctx}\nPoints of the question the draft may not cover: {missing}\n\nReturn the complete final answer. Output only the answer. Answer in the same language as the question."
+    }
+  },
+  "template_language": "en",
+  "derived_from": "topo_5b_dag_voting_nitzan_paroush_semantic_gating",
+  "notes": "Variante à gabarits neutres en anglais (reco 4, output/2026-09-27_analyse_architectures_moa_configs.md) : mêmes modèles, températures et budgets que la config d'origine ; seuls les textes de prompt changent. Aucun nom d'architecture ni injonction ('infaillible', 'certifiée') dans les prompts."
+}

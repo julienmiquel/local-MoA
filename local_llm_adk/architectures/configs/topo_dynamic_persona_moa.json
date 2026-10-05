@@ -1,0 +1,40 @@
+{
+  "architecture_tag": "topo_dynamic_persona_moa",
+  "name": "Proposeurs a personas dynamiques generees par enonce (H-20260927-01)",
+  "category_type": "Hybrid",
+  "memory_footprint": "< 3 GB (qwen2.5:3b seul, llama-server router mode)",
+  "hypothesis_id": "H-20260927-01",
+  "persona_mode": "dynamic",
+  "n_persona": 2,
+  "n_neutral": 1,
+  "parallel_workers": 1,
+  "proposal_chars": 1800,
+  "persona_generator": {
+    "model": "qwen2.5:3b",
+    "temperature": 0.3,
+    "max_tokens": 120,
+    "prompt_chars": 1500,
+    "system": "You design expert panels. You never answer the request yourself.",
+    "prompt_template": "Request:\n\"\"\"\n{prompt}\n\"\"\"\n\nName the {k} most relevant and complementary experts to answer this request well. Output exactly {k} lines, nothing else, each in the form:\nROLE | what this expert focuses on for this request\nKeep each line under 25 words. Do not answer the request."
+  },
+  "static_personas": [
+    {"role": "Analytical expert", "focus": "accuracy, logical structure and key facts"},
+    {"role": "Hands-on practitioner", "focus": "concrete, practical and actionable details"},
+    {"role": "Critical reviewer", "focus": "pitfalls, caveats and missing points"}
+  ],
+  "proposer": {
+    "model": "qwen2.5:3b",
+    "temperature": 0.5,
+    "max_tokens": 600,
+    "prompt_template": "{prompt}",
+    "persona_system_template": "You are {role}. For this request you focus on: {focus}.\nAnswer the user's request directly, accurately and helpfully from this expertise, in the same language as the request and in the format requested. Do not mention your role. Be concise: about 150 to 300 words unless the request clearly needs a different length.",
+    "neutral_system": "You are a helpful, accurate assistant.\nAnswer the user's request directly, accurately and helpfully, in the same language as the request and in the format requested. Be concise: about 150 to 300 words unless the request clearly needs a different length."
+  },
+  "aggregator": {
+    "model": "qwen2.5:3b",
+    "temperature": 0.1,
+    "max_tokens": 700,
+    "system": "You are the final editor. Produce ONE answer to the user. Never mention candidates, experts, agents or this process.",
+    "prompt_template": "User request:\n{prompt}\n\nCandidate answers:\n{proposals}\n\nWrite the single best final answer to the user request: keep what is correct and relevant, fix errors, drop contradictions and off-topic content, match the language, format and length the request calls for (about 250 to 400 words when no length is specified)."
+  }
+}

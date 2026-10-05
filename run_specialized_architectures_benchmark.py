@@ -135,7 +135,7 @@ def main():
     def run_arch(architecture: Any, query: str) -> Any:
         if hasattr(architecture, "_execute"):
             return architecture._execute(query)
-        res = architecture.execute(task_id="bench", prompt=query, required_facts=[], complexity="medium", retrievers={})
+        res = architecture.execute(task_id="bench", prompt=query, complexity="medium", retrievers={})
         class WrapOut:
             final_text = res.final_text
             latency_seconds = res.latency_seconds

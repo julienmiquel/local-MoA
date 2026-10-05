@@ -17,6 +17,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class FrontierSpecRouterMoAArchitecture(BaseCollectiveArchitecture):
@@ -26,10 +27,10 @@ class FrontierSpecRouterMoAArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -51,7 +52,7 @@ class FrontierSpecRouterMoAArchitecture(BaseCollectiveArchitecture):
             max_tokens=gen_cfg.get("max_tokens", 300),
         )
         draft_text = gen_res.get("response", "")
-        agent_failures.append({f for f in required_facts if f.lower() not in draft_text.lower()})
+        agent_failures.append({f for f in prompt_checklist if f.lower() not in draft_text.lower()})
 
         # Tier 0: Fast Auditor (Llama 3.2 1B in ~0.4s)
         audit_cfg = cfg["tier_0_nano_auditor"]
@@ -64,8 +65,8 @@ class FrontierSpecRouterMoAArchitecture(BaseCollectiveArchitecture):
         audit_text = audit_res.get("response", "")
 
         # Early-Exit Check
-        matched_inter = [f for f in required_facts if f.lower() in draft_text.lower()]
-        completeness_inter = (len(matched_inter) / max(1, len(required_facts))) * 100.0
+        matched_inter = [f for f in prompt_checklist if f.lower() in draft_text.lower()]
+        completeness_inter = (len(matched_inter) / max(1, len(prompt_checklist))) * 100.0
 
         if completeness_inter >= 85.0 and complexity == "low":
             final_text = draft_text
@@ -87,26 +88,26 @@ class FrontierSpecRouterMoAArchitecture(BaseCollectiveArchitecture):
                 max_tokens=edit_cfg.get("max_tokens", 400),
             )
             final_text = edit_res.get("response", draft_text)
-            agent_failures.append({f for f in required_facts if f.lower() not in final_text.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in final_text.lower()})
             n_props = 2
 
         # Sentinel Loop
         sent_cfg = cfg.get("sentinel_loop", {})
         if sent_cfg.get("enabled", True):
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final and complexity in ["medium", "high"]:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist and complexity in ["medium", "high"]:
                 iterations += 1
-                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_checklist}",
                 )
                 final_text = refine_res.get("response", final_text)
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

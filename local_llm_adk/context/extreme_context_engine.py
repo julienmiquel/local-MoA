@@ -249,6 +249,7 @@ class ExtremeOutputSynthesisEngine:
                         ctx = "\n".join([r.chunk.content[:300] for r in c_results])
 
                 prompt_chap = (
+                    # leak-scan: ok required_invariants provient du plan de chapitres généré en interne (L200), pas d'un dataset
                     f"Rédige le {sec.title} en profondeur encyclopédique.\n\n"
                     f"Objectifs : {', '.join(sec.objectives)}\n"
                     f"Invariants requis : {', '.join(sec.required_invariants)}\n"

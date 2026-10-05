@@ -1,0 +1,22 @@
+{
+  "architecture_tag": "topo_adk_gemma3n_e2",
+  "name": "Google ADK Reference Agent over llama-server (Gemma3n-E4B E2, Zero Personas — F1/T9)",
+  "category_type": "ADK_Reference",
+  "memory_footprint": "< 5.0 GB unified RAM (gemma3n:e4b, LLAMA_MODELS_MAX=2)",
+  "hypothesis_id": "H-20261004-06",
+  "flags": {
+    "use_sandbox_tool": false,
+    "use_code_probe": false,
+    "sandbox_mode": "pal_tool"
+  },
+  "routes": {
+    "GENERAL": {
+      "model": "gemma3n:e4b",
+      "temperature": 0.2,
+      "max_tokens": 780,
+      "sla_s": 90.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    }
+  }
+}

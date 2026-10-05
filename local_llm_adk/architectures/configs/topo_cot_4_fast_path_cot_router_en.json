@@ -1,0 +1,32 @@
+{
+  "architecture_tag": "topo_cot_4_fast_path_cot_router_en",
+  "architecture_name": "🚀 Topo CoT 4 : Fast-Path CoT Entropy Router — neutral EN templates",
+  "category_type": "Chain-of-Thought",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "temperature": 0.2,
+      "max_tokens": 300,
+      "prompt_template": "Context (may be irrelevant): {ctx}\nQuestion: {prompt}\n\nGive a direct, accurate answer. Answer in the same language as the question."
+    },
+    "tier_2_deliberative_cot": {
+      "reasoner_model": "deepseek-r1:1.5b",
+      "synthesizer_model": "gemma3n:latest",
+      "retriever_type": "hybrid",
+      "temperature": 0.2,
+      "max_tokens": 500,
+      "reasoner_prompt_template": "Context (may be irrelevant): {ctx}\nQuestion: {prompt}\n\nReason step by step and reach a well-justified answer.",
+      "synthesizer_prompt_template": "Question: {prompt}\n\nStep-by-step reasoning from another model (may contain errors):\n{proof}\n\nReference context (may be irrelevant): {ctx}\n\nWrite the best final answer to the question. Answer in the same language as the question.\nFinal answer:"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "temperature": 0.2,
+      "max_tokens": 450,
+      "prompt_template": "Question: {prompt}\n\nDraft answer:\n{final_text}\n\nAdditional context (may be irrelevant): {gap_ctx}\nPoints of the question the draft may not cover: {missing}\n\nReturn the complete final answer. Output only the answer. Answer in the same language as the question."
+    }
+  },
+  "template_language": "en",
+  "derived_from": "topo_cot_4_fast_path_cot_router",
+  "notes": "Variante à gabarits neutres en anglais (reco 4, output/2026-09-27_analyse_architectures_moa_configs.md) : mêmes modèles, températures et budgets que la config d'origine ; seuls les textes de prompt changent. Aucun nom d'architecture ni injonction ('infaillible', 'certifiée') dans les prompts."
+}

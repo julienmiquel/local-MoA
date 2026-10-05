@@ -1,0 +1,56 @@
+{
+  "architecture_tag": "topo_unified_7b_gemma3n_e2_router",
+  "name": "Unified Inter-Family 7B + Gemma3n-E4B E2 Router (7B E2 General + 7B 900t/AST Code + Gemma3n-E4B E2 780t Research + 7B 1500t Long-Doc)",
+  "category_type": "Hybrid",
+  "memory_footprint": "< 9.0 GB unified RAM (qwen2.5:7b + gemma3n:e4b, LLAMA_MODELS_MAX=2)",
+  "hypothesis_id": "H-20261001-03",
+  "flags": {
+    "use_7b_escalation": true,
+    "use_probe": true,
+    "use_quality_guard": false,
+    "use_long_doc_route": true,
+    "use_strict_code_hints": true,
+    "use_strict_python_probe": true
+  },
+  "routes": {
+    "GENERAL": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.2,
+      "max_tokens": 780,
+      "sla_s": 5.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "RESEARCH": {
+      "model": "gemma3n:e4b",
+      "temperature": 0.2,
+      "max_tokens": 780,
+      "sla_s": 30.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "CODE": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.15,
+      "max_tokens": 900,
+      "sla_s": 20.0,
+      "system": "You are a senior software engineer and computer science expert. Answer in the exact language of the user's request. When the user asks for code, provide clean, correct, runnable code with edge-case handling and a concise explanation; when the user asks for a conceptual explanation, syllabus, or technical list, provide a clear, well-structured answer without unnecessary code blocks. Stop immediately once the request is satisfied without filler or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "LONG_DOC": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.25,
+      "max_tokens": 1500,
+      "sla_s": 90.0,
+      "system": "You are an expert technical writer and author. Produce a comprehensive, well-structured, thorough document in the exact language of the request. Organize the content with clear sections, concrete details, rigorous analysis, and a natural conclusion. Fulfill the requested scope and depth completely without cutting off mid-sentence.",
+      "prompt_template": "{prompt}"
+    }
+  },
+  "code_repair": {
+    "model": "qwen2.5:7b",
+    "temperature": 0.1,
+    "max_tokens": 900,
+    "system": "Fix the runtime or syntax error in the draft answer and return the corrected complete response to the user without mentioning the error trace.",
+    "prompt_template": "User request:\n{prompt}\n\nDraft answer:\n{draft}\n\nExecution error to fix:\n{error}\n\nCorrected final answer:"
+  }
+}

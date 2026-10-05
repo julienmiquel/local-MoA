@@ -16,6 +16,7 @@ from local_llm_adk.architectures.base_architecture import (
     BaseCollectiveArchitecture,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
@@ -26,7 +27,6 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
         *args,
         prompt: Optional[str] = None,
         task_id: str = "default_task",
-        required_facts: Optional[List[str]] = None,
         complexity: str = "Medium",
         retrievers: Optional[Dict[str, Any]] = None,
         **kwargs,
@@ -36,14 +36,14 @@ class CoTDeliberativeMoAEngine(BaseCollectiveArchitecture):
         elif len(args) == 2:
             task_id, prompt = args[0], args[1]
         elif len(args) == 3:
-            task_id, prompt, required_facts = args[0], args[1], args[2]
+            task_id, prompt, _ = args[0], args[1], args[2]
         elif len(args) == 4:
-            task_id, prompt, required_facts, complexity = args[0], args[1], args[2], args[3]
+            task_id, prompt, _, complexity = args[0], args[1], args[2], args[3]
         elif len(args) >= 5:
-            task_id, prompt, required_facts, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
+            task_id, prompt, _, complexity, retrievers = args[0], args[1], args[2], args[3], args[4]
 
         prompt = prompt or ""
-        required_facts = required_facts or []
+        prompt_checklist = prompt_checklist_from(prompt)
 
         t0 = time.perf_counter()
         citations: List[str] = []

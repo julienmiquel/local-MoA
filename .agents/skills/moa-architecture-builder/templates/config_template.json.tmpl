@@ -1,0 +1,40 @@
+{
+  "architecture_tag": "{{TAG}}",
+  "name": "{{TITLE}}",
+  "category_type": "Hybrid",
+  "memory_footprint": "< 6 GB (SLM swarm, llama-server router mode)",
+  "hypothesis_id": "{{HYPOTHESIS}}",
+  "flags": {
+    "use_slm_router": false,
+    "use_probe": true,
+    "aggregate_single": false,
+    "parallel_workers": 1,
+    "proposal_chars": 1500
+  },
+  "router": {
+    "model": "qwen2.5:0.5b",
+    "temperature": 0.0,
+    "max_tokens": 8,
+    "prompt_template": "Classify the request into exactly one word: CODE, REASONING or GENERAL.\nRequest: {prompt}\nLabel:"
+  },
+  "proposers": {
+    "CODE": [
+      {"model": "qwen2.5:3b", "temperature": 0.2, "max_tokens": 1200, "system": "You are a senior Python engineer. Return correct, runnable code in a single ```python block with a short test.", "prompt_template": "{prompt}"},
+      {"model": "deepseek-r1:1.5b", "temperature": 0.3, "max_tokens": 1500, "system": "Reason step by step about edge cases, then give the final code.", "prompt_template": "{prompt}"}
+    ],
+    "REASONING": [
+      {"model": "deepseek-r1:1.5b", "temperature": 0.3, "max_tokens": 1500, "system": "Solve rigorously. Show the key calculation steps and state the final answer explicitly.", "prompt_template": "{prompt}"},
+      {"model": "qwen2.5:3b", "temperature": 0.2, "max_tokens": 1000, "system": "Answer precisely and check every number.", "prompt_template": "{prompt}"}
+    ],
+    "GENERAL": [
+      {"model": "qwen2.5:3b", "temperature": 0.3, "max_tokens": 1000, "system": "Answer helpfully, directly, in the language of the request, with the requested format and length.", "prompt_template": "{prompt}"}
+    ]
+  },
+  "aggregator": {
+    "model": "qwen2.5:3b",
+    "temperature": 0.1,
+    "max_tokens": 1500,
+    "system": "You are the final editor. Produce ONE answer to the user. Do not mention proposals, agents or this process.",
+    "prompt_template": "User request:\n{prompt}\n\nCandidate answers:\n{proposals}\n\nDeterministic check result: {probe}\n\nWrite the single best final answer: keep what is correct, fix errors, drop contradictions, match the language and format requested."
+  }
+}

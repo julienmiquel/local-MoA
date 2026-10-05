@@ -1,0 +1,994 @@
+{
+  "generated_at": "2026-10-04 21:11",
+  "hypothesis": "H-20261004-06",
+  "mcp_toolset_importable": true,
+  "gemma3n_jinja_template": "local_llm_adk/configs/templates/gemma3n_tool_use.jinja",
+  "models_preset": "local_llm_adk/configs/llama_models_preset.ini",
+  "models": {
+    "gemma3n:e4b": {
+      "model": "gemma3n:e4b",
+      "native_tools": true,
+      "n": 24,
+      "valid_tool_calls": 24,
+      "valid_tool_call_rate": 1.0,
+      "correct_final_answers": 22,
+      "correct_final_answer_rate": 0.9167,
+      "total_time_s": 82.49,
+      "mean_latency_s": 3.437,
+      "records": [
+        {
+          "id": "tc_01",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "print(1789 * 4321}"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "7730269",
+          "final_text_preview": "The result of 1789 * 4321 is 7730269.",
+          "latency_s": 2.994,
+          "error": null
+        },
+        {
+          "id": "tc_02",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "sum(i*i for i in range(1, 36))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "14910",
+          "final_text_preview": "The sum of squares from 1 to 35 is 14910.",
+          "latency_s": 2.86,
+          "error": null
+        },
+        {
+          "id": "tc_03",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "print(2**29 - 1337)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "536869575",
+          "final_text_preview": "The result of 2**29 - 1337 is 536869575.\n\nFinal Answer: 536869575",
+          "latency_s": 3.209,
+          "error": null
+        },
+        {
+          "id": "tc_04",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "def fibonacci(n):\n  if n <= 1:\n    return n\n  else:\n    return fibonacci(n-1) + fibonacci(n-2)\n\nprint(fibonacci(17))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2584",
+          "final_text_preview": "The 18th Fibonacci number is 2584. However, the tool output provides the 17th Fibonacci number, which is 1597.\n\nTo find the 18th Fibonacci number, we can use the formula: F(n) = F(",
+          "latency_s": 6.729,
+          "error": null
+        },
+        {
+          "id": "tc_05",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math\nprint(math.factorial(11))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "39916800",
+          "final_text_preview": "The factorial of 11 is 39916800.\n\nFinal Answer: 39916800",
+          "latency_s": 3.004,
+          "error": null
+        },
+        {
+          "id": "tc_06",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math\nprint(math.gcd(2520, 3960))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "360",
+          "final_text_preview": "The greatest common divisor of 2520 and 3960 is 360.",
+          "latency_s": 3.104,
+          "error": null
+        },
+        {
+          "id": "tc_07",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "print(987654321 % 12345)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4941",
+          "final_text_preview": "The remainder of 987654321 divided by 12345 is 4941.",
+          "latency_s": 3.137,
+          "error": null
+        },
+        {
+          "id": "tc_08",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math\n\ndef is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, int(math.sqrt(n)) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ncount = 0\nfor i in range(2, 200):\n    if is_prime(i):\n        count += 1\nprint(count)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "46",
+          "final_text_preview": "There are 46 prime numbers strictly below 200.",
+          "latency_s": 4.792,
+          "error": null
+        },
+        {
+          "id": "tc_09",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "sum(i for i in range(1, 501) if i % 7 == 0})"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": false,
+          "expected_substr": "17892",
+          "final_text_preview": "I apologize for the error in the previous response. It seems there was a syntax issue in the Python code I attempted to use.\n\nTo calculate the sum of all multiples of 7 between 1 a",
+          "latency_s": 6.24,
+          "error": null
+        },
+        {
+          "id": "tc_10",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "round((1 + 0.045)**12 * 1500, 2)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2543.82",
+          "final_text_preview": "The result of `round((1 + 0.045)**12 * 1500, 2)` is 2543.82.\n\nFinal Answer: 2543.82",
+          "latency_s": 3.645,
+          "error": null
+        },
+        {
+          "id": "tc_11",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "print(431 * 897 + 654)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "387261",
+          "final_text_preview": "431 * 897 + 654 = 387261 + 654 = 387915\n\nThe answer is 387915.",
+          "latency_s": 3.361,
+          "error": null
+        },
+        {
+          "id": "tc_12",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "a = 14\nb = 9\nc = 7\nd = 23\nresult = a * d - b * c\nprint(result)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "259",
+          "final_text_preview": "The determinant a*d - b*c is computed as (14 * 23) - (9 * 7) = 322 - 63 = 259.\n\nFinal Answer: 259",
+          "latency_s": 4.01,
+          "error": null
+        },
+        {
+          "id": "tc_13",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "milk",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "1.05",
+          "final_text_preview": "The price of milk at Leclerc is 1.05 EUR.",
+          "latency_s": 2.462,
+          "error": null
+        },
+        {
+          "id": "tc_14",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "butter",
+              "store": "carrefour"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2.65",
+          "final_text_preview": "The price of butter at Carrefour is 2.65 EUR.",
+          "latency_s": 2.499,
+          "error": null
+        },
+        {
+          "id": "tc_15",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "eggs",
+              "store": "auchan"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2.35",
+          "final_text_preview": "The price of eggs at Auchan is 2.35 EUR.",
+          "latency_s": 2.459,
+          "error": null
+        },
+        {
+          "id": "tc_16",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "flour",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "0.89",
+          "final_text_preview": "The price of flour at Leclerc is 0.89 EUR.",
+          "latency_s": 2.493,
+          "error": null
+        },
+        {
+          "id": "tc_17",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "rice",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "1.65",
+          "final_text_preview": "The price of rice at Leclerc is 1.65 EUR.",
+          "latency_s": 2.479,
+          "error": null
+        },
+        {
+          "id": "tc_18",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "number = 2**50\nsum_of_digits = 0\nfor digit in str(number):\n    sum_of_digits += int(digit)\nprint(sum_of_digits)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "76",
+          "final_text_preview": "The sum of the digits of 2**50 is 76.",
+          "latency_s": 3.45,
+          "error": null
+        },
+        {
+          "id": "tc_19",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "print((1234 + 5678) * 91"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": false,
+          "expected_substr": "628992",
+          "final_text_preview": "I apologize for the error in the previous response. It seems there was a syntax issue in the Python code I attempted to run.\n\nLet me re-evaluate the expression `(1234 + 5678) * 91`",
+          "latency_s": 4.496,
+          "error": null
+        },
+        {
+          "id": "tc_20",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math\nprint(math.lcm(18, 24, 42))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "504",
+          "final_text_preview": "The least common multiple of 18, 24, and 42 is 504.",
+          "latency_s": 3.086,
+          "error": null
+        },
+        {
+          "id": "tc_21",
+          "expected_tool": "add_grocery_item",
+          "called_tools": [
+            "add_grocery_item"
+          ],
+          "called_args": [
+            {
+              "item": "lait demi-écrémé",
+              "quantity": 2,
+              "unit": "L"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4",
+          "final_text_preview": "Okay, I have added 2 liters of semi-skimmed milk to your grocery list. The total number of items in your list is now 4.",
+          "latency_s": 3.227,
+          "error": null
+        },
+        {
+          "id": "tc_22",
+          "expected_tool": "add_grocery_item",
+          "called_tools": [
+            "add_grocery_item"
+          ],
+          "called_args": [
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4",
+          "final_text_preview": "Voici la liste de courses mise à jour : 3 paquets de pâtes complètes. Le nombre total d'articles dans la liste de courses est maintenant de 4.",
+          "latency_s": 3.248,
+          "error": null
+        },
+        {
+          "id": "tc_23",
+          "expected_tool": "check_family_calendar",
+          "called_tools": [
+            "check_family_calendar"
+          ],
+          "called_args": [
+            {
+              "day": "mercredi",
+              "member": "Léo"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "14h30",
+          "final_text_preview": "Le cours de Judo de Léo est prévu à 14h30 au Dojo municipal, mercredi.",
+          "latency_s": 2.74,
+          "error": null
+        },
+        {
+          "id": "tc_24",
+          "expected_tool": "check_family_calendar",
+          "called_tools": [
+            "check_family_calendar"
+          ],
+          "called_args": [
+            {
+              "day": "lundi",
+              "member": "tous"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "18h00",
+          "final_text_preview": "Lundi, il y a une réunion parents-professeurs au collège à 18h00.",
+          "latency_s": 2.758,
+          "error": null
+        }
+      ]
+    },
+    "qwen2.5:7b": {
+      "model": "qwen2.5:7b",
+      "native_tools": true,
+      "n": 24,
+      "valid_tool_calls": 24,
+      "valid_tool_call_rate": 1.0,
+      "correct_final_answers": 24,
+      "correct_final_answer_rate": 1.0,
+      "total_time_s": 59.12,
+      "mean_latency_s": 2.463,
+      "records": [
+        {
+          "id": "tc_01",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "1789 * 4321"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "7730269",
+          "final_text_preview": "The exact number resulting from 1789 multiplied by 4321 is 7730269.",
+          "latency_s": 2.999,
+          "error": null
+        },
+        {
+          "id": "tc_02",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "sum(i*i for i in range(1, 36))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "14910",
+          "final_text_preview": "The sum of squares from 1 to 35 is 14910.",
+          "latency_s": 1.678,
+          "error": null
+        },
+        {
+          "id": "tc_03",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "2**29 - 1337"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "536869575",
+          "final_text_preview": "The exact integer result of \\(2^{29} - 1337\\) is 536,869,575.",
+          "latency_s": 1.741,
+          "error": null
+        },
+        {
+          "id": "tc_04",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "def fibonacci(n):\n    a, b = 0, 1\n    for i in range(n):\n        a, b = b, a + b\n    return a\nfibonacci(18)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2584",
+          "final_text_preview": "The 18th Fibonacci number is 2584.",
+          "latency_s": 2.175,
+          "error": null
+        },
+        {
+          "id": "tc_05",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math; result = math.factorial(11); result"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "39916800",
+          "final_text_preview": "The exact value of math.factorial(11) is 39916800.",
+          "latency_s": 1.599,
+          "error": null
+        },
+        {
+          "id": "tc_06",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "import math; gcd = math.gcd(2520, 3960); gcd"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "360",
+          "final_text_preview": "The greatest common divisor (GCD) of 2520 and 3960 is 360.",
+          "latency_s": 1.847,
+          "error": null
+        },
+        {
+          "id": "tc_07",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "987654321 % 12345"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4941",
+          "final_text_preview": "The exact remainder of 987654321 divided by 12345 is 4941.",
+          "latency_s": 1.809,
+          "error": null
+        },
+        {
+          "id": "tc_08",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "def is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ncount = sum(is_prime(i) for i in range(2, 200))\ncount"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "46",
+          "final_text_preview": "There are 46 prime numbers strictly below 200.",
+          "latency_s": 2.986,
+          "error": null
+        },
+        {
+          "id": "tc_09",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "sum = sum(i for i in range(1, 501) if i % 7 == 0); sum"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "17892",
+          "final_text_preview": "The sum of all multiples of 7 between 1 and 500 inclusive is 17892.",
+          "latency_s": 1.998,
+          "error": null
+        },
+        {
+          "id": "tc_10",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "round((1 + 0.045)**12 * 1500, 2)"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2543.82",
+          "final_text_preview": "The computed value of round((1 + 0.045)**12 * 1500, 2) is 2543.82.",
+          "latency_s": 2.19,
+          "error": null
+        },
+        {
+          "id": "tc_11",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "431 * 897 + 654"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "387261",
+          "final_text_preview": "The result of 431 * 897 + 654 is 387261.",
+          "latency_s": 1.69,
+          "error": null
+        },
+        {
+          "id": "tc_12",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "a, b, c, d = 14, 9, 7, 23\ndeterminant = a*d - b*c\nresult = determinant"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "259",
+          "final_text_preview": "The determinant calculated as \\( ad - bc \\) for the values \\( a=14 \\), \\( b=9 \\), \\( c=7 \\), and \\( d=23 \\) is 259.",
+          "latency_s": 2.638,
+          "error": null
+        },
+        {
+          "id": "tc_13",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "milk",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "1.05",
+          "final_text_preview": "The price of milk at Leclerc is 1.05 Euros.",
+          "latency_s": 1.404,
+          "error": null
+        },
+        {
+          "id": "tc_14",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "butter",
+              "store": "carrefour"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2.65",
+          "final_text_preview": "The price of butter at Carrefour is 2.65 Euros.",
+          "latency_s": 1.341,
+          "error": null
+        },
+        {
+          "id": "tc_15",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "eggs",
+              "store": "auchan"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "2.35",
+          "final_text_preview": "The price of eggs at Auchan is 2.35 Euros.",
+          "latency_s": 1.314,
+          "error": null
+        },
+        {
+          "id": "tc_16",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "flour",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "0.89",
+          "final_text_preview": "The price of flour at Leclerc is 0.89 Euros.",
+          "latency_s": 1.334,
+          "error": null
+        },
+        {
+          "id": "tc_17",
+          "expected_tool": "lookup_grocery_price",
+          "called_tools": [
+            "lookup_grocery_price"
+          ],
+          "called_args": [
+            {
+              "item": "rice",
+              "store": "leclerc"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "1.65",
+          "final_text_preview": "The price of rice at Leclerc is 1.65 Euros.",
+          "latency_s": 1.313,
+          "error": null
+        },
+        {
+          "id": "tc_18",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "sum(int(digit) for digit in str(2**50))"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "76",
+          "final_text_preview": "The sum of the digits of 2**50 is 76.",
+          "latency_s": 1.525,
+          "error": null
+        },
+        {
+          "id": "tc_19",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "(1234 + 5678) * 91"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "628992",
+          "final_text_preview": "The result of (1234 + 5678) * 91 is 628,992.",
+          "latency_s": 1.792,
+          "error": null
+        },
+        {
+          "id": "tc_20",
+          "expected_tool": "run_python_sandbox",
+          "called_tools": [
+            "run_python_sandbox"
+          ],
+          "called_args": [
+            {
+              "code": "from math import lcm\nnumbers = [18, 24, 42]\nlcm_value = numbers[0]\nfor number in numbers[1:]:\n    lcm_value = lcm(lcm_value, number)\nlcm_value"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "504",
+          "final_text_preview": "The least common multiple of 18, 24, and 42 is 504.",
+          "latency_s": 2.535,
+          "error": null
+        },
+        {
+          "id": "tc_21",
+          "expected_tool": "add_grocery_item",
+          "called_tools": [
+            "add_grocery_item",
+            "check_family_calendar"
+          ],
+          "called_args": [
+            {
+              "item": "lait demi-écrémé",
+              "quantity": 2,
+              "unit": "L"
+            },
+            {
+              "day": "today",
+              "member": "tous"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4",
+          "final_text_preview": "Le lait demi-écrémé de 2 L a été ajouté à votre liste de courses. Le nombre total d'articles dans votre liste est maintenant de 4. Il n'y a aucun événement programmé pour aujourd'h",
+          "latency_s": 3.311,
+          "error": null
+        },
+        {
+          "id": "tc_22",
+          "expected_tool": "add_grocery_item",
+          "called_tools": [
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item",
+            "add_grocery_item"
+          ],
+          "called_args": [
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {
+              "item": "pâtes complètes",
+              "quantity": 3,
+              "unit": "paquet"
+            },
+            {}
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "4",
+          "final_text_preview": "Les trois paquets de pâtes complètes ont été ajoutés à la liste de courses. Le nombre total d'articles dans la liste est maintenant de 4.",
+          "latency_s": 14.63,
+          "error": null
+        },
+        {
+          "id": "tc_23",
+          "expected_tool": "check_family_calendar",
+          "called_tools": [
+            "check_family_calendar"
+          ],
+          "called_args": [
+            {
+              "day": "mercredi",
+              "member": "Léo"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "14h30",
+          "final_text_preview": "Le cours de Judo de Léo est prévu à 14h30 au Dojo municipal pour mercredi.",
+          "latency_s": 1.684,
+          "error": null
+        },
+        {
+          "id": "tc_24",
+          "expected_tool": "check_family_calendar",
+          "called_tools": [
+            "check_family_calendar"
+          ],
+          "called_args": [
+            {
+              "day": "lundi",
+              "member": "tous"
+            }
+          ],
+          "tool_valid": true,
+          "answer_correct": true,
+          "expected_substr": "18h00",
+          "final_text_preview": "Lundi, il y a une réunion parents-professeurs à la collège à 18h00.",
+          "latency_s": 1.581,
+          "error": null
+        }
+      ]
+    }
+  }
+}

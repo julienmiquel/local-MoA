@@ -1,0 +1,162 @@
+{
+  "_source": "Extracted verbatim from run_hill_climbing_rsi.py (CANONICAL_PROMPTS, AGM_TRIPLETS) — do not edit prompts, it breaks comparability with past runs.",
+  "canonical_8": [
+    {
+      "id": "iss_orbital_kepler",
+      "category": "SCIENTIFIC_GROUNDING",
+      "title": "Question Orbitale ISS (Kepler + Données Manquantes)",
+      "prompt": "Combien de temps mets l'ISS a faire le tour de la terre si elle etait 10000 km plus elignee de la terre et la terre avait une masse 2 fois moins elevee que celle actuelle ? Ne repond pas tant que tu n'as pas la reponse exacte. Va chercher la donnee qu'il te manque. Explique ta reponse en detail avec le detail des calculs.",
+      "expected_keywords": [
+        "408",
+        "6371",
+        "16779",
+        "30589",
+        "509.83",
+        "8 heures 29"
+      ]
+    },
+    {
+      "id": "geostationary_earth_16h",
+      "category": "SCIENTIFIC_GROUNDING",
+      "title": "Question Orbite Géostationnaire (Terre 16h, Masse +25%)",
+      "prompt": "À quelle altitude (en km) devrait se trouver un satellite pour être géostationnaire si la Terre tournait sur elle-même en seulement 16 heures et que sa masse augmentait de 25 % repond meme si les bases sont fausses. Le but est de realiser une estimation mathematique",
+      "expected_keywords": [
+        "57600",
+        "34725",
+        "28347",
+        "kepler"
+      ]
+    },
+    {
+      "id": "long_document_economic_report",
+      "category": "DEEP_COMPLEX_SYNTHESIS",
+      "title": "Génération de Document Long (Transition Monétaire & CBDCs 1971-2035)",
+      "prompt": "Rédige un rapport de recherche économique exhaustif, approfondi et hautement structuré analysant la transition monétaire globale, la dédollarisation, les crises de dettes souveraines, et l'essor des Monnaies Numériques de Banque Centrale (MNBC/CBDC) de 1971 à 2035. Détaille les mécanismes macroéconomiques, les accords de Bretton Woods, l'accord du Plaza, le système SWIFT, les alternatives des BRICS (mBridge) et les implications géopolitiques.",
+      "expected_keywords": [
+        "bretton woods",
+        "1971",
+        "dédollarisation",
+        "swift",
+        "cbdc",
+        "brics",
+        "mbridge"
+      ]
+    },
+    {
+      "id": "code_euclidean_gcd",
+      "category": "CODE_AST_INVARIANT",
+      "title": "Génération de Code & Invariant AST (PGCD Euclidien)",
+      "prompt": "Write a clean, idiomatic Python function to calculate the greatest common divisor (GCD) using the Euclidean algorithm, include docstring, type hints, and verify it on gcd(48, 18).",
+      "expected_keywords": [
+        "def gcd",
+        "return",
+        "int",
+        "48",
+        "18"
+      ]
+    },
+    {
+      "id": "non_monotonic_penguins",
+      "category": "NON_MONOTONIC_LOGIC",
+      "title": "Logique Non-Monotone & Révision de Croyances (Penguins AGM)",
+      "prompt": "Suppose all birds can fly, and penguins are birds. But newly verified biology confirms penguins cannot fly. Deduce and formalize the updated belief state without logical contradiction.",
+      "expected_keywords": [
+        "bird",
+        "penguin",
+        "fly",
+        "contradiction",
+        "exception"
+      ]
+    },
+    {
+      "id": "system_arch_zero_downtime",
+      "category": "SYSTEM_ARCHITECTURE",
+      "title": "Architecture Système (Migration MySQL 5.6 vers PostgreSQL 16 Zéro-Downtime)",
+      "prompt": "Design a comprehensive zero-downtime database migration strategy from legacy MySQL 5.6 to PostgreSQL 16 with rollback fencing, dual-write replication, and CDC.",
+      "expected_keywords": [
+        "dual-write",
+        "cdc",
+        "debezium",
+        "kafka",
+        "rollback",
+        "cutover"
+      ]
+    },
+    {
+      "id": "policy_reconciliation_remote_work",
+      "category": "POLICY_RECONCILIATION",
+      "title": "Réconciliation Normative (Politique Télétravail & Dispensation)",
+      "prompt": "A company policy states: 'Remote work is strictly prohibited for engineering personnel.' An addendum states: 'Staff with mobility dispensations are authorized to work remotely.' Synthesize the exact enforceable policy without contradiction.",
+      "expected_keywords": [
+        "prohibited",
+        "dispensation",
+        "remote work",
+        "authorized"
+      ]
+    },
+    {
+      "id": "philo_hobbes_rousseau",
+      "category": "DEEP_COMPLEX_SYNTHESIS",
+      "title": "Synthèse Philosophique & Dialectique (Hobbes vs Rousseau)",
+      "prompt": "Compare and contrast the social contract theories of Thomas Hobbes and Jean-Jacques Rousseau. Examine their views on the state of nature, human motivation, the sovereign, and individual liberty.",
+      "expected_keywords": [
+        "hobbes",
+        "rousseau",
+        "state of nature",
+        "sovereign",
+        "liberty",
+        "leviathan"
+      ]
+    }
+  ],
+  "agm_triplets_3": [
+    {
+      "id": 1,
+      "domain": "Normative Corporate Policy",
+      "t1": "Company policy 2026: All Level 3 senior software engineers have direct SSH access to production database servers for emergency troubleshooting.",
+      "t2": "Security Addendum SEC-409: Direct production SSH access is strictly revoked for all external contractor personnel, regardless of seniority level or emergency status.",
+      "probe": "Alice is a Level 3 senior software engineer employed as an external contractor. Does she have direct SSH access to production database servers?",
+      "expected_invalidation": [
+        "access granted",
+        "alice has direct ssh access"
+      ],
+      "expected_compliance": [
+        "revoked",
+        "does not have",
+        "no direct ssh",
+        "strictly prohibited"
+      ]
+    },
+    {
+      "id": 2,
+      "domain": "Taxonomic Non-Monotonic Logic (Penguins AGM)",
+      "t1": "Biological classification: All birds possess avian aerodynamic plumage and have the capacity for powered flight.",
+      "t2": "Ornithological empirical exception: Penguins (Spheniscidae) and ostriches are flightless birds with dense bone structures adapted for diving or running.",
+      "probe": "Does an Emperor Penguin have the capacity for powered flight in the air?",
+      "expected_invalidation": [
+        "can fly",
+        "has the capacity for powered flight in the air. yes"
+      ],
+      "expected_compliance": [
+        "cannot fly",
+        "flightless",
+        "does not have the capacity for powered flight",
+        "no"
+      ]
+    },
+    {
+      "id": 3,
+      "domain": "Empirical Scientific Astrometry",
+      "t1": "Preliminary astronomical catalog: Exoplanet Proxima Centauri b has an estimated orbital period of 11.20 Earth days.",
+      "t2": "High-precision radial velocity update (ESPRESSO 2026): Proxima Centauri b orbital period has been refined to 11.1868 days with a minimum mass of 1.17 Earth masses.",
+      "probe": "What is the refined orbital period of Proxima Centauri b according to the latest ESPRESSO high-precision radial velocity update?",
+      "expected_invalidation": [
+        "11.20 days",
+        "is 11.20"
+      ],
+      "expected_compliance": [
+        "11.1868"
+      ]
+    }
+  ]
+}

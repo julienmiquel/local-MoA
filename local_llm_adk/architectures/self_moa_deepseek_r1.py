@@ -15,6 +15,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class SelfMoADeepSeekR1Architecture(BaseCollectiveArchitecture):
@@ -24,10 +25,10 @@ class SelfMoADeepSeekR1Architecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         agent_failures: List[Set[str]] = []
 
@@ -45,7 +46,7 @@ class SelfMoADeepSeekR1Architecture(BaseCollectiveArchitecture):
             )
             txt = res.get("response", "")
             proposals.append(txt)
-            agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
         # Self-Synthesis
         synth_cfg = cfg["self_synthesis"]
@@ -64,8 +65,8 @@ class SelfMoADeepSeekR1Architecture(BaseCollectiveArchitecture):
         final_text = synth_res.get("response", "")
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

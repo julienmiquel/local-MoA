@@ -33,13 +33,53 @@ class GeminiJudge:
         self.location = location
         # Pour les modèles Gemini 3.X, la température officielle recommandée est 1.0 (par défaut)
         self.temperature = 1.0 if temperature is None else temperature
-        self.client = genai.Client(vertexai=True, location=location)
+        self.project = self._resolve_gcp_project()
+        self.client = self._init_gcloud_fallback_client()
+        if self.client is None:
+            try:
+                self.client = genai.Client(vertexai=True, project=self.project, location=location)
+            except Exception:
+                self.client = None
+
+    @staticmethod
+    def _resolve_gcp_project() -> Optional[str]:
+        proj = os.environ.get("MOA_JUDGE_GCP_PROJECT") or os.environ.get("GOOGLE_CLOUD_PROJECT")
+        if proj:
+            return proj.strip()
+        env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env")
+        if os.path.exists(env_file):
+            try:
+                with open(env_file, encoding="utf-8") as fh:
+                    for line in fh:
+                        if line.startswith("MOA_JUDGE_GCP_PROJECT=") or line.startswith("GOOGLE_CLOUD_PROJECT="):
+                            return line.split("=", 1)[1].strip().strip("\"'")
+            except Exception:
+                pass
+        try:
+            import subprocess
+            out = subprocess.check_output(["gcloud", "config", "get-value", "project"], stderr=subprocess.DEVNULL).decode().strip()
+            if out and out != "(unset)":
+                return out
+        except Exception:
+            pass
+        return None
+
+    def _init_gcloud_fallback_client(self):
+        try:
+            import subprocess
+            from google.oauth2.credentials import Credentials
+            token = subprocess.check_output(["gcloud", "auth", "print-access-token"]).decode().strip()
+            return genai.Client(vertexai=True, project=self.project, location=self.location, credentials=Credentials(token))
+        except Exception as e:
+            logger.warning("Failed fallback gcloud client initialization: %s", e)
+            return None
 
     def evaluate(
         self,
         instruction: str,
         candidate_output: str,
         reference_output: Optional[str] = None,
+        reference_label: str = "REFERENCE GOLD OUTPUT",
     ) -> Dict[str, Any]:
         """
         Evaluates a candidate response against an instruction using a structured rubric.
@@ -52,7 +92,7 @@ class GeminiJudge:
             - 'tone_accuracy': str
             - 'critique': str
         """
-        ref_context = f"\n[REFERENCE GOLD OUTPUT]:\n{reference_output}\n" if reference_output else ""
+        ref_context = f"\n[{reference_label}]:\n{reference_output}\n" if reference_output else ""
 
         prompt = f"""You are an impartial, expert evaluation judge.
 Evaluate the candidate AI response to the given user instruction.
@@ -76,16 +116,33 @@ Provide your evaluation in valid JSON with exactly these fields:
 - "critique": (1-2 concise sentences analyzing strengths and flaws)
 """
         try:
-            response = self.client.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=self.temperature,
-                ),
-            )
+            try:
+                response = self.client.models.generate_content(
+                    model=self.model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=self.temperature,
+                    ),
+                )
+            except Exception as first_err:
+                logger.info("Attempting gcloud token refresh fallback for GeminiJudge: %s", first_err)
+                self.client = self._init_gcloud_fallback_client()
+                if self.client is None:
+                    raise first_err
+                response = self.client.models.generate_content(
+                    model=self.model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=self.temperature,
+                    ),
+                )
             data = json.loads(response.text)
-            score = float(data.get("score", 80.0))
+            if not isinstance(data, dict) or not isinstance(data.get("score"), (int, float)):
+                # Intégrité : un score absent/non numérique est un échec du juge, jamais un 80 silencieux
+                raise ValueError(f"missing or non-numeric 'score' in judge output: {str(response.text)[:120]}")
+            score = max(0.0, min(100.0, float(data["score"])))
             is_refusal = bool(data.get("is_refusal", False))
             return {
                 "score": score,
@@ -95,6 +152,7 @@ Provide your evaluation in valid JSON with exactly these fields:
                 "critique": str(data.get("critique", "")),
                 "judge_model": self.model_name,
                 "location": self.location,
+                "judge_fallback": False,
             }
         except Exception as e:
             logger.warning("Gemini Judge API call or parse error: %s", e)
@@ -107,4 +165,5 @@ Provide your evaluation in valid JSON with exactly these fields:
                 "critique": f"Evaluation fallback due to exception: {e}",
                 "judge_model": self.model_name,
                 "location": self.location,
+                "judge_fallback": True,  # score 80 conservé pour compatibilité : les appelants DOIVENT l'exclure
             }

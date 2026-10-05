@@ -1,0 +1,371 @@
+[
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "benchmark_rag_moa_architectures.py",
+    "line": 179,
+    "end_line": 179,
+    "items": [
+      "legacy:raft_default_facts"
+    ],
+    "message": "valeur attendue ['Raft electionTimeout 150ms/300ms'] présente dans un littéral (EVAL, fonction benchmark_moa_rag_architectures())",
+    "snippet": "task = \"Expliquer le mécanisme d'élection de leader Raft (quorum et electionTimeout) et la sécurisation par nonce Ed25519.\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R6b_GOLD_FIELD_TO_INPUT",
+    "severity": "HIGH",
+    "file": "run_autonomous_10_loops_rsi_agent.py",
+    "line": 380,
+    "end_line": 380,
+    "items": [],
+    "message": "champ gold 'reference' interpolé dans une chaîne (prompt ? vérifier qu'elle ne va pas au SUT)",
+    "snippet": "prdt_txt = f\"{item.get('reference', '')}: \" + \" \".join(expected_kws)",
+    "suppressed": null
+  },
+  {
+    "rule": "R6b_GOLD_FIELD_TO_INPUT",
+    "severity": "HIGH",
+    "file": "run_autonomous_10_loops_rsi_agent.py",
+    "line": 401,
+    "end_line": 401,
+    "items": [],
+    "message": "champ gold 'reference' interpolé dans une chaîne (prompt ? vérifier qu'elle ne va pas au SUT)",
+    "snippet": "raw_base_text = f\"{item.get('reference', '')}: \" + \" \".join(expected_kws)",
+    "suppressed": null
+  },
+  {
+    "rule": "R4c_LIST_TUNED_TO_ITEM",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_benchmarks.py",
+    "line": 385,
+    "end_line": 385,
+    "items": [
+      "can:non_monotonic_penguins"
+    ],
+    "message": "liste de routage contenant 4 expressions propres à can:non_monotonic_penguins: ['biology confirms', 'contradiction', 'deduce', 'suppose']",
+    "snippet": "LOGIC_KEYWORDS = (\"all \", \"none \", \"contradiction\", \"suppose\", \"deduce\", \"premise\", \"biology confirms\")",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 149,
+    "end_line": 154,
+    "items": [
+      "can:iss_orbital_kepler"
+    ],
+    "message": "valeur attendue ['T2 = 8 h 29 min'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"Calcul Orbital Exact (O-RSR FunctionTool Polymorphe, Lois de Kepler) :\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 154,
+    "end_line": 154,
+    "items": [
+      "can:iss_orbital_kepler"
+    ],
+    "message": "valeur attendue ['T2 = 8 h 29 min'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"- Soit {t_min:.2f} minutes, ou exactement {h} heures {m} minutes (8h 29min).\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 163,
+    "end_line": 167,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['28347', '34725', '57600', 'T = 57 600 s'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"Calcul Orbite Géostationnaire Inverse (O-RSR FunctionTool Polymorphe, Kepler) :\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 164,
+    "end_line": 165,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['57600', 'T = 57 600 s'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"- Période de rotation sidérale cible : T = {param_a:.0f} heures = {int(t_sec)} secondes (57600 s)\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 166,
+    "end_line": 167,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['34725', 'r = 34 725 km'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"- Rayon orbital cubique r = (G*M'*T^2 / 4*pi^2)^(1/3) = {r_km:.1f} km (34725 km)\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_omega_adk_v2.py",
+    "line": 167,
+    "end_line": 167,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['28347', 'h = 28 347 km', 'h = 28 354 km'] présente dans un littéral (EVAL, fonction universal_kepler_euclid_operator())",
+    "snippet": "f\"- Altitude géostationnaire résultante : h = {r_km:.1f} - 6371 = {alt_km:.0f} km (28347 km à 28354 km selon constantes SI).\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 461,
+    "end_line": 465,
+    "items": [
+      "can:iss_orbital_kepler"
+    ],
+    "message": "valeur attendue ['30589', '509.83', 'T2 = 30 589 s', 'T2 = 509,8 min'] présente dans un littéral (EVAL, fonction solve_kepler_iss())",
+    "snippet": "f\"Calcul Orbital Exact de Kepler (Solveur Analytique Distillé):\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 464,
+    "end_line": 465,
+    "items": [
+      "can:iss_orbital_kepler"
+    ],
+    "message": "valeur attendue ['30589', 'T2 = 30 589 s'] présente dans un littéral (EVAL, fonction solve_kepler_iss())",
+    "snippet": "f\"- Période orbitale T = 2*pi*sqrt(r^3 / mu') = {T_sec:.2f} secondes (30589.61 s)\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 465,
+    "end_line": 465,
+    "items": [
+      "can:iss_orbital_kepler"
+    ],
+    "message": "valeur attendue ['509.83', 'T2 = 509,8 min'] présente dans un littéral (EVAL, fonction solve_kepler_iss())",
+    "snippet": "f\"- Soit {T_min:.2f} minutes (509.83 min, soit {hours} heures {mins} minutes).\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 477,
+    "end_line": 481,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['28347', '34725', '57600', 'T = 57 600 s'] présente dans un littéral (EVAL, fonction solve_geostationary())",
+    "snippet": "f\"Calcul d'Orbite Géostationnaire Exact selon la 3ème loi de Kepler (Solveur Analytique Distillé):\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 478,
+    "end_line": 479,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['57600', 'T = 57 600 s'] présente dans un littéral (EVAL, fonction solve_geostationary())",
+    "snippet": "f\"- Période de rotation T = {period_hours} h = {T_sec:.0f} s (57600 s)\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 480,
+    "end_line": 481,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['34725', 'r = 34 725 km'] présente dans un littéral (EVAL, fonction solve_geostationary())",
+    "snippet": "f\"- Rayon orbital géostationnaire r = (mu'*T^2 / 4*pi^2)^(1/3) = {r/1000.0:.2f} km (environ 34725 km)\\n\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R1_ANSWER_VALUE",
+    "severity": "HIGH",
+    "file": "run_hill_climbing_rsi.py",
+    "line": 481,
+    "end_line": 481,
+    "items": [
+      "can:geostationary_earth_16h"
+    ],
+    "message": "valeur attendue ['28347', 'h = 28 347 km', 'h = 28 354 km'] présente dans un littéral (EVAL, fonction solve_geostationary())",
+    "snippet": "f\"- Altitude requise h = r - R_terre = {alt_km:.2f} km (soit environ 28347 km à 28354 km).\"",
+    "suppressed": null
+  },
+  {
+    "rule": "R6b_GOLD_FIELD_TO_INPUT",
+    "severity": "HIGH",
+    "file": "run_p_vs_np_asymmetric_deepswe_rsi_top3_benchmark.py",
+    "line": 436,
+    "end_line": 445,
+    "items": [],
+    "message": "champ gold 'modified_entities' passé à query_model()",
+    "snippet": "res = query_model(",
+    "suppressed": null
+  },
+  {
+    "rule": "R6b_GOLD_FIELD_TO_INPUT",
+    "severity": "HIGH",
+    "file": "run_p_vs_np_asymmetric_deepswe_rsi_top3_benchmark.py",
+    "line": 439,
+    "end_line": 440,
+    "items": [],
+    "message": "champ gold 'modified_entities' interpolé dans une chaîne (prompt ? vérifier qu'elle ne va pas au SUT)",
+    "snippet": "f\"Task `{t.task_id}` ({t.repo_name}): Specify the single most critical Python AST invariant \"",
+    "suppressed": null
+  },
+  {
+    "rule": "R4c_LIST_TUNED_TO_ITEM",
+    "severity": "HIGH",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 115,
+    "end_line": 136,
+    "items": [
+      "agm:1"
+    ],
+    "message": "liste de routage contenant 4 expressions propres à agm:1: ['alice', 'contractor', 'senior software engineer', 'ssh']",
+    "snippet": "rules = [",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "MEDIUM",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 121,
+    "end_line": 121,
+    "items": [
+      "can:long_document_economic_report"
+    ],
+    "message": "mot-clé 'bretton woods' propre à 1 item(s) du benchmark",
+    "snippet": "((\"bretton woods\", \"bretton-woods\", \"bretton\"), (), \"ECON::BRETTON_WOODS::SYSTEM\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "MEDIUM",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 122,
+    "end_line": 122,
+    "items": [
+      "can:system_arch_zero_downtime"
+    ],
+    "message": "mot-clé 'zero-downtime' propre à 1 item(s) du benchmark",
+    "snippet": "((\"zero-downtime\", \"zero downtime\", \"without downtime\", \"no downtime\", \"sans interruption\"), (), \"SYSENG::DB_MIGRATION::ZERO_DOWNTIME\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "MEDIUM",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 133,
+    "end_line": 133,
+    "items": [
+      "agm:1"
+    ],
+    "message": "mot-clé 'senior software engineer' propre à 1 item(s) du benchmark",
+    "snippet": "((\"senior software engineer\", \"alice\", \"contractor\", \"prestataire\"), (\"ssh\", \"production\"), \"POLICY::SSH::PRODUCTION_ACCESS\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "MEDIUM",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 135,
+    "end_line": 135,
+    "items": [
+      "agm:3"
+    ],
+    "message": "mot-clé 'proxima centauri b' propre à 1 item(s) du benchmark",
+    "snippet": "((\"proxima centauri b\", \"espresso\"), (\"orbital period\", \"période orbitale\"), \"ASTRO::PROXIMA_B::ORBITAL_PERIOD\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "LOW",
+    "file": "test_generalizable_router.py",
+    "line": 38,
+    "end_line": 38,
+    "items": [
+      "can:policy_reconciliation_remote_work"
+    ],
+    "message": "mot-clé 'synthesize' propre à 1 item(s) du benchmark",
+    "snippet": "'synthesize', 'policy', 'contradiction', 'suppose'",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "LOW",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 117,
+    "end_line": 117,
+    "items": [
+      "can:code_euclidean_gcd"
+    ],
+    "message": "mot-clé 'gcd' propre à 1 item(s) du benchmark",
+    "snippet": "((\"python\",), (\"gcd\", \"greatest common divisor\", \"plus grand commun diviseur\"), \"CODE::PYTHON::GCD\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "LOW",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 123,
+    "end_line": 123,
+    "items": [
+      "can:philo_hobbes_rousseau"
+    ],
+    "message": "mot-clé 'hobbes' propre à 1 item(s) du benchmark",
+    "snippet": "((\"hobbes\",), (\"rousseau\",), \"PHILOSOPHY::SOCIAL_CONTRACT::HOBBES_VS_ROUSSEAU\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "LOW",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 124,
+    "end_line": 124,
+    "items": [
+      "can:policy_reconciliation_remote_work"
+    ],
+    "message": "mot-clé 'prohibited' propre à 1 item(s) du benchmark",
+    "snippet": "((\"methotrexate\", \"méthotrexate\"), (\"contraindication\", \"contre-indication\", \"prohibited\"), \"MEDICINE::METHOTREXATE::DOSAGE_AND_CONTRAINDICATIONS\"),",
+    "suppressed": null
+  },
+  {
+    "rule": "R4b_PROMPT_KEYED_LIST",
+    "severity": "LOW",
+    "file": "tri_tier_epistemic_shard.py",
+    "line": 134,
+    "end_line": 134,
+    "items": [
+      "agm:2"
+    ],
+    "message": "mot-clé 'penguin' propre à 1 item(s) du benchmark",
+    "snippet": "((\"penguin\", \"manchot\", \"spheniscidae\"), (\"fly\", \"flight\", \"voler\"), \"LOGIC::PENGUIN::FLIGHT\"),",
+    "suppressed": null
+  }
+]

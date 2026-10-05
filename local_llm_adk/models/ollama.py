@@ -317,7 +317,6 @@ class OllamaMixtureOfAgents(BaseLocalLlm):
         complexity: Optional[str] = None,
         retrievers: Optional[Dict[str, Any]] = None,
         task_id: str = "ollama_moa_task",
-        required_facts: Optional[List[str]] = None,
         **kwargs,
     ) -> Union[ArchitectureOutput, ArchitectureExecutionResult]:
         """
@@ -327,6 +326,7 @@ class OllamaMixtureOfAgents(BaseLocalLlm):
             ArchitectureOutput or ArchitectureExecutionResult dataclass containing
             synthesized text, proposals, citations, latency, iterations, and metadata.
         """
+        # Canal `required_facts` retiré (audit anti-fuite 2026-09-26) : l'architecture ne reçoit que l'énoncé.
         if not self.is_moa or not self.architecture:
             raise ValueError(
                 f"OllamaMixtureOfAgents (model={self.model}) is not configured as an MoA architecture. "
@@ -340,15 +340,12 @@ class OllamaMixtureOfAgents(BaseLocalLlm):
         else:
             active_retrievers = self._get_default_retrievers()
 
-        active_facts = required_facts or []
-
         try:
             return self.architecture.execute(
                 prompt=prompt,
                 complexity=active_complexity,
                 retrievers=active_retrievers,
                 task_id=task_id,
-                required_facts=active_facts,
                 **kwargs,
             )
         except TypeError:
@@ -356,7 +353,6 @@ class OllamaMixtureOfAgents(BaseLocalLlm):
                 return self.architecture.execute(
                     task_id=task_id,
                     prompt=prompt,
-                    required_facts=active_facts,
                     complexity=active_complexity,
                     retrievers=active_retrievers,
                 )

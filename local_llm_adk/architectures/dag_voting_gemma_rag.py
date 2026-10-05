@@ -15,6 +15,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class DAGVotingGemmaRAGArchitecture(BaseCollectiveArchitecture):
@@ -24,10 +25,10 @@ class DAGVotingGemmaRAGArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -59,8 +60,8 @@ class DAGVotingGemmaRAGArchitecture(BaseCollectiveArchitecture):
         )
         txt_s2 = stage2.get("response", "")
 
-        agent_failures.append({f for f in required_facts if f.lower() not in txt_s1.lower()})
-        agent_failures.append({f for f in required_facts if f.lower() not in txt_s2.lower()})
+        agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_s1.lower()})
+        agent_failures.append({f for f in prompt_checklist if f.lower() not in txt_s2.lower()})
 
         # DAG Stage 3: Certified Output Generation by Gemma 3n
         s3_cfg = cfg["dag_stage_3_certified_output"]
@@ -73,8 +74,8 @@ class DAGVotingGemmaRAGArchitecture(BaseCollectiveArchitecture):
         final_text = stage3.get("response", "")
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

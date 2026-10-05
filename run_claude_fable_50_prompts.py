@@ -28,8 +28,8 @@ GOLDEN_REF_PATH = os.path.join(BASE_DIR, "output", "benchmark_mono_gemini_3.1_pr
 OUTPUT_JSON = os.path.join(BASE_DIR, "output", "benchmark_mono_claude_fable_50_results.json")
 REPORT_MD = os.path.join(BASE_DIR, "output", "rapport_benchmark_claude_fable_50_prompts.md")
 
-PROJECT_ID = "ml-demo-384110"
-FALLBACK_PROJECTS = ["customer-demo-01", "gecp-julien-miquel", "ai-creative-studio-demo", "rag-vertex"]
+PROJECT_ID = "your-gcp-project"
+FALLBACK_PROJECTS = ["your-gcp-project", "gecp-julien-miquel", "ai-creative-studio-demo", "rag-vertex"]
 MODEL_ID = "claude-fable-5"
 LOCATIONS = ["global", "us-east5", "europe-west1"]
 
@@ -185,7 +185,7 @@ def generate_report(results: List[Dict[str, Any]], success_count: int, quota_blo
         "",
         f"- **Nombre de Prompts Testés** : 50 prompts réels AlpacaEval",
         f"- **Requêtes Abouties** : **{success_count} / 50**",
-        f"- **Erreurs Rencontrées** : `HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable)` sur les projets testés (`ml-demo-384110`, `customer-demo-01`, etc.).",
+        f"- **Erreurs Rencontrées** : `HTTP 429 Quota Exceeded (global_online_prediction_requests_per_base_model: anthropic-claude-fable)` sur les projets testés (`your-gcp-project`, `your-gcp-project`, etc.).",
         "",
         "---",
         "",

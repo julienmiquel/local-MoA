@@ -1,0 +1,54 @@
+{
+  "architecture_tag": "topo_unified_category_router",
+  "name": "Unified Single-Entry Category Router (3B Fast E2 + 7B Code/AST + 7B Research + 7B/27B Long-Doc)",
+  "category_type": "Hybrid",
+  "memory_footprint": "< 6.5 GB in SLM mode (qwen2.5:3b + qwen2.5:7b), < 22 GB with Qwen3.8-27B on LONG_DOC",
+  "hypothesis_id": "H-20260928-04",
+  "flags": {
+    "use_7b_escalation": true,
+    "use_probe": true,
+    "use_quality_guard": true,
+    "use_long_doc_route": true
+  },
+  "routes": {
+    "GENERAL": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.2,
+      "max_tokens": 520,
+      "sla_s": 5.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "RESEARCH": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.15,
+      "max_tokens": 680,
+      "sla_s": 30.0,
+      "system": "You are a rigorous domain researcher and analytical expert. Provide a precise, accurate, well-structured answer in the exact language of the request. Verify every scientific law, unit, historical fact, policy rule, logical deduction, and numerical step before stating it. Cover the essential points clearly and stop without filler or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "CODE": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.15,
+      "max_tokens": 750,
+      "sla_s": 20.0,
+      "system": "You are a senior software engineer. Provide clean, correct, runnable code with explicit type annotations and edge-case handling, accompanied by a brief, precise technical explanation in the language of the request. Avoid unnecessary boilerplate or repetition.",
+      "prompt_template": "{prompt}"
+    },
+    "LONG_DOC": {
+      "model": "qwen2.5:7b",
+      "temperature": 0.25,
+      "max_tokens": 1500,
+      "sla_s": 90.0,
+      "system": "You are an expert technical writer and author. Produce a comprehensive, well-structured, thorough document in the exact language of the request. Organize the content with clear sections, concrete details, rigorous analysis, and a natural conclusion. Fulfill the requested scope and depth completely without cutting off mid-sentence.",
+      "prompt_template": "{prompt}"
+    }
+  },
+  "code_repair": {
+    "model": "qwen2.5:7b",
+    "temperature": 0.1,
+    "max_tokens": 750,
+    "system": "Fix the runtime or syntax error in the draft answer and return the corrected complete response to the user without mentioning the error trace.",
+    "prompt_template": "User request:\n{prompt}\n\nDraft answer:\n{draft}\n\nExecution error to fix:\n{error}\n\nCorrected final answer:"
+  }
+}

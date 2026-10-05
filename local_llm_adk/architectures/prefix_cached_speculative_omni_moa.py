@@ -58,7 +58,7 @@ class PrefixCachedSpeculativeOmniMoA(BaseArchitecture):
         prompt: str,
         client: Optional[httpx.AsyncClient] = None,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -241,6 +241,6 @@ class PrefixCachedSpeculativeOmniMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
-        return asyncio.run(self._aexecute(prompt, retriever=retriever, required_facts=required_facts))
+        return asyncio.run(self._aexecute(prompt, retriever=retriever))

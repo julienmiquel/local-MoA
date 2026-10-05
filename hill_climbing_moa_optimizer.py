@@ -103,8 +103,7 @@ def evaluate_architecture(
             out = arch_instance._execute(
                 prompt=task.prompt,
                 retriever=retrievers.get("dense") if retrievers else None,
-                required_facts=task.required_facts,
-            )
+                )
         except Exception as e:
             notes.append(f"EXECUTION_ERROR: {str(e)}")
             out = ArchitectureOutput(

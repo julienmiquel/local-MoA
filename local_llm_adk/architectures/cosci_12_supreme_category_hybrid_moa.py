@@ -79,13 +79,15 @@ class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
     ARCH_KEYWORDS = (
         "architecture", "architectur", "microservices", "distributed system",
         "système distribué", "fault-tolerant", "high availability",
-        "zero-downtime", "dual-write", "failover", "idempotency"
+        "failover", "idempotency"  # « zero-downtime », « dual-write » (énoncé canonique) retirés — audit 2026-09-26
     )
 
+    # Vocabulaire générique de logique non monotone (audit anti-fuite 2026-09-26) : « suppose/supposons… »
+    # et « updated belief » reprenaient la formulation du prompt canonique des manchots → retirés.
     NON_MONO_KEYWORDS = (
-        "suppose", "supposons", "supongamos", "angenommen",
-        "updated belief", "croyance", "contradiction", "widerspruch",
-        "paradox", "agm", "non-monotonic", "non-monotone"
+        "belief revision", "révision des croyances", "croyance", "contradiction", "widerspruch",
+        "paradox", "agm", "non-monotonic", "non-monotone", "defeasible", "default reasoning",
+        "raisonnement par défaut", "exception to the rule", "exception à la règle"
     )
 
     def __init__(self, config_path: Optional[str] = None):
@@ -229,8 +231,10 @@ class Cosci12SupremeCategoryHybridMoA(BaseArchitecture):
                 "Structure your design into three concise, high-signal sections:\n"
                 "1. Core Components & Ingestion/Data Flow: Detail the system topology, key protocols, message ingestion, stream processing, datastores, and state synchronization mechanisms.\n"
                 "2. Reliability, Idempotency & Fault Tolerance: Explain data consistency models, deduplication/idempotency keys, failover strategies, and dead-letter queue or retry policies.\n"
-                "3. Deployment Strategy, Rollback & Disaster Recovery: Outline zero-downtime cutover steps, shadow validation, canary deployment, and automated rollback fencing.\n"
+                "3. Deployment, Operations & Recovery: only to the extent the requirements call for it (rollout, monitoring, recovery).\n"
                 "Be technically rigorous, concrete, and complete without cutting off."
+                # section 3 rendue générique (audit anti-fuite 2026-09-26) : « zero-downtime cutover, shadow validation,
+                # canary, rollback fencing » reprenaient le plan attendu du prompt canonique de migration.
             )
             res = query_local_ollama(
                 model=target_model,

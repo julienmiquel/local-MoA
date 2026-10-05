@@ -23,6 +23,7 @@ from local_llm_adk.models.base import BaseLocalLlm
 from local_llm_adk.models.diffusion_gemma import DiffusionGemmaLocalLlm
 from local_llm_adk.models.emulated import EmulatedLocalLlm
 from local_llm_adk.models.llama_cpp import LlamaCppLocalLlm
+from local_llm_adk.models.llama_server import LlamaServerLlm
 from local_llm_adk.models.ollama import OllamaLocalLlm, OllamaMixtureOfAgents
 from local_llm_adk.models.transformers_hf import TransformersLocalLlm
 from local_llm_adk.models.vllm_server import VllmLocalLlm
@@ -39,12 +40,14 @@ class UnifiedLocalLlmDispatcher(BaseLocalLlm):
     @classmethod
     def supported_models(cls) -> list[str]:
         return [
-            r"^local:(?!vllm/|ollama/|gguf/|hf/|diffusion/|emulated/|moa/).*",
+            r"^local:(?!vllm/|ollama/|gguf/|hf/|diffusion/|emulated/|moa/|llama[-_]server/).*",
         ]
 
     def _resolve_backend_instance(self) -> BaseLocalLlm:
         m = self.model.lower()
-        if "moa" in m or m.startswith("topo_") or m.endswith(".json"):
+        if "llama-server" in m or "llama_server" in m:
+            return LlamaServerLlm(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
+        elif "moa" in m or m.startswith("topo_") or m.endswith(".json"):
             return OllamaMixtureOfAgents(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
         elif "vllm" in m:
             return VllmLocalLlm(model=self.model, temperature=self.temperature, max_tokens=self.max_tokens)
@@ -66,6 +69,7 @@ class UnifiedLocalLlmDispatcher(BaseLocalLlm):
 
 def register_local_models() -> None:
     """Registers all local LLM classes with ADK LLMRegistry in explicit priority order."""
+    LLMRegistry.register(LlamaServerLlm)
     LLMRegistry.register(VllmLocalLlm)
     LLMRegistry.register(OllamaMixtureOfAgents)
     LLMRegistry.register(LlamaCppLocalLlm)

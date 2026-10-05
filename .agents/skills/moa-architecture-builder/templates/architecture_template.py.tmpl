@@ -1,0 +1,153 @@
+"""
+{{TAG}} — {{TITLE}}
+
+Généré par .agents/skills/moa-architecture-builder/scripts/scaffold_architecture.py.
+Topologie de départ (à adapter) :
+    Tier 0  routage lexical (0 ms)  →  Tier 1 routeur SLM (optionnel)
+    Tier 2  proposeurs hétérogènes (parallèles)  →  sonde AST/sandbox (optionnelle, branche CODE)
+    Tier 3  agrégateur / synthèse
+
+Toute la topologie est pilotée par la config JSON (configs/{{TAG}}.json). Pour une ABLATION sans
+nouveau fichier, passer `variant={...}` à execute() — fusion profonde dans la config :
+    moa_bench.py run --arch {{TAG}} --arch-kwargs '{"variant": {"flags": {"use_probe": false}}}'
+"""
+from __future__ import annotations
+
+import copy
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+from local_llm_adk.architectures.base_architecture import (
+    ArchitectureOutput,
+    BaseArchitecture,
+    clean_model_verbiage,
+    query_local_ollama,
+    safe_format,
+    sanitize_thinking_output,
+)
+
+TAG = "{{TAG}}"
+_FALLBACK_MARK = "Synthèse et raisonnement local ("
+
+_CODE_HINTS = ("```", "def ", "class ", "python", "function", "fonction", "code", "algorithm", "bug", "regex", "sql")
+_REASONING_HINTS = ("prove", "deduce", "calcul", "compute", "combien", "how many", "logic", "if ", "suppose", "why", "pourquoi")
+
+
+def _deep_merge(base: Dict[str, Any], over: Dict[str, Any]) -> Dict[str, Any]:
+    out = copy.deepcopy(base)
+    for k, v in (over or {}).items():
+        out[k] = _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+class {{CLASS}}(BaseArchitecture):
+    """{{TITLE}}"""
+
+    def __init__(self, config_path: Optional[Union[str, Dict[str, Any]]] = None, **kwargs: Any) -> None:
+        if config_path is None:
+            config_path = os.path.join(os.path.dirname(__file__), "configs", f"{TAG}.json")
+        super().__init__(config_path=config_path, architecture_tag=kwargs.get("architecture_tag", TAG))
+
+    # ------------------------------------------------------------------ helpers
+    def _call(self, spec: Dict[str, Any], prompt: str, traces: List[Dict[str, Any]], stage: str) -> str:
+        """Appel LLM unique, instrumenté ; renvoie '' si le backend a renvoyé son faux texte de repli."""
+        t0 = time.perf_counter()
+        res = query_local_ollama(
+            model=spec["model"],
+            prompt=prompt,
+            system_prompt=spec.get("system", ""),
+            temp=spec.get("temperature", 0.2),
+            max_tokens=spec.get("max_tokens", 800),
+        )
+        raw = str(res.get("response", ""))
+        fallback = bool(res.get("backend_fallback")) or raw.startswith(_FALLBACK_MARK)
+        text = "" if fallback else clean_model_verbiage(sanitize_thinking_output(raw)["clean_text"]).strip()
+        traces.append({"stage": stage, "model": spec["model"], "latency_s": round(time.perf_counter() - t0, 3),
+                       "words": len(text.split()), "backend_fallback": fallback})
+        return text
+
+    def _route(self, prompt: str, cfg: Dict[str, Any], traces: List[Dict[str, Any]]) -> str:
+        low = prompt.lower()
+        if any(h in low for h in _CODE_HINTS):
+            return "CODE"
+        if not cfg["flags"].get("use_slm_router", False):
+            return "REASONING" if any(h in low for h in _REASONING_HINTS) else "GENERAL"
+        label = self._call(cfg["router"], safe_format(cfg["router"]["prompt_template"], prompt=prompt[:600]), traces, "route").upper()
+        for cat in ("CODE", "REASONING", "GENERAL"):
+            if cat in label:
+                return cat
+        return "GENERAL"
+
+    def _probe(self, text: str) -> Dict[str, Any]:
+        """Vérification déterministe (asymétrie génération/vérification) : exécute le bloc Python extrait."""
+        try:
+            from local_llm_adk.architectures.top3_architectures import SafeProbeHarness, extract_python_block_no_regex
+        except Exception as e:  # import lourd (google.adk) : dégradation propre
+            return {"probe_ran": False, "probe_error": f"import: {e}"}
+        code = extract_python_block_no_regex(text)
+        if not code:
+            return {"probe_ran": False}
+        r = SafeProbeHarness.execute_python_probe(code, 2.5)
+        return {"probe_ran": True, "probe_success": bool(r.success), "probe_output": str(r.output or r.error)[:400]}
+
+    # ------------------------------------------------------------------ main
+    def execute(self, prompt: str = "", context: Optional[Dict[str, Any]] = None, **kwargs: Any) -> ArchitectureOutput:
+        prompt = prompt or kwargs.get("task", "") or ""
+        cfg = _deep_merge(self.config, kwargs.get("variant") or {})
+        cfg.setdefault("flags", {})
+        t0 = time.perf_counter()
+        traces: List[Dict[str, Any]] = []
+
+        category = self._route(prompt, cfg, traces)
+        proposers: List[Dict[str, Any]] = cfg["proposers"].get(category) or cfg["proposers"]["GENERAL"]
+
+        # Fast path : un seul proposeur → pas d'agrégation (économise un appel)
+        if len(proposers) == 1 and not cfg["flags"].get("aggregate_single", False):
+            final = self._call(proposers[0], safe_format(proposers[0].get("prompt_template", "{prompt}"), prompt=prompt), traces, "single")
+            return self._output(final, [final], category, cfg, traces, t0, {})
+
+        workers = max(1, int(cfg["flags"].get("parallel_workers", 1)))  # llama-server -np 1 → >1 ne fait que mettre en file
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            proposals = list(ex.map(
+                lambda sp: self._call(sp[1], safe_format(sp[1].get("prompt_template", "{prompt}"), prompt=prompt), traces, f"proposer_{sp[0]}"),
+                enumerate(proposers, 1),
+            ))
+        proposals = [p for p in proposals if p]
+
+        probe: Dict[str, Any] = {}
+        if category == "CODE" and cfg["flags"].get("use_probe", True) and proposals:
+            probe = self._probe(proposals[0])
+
+        if not proposals:
+            return self._output("", [], category, cfg, traces, t0, probe)
+
+        joined = "\n\n".join(f"[Proposition {i}]\n{p[: cfg['flags'].get('proposal_chars', 1500)]}" for i, p in enumerate(proposals, 1))
+        agg = cfg["aggregator"]
+        final = self._call(agg, safe_format(agg["prompt_template"], prompt=prompt, proposals=joined,
+                                            probe=str(probe) if probe else "n/a"), traces, "aggregate")
+        if not final:  # agrégateur KO → meilleure proposition brute plutôt qu'une réponse vide
+            final = max(proposals, key=len)
+        return self._output(final, proposals, category, cfg, traces, t0, probe)
+
+    def _output(self, final: str, proposals: List[str], category: str, cfg: Dict[str, Any],
+                traces: List[Dict[str, Any]], t0: float, probe: Dict[str, Any]) -> ArchitectureOutput:
+        return ArchitectureOutput(
+            architecture_tag=self.architecture_tag,
+            synthesized_text=final,
+            final_text=final,
+            latency_seconds=round(time.perf_counter() - t0, 3),
+            iterations=1,
+            proposers_count=len(proposals),
+            proposals=proposals,
+            metadata={
+                "routed_category": category,
+                "models_used": sorted({t["model"] for t in traces}),
+                "llm_calls": len(traces),
+                "backend_fallbacks": sum(1 for t in traces if t["backend_fallback"]),
+                "flags": cfg.get("flags", {}),
+                "traces": traces,
+                **probe,
+            },
+        )

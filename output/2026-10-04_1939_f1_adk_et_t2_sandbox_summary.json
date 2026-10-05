@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-10-04 19:39",
+  "hypotheses": {
+    "H-20261004-06": {
+      "title": "F1 / T9 — Intégration Google ADK au-dessus de llama-server (LlamaServerLlm + --jinja + MCPToolset + ReferenceAgent sans personas)",
+      "verdict": "ADOPT",
+      "tool_calling_validation": {
+        "file": "output/2026-10-04_1859_f1_adk_tool_calling_validation.json",
+        "qwen2.5:7b": {
+          "n": 20,
+          "valid_tool_call_rate": 1.0,
+          "correct_final_answer_rate": 1.0,
+          "mean_latency_s": 1.788
+        },
+        "gemma3n:e4b": {
+          "n": 20,
+          "valid_tool_call_rate": 0.95,
+          "correct_final_answer_rate": 0.95,
+          "mean_latency_s": 2.689
+        },
+        "combined_valid_tool_call_rate": 0.975,
+        "combined_correct_final_answer_rate": 0.975
+      },
+      "pdev42_parity": {
+        "baseline_run": "n7_monogemma_e2_pdevall",
+        "candidate_run_clean": "f1_adk_gemma3n_e2_pdev42",
+        "candidate_run_with_adk_identity": "f1_adk_with_identity_pdev42",
+        "n_pairs": 42,
+        "sigma_noise": 1.6,
+        "clean_delta_q": 0.19,
+        "clean_delta_q_ci95": [-1.71, 2.14],
+        "clean_delta_obj_cat": 0.1,
+        "clean_delta_obj_cat_ci95": [-1.74, 2.04],
+        "clean_delta_latency_s": -0.13,
+        "clean_wins_ties_losses": [9, 24, 9],
+        "with_adk_identity_delta_q": -4.81,
+        "with_adk_identity_delta_obj_cat": -5.15,
+        "with_adk_identity_wins_ties_losses": [6, 15, 21]
+      },
+      "scientific_rigor": {
+        "leak_scan_critical": 0,
+        "perturbation_probe_verdict": "CLEAN",
+        "perturbation_probe_twins_pass_pct": 58.3,
+        "perturbation_probe_echo": 0
+      }
+    },
+    "H-20261004-07": {
+      "title": "F2 / T2 — Outil d'exécution Python en sandbox (SafeProbeHarness FunctionTool + porte When2Call)",
+      "verdict": "ADOPT (sur tâches numériques/algorithmiques — pdev_numeric)",
+      "pdev_numeric_eval": {
+        "suite": "pids:work/slices/dev_numeric.ids",
+        "baseline_run": "n7_monogemma_e2_pdevall",
+        "candidate_run": "f2_adk_sandbox_t2_pdev_numeric",
+        "n_pairs": 49,
+        "sigma_noise": 1.48,
+        "delta_q": 4.61,
+        "delta_q_ci95": [0.12, 9.9],
+        "delta_obj_cat": 4.08,
+        "delta_obj_cat_ci95": [-0.42, 9.43],
+        "p_value_le_0": 0.0392,
+        "delta_latency_s": 1.45,
+        "wins_ties_losses": [14, 22, 13],
+        "top_gains": [
+          {"id": "palpaca:149", "base_q": 35, "cand_q": 95},
+          {"id": "palpaca:172", "base_q": 35, "cand_q": 95},
+          {"id": "palpaca:769", "base_q": 35, "cand_q": 92}
+        ]
+      },
+      "deepswe16_eval": {
+        "suite": "deepswe16",
+        "baseline_run": "f1_adk_gemma3n_e2_deepswe16",
+        "candidate_run": "f2_adk_sandbox_t2_deepswe16",
+        "n_pairs": 16,
+        "delta_q": -0.62,
+        "delta_q_ci95": [-3.44, 2.5],
+        "delta_obj_cat": -0.96,
+        "delta_obj_cat_ci95": [-3.9, 2.37],
+        "wins_ties_losses": [5, 5, 6]
+      },
+      "scientific_rigor": {
+        "leak_scan_critical": 0,
+        "perturbation_probe_verdict": "CLEAN",
+        "perturbation_probe_twins_pass_pct": 66.7,
+        "perturbation_probe_echo": 0
+      }
+    }
+  }
+}

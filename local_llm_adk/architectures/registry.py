@@ -45,6 +45,7 @@ from local_llm_adk.architectures.self_moa_lfm_thinking import SelfMoALFMThinking
 from local_llm_adk.architectures.ultimate_adversarial_self_correcting_swarm import UltimateAdversarialSelfCorrectingSwarmArchitecture
 from local_llm_adk.architectures.ultimate_hybrid_dag_elastic_moa import UltimateHybridDAGElasticMoAArchitecture
 from local_llm_adk.architectures.ultimate_speculative_draft_cascaded_moa import UltimateSpeculativeDraftCascadedMoAArchitecture
+from local_llm_adk.architectures.topo_supreme_omega_m100_system3_v5 import TopoSupremeOmegaM100System3V5Architecture
 
 from local_llm_adk.architectures.new_twenty_moa_architectures import (
     New01MicrosoftPhiDeliberationArchitecture,
@@ -100,14 +101,45 @@ from local_llm_adk.architectures.cosci2_top10_architectures import (
     Cosci209ALBSHLSHyperSwarmMoA,
     Cosci210OmniSovereignSheafMasterMoA,
 )
+from local_llm_adk.architectures.topo_slm_nano_swarm_tri_tier_moa import TopoSLMNanoSwarmMoA
+from local_llm_adk.architectures.google_adk_slm_nano_swarm_moa import GoogleAdkSLMNanoSwarmMoA
+from local_llm_adk.architectures.dynamic_persona_moa import DynamicPersonaMoA
+from local_llm_adk.architectures.fast_3b_cascade_moa import Fast3bCascadeMoA
+from local_llm_adk.architectures.adk_reference_moa import AdkReferenceMoA
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # Google ADK Reference Agent (F1/T9) & Sandbox Tool T2 (F2/T2)
+    "topo_adk_gemma3n_e2": AdkReferenceMoA,
+    "topo_adk_sandbox_t2": AdkReferenceMoA,
+    "adk_reference": AdkReferenceMoA,
+    "adk_sandbox_t2": AdkReferenceMoA,
+    # Unified Single-Entry Category Router & Fast3bCascadeMoA
+    "topo_unified_7b_gemma3n_27b_router": Fast3bCascadeMoA,
+    "topo_unified_7b_gemma3n_e2_router": Fast3bCascadeMoA,
+    "topo_unified_7b_e2_router": Fast3bCascadeMoA,
+    "topo_unified_v2_codefix_router": Fast3bCascadeMoA,
+    "topo_unified_category_router": Fast3bCascadeMoA,
+    "unified_category_router": Fast3bCascadeMoA,
+    "topo_fast_3b_cascade": Fast3bCascadeMoA,
+    # DynamicPersonaMoA (scaffold moa-architecture-builder)
+    "topo_dynamic_persona_moa": DynamicPersonaMoA,
+    # Official Google ADK SLM Nano Swarm MoA Engine (<4.5GB VRAM)
+    "topo_google_adk_slm_nano_swarm_moa": GoogleAdkSLMNanoSwarmMoA,
+    "google_adk_slm_nano_swarm": GoogleAdkSLMNanoSwarmMoA,
+    "adk_slm_swarm": GoogleAdkSLMNanoSwarmMoA,
+    # SLM Nano Swarm Tri-Tier MoA Engine (Frugal <4.5GB VRAM)
+    "topo_slm_nano_swarm_tri_tier_moa": TopoSLMNanoSwarmMoA,
+    "slm_nano_swarm": TopoSLMNanoSwarmMoA,
+    "nano_swarm": TopoSLMNanoSwarmMoA,
     # Google ADK Supreme Category Champion MoA Engine (Generation 8.0 - Native Google ADK + JTMS + BB)
     "topo_google_adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
     "google_adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
     "adk_supreme_moa": GoogleAdkSupremeCategoryHybridMoA,
+    # Google ADK Supreme Qwen 3.8 MoA Engine (Generation 8.5)
+    "topo_google_adk_supreme_qwen38_moa": GoogleAdkSupremeCategoryHybridMoA,
+    "google_adk_supreme_qwen38_moa": GoogleAdkSupremeCategoryHybridMoA,
     # Omni-Empirical Supreme Meta-Hybrid (Generation 8)
     "topo_cosci_13_omni_empirical_supreme_hybrid": Cosci13OmniEmpiricalSupremeHybridMoA,
     "cosci_13": Cosci13OmniEmpiricalSupremeHybridMoA,
@@ -179,6 +211,7 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_5a_english_prompts": DAGVotingEnglishPromptsArchitecture,
     "topo_5a_with_lfm_thinking_proposer": DAGVotingLFMProposerArchitecture,
     "topo_5b_dag_voting_nitzan_paroush_semantic_gating": DAGVotingNitzanParoushGatingArchitecture,
+    "topo_5b_dag_voting_nitzan_paroush_semantic_gating_en": DAGVotingNitzanParoushGatingArchitecture,  # gabarits EN neutres
     "topo_6_dag_intermediate_voting_gemma_rag": DAGVotingGemmaRAGArchitecture,
     "topo_7_self_moa_deepseek_r1": SelfMoADeepSeekR1Architecture,
     "topo_8_self_moa_lfm_thinking": SelfMoALFMThinkingArchitecture,
@@ -199,6 +232,7 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     "topo_cot_2_speculative_scaffold_moa": CoTSpeculativeScaffoldMoAArchitecture,
     "topo_cot_3_self_reflective_cot_loop": CoTSelfReflectiveLoopArchitecture,
     "topo_cot_4_fast_path_cot_router": CoTFastPathRouterArchitecture,
+    "topo_cot_4_fast_path_cot_router_en": CoTFastPathRouterArchitecture,  # gabarits EN neutres
     "topo_master_1_credispec_complete": MasterCrediSpecCompleteArchitecture,
     "topo_master_2_dynamic_adaptive_moa": MasterDynamicAdaptiveMoAArchitecture,
     "topo_master_3_zero_cofailure_reflective_moa": MasterZeroCoFailureReflectiveMoAArchitecture,
@@ -227,7 +261,61 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
     # Flagship Titan Extreme Architectures (Surpassing Claude Mythos & Microsoft SOL + Tool Use + 10M In / 1M Out)
     "topo_titan_01_mythos_sol_crusher_extreme_moa": TitanExtremeMoAEngine,
     "topo_titan_02_tool_augmented_ultra_long_moa": TitanExtremeMoAEngine,
+    "topo_supreme_omega_m100_system3_v5": TopoSupremeOmegaM100System3V5Architecture,
 }
+
+# Alias courts → tag canonique (celui qui possède `configs/<tag>.json`).
+# Sans cette table, les alias sans JSON tombaient dans le fuzzy match de get_architecture() :
+# échec (« not found » / ambiguïté) ou, pire, mauvaise architecture (`supreme_hybrid` chargeait cosci_13).
+ARCHITECTURE_ALIASES: Dict[str, str] = {
+    "adk_reference": "topo_adk_gemma3n_e2",
+    "adk_sandbox_t2": "topo_adk_sandbox_t2",
+    "unified_category_router": "topo_unified_category_router",
+    "TopoSupremeOmega_M100_System3_v5": "topo_supreme_omega_m100_system3_v5",
+    "omega_v5": "topo_supreme_omega_m100_system3_v5",
+    "m100_champion": "topo_supreme_omega_m100_system3_v5",
+    "google_adk_slm_nano_swarm": "topo_google_adk_slm_nano_swarm_moa",
+    "adk_slm_swarm": "topo_google_adk_slm_nano_swarm_moa",
+    "slm_nano_swarm": "topo_slm_nano_swarm_tri_tier_moa",
+    "nano_swarm": "topo_slm_nano_swarm_tri_tier_moa",
+    "google_adk_supreme_moa": "topo_google_adk_supreme_moa",
+    "adk_supreme_moa": "topo_google_adk_supreme_moa",
+    "google_adk_supreme_qwen38_moa": "topo_google_adk_supreme_qwen38_moa",
+    "cosci_13": "topo_cosci_13_omni_empirical_supreme_hybrid",
+    "omni_empirical_hybrid": "topo_cosci_13_omni_empirical_supreme_hybrid",
+    "cosci_12": "topo_cosci_12_supreme_category_hybrid",
+    "supreme_hybrid": "topo_cosci_12_supreme_category_hybrid",
+    "cosci2_01": "topo_cosci2_01_dgei_diffusion_infill",
+    "cosci2_02": "topo_cosci2_02_albs_async_latent_swarm",
+    "cosci2_03": "topo_cosci2_03_sde_diff_dataflow_atms",
+    "cosci2_04": "topo_cosci2_04_ldsl_saga_lattice",
+    "cosci2_05": "topo_cosci2_05_hls_sheaf_diffusion",
+    "cosci2_06": "topo_cosci2_06_dgei_albs_hybrid",
+    "cosci2_07": "topo_cosci2_07_sde_sheaf_diff_lattice",
+    "cosci2_08": "topo_cosci2_08_ldsl_dgei_trans_infill",
+    "cosci2_09": "topo_cosci2_09_albs_hls_hyper_swarm",
+    "cosci2_10": "topo_cosci2_10_omni_sovereign_sheaf_master",
+    "cosci_11": "topo_cosci_11_adaptive_category_hybrid",
+    "adaptive_hybrid": "topo_cosci_11_adaptive_category_hybrid",
+    "hbg_tot": "topo_hbg_tot_dialectical_tree",
+    "cosci_01": "topo_cosci_01_dgbs_swarm",
+    "cosci_02": "topo_cosci_02_edb_empirical_probe",
+    "cosci_03": "topo_cosci_03_seb_speculative_rollback",
+    "cosci_04": "topo_cosci_04_rsb_goal_tree_swarm",
+    "cosci_05": "topo_cosci_05_eab_vector_anchor",
+    "cosci_06": "topo_cosci_06_jtms_empirical_prober",
+    "cosci_07": "topo_cosci_07_speculative_swarm_stack",
+    "cosci_08": "topo_cosci_08_empirical_vector_anchor",
+    "cosci_09": "topo_cosci_09_jtms_vector_anchor",
+    "cosci_10": "topo_cosci_10_omni_epistemic_master",
+    "dseb_a": "topo_dseb_01_fast_matrix_moa",
+    "dseb_b": "topo_dseb_02_deep_auditor_moa",
+}
+
+
+def resolve_architecture_alias(tag: str) -> str:
+    """Retourne le tag canonique d'un alias (ou le tag inchangé)."""
+    return ARCHITECTURE_ALIASES.get(tag, tag)
 
 
 def list_available_moa_ids(config_dir: Optional[str] = None) -> List[str]:
@@ -316,6 +404,11 @@ def get_architecture(
             clean_id = clean_id[len(p):]
             break
 
+    # 0. Alias court → tag canonique (doit précéder le fuzzy match, qui est ambigu pour les alias)
+    _alias_key = clean_id[:-5] if clean_id.endswith(".json") else clean_id
+    if _alias_key in ARCHITECTURE_ALIASES:
+        clean_id = ARCHITECTURE_ALIASES[_alias_key]
+
     # 1. Direct file path
     candidate_paths = [
         clean_id,
@@ -397,6 +490,8 @@ def load_all_architectures(config_dir: Optional[str] = None) -> List[BaseCollect
     instances = []
     # Load mapped classes first
     for tag, arch_cls in ARCHITECTURE_CLASS_MAP.items():
+        if tag in ARCHITECTURE_ALIASES:
+            continue  # alias : déjà instancié via son tag canonique
         cfg_file = os.path.join(base_dir, f"{tag}.json")
         if os.path.exists(cfg_file):
             instances.append(arch_cls(config_path=cfg_file))

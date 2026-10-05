@@ -73,7 +73,6 @@ class TestTwentyNewArchitectures(unittest.TestCase):
                 res = arch.execute(
                     task_id="TEST_TASK",
                     prompt="Démontre les propriétés formelles d une architecture MoA.",
-                    required_facts=["MoA", "Consensus"],
                     complexity="Complex",
                     retrievers=self.retrievers,
                 )

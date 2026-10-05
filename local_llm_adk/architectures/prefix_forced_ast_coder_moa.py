@@ -19,6 +19,7 @@ from local_llm_adk.architectures.base_architecture import (
     clean_model_verbiage,
     sanitize_thinking_output,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 def extract_code_blocks(text: str) -> str:
@@ -55,7 +56,7 @@ class PrefixForcedASTCoderMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -106,9 +107,9 @@ class PrefixForcedASTCoderMoA(BaseArchitecture):
         final_text = clean_model_verbiage(s_res.get("response", ""))
 
         total_lat = round(time.perf_counter() - t0, 2)
-        required_facts = required_facts or []
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0 if required_facts else 90.0
+        prompt_checklist = prompt_checklist_from(prompt)
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0 if prompt_checklist else 90.0
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,

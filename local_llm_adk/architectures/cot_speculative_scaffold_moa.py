@@ -19,6 +19,7 @@ from local_llm_adk.architectures.base_architecture import (
 
 
 import os
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
@@ -40,10 +41,10 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -72,7 +73,7 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
             )
             txt = res.get("response", "")
             draft_cots.append(txt)
-            agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
         # Stage 2: CoT Tree Assembler (Llama 1B in ~0.5s)
         tree_cfg = cfg["cot_tree_assembler"]
@@ -115,21 +116,21 @@ class CoTSpeculativeScaffoldMoAArchitecture(BaseCollectiveArchitecture):
         # Stage 4: Sentinel Loop
         sent_cfg = cfg.get("sentinel_loop", {})
         if sent_cfg.get("enabled", True) and retriever:
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément: {gap_ctx}\nIntègre les faits omis sans aucun préambule ni méta-texte: {missed_final}",
+                    prompt=f"{final_text}\nComplément: {gap_ctx}\nIntègre les faits omis sans aucun préambule ni méta-texte: {missed_checklist}",
                     system_prompt=system_cleaner,
                 )
                 final_text = clean_model_verbiage(refine_res.get("response", final_text))
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

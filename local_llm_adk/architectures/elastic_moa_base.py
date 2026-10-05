@@ -15,6 +15,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
@@ -24,10 +25,10 @@ class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -57,7 +58,7 @@ class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
             )
             txt = res.get("response", "")
             proposals.append(txt)
-            agent_failures.append({f for f in required_facts if f.lower() not in txt.lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in txt.lower()})
 
         # Phase 4: Synthesis
         synth_cfg = self.config["layers"]["phase_4_synthesis"]
@@ -78,24 +79,24 @@ class ElasticMoABaseArchitecture(BaseCollectiveArchitecture):
         # Phase 5: Completeness Loop
         comp_cfg = self.config["layers"].get("phase_5_completeness", {})
         if comp_cfg.get("enabled", True):
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
                 ret_type = comp_cfg.get("retriever_type", "hybrid")
                 gap_ret = retrievers.get(ret_type, retrievers.get("dense")) if retrievers else None
-                gap_chunks = gap_ret.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1) if gap_ret else []
+                gap_chunks = gap_ret.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1) if gap_ret else []
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=comp_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_checklist}",
                     temp=comp_cfg.get("temperature", 0.2),
                     max_tokens=comp_cfg.get("max_tokens", 500),
                 )
                 final_text = refine_res.get("response", final_text)
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

@@ -1,0 +1,71 @@
+{
+  "architecture_tag": "topo_google_adk_supreme_qwen38_moa",
+  "name": "Google ADK Supreme Qwen 3.8 MoA Engine",
+  "framework": "google_adk",
+  "generation": 8.5,
+  "zero_cloud": true,
+  "zero_regex": true,
+  "categories": [
+    "FAST_FACTUAL",
+    "CODE_AST_INVARIANT",
+    "NON_MONOTONIC_LOGIC",
+    "SYSTEM_ARCHITECTURE",
+    "POLICY_RECONCILIATION",
+    "DEEP_COMPLEX_SYNTHESIS"
+  ],
+  "epistemic": {
+    "blackboard": "EpistemicBlackboard",
+    "jtms": "DisjunctiveJTMS",
+    "truth_maintenance": "dependency_cascade_verification"
+  },
+  "model": "qwen3.8:27b-q4_K_M",
+  "router_model": "qwen2.5:3b",
+  "models": {
+    "router": "qwen2.5:3b",
+    "FAST_FACTUAL": "qwen2.5:3b",
+    "CODE_AST_INVARIANT": "qwen3.8:27b-q4_K_M",
+    "NON_MONOTONIC_LOGIC": "qwen3.8:27b-q4_K_M",
+    "SYSTEM_ARCHITECTURE": "qwen3.8:27b-q4_K_M",
+    "POLICY_RECONCILIATION": "qwen3.8:27b-q4_K_M",
+    "DEEP_COMPLEX_SYNTHESIS": "qwen3.8:27b-q4_K_M"
+  },
+  "layers": {
+    "router": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.0,
+      "max_tokens": 15
+    },
+    "agents": {
+      "FAST_FACTUAL": {
+        "model": "qwen2.5:3b",
+        "temperature": 0.0,
+        "max_tokens": 350
+      },
+      "CODE_AST_INVARIANT": {
+        "model": "qwen3.8:27b-q4_K_M",
+        "temperature": 0.0,
+        "max_tokens": 700
+      },
+      "NON_MONOTONIC_LOGIC": {
+        "model": "qwen3.8:27b-q4_K_M",
+        "temperature": 0.0,
+        "max_tokens": 500
+      },
+      "SYSTEM_ARCHITECTURE": {
+        "model": "qwen3.8:27b-q4_K_M",
+        "temperature": 0.0,
+        "max_tokens": 800
+      },
+      "POLICY_RECONCILIATION": {
+        "model": "qwen3.8:27b-q4_K_M",
+        "temperature": 0.0,
+        "max_tokens": 450
+      },
+      "DEEP_COMPLEX_SYNTHESIS": {
+        "model": "qwen3.8:27b-q4_K_M",
+        "temperature": 0.0,
+        "max_tokens": 600
+      }
+    }
+  }
+}

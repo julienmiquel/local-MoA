@@ -23,6 +23,85 @@ EXCLUDED_PATTERNS = [
     "_rapport_index.md", "README.md", "tutorial.md", "todo.md", "TODO.md"
 ]
 
+# Convention de nommage (AGENTS.md « Nom et date des rapports ») : YYYY-MM-DD_HHMM_<sujet>.md + **Date**: YYYY-MM-DD HH:MM
+# (v1 du 2026-09-27 : YYYY-MM-DD_<sujet>.md ; v2 du 2026-10-04 : heure et minute ajoutées pour simplifier le classement)
+FILENAME_DATE_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2})_.+\.md$")
+FILENAME_DATETIME_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2})_([0-2][0-9])([0-5][0-9])_.+\.(md|json)$")
+HEADER_DATE_RE = re.compile(
+    r"\*\*Date(?:\*\*\s*:|\s*:\s*\*\*)\s*([0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}(?::[0-9]{2})?)?)"
+)
+# Seuls les rapports créés à partir de cette date sont contrôlés (les anciens gardent leur nom : liens existants)
+NAMING_CONVENTION_START = datetime.datetime(2026, 9, 27)
+# Heure+minute exigées dans le nom pour les fichiers créés à partir de cet instant (convention v2)
+NAMING_TIME_START = datetime.datetime(2026, 10, 4, 11, 15)
+NAMING_EXEMPT = {"AGENTS.md", "GEMINI.md", "CLAUDE.md", "CHANGELOG.md", "CONTRIBUTING.md"}
+
+
+def _clean_stem(name: str) -> str:
+    stem = re.sub(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_([0-2][0-9][0-5][0-9]_)?", "", name)
+    stem = re.sub(r"_?20[0-9]{2}-?[0-9]{2}-?[0-9]{2}(_[0-9]{4,6})?", "", stem)
+    return re.sub(r"^rapport_", "", stem) or "rapport"
+
+
+def naming_issues(filepath: str, rel_path: str, content: str) -> List[str]:
+    """Écarts à la convention pour un rapport créé depuis NAMING_CONVENTION_START (sinon [])."""
+    base = os.path.basename(rel_path)
+    if base in NAMING_EXEMPT:
+        return []
+    st = os.stat(filepath)
+    created = datetime.datetime.fromtimestamp(getattr(st, "st_birthtime", st.st_mtime))
+    if created < NAMING_CONVENTION_START:
+        return []
+    issues = []
+    if created >= NAMING_TIME_START:
+        if not FILENAME_DATETIME_RE.match(base):
+            issues.append(f"nom sans préfixe date+heure → renommer en {created:%Y-%m-%d_%H%M}_{_clean_stem(base[:-3])}.md")
+    elif not FILENAME_DATE_RE.match(base):
+        issues.append(f"nom sans préfixe de date → renommer en {created:%Y-%m-%d}_{_clean_stem(base[:-3])}.md")
+    if not HEADER_DATE_RE.search(content):
+        issues.append("en-tête « **Date**: YYYY-MM-DD HH:MM » absent ou non ISO")
+    return issues
+
+
+# JSON de résultats : même convention de nom (pas d'en-tête). Exemptés : internes des runs du harnais,
+# traces, états/checkpoints/configs, jeux de données (hors périmètre output/ work/ racine).
+JSON_EXEMPT_DIRS = {"moa_runs", "traces", "research", "configs", ".git", ".venv", "node_modules",
+                    "llama.cpp", "llama.cpp-upstream", "_version", "models", "data", "skills", ".agents"}
+JSON_EXEMPT_RE = re.compile(r"(state|checkpoint|config|lock|package(-lock)?|tsconfig|request)\b.*\.json$|^\.", re.I)
+FILENAME_DATE_JSON_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_.+\.json$")
+
+
+def json_naming_issues() -> List[str]:
+    """Liste « chemin : problème » pour les .json de résultats créés depuis NAMING_CONVENTION_START."""
+    out = []
+    for top in ("output", "work", ""):
+        base_dir = os.path.join(BASE_DIR, top) if top else BASE_DIR
+        if not os.path.isdir(base_dir):
+            continue
+        for root, dirs, files in os.walk(base_dir):
+            dirs[:] = [d for d in dirs if d not in JSON_EXEMPT_DIRS]
+            if not top:
+                dirs[:] = []  # racine : fichiers de premier niveau seulement
+            for f in files:
+                if not f.endswith(".json") or JSON_EXEMPT_RE.search(f):
+                    continue
+                full = os.path.join(root, f)
+                st = os.stat(full)
+                created = datetime.datetime.fromtimestamp(getattr(st, "st_birthtime", st.st_mtime))
+                if created < NAMING_CONVENTION_START:
+                    continue
+                if created >= NAMING_TIME_START:
+                    if FILENAME_DATETIME_RE.match(f):
+                        continue
+                    want = f"{created:%Y-%m-%d_%H%M}_{_clean_stem(f[:-5])}.json"
+                elif FILENAME_DATE_JSON_RE.match(f):
+                    continue
+                else:
+                    want = f"{created:%Y-%m-%d}_{_clean_stem(f[:-5])}.json"
+                out.append(f"{os.path.relpath(full, BASE_DIR)} : nom non conforme → "
+                           f"renommer en {want} (et mettre à jour ses références)")
+    return out
+
 def is_report_file(rel_path: str) -> bool:
     for pattern in EXCLUDED_PATTERNS:
         if pattern in rel_path.split(os.sep):
@@ -52,10 +131,16 @@ def extract_report_metadata(filepath: str, rel_path: str) -> Dict[str, Any]:
     if not title:
         title = os.path.basename(rel_path).replace(".md", "").replace("_", " ").title()
 
-    # 2. Extract Date from Content if present (e.g. **Date**: YYYY-MM-DD or 2026-)
+    # 2. Extract Date : préfixe du nom (convention YYYY-MM-DD_<sujet>.md), puis **Date**: YYYY-MM-DD, puis 1re date 2026, puis mtime
     date_str = ""
-    date_match = re.search(r"\*\*Date\*\*:\s*([0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?)", content)
-    if date_match:
+    name_match = FILENAME_DATE_RE.match(os.path.basename(rel_path))
+    dt_match = FILENAME_DATETIME_RE.match(os.path.basename(rel_path))
+    date_match = HEADER_DATE_RE.search(content)
+    if dt_match:
+        date_str = f"{dt_match.group(1)} {dt_match.group(2)}:{dt_match.group(3)}"
+    elif name_match:
+        date_str = name_match.group(1)
+    elif date_match:
         date_str = date_match.group(1).strip()
     else:
         date_match2 = re.search(r"2026-[0-9]{2}-[0-9]{2}", content)
@@ -112,6 +197,7 @@ def extract_report_metadata(filepath: str, rel_path: str) -> Dict[str, Any]:
         "summary": summary,
         "category": category,
         "size_kb": round(stat.st_size / 1024, 1),
+        "naming_issues": naming_issues(filepath, rel_path, content),
     }
 
 
@@ -161,7 +247,7 @@ def build_index():
     for idx, r in enumerate(all_reports, 1):
         rel = r["rel_path"]
         title_link = f"[{r['title']}](file://{os.path.join(BASE_DIR, rel)})"
-        lines.append(f"| {idx} | `{r['date_str'][:10]}` | **{title_link}**<br>`{rel}` | {r['category'].split(' ')[0]} {r['category'].split(' ')[1]} | {r['size_kb']} Ko | {r['summary']} |")
+        lines.append(f"| {idx} | `{r['date_str'][:16]}` | **{title_link}**<br>`{rel}` | {r['category'].split(' ')[0]} {r['category'].split(' ')[1]} | {r['size_kb']} Ko | {r['summary']} |")
 
     # Group by category
     categories = [
@@ -207,6 +293,14 @@ def build_index():
     print(f"✓ Index mis à jour avec succès ({len(all_reports)} rapports) :")
     print(f"  - {ROOT_INDEX_PATH}")
     print(f"  - {OUTPUT_INDEX_PATH}")
+
+    bad = [f"{r['rel_path']} : {issue}" for r in all_reports for issue in r["naming_issues"]]
+    bad += json_naming_issues()
+    if bad:
+        print(f"\n⚠ NOMMAGE : {len(bad)} écart(s) récent(s) à la convention YYYY-MM-DD_HHMM_<sujet>.md|.json "
+              f"+ « **Date**: YYYY-MM-DD HH:MM » (AGENTS.md) — à corriger puis relancer ce script :")
+        for line in bad:
+            print(f"  - {line}")
 
 if __name__ == "__main__":
     build_index()

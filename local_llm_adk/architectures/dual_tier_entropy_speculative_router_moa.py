@@ -51,7 +51,7 @@ class DualTierEntropySpeculativeRouterMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -61,7 +61,7 @@ class DualTierEntropySpeculativeRouterMoA(BaseArchitecture):
 
         if is_code:
             route_selected = "CODE (AST-Gated)"
-            res = self.code_arch._execute(prompt, retriever, required_facts)
+            res = self.code_arch._execute(prompt, retriever)
         else:
             # Level 2 Scanner (SmolLM2 1.7B)
             scanner_cfg = cfg.get("intent_and_complexity_scanner", {})
@@ -75,16 +75,16 @@ class DualTierEntropySpeculativeRouterMoA(BaseArchitecture):
 
             if "IS_CODE: YES" in resp:
                 route_selected = "CODE (AST-Gated via Scanner)"
-                res = self.code_arch._execute(prompt, retriever, required_facts)
+                res = self.code_arch._execute(prompt, retriever)
             elif "COMPLEXITY: HIGH" in resp or len(prompt.split()) > 20:
                 route_selected = "RICH (Master Grand-Hybrid)"
-                res = self.rich_arch._execute(prompt, retriever, required_facts)
+                res = self.rich_arch._execute(prompt, retriever)
             elif "COMPLEXITY: MEDIUM" in resp:
                 route_selected = "MEDIUM (Speculative CoT Scaffold)"
-                res = self.cot_arch._execute(prompt, retriever, required_facts)
+                res = self.cot_arch._execute(prompt, retriever)
             else:
                 route_selected = "LOW (Fast Gated Path)"
-                res = self.fast_arch._execute(prompt, retriever, required_facts)
+                res = self.fast_arch._execute(prompt, retriever)
 
         total_lat = round(time.perf_counter() - t0, 2)
         final_text = res.final_text

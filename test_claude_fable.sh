@@ -2,7 +2,7 @@
 
 ENDPOINT="aiplatform.googleapis.com"
 LOCATION_ID="global"
-PROJECT_ID="ml-demo-384110"
+PROJECT_ID="${GOOGLE_CLOUD_PROJECT:-your-gcp-project}"
 MODEL_ID="claude-fable-5"
 METHOD="streamRawPredict"
 

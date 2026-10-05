@@ -198,7 +198,7 @@ class LlamaServerManager:
             "-c",
             str(ctx_size),
             "-np",
-            "2",
+            "4",
             "--models-max",
             str(max_models),
         ]

@@ -38,7 +38,9 @@ class LlamaCppLocalLlm(BaseLocalLlm):
 
         path = self.model_path
         if not path:
-            default_gemma4 = "/Users/julienmiquel/.cache/huggingface/hub/models--unsloth--gemma-4-26B-A4B-it-GGUF/snapshots/944fda8f889e780d53644a982a5e5f3ebaaa5375/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"
+            default_gemma4 = os.path.expanduser(
+                "~/.cache/huggingface/hub/models--unsloth--gemma-4-26B-A4B-it-GGUF/snapshots/944fda8f889e780d53644a982a5e5f3ebaaa5375/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"
+            )
             if os.path.exists(default_gemma4):
                 path = default_gemma4
             else:

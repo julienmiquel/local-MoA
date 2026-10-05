@@ -15,6 +15,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class DAGVotingElasticMoAArchitecture(BaseCollectiveArchitecture):
@@ -24,10 +25,10 @@ class DAGVotingElasticMoAArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -76,7 +77,7 @@ class DAGVotingElasticMoAArchitecture(BaseCollectiveArchitecture):
         txt_d = delib_node_3.get("response", "")
 
         for itm in [p1_q, p1_l, vote_sub_claims, delib_node_3]:
-            agent_failures.append({f for f in required_facts if f.lower() not in itm.get("response", "").lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in itm.get("response", "").lower()})
 
         # DAG Node 4: Certified Final Synthesis
         node_4_cfg = cfg["dag_node_4_certified_synthesis"]
@@ -95,8 +96,8 @@ class DAGVotingElasticMoAArchitecture(BaseCollectiveArchitecture):
         final_text = synth_res.get("response", "")
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

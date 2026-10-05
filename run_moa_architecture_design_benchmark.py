@@ -95,7 +95,6 @@ def main():
         res = arch.execute(
             task_id=t36_task.task_id,
             prompt=t36_task.prompt,
-            required_facts=t36_task.required_facts,
             complexity=t36_task.complexity_level,
             retrievers=retrievers,
         )

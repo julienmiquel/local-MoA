@@ -99,7 +99,6 @@ def run_benchmark_and_generate_report():
             res = arch.execute(
                 task_id=t.task_id,
                 prompt=t.prompt,
-                required_facts=t.required_facts,
                 complexity=t.complexity_level,
                 retrievers=retrievers,
             )

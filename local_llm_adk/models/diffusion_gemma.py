@@ -16,14 +16,17 @@ from typing import Any, Dict
 from local_llm_adk.models.base import BaseLocalLlm
 
 
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
 class DiffusionGemmaLocalLlm(BaseLocalLlm):
     """
     Discrete diffusion text generation model adapter for Google ADK.
     """
 
     backend_name: str = "diffusion_gemma"
-    cli_path: str = "/Users/julienmiquel/PRIVATE/local-llm/llama.cpp/build/bin/llama-diffusion-cli"
-    model_path: str = "/Users/julienmiquel/PRIVATE/local-llm/models/diffusiongemma-26B-A4B-it-Q4_K_M.gguf"
+    cli_path: str = os.path.join(_REPO_ROOT, "llama.cpp", "build", "bin", "llama-diffusion-cli")
+    model_path: str = os.path.join(_REPO_ROOT, "models", "diffusiongemma-26B-A4B-it-Q4_K_M.gguf")
     diffusion_steps: int = 32
 
     @classmethod

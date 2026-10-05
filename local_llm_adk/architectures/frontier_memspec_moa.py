@@ -17,6 +17,7 @@ from local_llm_adk.architectures.base_architecture import (
     compute_co_failure_rate,
     query_local_ollama,
 )
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 class FrontierMemSpecMoAArchitecture(BaseCollectiveArchitecture):
@@ -28,10 +29,10 @@ class FrontierMemSpecMoAArchitecture(BaseCollectiveArchitecture):
         self,
         task_id: str,
         prompt: str,
-        required_facts: List[str],
         complexity: str,
-        retrievers: Dict[str, Any],
+        retrievers: Dict[str, Any], **_legacy_kwargs,
     ) -> ArchitectureExecutionResult:
+        prompt_checklist = prompt_checklist_from(prompt)
         t0 = time.perf_counter()
         citations = []
         agent_failures: List[Set[str]] = []
@@ -60,7 +61,7 @@ class FrontierMemSpecMoAArchitecture(BaseCollectiveArchitecture):
             proof_lemma = proof_res.get("response", "")
             self._INVARIANT_CACHE[cache_key] = proof_lemma
 
-        agent_failures.append({f for f in required_facts if f.lower() not in proof_lemma.lower()})
+        agent_failures.append({f for f in prompt_checklist if f.lower() not in proof_lemma.lower()})
 
         # Stage 2: Parallel Nano Draft Swarm incorporating Proof Lemma (at 260 TPS)
         swarm_cfg = cfg["nano_draft_swarm"]
@@ -78,7 +79,7 @@ class FrontierMemSpecMoAArchitecture(BaseCollectiveArchitecture):
         )
 
         for d in [draft_q, draft_s]:
-            agent_failures.append({f for f in required_facts if f.lower() not in d.get("response", "").lower()})
+            agent_failures.append({f for f in prompt_checklist if f.lower() not in d.get("response", "").lower()})
 
         # Stage 3: Speculative Verifier/Editor (Gemma 3n amends the pre-constructed draft)
         editor_cfg = cfg["speculative_verifier_editor"]
@@ -108,20 +109,20 @@ class FrontierMemSpecMoAArchitecture(BaseCollectiveArchitecture):
         # Stage 4: Sentinel Completeness Loop
         sent_cfg = cfg.get("sentinel_completeness_loop", {})
         if sent_cfg.get("enabled", True):
-            missed_final = [f for f in required_facts if f.lower() not in final_text.lower()]
-            if missed_final:
+            missed_checklist = [f for f in prompt_checklist if f.lower() not in final_text.lower()]
+            if missed_checklist:
                 iterations += 1
-                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_final)}", top_k=1)
+                gap_chunks = retriever.retrieve(f"Points manquants: {' '.join(missed_checklist)}", top_k=1)
                 gap_ctx = gap_chunks[0].chunk.content if gap_chunks else ""
                 refine_res = query_local_ollama(
                     model=sent_cfg.get("refiner_model", "gemma3n:latest"),
-                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_final}",
+                    prompt=f"{final_text}\nComplément RAG: {gap_ctx}\nIntègre les éléments manquants: {missed_checklist}",
                 )
                 final_text = refine_res.get("response", final_text)
 
         total_lat = round(time.perf_counter() - t0, 2)
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0
 
         bonus = 0.0
         if "async def" in prompt.lower() and "semaphore" in final_text.lower():

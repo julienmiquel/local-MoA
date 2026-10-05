@@ -1,0 +1,74 @@
+{
+  "architecture_tag": "topo_adv_06_hyper_graph_of_thoughts_pruning_en",
+  "architecture_name": "🧬 Topo Adv 06 : Hyper-Graph-of-Thoughts with Dynamic Path Pruning & Backtrack — neutral EN templates",
+  "category_type": "Graph_of_Thoughts",
+  "layers": {
+    "tier_1_fast_path": {
+      "model": "qwen2.5:0.5b",
+      "prompt_template": "Context: {ctx}\nQuestion: {prompt}\n\nGive a direct, accurate answer. Answer in the same language as the question.\nAnswer:",
+      "temperature": 0.1,
+      "max_tokens": 200
+    },
+    "heterogeneous_proposers": [
+      {
+        "id": "topo_adv_06_hyper_graph_of_thoughts_pruning_p1_qwen",
+        "model": "qwen2.5:0.5b",
+        "role": "Proposer 1 (qwen2.5:0.5b)",
+        "prompt_template": "Context: {ctx}\nQuestion: {prompt}\n\nPropose a complete, correct answer. Answer in the same language as the question.\nProposal:",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.9,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "topo_adv_06_hyper_graph_of_thoughts_pruning_p2_smollm",
+        "model": "smollm2:1.7b",
+        "role": "Proposer 2 (smollm2:1.7b)",
+        "prompt_template": "Context: {ctx}\nQuestion: {prompt}\n\nPropose an answer that states the key constraints and edge cases explicitly. Answer in the same language as the question.\nProposal:",
+        "temperature": 0.15,
+        "max_tokens": 250,
+        "accuracy_prior": 0.91,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      },
+      {
+        "id": "topo_adv_06_hyper_graph_of_thoughts_pruning_p3_r1",
+        "model": "deepseek-r1:1.5b",
+        "role": "Proposer 3 (deepseek-r1:1.5b)",
+        "prompt_template": "Context: {ctx}\nQuestion: {prompt}\n\nReason step by step, then give your answer. Answer in the same language as the question.\nAnswer:",
+        "temperature": 0.2,
+        "max_tokens": 300,
+        "accuracy_prior": 0.95,
+        "use_logprob": true,
+        "retriever_type": "hybrid"
+      }
+    ],
+    "credibility_weighting": {
+      "draft_header_template": "Proposal {idx} (weight w={w:.2f}):\n{txt}"
+    },
+    "cot_unifier": {
+      "model": "llama3.2:1b",
+      "prompt_template": "Candidate answers:\n{cot_summary}\n\nQuestion: {prompt}\n\nMerge the correct points of the candidates into a concise outline, dropping errors and contradictions.\nOutline:",
+      "temperature": 0.15,
+      "max_tokens": 300
+    },
+    "certified_synthesizer": {
+      "model": "gemma3n:latest",
+      "prompt_template": "Question: {prompt}\n\nOutline built from several candidate answers:\n{proven_scaffold}\n\nReference context (may be irrelevant): {ctx}\n\nWrite the best final answer to the question. Answer in the same language as the question.\nFinal answer:",
+      "temperature": 0.15,
+      "max_tokens": 550,
+      "retriever_type": "hybrid"
+    },
+    "completeness_sentinel": {
+      "enabled": true,
+      "refiner_model": "gemma3n:latest",
+      "prompt_template": "Question: {prompt}\n\nDraft answer:\n{final_text}\n\nAdditional context (may be irrelevant): {gap_ctx}\n\nReturn the final answer: keep the draft if it is complete and correct, otherwise fix or complete it. Output only the answer. Answer in the same language as the question.",
+      "temperature": 0.15,
+      "max_tokens": 500
+    }
+  },
+  "template_language": "en",
+  "derived_from": "topo_adv_06_hyper_graph_of_thoughts_pruning",
+  "notes": "Variante à gabarits neutres en anglais (reco 4, output/2026-09-27_analyse_architectures_moa_configs.md) : mêmes modèles, températures et budgets que la config d'origine ; seuls les textes de prompt changent. Aucun nom d'architecture ni injonction ('infaillible', 'certifiée') dans les prompts."
+}

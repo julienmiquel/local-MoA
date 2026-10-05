@@ -98,7 +98,6 @@ def run_massive_evaluation() -> List[MassiveBenchmarkSummary]:
                 arch_tag=arch_tag,
                 task_id=t.task_id,
                 prompt=t.prompt,
-                required_facts=t.required_facts,
                 complexity=t.complexity_level,
             )
             task_scores[t.task_id] = res.score

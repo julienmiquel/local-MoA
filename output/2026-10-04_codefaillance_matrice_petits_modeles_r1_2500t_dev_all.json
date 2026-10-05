@@ -1,0 +1,673 @@
+{
+  "n_common": 566,
+  "fail_threshold": 60.0,
+  "judge_sig": "gemini__gemini-3.8-flash__t0__ref2",
+  "members": [
+    {
+      "label": "qwen2.5:3b",
+      "run": "n1_mono3b_e2_devall",
+      "Q": 68.072,
+      "obj": 65.608,
+      "fail_rate": 0.318,
+      "latency_s": 1.782
+    },
+    {
+      "label": "smollm2:1.7b",
+      "run": "n6_monosmol17b_e2_devall",
+      "Q": 62.154,
+      "obj": 58.429,
+      "fail_rate": 0.42,
+      "latency_s": 2.319
+    },
+    {
+      "label": "qwen2.5:1.5b",
+      "run": "n6_monoq15b_e2_devall",
+      "Q": 57.398,
+      "obj": 52.827,
+      "fail_rate": 0.484,
+      "latency_s": 2.214
+    },
+    {
+      "label": "llama3.2:1b",
+      "run": "n6_monollama1b_e2_devall",
+      "Q": 55.56,
+      "obj": 51.157,
+      "fail_rate": 0.486,
+      "latency_s": 2.148
+    },
+    {
+      "label": "gemma3:1b",
+      "run": "n6_monogemma1b_e2_devall",
+      "Q": 56.104,
+      "obj": 50.059,
+      "fail_rate": 0.473,
+      "latency_s": 3.092
+    },
+    {
+      "label": "qwen2.5-coder:1.5b",
+      "run": "n6_monocoder15b_e2_devall",
+      "Q": 50.166,
+      "obj": 45.71,
+      "fail_rate": 0.583,
+      "latency_s": 2.611
+    },
+    {
+      "label": "qwen2.5:0.5b",
+      "run": "n6_mono05b_e2_devall",
+      "Q": 36.055,
+      "obj": 31.995,
+      "fail_rate": 0.769,
+      "latency_s": 1.355
+    },
+    {
+      "label": "deepseek-r1:1.5b-2500t",
+      "run": "n6_monor1_15b_2500t_devall",
+      "Q": 36.701,
+      "obj": 27.389,
+      "fail_rate": 0.761,
+      "latency_s": 7.292
+    }
+  ],
+  "missing_members": [],
+  "pairs": {
+    "qwen2.5:3b": {
+      "qwen2.5:3b": null,
+      "qwen2.5:0.5b": {
+        "kappa": 0.187,
+        "beta": 0.3,
+        "beta_ratio": 1.229,
+        "rescue": 0.056,
+        "rho": 0.454,
+        "oracle_gain": 1.525
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.442,
+        "beta": 0.263,
+        "beta_ratio": 1.71,
+        "rescue": 0.172,
+        "rho": 0.604,
+        "oracle_gain": 4.015
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.307,
+        "beta": 0.267,
+        "beta_ratio": 1.439,
+        "rescue": 0.161,
+        "rho": 0.567,
+        "oracle_gain": 2.879
+      },
+      "llama3.2:1b": {
+        "kappa": 0.404,
+        "beta": 0.254,
+        "beta_ratio": 1.647,
+        "rescue": 0.2,
+        "rho": 0.545,
+        "oracle_gain": 4.272
+      },
+      "gemma3:1b": {
+        "kappa": 0.402,
+        "beta": 0.249,
+        "beta_ratio": 1.654,
+        "rescue": 0.217,
+        "rho": 0.537,
+        "oracle_gain": 4.088
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.437,
+        "beta": 0.237,
+        "beta_ratio": 1.77,
+        "rescue": 0.256,
+        "rho": 0.587,
+        "oracle_gain": 5.58
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.142,
+        "beta": 0.284,
+        "beta_ratio": 1.175,
+        "rescue": 0.106,
+        "rho": 0.414,
+        "oracle_gain": 1.703
+      }
+    },
+    "qwen2.5:0.5b": {
+      "qwen2.5:3b": {
+        "kappa": 0.187,
+        "beta": 0.3,
+        "beta_ratio": 1.229,
+        "rescue": 0.609,
+        "rho": 0.454,
+        "oracle_gain": 1.525
+      },
+      "qwen2.5:0.5b": null,
+      "qwen2.5:1.5b": {
+        "kappa": 0.309,
+        "beta": 0.451,
+        "beta_ratio": 1.211,
+        "rescue": 0.414,
+        "rho": 0.558,
+        "oracle_gain": 2.83
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.391,
+        "beta": 0.537,
+        "beta_ratio": 1.199,
+        "rescue": 0.301,
+        "rho": 0.601,
+        "oracle_gain": 4.1
+      },
+      "llama3.2:1b": {
+        "kappa": 0.283,
+        "beta": 0.445,
+        "beta_ratio": 1.192,
+        "rescue": 0.421,
+        "rho": 0.502,
+        "oracle_gain": 3.974
+      },
+      "gemma3:1b": {
+        "kappa": 0.199,
+        "beta": 0.415,
+        "beta_ratio": 1.141,
+        "rescue": 0.46,
+        "rho": 0.43,
+        "oracle_gain": 5.287
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.241,
+        "beta": 0.389,
+        "beta_ratio": 1.203,
+        "rescue": 0.494,
+        "rho": 0.501,
+        "oracle_gain": 2.315
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.342,
+        "beta": 0.647,
+        "beta_ratio": 1.105,
+        "rescue": 0.159,
+        "rho": 0.464,
+        "oracle_gain": 10.257
+      }
+    },
+    "qwen2.5:1.5b": {
+      "qwen2.5:3b": {
+        "kappa": 0.442,
+        "beta": 0.263,
+        "beta_ratio": 1.71,
+        "rescue": 0.456,
+        "rho": 0.604,
+        "oracle_gain": 4.015
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.309,
+        "beta": 0.451,
+        "beta_ratio": 1.211,
+        "rescue": 0.069,
+        "rho": 0.558,
+        "oracle_gain": 2.83
+      },
+      "qwen2.5:1.5b": null,
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.487,
+        "beta": 0.405,
+        "beta_ratio": 1.433,
+        "rescue": 0.164,
+        "rho": 0.666,
+        "oracle_gain": 5.763
+      },
+      "llama3.2:1b": {
+        "kappa": 0.424,
+        "beta": 0.341,
+        "beta_ratio": 1.45,
+        "rescue": 0.296,
+        "rho": 0.503,
+        "oracle_gain": 9.993
+      },
+      "gemma3:1b": {
+        "kappa": 0.483,
+        "beta": 0.35,
+        "beta_ratio": 1.526,
+        "rescue": 0.277,
+        "rho": 0.584,
+        "oracle_gain": 8.803
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.517,
+        "beta": 0.332,
+        "beta_ratio": 1.632,
+        "rescue": 0.314,
+        "rho": 0.669,
+        "oracle_gain": 5.959
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.287,
+        "beta": 0.442,
+        "beta_ratio": 1.198,
+        "rescue": 0.088,
+        "rho": 0.52,
+        "oracle_gain": 3.067
+      }
+    },
+    "qwen2.5-coder:1.5b": {
+      "qwen2.5:3b": {
+        "kappa": 0.307,
+        "beta": 0.267,
+        "beta_ratio": 1.439,
+        "rescue": 0.542,
+        "rho": 0.567,
+        "oracle_gain": 2.879
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.391,
+        "beta": 0.537,
+        "beta_ratio": 1.199,
+        "rescue": 0.079,
+        "rho": 0.601,
+        "oracle_gain": 4.1
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.487,
+        "beta": 0.405,
+        "beta_ratio": 1.433,
+        "rescue": 0.306,
+        "rho": 0.666,
+        "oracle_gain": 5.763
+      },
+      "qwen2.5-coder:1.5b": null,
+      "llama3.2:1b": {
+        "kappa": 0.392,
+        "beta": 0.382,
+        "beta_ratio": 1.347,
+        "rescue": 0.345,
+        "rho": 0.505,
+        "oracle_gain": 8.837
+      },
+      "gemma3:1b": {
+        "kappa": 0.327,
+        "beta": 0.359,
+        "beta_ratio": 1.299,
+        "rescue": 0.385,
+        "rho": 0.484,
+        "oracle_gain": 9.643
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.353,
+        "beta": 0.336,
+        "beta_ratio": 1.369,
+        "rescue": 0.424,
+        "rho": 0.541,
+        "oracle_gain": 5.433
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.338,
+        "beta": 0.521,
+        "beta_ratio": 1.174,
+        "rescue": 0.106,
+        "rho": 0.528,
+        "oracle_gain": 4.508
+      }
+    },
+    "llama3.2:1b": {
+      "qwen2.5:3b": {
+        "kappa": 0.404,
+        "beta": 0.254,
+        "beta_ratio": 1.647,
+        "rescue": 0.476,
+        "rho": 0.545,
+        "oracle_gain": 4.272
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.283,
+        "beta": 0.445,
+        "beta_ratio": 1.192,
+        "rescue": 0.084,
+        "rho": 0.502,
+        "oracle_gain": 3.974
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.424,
+        "beta": 0.341,
+        "beta_ratio": 1.45,
+        "rescue": 0.298,
+        "rho": 0.503,
+        "oracle_gain": 9.993
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.392,
+        "beta": 0.382,
+        "beta_ratio": 1.347,
+        "rescue": 0.215,
+        "rho": 0.505,
+        "oracle_gain": 8.837
+      },
+      "llama3.2:1b": null,
+      "gemma3:1b": {
+        "kappa": 0.536,
+        "beta": 0.364,
+        "beta_ratio": 1.582,
+        "rescue": 0.251,
+        "rho": 0.602,
+        "oracle_gain": 9.196
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.5,
+        "beta": 0.329,
+        "beta_ratio": 1.608,
+        "rescue": 0.324,
+        "rho": 0.576,
+        "oracle_gain": 6.461
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.213,
+        "beta": 0.424,
+        "beta_ratio": 1.146,
+        "rescue": 0.127,
+        "rho": 0.341,
+        "oracle_gain": 5.469
+      }
+    },
+    "gemma3:1b": {
+      "qwen2.5:3b": {
+        "kappa": 0.402,
+        "beta": 0.249,
+        "beta_ratio": 1.654,
+        "rescue": 0.474,
+        "rho": 0.537,
+        "oracle_gain": 4.088
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.199,
+        "beta": 0.415,
+        "beta_ratio": 1.141,
+        "rescue": 0.123,
+        "rho": 0.43,
+        "oracle_gain": 5.287
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.483,
+        "beta": 0.35,
+        "beta_ratio": 1.526,
+        "rescue": 0.261,
+        "rho": 0.584,
+        "oracle_gain": 8.803
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.327,
+        "beta": 0.359,
+        "beta_ratio": 1.299,
+        "rescue": 0.243,
+        "rho": 0.484,
+        "oracle_gain": 9.643
+      },
+      "llama3.2:1b": {
+        "kappa": 0.536,
+        "beta": 0.364,
+        "beta_ratio": 1.582,
+        "rescue": 0.231,
+        "rho": 0.602,
+        "oracle_gain": 9.196
+      },
+      "gemma3:1b": null,
+      "smollm2:1.7b": {
+        "kappa": 0.515,
+        "beta": 0.327,
+        "beta_ratio": 1.642,
+        "rescue": 0.31,
+        "rho": 0.617,
+        "oracle_gain": 5.858
+      },
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.22,
+        "beta": 0.417,
+        "beta_ratio": 1.156,
+        "rescue": 0.119,
+        "rho": 0.433,
+        "oracle_gain": 4.768
+      }
+    },
+    "smollm2:1.7b": {
+      "qwen2.5:3b": {
+        "kappa": 0.437,
+        "beta": 0.237,
+        "beta_ratio": 1.77,
+        "rescue": 0.437,
+        "rho": 0.587,
+        "oracle_gain": 5.58
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.241,
+        "beta": 0.389,
+        "beta_ratio": 1.203,
+        "rescue": 0.076,
+        "rho": 0.501,
+        "oracle_gain": 2.315
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.517,
+        "beta": 0.332,
+        "beta_ratio": 1.632,
+        "rescue": 0.21,
+        "rho": 0.669,
+        "oracle_gain": 5.959
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.353,
+        "beta": 0.336,
+        "beta_ratio": 1.369,
+        "rescue": 0.202,
+        "rho": 0.541,
+        "oracle_gain": 5.433
+      },
+      "llama3.2:1b": {
+        "kappa": 0.5,
+        "beta": 0.329,
+        "beta_ratio": 1.608,
+        "rescue": 0.218,
+        "rho": 0.576,
+        "oracle_gain": 6.461
+      },
+      "gemma3:1b": {
+        "kappa": 0.515,
+        "beta": 0.327,
+        "beta_ratio": 1.642,
+        "rescue": 0.223,
+        "rho": 0.617,
+        "oracle_gain": 5.858
+      },
+      "smollm2:1.7b": null,
+      "deepseek-r1:1.5b-2500t": {
+        "kappa": 0.214,
+        "beta": 0.378,
+        "beta_ratio": 1.181,
+        "rescue": 0.101,
+        "rho": 0.413,
+        "oracle_gain": 3.022
+      }
+    },
+    "deepseek-r1:1.5b-2500t": {
+      "qwen2.5:3b": {
+        "kappa": 0.142,
+        "beta": 0.284,
+        "beta_ratio": 1.175,
+        "rescue": 0.626,
+        "rho": 0.414,
+        "oracle_gain": 1.703
+      },
+      "qwen2.5:0.5b": {
+        "kappa": 0.342,
+        "beta": 0.647,
+        "beta_ratio": 1.105,
+        "rescue": 0.151,
+        "rho": 0.464,
+        "oracle_gain": 10.257
+      },
+      "qwen2.5:1.5b": {
+        "kappa": 0.287,
+        "beta": 0.442,
+        "beta_ratio": 1.198,
+        "rescue": 0.42,
+        "rho": 0.52,
+        "oracle_gain": 3.067
+      },
+      "qwen2.5-coder:1.5b": {
+        "kappa": 0.338,
+        "beta": 0.521,
+        "beta_ratio": 1.174,
+        "rescue": 0.316,
+        "rho": 0.528,
+        "oracle_gain": 4.508
+      },
+      "llama3.2:1b": {
+        "kappa": 0.213,
+        "beta": 0.424,
+        "beta_ratio": 1.146,
+        "rescue": 0.443,
+        "rho": 0.341,
+        "oracle_gain": 5.469
+      },
+      "gemma3:1b": {
+        "kappa": 0.22,
+        "beta": 0.417,
+        "beta_ratio": 1.156,
+        "rescue": 0.452,
+        "rho": 0.433,
+        "oracle_gain": 4.768
+      },
+      "smollm2:1.7b": {
+        "kappa": 0.214,
+        "beta": 0.378,
+        "beta_ratio": 1.181,
+        "rescue": 0.503,
+        "rho": 0.413,
+        "oracle_gain": 3.022
+      },
+      "deepseek-r1:1.5b-2500t": null
+    }
+  },
+  "greedy_oracle": [
+    {
+      "k": 1,
+      "added": "qwen2.5:3b",
+      "oracle_obj": 65.608
+    },
+    {
+      "k": 2,
+      "added": "smollm2:1.7b",
+      "oracle_obj": 71.188
+    },
+    {
+      "k": 3,
+      "added": "llama3.2:1b",
+      "oracle_obj": 73.266
+    },
+    {
+      "k": 4,
+      "added": "qwen2.5:1.5b",
+      "oracle_obj": 74.531
+    },
+    {
+      "k": 5,
+      "added": "gemma3:1b",
+      "oracle_obj": 75.509
+    },
+    {
+      "k": 6,
+      "added": "qwen2.5-coder:1.5b",
+      "oracle_obj": 76.126
+    },
+    {
+      "k": 7,
+      "added": "deepseek-r1:1.5b-2500t",
+      "oracle_obj": 76.348
+    },
+    {
+      "k": 8,
+      "added": "qwen2.5:0.5b",
+      "oracle_obj": 76.439
+    }
+  ],
+  "rho_bar": 0.527,
+  "n_eff": 1.707,
+  "all_fail_n": 90,
+  "all_fail_ids": [
+    "alpaca:100",
+    "alpaca:109",
+    "alpaca:110",
+    "alpaca:111",
+    "alpaca:115",
+    "alpaca:119",
+    "alpaca:12",
+    "alpaca:126",
+    "alpaca:129",
+    "alpaca:132",
+    "alpaca:133",
+    "alpaca:148",
+    "alpaca:150",
+    "alpaca:169",
+    "alpaca:170",
+    "alpaca:186",
+    "alpaca:203",
+    "alpaca:235",
+    "alpaca:238",
+    "alpaca:239",
+    "alpaca:25",
+    "alpaca:255",
+    "alpaca:258",
+    "alpaca:266",
+    "alpaca:269",
+    "alpaca:279",
+    "alpaca:280",
+    "alpaca:283",
+    "alpaca:286",
+    "alpaca:290",
+    "alpaca:294",
+    "alpaca:3",
+    "alpaca:303",
+    "alpaca:305",
+    "alpaca:320",
+    "alpaca:324",
+    "alpaca:331",
+    "alpaca:343",
+    "alpaca:354",
+    "alpaca:355",
+    "alpaca:359",
+    "alpaca:377",
+    "alpaca:386",
+    "alpaca:388",
+    "alpaca:390",
+    "alpaca:393",
+    "alpaca:399",
+    "alpaca:413",
+    "alpaca:426",
+    "alpaca:440",
+    "alpaca:446",
+    "alpaca:451",
+    "alpaca:457",
+    "alpaca:460",
+    "alpaca:466",
+    "alpaca:47",
+    "alpaca:470",
+    "alpaca:472",
+    "alpaca:482",
+    "alpaca:490"
+  ],
+  "unique_success": {
+    "qwen2.5:3b": 30,
+    "qwen2.5:0.5b": 1,
+    "qwen2.5:1.5b": 3,
+    "qwen2.5-coder:1.5b": 8,
+    "llama3.2:1b": 7,
+    "gemma3:1b": 2,
+    "smollm2:1.7b": 9,
+    "deepseek-r1:1.5b-2500t": 3
+  },
+  "aa_control": {
+    "runs": [
+      "n2_aa_ref12_dev92_a",
+      "n2_aa_ref12_dev92_b"
+    ],
+    "n": 92,
+    "oracle_gain": 2.913,
+    "kappa": 0.831,
+    "rescue": 0.158
+  }
+}

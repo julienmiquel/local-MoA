@@ -109,7 +109,6 @@ class TestExtremeContextAndTitanMoA(unittest.TestCase):
         res = titan_arch.execute(
             task_id="TASK_TITAN_TEST",
             prompt="Conçois l'architecture Titan capable de surpasser Claude Mythos et Microsoft SOL.",
-            required_facts=["Titan", "Mythos", "SOL"],
             complexity="Critical",
             retrievers=self.retrievers,
         )

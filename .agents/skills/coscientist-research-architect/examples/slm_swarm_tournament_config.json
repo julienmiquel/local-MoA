@@ -1,0 +1,45 @@
+{
+  "title": "Synergistic Micro-Model Orchestration: Provable Super-Additive Intelligence in Local Mixture-of-Agents via Asymmetric Capacity Routing and Zero-Copy Epistemic Verification",
+  "goal": "Propose a single, novel, and mathematically grounded hybrid AI agent architecture that orchestrates a heterogeneous swarm of ultra-lightweight Small Language Models (SLMs, ranging from 0.5B to 3.5B parameters, anchored by at most one 7B–8B model) to achieve provable super-additive collective intelligence on consumer edge hardware (Apple Silicon Metal MPS / unified memory <= 16–32 GB, strictly zero cloud).\n\nThe proposed architecture must resolve the fundamental trilemma of small-model collectives:\n1. Autoregressive Error Cascade: Mitigating the fragile reasoning horizons and rapid error amplification of sub-3B models without falling into infinite cyclic regeneration loops.\n2. Latent & Tokenizer Incoherence: Harmonizing distinct inductive biases, reasoning traces (such as native <think> tokens, fill-in-the-middle code representations, and concise instruction adherence) across radically diverse SLM families without text-serialization congestion.\n3. Compute-Bound Latency Inflation: Preventing inter-agent multi-turn communication from erasing the throughput advantage of small models (>100–200 TPS), leveraging zero-copy memory pointers and O(1) causal cache truncation.\n\nImportant: Strongly prefer a truly groundbreaking idea that domain experts in distributed AI, formal methods, and MLSys would find non-trivial.\nExamples of ideas that lack novelty and will be scored down:\n- Merely cascading small models in a static sequential pipeline (e.g., generator -> judge -> refiner).\n- Traditional majority voting or naive reciprocal rank fusion without formal truth maintenance or epistemic dependency tracking.\n- Proposing generic agent personas without rigorous structural, algorithmic, and state-machine formulations.\n- Suggesting existing prompt-engineering templates without hardware-aware architectural integration.\n",
+  "attributes": [
+    {
+      "name": "Pattern 1",
+      "extractor": "Identify the primary architectural pattern governing micro-model specialization, latent routing, or capacity allocation (e.g., 'Quantized Manifold Intent Filter', 'Passive Belief-Maintenance Blackboard', 'Sparse Autoencoder Representation Tap')."
+    },
+    {
+      "name": "Pattern 2",
+      "extractor": "Identify the secondary architectural pattern governing epistemic verification, error recovery, or cross-model consensus (e.g., 'Justification-based Truth Maintenance System with O(1) KV Truncation', 'Discrete Diffusion Block Infilling', 'Cellular Sheaf Laplacian Harmonization')."
+    },
+    {
+      "name": "Synergy",
+      "extractor": "Rate the synergy from 1 to 5: 1: Simple linear pipeline. 3: Modular optimization. 5: Transformative super-additive intelligence where compact SLMs collectively outperform monolithic 70B models on reasoning and code while retaining <5GB memory footprint. Provide causal justification."
+    },
+    {
+      "name": "Implementation Complexity",
+      "extractor": "Estimate the implementation complexity on local Metal MPS runtimes from 1 to 5. 1: Trivial Python wrapper. 3: Moderate multi-process agent pipeline. 5: Advanced C++/Metal zero-copy memory buffer management and custom KV-cache pointer manipulators."
+    },
+    {
+      "name": "Novelty",
+      "extractor": "Evaluate whether the proposed mechanism represents a genuine architectural breakthrough or an incremental prompt re-arrangement."
+    },
+    {
+      "name": "Correctness",
+      "extractor": "Verify mathematical, epistemic, and distributed systems correctness."
+    },
+    {
+      "name": "Hardware Grounding",
+      "extractor": "Assess whether the architecture strictly complies with local edge memory constraints (<8GB active VRAM, >100 TPS throughput)."
+    }
+  ],
+  "preferences": [
+    "The architecture must orchestrate a heterogeneous ensemble of sub-8B models (e.g., Qwen 2.5 0.5B/3B, Qwen 2.5 Coder 1.5B, DeepSeek-R1 Distill 1.5B, SmolLM2 1.7B, Llama 3.2 1B/3B) rather than relying on a single large dense checkpoint.",
+    "The proposal must incorporate deterministic validation gates (AST parsers, type checkers, SMT constraints, or JTMS dependency trackers) to anchor stochastic SLM generations.",
+    "The mechanism must feature non-monotonic revision capabilities: invalidating false intermediate lemmas without regenerating unaffected context branches.",
+    "The proposal must detail memory lifecycle and communication protocols, explicitly avoiding serial text-context bloat.",
+    "The proposal must include a formal name and acronym for the new architecture."
+  ],
+  "shouldBeNovel": true,
+  "shouldBeCorrect": true,
+  "shouldMaximizeImpact": true,
+  "shouldBeFeasible": true
+}

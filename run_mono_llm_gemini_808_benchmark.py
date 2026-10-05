@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Comprehensive 808-Prompt Benchmark for Mono-LLM Frontier Baselines:
-- Gemini 3.7 Flash (Vertex AI location='global', project='customer-demo-01', auto thinking)
-- Gemini 3.1 Pro Preview (Vertex AI location='global', project='customer-demo-01', auto thinking)
+- Gemini 3.7 Flash (Vertex AI location='global', project='your-gcp-project', auto thinking)
+- Gemini 3.1 Pro Preview (Vertex AI location='global', project='your-gcp-project', auto thinking)
 
 Serves as the authoritative frontier golden reference baseline
 for comparing all local MoA topologies and SLM hybrid architectures.
@@ -32,7 +32,7 @@ OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 DATA_FILE = os.path.join(BASE_DIR, "data", "official_alpaca_eval_805.json")
 REPORT_MD = os.path.join(OUTPUT_DIR, "rapport_benchmark_mono_llm_gemini_reference_808.md")
 
-PROJECT_ID = "customer-demo-01"
+PROJECT_ID = "your-gcp-project"
 LOCATION = "global"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -192,11 +192,11 @@ def main():
     prompts = load_808_prompts()
     logger.info(f"Loaded {len(prompts)} prompts successfully.")
 
-    # 1. Benchmark Gemini 3.7 Flash (location='global', project='customer-demo-01', auto thinking)
+    # 1. Benchmark Gemini 3.7 Flash (location='global', project='your-gcp-project', auto thinking)
     flash_json = os.path.join(OUTPUT_DIR, "benchmark_mono_gemini_3.7_flash_808_results.json")
     summary_flash = evaluate_batch("gemini-3.7-flash", prompts, flash_json, max_workers=10)
 
-    # 2. Benchmark Gemini 3.1 Pro Preview (location='global', project='customer-demo-01', auto thinking)
+    # 2. Benchmark Gemini 3.1 Pro Preview (location='global', project='your-gcp-project', auto thinking)
     pro_json = os.path.join(OUTPUT_DIR, "benchmark_mono_gemini_3.1_pro_preview_808_results.json")
     summary_pro = evaluate_batch("gemini-3.1-pro-preview", prompts, pro_json, max_workers=10)
 

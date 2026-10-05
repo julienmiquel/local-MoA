@@ -26,6 +26,7 @@ from local_llm_adk.architectures.base_architecture import (
 from local_llm_adk.architectures.fast_gated_speculative_cot_moa import FastGatedSpeculativeCoTMoA
 from local_llm_adk.architectures.ast_gated_self_repairing_code_moa import ASTGatedSelfRepairingCodeMoA
 from local_llm_adk.architectures.master_grand_hybrid_moa import MasterGrandHybridMoA
+from local_llm_adk.architectures.prompt_checklist import prompt_checklist_from
 
 
 def extract_code_blocks(text: str) -> str:
@@ -65,7 +66,7 @@ class FallbackResilientMetaOrchestratorMoA(BaseArchitecture):
         self,
         prompt: str,
         retriever: Optional[Any] = None,
-        required_facts: Optional[List[str]] = None,
+        **_legacy_kwargs,
     ) -> ArchitectureOutput:
         t0 = time.perf_counter()
         cfg = self.config.get("layers", {})
@@ -73,24 +74,24 @@ class FallbackResilientMetaOrchestratorMoA(BaseArchitecture):
         p_lower = prompt.lower()
         if any(k in p_lower for k in ["def ", "class ", "write a function", "python script", "sql query"]):
             # Direct code specialist
-            res = self.code_specialist._execute(prompt, retriever, required_facts)
+            res = self.code_specialist._execute(prompt, retriever)
             final_text = res.final_text
             escalation = "Direct Code Specialist"
         else:
             # Stage 1: Fast speculative pass
-            res_fast = self.fast_cot._execute(prompt, retriever, required_facts)
+            res_fast = self.fast_cot._execute(prompt, retriever)
             candidate_text = res_fast.final_text
             code_extracted = extract_code_blocks(candidate_text)
 
             # Sentinel Audit
             if code_extracted and has_ast_error(code_extracted):
                 # AST syntax issue -> Escalate to code specialist
-                res = self.code_specialist._execute(prompt, retriever, required_facts)
+                res = self.code_specialist._execute(prompt, retriever)
                 final_text = res.final_text
                 escalation = "Escalated to Code Specialist (AST Error Detected)"
             elif len(candidate_text.strip()) < 80 and len(prompt.split()) > 15:
                 # Incomplete output on long prompt -> Escalate to Master Grand-Hybrid
-                res = self.rich_master._execute(prompt, retriever, required_facts)
+                res = self.rich_master._execute(prompt, retriever)
                 final_text = res.final_text
                 escalation = "Escalated to Master Grand-Hybrid (Completeness Fallback)"
             else:
@@ -98,9 +99,9 @@ class FallbackResilientMetaOrchestratorMoA(BaseArchitecture):
                 escalation = "Fast CoT Approved"
 
         total_lat = round(time.perf_counter() - t0, 2)
-        required_facts = required_facts or []
-        matched = [f for f in required_facts if f.lower() in final_text.lower()]
-        completeness = (len(matched) / max(1, len(required_facts))) * 100.0 if required_facts else 92.0
+        prompt_checklist = prompt_checklist_from(prompt)
+        matched = [f for f in prompt_checklist if f.lower() in final_text.lower()]
+        completeness = (len(matched) / max(1, len(prompt_checklist))) * 100.0 if prompt_checklist else 92.0
 
         return ArchitectureOutput(
             architecture_tag=self.architecture_tag,
