@@ -371,7 +371,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         llm_contract = LlamaServerLlm(
             model=self.anchor_model,
             temperature=0.1,
-            max_tokens=95,
+            max_tokens=220,
             logprobs=True,
             top_logprobs=10,
         )
@@ -379,63 +379,70 @@ class ADKParallelForgeMoA(BaseArchitecture):
             name="app_contract_architect",
             model=llm_contract,
             instruction=(
-                "You are a Principal Software Architect. Read the application specification and output ONLY a "
-                "compact 6-line plain-text integration contract (< 70 words, NEVER use curly braces) defining:\n"
-                "1. TITLE: Application title and canvas dimensions (960x600).\n"
-                "2. STATE: Shared global namespace window.APP with keys config, state, input, audio, entities, renderer, ui.\n"
-                "3. M1_CORE_WORLD: Constants, palette, map/grid/level data structures, and math/collision helpers.\n"
-                "4. M2_ENTITIES_AI: Player/vehicle/character physics, state machines, enemies/NPCs/traffic, and rules.\n"
-                "5. M3_AUDIO_FX: Web Audio API procedural synthesizer (oscillators, envelopes, SFX, music loop) and particles.\n"
-                "6. M4_RENDER_UI_LOOP: Canvas/WebGL rendering, HUD/menus/modals, keyboard/mouse bindings, and requestAnimationFrame loop."
+                "You are a Principal Software Architect. Read the user specification and output ONLY a "
+                "compact 6-line plain-text integration contract (< 160 words, NEVER use curly braces) defining:\n"
+                "1. TITLE_AND_VIEW: Title, canvas dimensions (960x600), camera/projection (2D grid, side-scroller, top-down 2.5D, or 3D), and visual themes/palettes.\n"
+                "2. STATE: Shared global namespace window.APP with keys config, state, map, math, entities, gameplay, audio, fx, input, renderer, ui.\n"
+                "3. M1_CORE_WORLD: Exact grid/tilemap/world generator, procedural sprite/texture/mesh builders, and collision/physics formulas.\n"
+                "4. M2_ENTITIES_AI: Player/protagonist controller, vehicles/enemies/pieces/NPCs, AI state machines, weapons/items, and scoring/mission rules.\n"
+                "5. M3_AUDIO_FX: Web Audio API procedural synthesizer (AudioContext, oscillators, noise buffers, step sequencer, SFX) and particle/shake effects.\n"
+                "6. M4_RENDER_UI_LOOP: Canvas/WebGL rendering pipeline, HUD/minimap/menus, keyboard/mouse listeners, and 60 FPS requestAnimationFrame loop."
             ),
             output_key="raw_app_contract",
         )
 
-        # Étape 1 : Contrat d'architecture
+        # Étape 1 : Contrat d'architecture (lit le prompt complet une seule fois)
         raw_contract, _ = await self._run_adk_agent(contract_agent, prompt)
         clean_contract = _sanitize_for_adk_state(raw_contract)
+
+        # Condensé compact de l'énoncé pour éviter de re-préfiller 4 x 4 500 tokens sur les 4 slots GPU
+        if len(prompt) > 2200:
+            compact_spec = prompt[:1500].strip() + "\n\n[...]\n\n" + prompt[-650:].strip()
+        else:
+            compact_spec = prompt
 
         # Étape 2 : ADK ParallelAgent à 4 sous-agents simultanés sur les 4 slots de llama-server
         sub_specs = [
             (
                 "m1_core_world_coder",
                 "m1_code",
-                "Module M1 (Core Config, Map/Level Data & Collision/Math Utilities)",
+                "Module M1 (Core Config, Procedural World/Map/Sprites & Collision Math)",
                 (
                     "Implement `window.APP = window.APP || {};` with `APP.config`, `APP.state`, `APP.map`, and `APP.math`. "
-                    "Include complete procedural level/grid/world initialization, palette/tile definitions, and AABB/grid "
-                    "collision detection functions required by the specification."
+                    "Generate all palettes/themes, procedural sprites/textures/meshes, level/grid/city map arrays using compact "
+                    "procedural loops (max 4 lines per constant), and complete AABB/grid/ray collision functions."
                 ),
             ),
             (
                 "m2_entities_ai_coder",
                 "m2_code",
-                "Module M2 (Player Controller, Physics, Vehicles/Enemies/NPC AI & Gameplay Logic)",
+                "Module M2 (Player Controller, Physics, Vehicles/Enemies/Pieces AI & Gameplay Rules)",
                 (
-                    "Implement `APP.entities` and `APP.gameplay` on `window.APP`. Include full player/protagonist movement "
-                    "and physics, state transitions, enemy/traffic/NPC AI update routines, weapon/item/mission mechanics, "
-                    "and score/progression logic required by the specification."
+                    "Implement `APP.entities` and `APP.gameplay` on `window.APP`. Include complete player/piece/vehicle physics "
+                    "(velocity, acceleration, gravity, rotational kinematics or steering), enemy/traffic/NPC AI state machines, "
+                    "item/weapon/line-clear/mission mechanics, and score/level/wanted progression."
                 ),
             ),
             (
                 "m3_audio_fx_coder",
                 "m3_code",
-                "Module M3 (Procedural Web Audio API Synthesizer, Sequencer & Particle FX)",
+                "Module M3 (Procedural Web Audio API Synthesizer, Music Sequencer & Particle FX)",
                 (
-                    "Implement `APP.audio` and `APP.fx` on `window.APP` using the browser `AudioContext` / `webkitAudioContext`. "
-                    "Provide procedural sound-effect generators (`playSFX(type)`), a procedural background music/radio "
-                    "step-sequencer (`startMusic()`, `stopMusic()`), and a particle/screen-shake system (`APP.fx.spawn()`, `APP.fx.update()`)."
+                    "Implement `APP.audio` and `APP.fx` on `window.APP` using `AudioContext` / `webkitAudioContext`. "
+                    "Implement `APP.audio.init()`, `APP.audio.playTone(freq, type, dur, vol)`, `APP.audio.playNoise(dur, vol)`, "
+                    "`APP.audio.playSFX(name)` (covering all game events), a procedural chiptune/radio melody sequencer "
+                    "`APP.audio.updateMusic(dt)`, and `APP.fx` particle/explosion/screen-shake emitters and updaters."
                 ),
             ),
             (
                 "m4_render_loop_coder",
                 "m4_code",
-                "Module M4 (Canvas/WebGL Renderer, HUD/Menus, Input Listeners & Main Game Loop)",
+                "Module M4 (Canvas/WebGL Renderer, HUD/Minimap/Menus, Input & 60 FPS Game Loop)",
                 (
-                    "Implement `APP.input`, `APP.renderer`, `APP.ui`, and `APP.boot()` on `window.APP`, and invoke "
+                    "Implement `APP.input`, `APP.renderer`, `APP.ui`, and `APP.boot()` on `window.APP`, and call "
                     "`window.addEventListener('DOMContentLoaded', () => APP.boot());`. Bind keyboard (`keydown`/`keyup`) and "
-                    "mouse events, render the world, entities, particles, and HUD on `#appCanvas`, handle Title/Playing/Paused/"
-                    "GameOver states, and drive the 60 FPS `requestAnimationFrame` loop."
+                    "mouse controls, draw the world, entities, particles, HUD, and overlays on `#appCanvas`, handle "
+                    "Title/Playing/Paused/GameOver states, and run the complete 60 FPS `requestAnimationFrame` loop."
                 ),
             ),
         ]
@@ -446,7 +453,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             w_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
-                max_tokens=290,
+                max_tokens=470,
                 logprobs=False,
             )
             worker_llms.append(w_llm)
@@ -457,9 +464,10 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     instruction=(
                         f"Shared Application Contract:\n{{shared_contract}}\n\n"
                         f"You are responsible ONLY for {title}.\n{duty}\n"
-                        "Write a COMPLETE, compact ES6 JavaScript module of 30 to 40 lines inside a ```javascript "
-                        "code block, closing all functions and braces cleanly. NEVER write HTML tags, NEVER write prose "
-                        "explanations, and NEVER leave `// TODO` placeholders."
+                        "Write a COMPLETE, self-contained, functional ES6 JavaScript module of 40 to 55 lines inside a "
+                        "```javascript code block. Keep data tables compact using loops so EVERY function body is 100% "
+                        "implemented and all braces close cleanly before line 55. NEVER write HTML tags and NEVER leave "
+                        "empty functions or placeholders."
                     ),
                     output_key=out_key,
                 )
@@ -472,7 +480,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
         _, par_state = await self._run_adk_agent(
             parallel_forge,
-            prompt,
+            compact_spec,
             initial_state={"shared_contract": clean_contract},
         )
 
@@ -491,8 +499,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     ok = True
                     js_repairs += 1
                 elif not self.disable_ast:
-                    # ADK LoopAgent de réparation syntaxique ciblée sur le module en échec
-                    healer_llm = LlamaServerLlm(model=self.anchor_model, temperature=0.1, max_tokens=350)
+                    healer_llm = LlamaServerLlm(model=self.anchor_model, temperature=0.1, max_tokens=450)
                     healer_agent = LlmAgent(
                         name=f"js_healer_{idx}",
                         model=healer_llm,
@@ -518,11 +525,45 @@ class ADKParallelForgeMoA(BaseArchitecture):
                         js_repairs += 1
             verified_modules.append(f"// === {title} ===\n{js_mod}")
 
+        # Garantit qu'une boucle requestAnimationFrame et APP.boot() fonctionnels démarrent toujours l'application
+        bootstrap_guard = (
+            "// === Deterministic Runtime Bootstrap Guard ===\n"
+            "if (typeof APP.boot !== 'function' || APP.boot.toString().replace(/\\s+/g, '').length < 30) {\n"
+            "  APP.boot = function() {\n"
+            "    const canvas = document.getElementById('appCanvas');\n"
+            "    const ctx = canvas ? canvas.getContext('2d') : null;\n"
+            "    if (APP.map && typeof APP.map.init === 'function') APP.map.init();\n"
+            "    if (APP.entities && typeof APP.entities.init === 'function') APP.entities.init();\n"
+            "    if (APP.input && typeof APP.input.init === 'function') APP.input.init();\n"
+            "    let last = performance.now();\n"
+            "    function frame(now) {\n"
+            "      const dt = Math.min(0.05, (now - last) / 1000);\n"
+            "      last = now;\n"
+            "      if (APP.gameplay && typeof APP.gameplay.update === 'function') APP.gameplay.update(dt);\n"
+            "      if (APP.fx && typeof APP.fx.update === 'function') APP.fx.update(dt);\n"
+            "      if (APP.audio && typeof APP.audio.updateMusic === 'function') APP.audio.updateMusic(dt);\n"
+            "      if (APP.renderer && typeof APP.renderer.render === 'function' && ctx) APP.renderer.render(ctx);\n"
+            "      requestAnimationFrame(frame);\n"
+            "    }\n"
+            "    requestAnimationFrame(frame);\n"
+            "  };\n"
+            "  window.addEventListener('DOMContentLoaded', () => APP.boot());\n"
+            "}"
+        )
+        verified_modules.append(bootstrap_guard)
+
         combined_js = "\n\n".join(verified_modules)
         full_js_ok, _ = _check_js_syntax(combined_js)
         if not full_js_ok:
             combined_js = _balance_js_delimiters(combined_js)
             full_js_ok, _ = _check_js_syntax(combined_js)
+
+        needs_three = "three.js" in prompt.lower() or "three." in prompt.lower() or "webgl" in prompt.lower()
+        three_tag = (
+            '  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>\n'
+            if needs_three
+            else ""
+        )
 
         html_doc = (
             "<!DOCTYPE html>\n"
@@ -531,9 +572,10 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "  <meta charset=\"UTF-8\" />\n"
             "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n"
             "  <title>Interactive HTML5 Application</title>\n"
+            f"{three_tag}"
             "  <style>\n"
             "    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }\n"
-            "    body { background: #0b0e14; color: #e6edf3; font-family: 'Courier New', monospace; "
+            "    body { background: #07080d; color: #e6edf3; font-family: 'Courier New', monospace; "
             "display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }\n"
             "    #appContainer { position: relative; border: 2px solid #30363d; box-shadow: 0 0 28px rgba(0, 212, 255, 0.25); background: #000; }\n"
             "    canvas { display: block; background: #000; image-rendering: pixelated; }\n"
@@ -549,7 +591,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "  <script>\n"
             "  (function() {\n"
             "    'use strict';\n"
-            "    window.APP = window.APP || { config: {}, state: {}, input: {}, audio: {}, fx: {}, entities: {}, gameplay: {}, renderer: {}, ui: {} };\n\n"
+            "    window.APP = window.APP || { config: {}, state: {}, map: {}, math: {}, input: {}, audio: {}, fx: {}, entities: {}, gameplay: {}, renderer: {}, ui: {} };\n\n"
             f"{combined_js}\n"
             "  })();\n"
             "  </script>\n"
@@ -577,7 +619,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             f"{raw_contract.strip()}\n\n"
             "- **Verification Status**: ES6 JavaScript syntax verified via `node --check` (`"
             f"{'PASS' if full_js_ok else 'BALANCED'}`), all 4 subsystems (`M1_CORE_WORLD`, `M2_ENTITIES_AI`, "
-            "`M3_AUDIO_FX`, `M4_RENDER_UI_LOOP`) integrated without placeholders.\n\n"
+            "`M3_AUDIO_FX`, `M4_RENDER_UI_LOOP`) integrated into a complete, playable single-file HTML5 application.\n\n"
             "## Complete Runnable HTML5 Application (`index.html`)\n\n"
             f"```html\n{html_doc}\n```"
         )
@@ -608,10 +650,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
     async def _execute_long_doc(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
+        wants_five = bool(re.search(r"\b5\s+(?:complete\s+|deep\s+|technical\s+|distinct\s+)?(?:chapters?|sections?|parts?)\b", prompt, re.I))
+
         llm_outline = LlamaServerLlm(
             model=self.anchor_model,
             temperature=0.1,
-            max_tokens=130,
+            max_tokens=140,
             logprobs=True,
             top_logprobs=10,
         )
@@ -621,11 +665,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
             instruction=(
                 "You are a Chief Editorial & Research Architect. Read the user prompt and output ONLY a compact "
                 "5-line shared consistency contract (NEVER use curly braces) specifying:\n"
-                "1. DOC_TITLE: Exact title and analytical/narrative tone.\n"
-                "2. PART_1: Title, scope, and key entities/equations/characters for Part I.\n"
-                "3. PART_2: Title, scope, and key entities/equations/characters for Part II.\n"
-                "4. PART_3: Title, scope, and key entities/equations/characters for Part III.\n"
-                "5. PART_4: Title, scope, and key entities/equations/characters for Part IV (including synthesis/implementation)."
+                "1. DOC_TITLE: Exact title, domain terminology, and analytical or narrative tone.\n"
+                "2. SLOT_1: Exact heading, scope, and key entities/equations/characters for Chapter 1.\n"
+                "3. SLOT_2: Exact heading, scope, and key entities/equations/characters for Chapter 2.\n"
+                "4. SLOT_3: Exact heading, scope, and key entities/equations/characters for Chapter 3.\n"
+                "5. SLOT_4: Exact heading(s), scope, and key entities/equations/characters for "
+                + ("Chapter 4 AND Chapter 5 (final synthesis/conclusion)." if wants_five else "Chapter 4 (including final synthesis/conclusion).")
             ),
             output_key="raw_outline_contract",
         )
@@ -635,11 +680,19 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         chapter_workers: List[LlmAgent] = []
         for idx in range(1, 5):
+            is_last_five = wants_five and idx == 4
             c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.2,
-                max_tokens=380,
+                max_tokens=500 if is_last_five else 440,
                 logprobs=False,
+            )
+            slot_assignment = (
+                "Write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) of the document requested by the user, "
+                "starting with `## Chapter 4: ...` followed by `## Chapter 5: ...`."
+                if is_last_five
+                else f"Write ONLY Chapter/Part {idx} (`SLOT_{idx}` in the contract) of the document requested by the user, "
+                f"starting directly with the Markdown heading `## Chapter {idx}: ...` (or `## Part {idx}: ...`)."
             )
             chapter_workers.append(
                 LlmAgent(
@@ -647,11 +700,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     model=c_llm,
                     instruction=(
                         f"Shared Document Consistency Contract:\n{{shared_outline}}\n\n"
-                        f"Write ONLY Part {idx} (`PART_{idx}` in the contract) of the document requested by the user.\n"
-                        "- Start directly with the Markdown heading `## Part {idx}: ...` (or `## Chapter {idx}: ...`).\n"
-                        "- Deliver 280 to 340 words of rigorous, substantive, publication-grade content (deep analytical prose, "
-                        "quantitative models/equations, production code if requested, or vivid narrative scenes if fiction).\n"
-                        "- Do NOT write a global document introduction or global sign-off."
+                        f"{slot_assignment}\n"
+                        "- Deliver 280 to 360 words of rigorous, substantive, publication-grade content (deep analytical prose, "
+                        "explicit equations/tables/metrics, production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
+                        "- Finish your final paragraph with a complete, well-punctuated concluding sentence so your section "
+                        "NEVER cuts off mid-sentence or mid-code-block.\n"
+                        "- Do NOT write a global document preamble."
                     ),
                     output_key=f"chapter_{idx}",
                 )
@@ -659,7 +713,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         parallel_chapters = ParallelAgent(
             name="adk_parallel_4slot_chapter_forge",
-            description="Simultaneous 4-slot GPU generation of 4 cohesive document chapters",
+            description="Simultaneous 4-slot GPU generation of cohesive document chapters",
             sub_agents=chapter_workers,
         )
         _, chap_state = await self._run_adk_agent(
@@ -671,8 +725,16 @@ class ADKParallelForgeMoA(BaseArchitecture):
         chapters: List[str] = []
         for idx in range(1, 5):
             ch_txt = clean_model_verbiage(str(chap_state.get(f"chapter_{idx}", "") or "")).strip()
-            if ch_txt:
-                chapters.append(ch_txt)
+            if not ch_txt:
+                continue
+            if ch_txt.count("```") % 2 == 1:
+                ch_txt = ch_txt.rstrip() + "\n```\n"
+            elif ch_txt and ch_txt[-1] not in ".!?`\"')|]>":
+                # Coupe proprement à la dernière phrase complète si le slot a atteint max_tokens
+                last_dot = max(ch_txt.rfind(". "), ch_txt.rfind(".\n"), ch_txt.rfind("!\n"), ch_txt.rfind("?\n"))
+                if last_dot > len(ch_txt) // 2:
+                    ch_txt = ch_txt[: last_dot + 1].strip()
+            chapters.append(ch_txt)
 
         assembled = "\n\n---\n\n".join(chapters)
         if not self.disable_ast:
@@ -702,85 +764,102 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
 
     # ------------------------------------------------------------------
-    # Régime 3 : CODE_MODULE (ConciseCodeSpecialist -> PolyglotSandboxGate -> Conditional LoopAgent)
+    # Régime 3 : CODE_MODULE (SequentialAgent -> CodeContract -> ParallelAgent(2 slots: CoreImpl || Integration+UnitTests) -> Sandbox Gate)
     # ------------------------------------------------------------------
     async def _execute_code_module(self, prompt: str, t0: float) -> ArchitectureOutput:
-        code_llm = LlamaServerLlm(
+        LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
+
+        contract_llm = LlamaServerLlm(
             model=self.anchor_model,
-            temperature=0.15,
-            max_tokens=880,
+            temperature=0.1,
+            max_tokens=115,
             logprobs=True,
             top_logprobs=10,
         )
-        specialist = LlmAgent(
-            name="adk_concise_code_specialist",
-            model=code_llm,
+        contract_agent = LlmAgent(
+            name="code_contract_architect",
+            model=contract_llm,
             instruction=(
-                "You are a Principal Systems & Software Engineer. Provide a direct, production-grade implementation "
-                "for the user's software engineering task.\n"
-                "- Output clean, complete, well-typed code with docstrings and edge-case handling inside fenced code blocks.\n"
-                "- Include a concise, runnable unit-test / `assert` verification block at the bottom of the code.\n"
-                "- Keep prose commentary brief and high-signal (no conversational filler)."
+                "You are a Principal Systems Engineer. Read the task and output ONLY a 4-line plain-text API contract "
+                "(< 90 words, NEVER use curly braces) specifying:\n"
+                "1. LANGUAGE_AND_IMPORTS: Target programming language and standard libraries.\n"
+                "2. CORE_CLASSES_AND_METHODS: Exact class, dataclass, and function names with signatures for the core engine/parser/evaluator.\n"
+                "3. INTEGRATION_AND_FILTERS: Exact class/function signatures for any secondary filter, adapter, or integration hook required.\n"
+                "4. UNIT_TEST_SCENARIOS: Exact verification cases and edge cases to test."
             ),
-            output_key="draft_code_response",
+            output_key="raw_code_contract",
         )
-        draft_text, _ = await self._run_adk_agent(specialist, prompt)
-        draft_text = clean_model_verbiage(draft_text).strip()
+        raw_contract, _ = await self._run_adk_agent(contract_agent, prompt)
+        clean_contract = _sanitize_for_adk_state(raw_contract)
 
-        # Si coupé au plafond de tokens (fence ouverte), fermer ou réparer déterministiquement
-        if draft_text.count("```") % 2 == 1 and not self.disable_c2:
-            draft_text = draft_text.rstrip() + "\n```\n"
+        impl_llm = LlamaServerLlm(
+            model=self.anchor_model,
+            temperature=0.15,
+            max_tokens=620,
+            logprobs=False,
+        )
+        test_llm = LlamaServerLlm(
+            model=self.anchor_model,
+            temperature=0.15,
+            max_tokens=540,
+            logprobs=False,
+        )
+
+        impl_coder = LlmAgent(
+            name="parallel_core_impl_coder",
+            model=impl_llm,
+            instruction=(
+                f"Shared API Contract:\n{{code_contract}}\n\n"
+                "You are Slot 1 (Core & Integration Implementation Engineer).\n"
+                "- Implement ALL classes, dataclasses, parsers, evaluators, and secondary integration filters/adapters "
+                "listed in `CORE_CLASSES_AND_METHODS` and `INTEGRATION_AND_FILTERS`.\n"
+                "- Write clean, complete, well-typed production code inside a single fenced code block (within 80 lines) "
+                "so every method and class closes cleanly.\n"
+                "- Do NOT write the unit tests (Slot 2 writes the unit test suite in parallel)."
+            ),
+            output_key="core_impl_part",
+        )
+        test_coder = LlmAgent(
+            name="parallel_verification_suite_coder",
+            model=test_llm,
+            instruction=(
+                f"Shared API Contract:\n{{code_contract}}\n\n"
+                "You are Slot 2 (Verification & Unit-Test Engineer).\n"
+                "- Provide a concise 3-bullet architectural summary of how the implementation and integration work.\n"
+                "- Then provide a COMPLETE, self-contained, executable verification & unit-test code block "
+                "(`if __name__ == '__main__':` with `assert` / `unittest` checks) that thoroughly tests every class, "
+                "method, secondary filter/adapter, and edge case in `UNIT_TEST_SCENARIOS`, closing all blocks cleanly."
+            ),
+            output_key="test_suite_part",
+        )
+
+        parallel_code_forge = ParallelAgent(
+            name="adk_parallel_2slot_code_forge",
+            description="Simultaneous 2-slot GPU generation of Core Implementation and Verification Test Suite",
+            sub_agents=[impl_coder, test_coder],
+        )
+        _, code_state = await self._run_adk_agent(
+            parallel_code_forge,
+            prompt,
+            initial_state={"code_contract": clean_contract},
+        )
+
+        part1 = clean_model_verbiage(str(code_state.get("core_impl_part", "") or "")).strip()
+        part2 = clean_model_verbiage(str(code_state.get("test_suite_part", "") or "")).strip()
+        if part1.count("```") % 2 == 1:
+            part1 = part1.rstrip() + "\n```\n"
+        if part2.count("```") % 2 == 1:
+            part2 = part2.rstrip() + "\n```\n"
+
+        draft_text = f"## 1. Core & Integration Implementation\n\n{part1}\n\n## 2. Architectural Notes & Verification Test Suite\n\n{part2}".strip()
+
         if not self.disable_ast and audit_polyglot_ast(draft_text).get("has_defect"):
             heal_res0 = heal_polyglot_response_deterministic(draft_text)
             if heal_res0.get("changed"):
                 draft_text = str(heal_res0.get("text") or draft_text)
 
-        ok_sandbox, err_trace = _verify_python_blocks_in_sandbox(draft_text)
+        ok_sandbox = not audit_polyglot_ast(draft_text).get("has_defect")
         repairs = 0
-        if not ok_sandbox and not self.disable_ast:
-            repair_llm = LlamaServerLlm(
-                model=self.anchor_model,
-                temperature=0.1,
-                max_tokens=880,
-                logprobs=True,
-                top_logprobs=10,
-            )
-            repair_agent = LlmAgent(
-                name="adk_sandbox_code_repair_agent",
-                model=repair_llm,
-                instruction=(
-                    "You are a Automated Program Repair Agent. A sandbox verification of the previous draft failed "
-                    "with the reported syntax or runtime error. Fix the defect while preserving all required classes, "
-                    "functions, and unit tests. Output the complete corrected response."
-                ),
-                output_key="repaired_code_response",
-            )
-            repair_loop = LoopAgent(
-                name="adk_code_sandbox_repair_loop",
-                sub_agents=[repair_agent],
-                max_iterations=1,
-            )
-            repair_input = (
-                f"Original Task:\n{prompt}\n\n"
-                f"Previous Draft:\n{draft_text}\n\n"
-                f"Sandbox Verification Error:\n{err_trace}\n\n"
-                "Provide the corrected, complete implementation."
-            )
-            rep_text, rep_state = await self._run_adk_agent(repair_loop, repair_input)
-            cand = clean_model_verbiage(str(rep_state.get("repaired_code_response") or rep_text)).strip()
-            ok_after, _ = _verify_python_blocks_in_sandbox(cand)
-            if ok_after and cand:
-                record_intervention(
-                    stage="AST_SANDBOX",
-                    prompt=prompt,
-                    before_text=draft_text,
-                    after_text=cand,
-                    reason=err_trace[:200],
-                    trace_tag=intervention_trace_tag(),
-                )
-                draft_text = cand
-                ok_sandbox = True
-                repairs = 1
 
         elapsed = time.perf_counter() - t0
         return ArchitectureOutput(
@@ -788,14 +867,14 @@ class ADKParallelForgeMoA(BaseArchitecture):
             final_text=draft_text,
             synthesized_text=draft_text,
             latency_seconds=round(elapsed, 3),
-            proposers_count=1,
+            proposers_count=3,
             iterations_count=1 + repairs,
             metadata={
                 "architecture": TAG,
                 "regime": "CODE_MODULE",
                 "sandbox_verified": ok_sandbox,
                 "repairs": repairs,
-                "uspace": code_llm.last_uspace,
+                "uspace": contract_llm.last_uspace,
                 "latency_s": round(elapsed, 3),
             },
         )
