@@ -1,0 +1,494 @@
+{
+  "hypothesis": "H-20261021-01",
+  "suite": "pholdout_v2_60",
+  "judge": "gemini__gemini-3.8-flash__t0__ref2-noref",
+  "n_items": 60,
+  "mono_models": [
+    {
+      "model": "gemma4:26b-a4b",
+      "run_id": "h2_monogemma4_e2_pholdout_v2_60",
+      "description": "Google Gemma 4 MoE 26B/A4B",
+      "n": 60,
+      "mean_q": 92.08,
+      "mean_obj": 83.81,
+      "mean_latency_s": 12.09,
+      "failures_n": 2,
+      "failure_rate_pct": 3.33,
+      "delta_q_vs_gemma3n": 5.92,
+      "delta_q_ci95": [
+        2.57,
+        9.87
+      ],
+      "delta_obj_vs_gemma3n": 2.01,
+      "delta_obj_ci95": [
+        -1.88,
+        6.43
+      ],
+      "by_category": {
+        "CODE": {
+          "n": 15,
+          "mean_q": 91.47,
+          "mean_obj": 87.88,
+          "fail_rate_pct": 0.0
+        },
+        "FAST_GENERAL": {
+          "n": 23,
+          "mean_q": 95.65,
+          "mean_obj": 79.04,
+          "fail_rate_pct": 0.0
+        },
+        "LONG_DOC": {
+          "n": 5,
+          "mean_q": 76.4,
+          "mean_obj": 75.66,
+          "fail_rate_pct": 20.0
+        },
+        "RESEARCH": {
+          "n": 17,
+          "mean_q": 92.41,
+          "mean_obj": 89.07,
+          "fail_rate_pct": 5.9
+        }
+      }
+    },
+    {
+      "model": "exaone3.5:7.8b",
+      "run_id": "h2_monoexaone8b_e2_pholdout_v2_60",
+      "description": "LG AI Corée Exaone 3.5 7.8B",
+      "n": 60,
+      "mean_q": 86.28,
+      "mean_obj": 80.19,
+      "mean_latency_s": 10.78,
+      "failures_n": 6,
+      "failure_rate_pct": 10.0,
+      "delta_q_vs_gemma3n": 0.12,
+      "delta_q_ci95": [
+        -3.48,
+        3.67
+      ],
+      "delta_obj_vs_gemma3n": -1.61,
+      "delta_obj_ci95": [
+        -5.25,
+        2.02
+      ],
+      "by_category": {
+        "CODE": {
+          "n": 15,
+          "mean_q": 83.53,
+          "mean_obj": 79.82,
+          "fail_rate_pct": 20.0
+        },
+        "FAST_GENERAL": {
+          "n": 23,
+          "mean_q": 92.22,
+          "mean_obj": 81.23,
+          "fail_rate_pct": 0.0
+        },
+        "LONG_DOC": {
+          "n": 5,
+          "mean_q": 81.0,
+          "mean_obj": 80.19,
+          "fail_rate_pct": 20.0
+        },
+        "RESEARCH": {
+          "n": 17,
+          "mean_q": 82.24,
+          "mean_obj": 79.12,
+          "fail_rate_pct": 11.8
+        }
+      }
+    },
+    {
+      "model": "gemma3n:e4b",
+      "run_id": "h2_monogemma3n_e2_pholdout_v2_60",
+      "description": "Google Gemma 3n E4B (témoin)",
+      "n": 60,
+      "mean_q": 86.17,
+      "mean_obj": 81.8,
+      "mean_latency_s": 7.88,
+      "failures_n": 7,
+      "failure_rate_pct": 11.67,
+      "delta_q_vs_gemma3n": 0.0,
+      "delta_q_ci95": [
+        0.0,
+        0.0
+      ],
+      "delta_obj_vs_gemma3n": 0.0,
+      "delta_obj_ci95": [
+        0.0,
+        0.0
+      ],
+      "by_category": {
+        "CODE": {
+          "n": 15,
+          "mean_q": 88.53,
+          "mean_obj": 86.15,
+          "fail_rate_pct": 6.7
+        },
+        "FAST_GENERAL": {
+          "n": 23,
+          "mean_q": 94.91,
+          "mean_obj": 87.01,
+          "fail_rate_pct": 0.0
+        },
+        "LONG_DOC": {
+          "n": 5,
+          "mean_q": 73.0,
+          "mean_obj": 72.27,
+          "fail_rate_pct": 40.0
+        },
+        "RESEARCH": {
+          "n": 17,
+          "mean_q": 76.12,
+          "mean_obj": 73.73,
+          "fail_rate_pct": 23.5
+        }
+      }
+    },
+    {
+      "model": "granite3.3:8b",
+      "run_id": "h2_monogranite8b_e2_pholdout_v2_60",
+      "description": "IBM Research Granite 3.3 8.2B",
+      "n": 60,
+      "mean_q": 85.12,
+      "mean_obj": 80.45,
+      "mean_latency_s": 9.37,
+      "failures_n": 11,
+      "failure_rate_pct": 18.33,
+      "delta_q_vs_gemma3n": -1.05,
+      "delta_q_ci95": [
+        -6.12,
+        4.08
+      ],
+      "delta_obj_vs_gemma3n": -1.35,
+      "delta_obj_ci95": [
+        -6.38,
+        3.73
+      ],
+      "by_category": {
+        "CODE": {
+          "n": 15,
+          "mean_q": 87.0,
+          "mean_obj": 84.01,
+          "fail_rate_pct": 13.3
+        },
+        "FAST_GENERAL": {
+          "n": 23,
+          "mean_q": 89.17,
+          "mean_obj": 81.16,
+          "fail_rate_pct": 8.7
+        },
+        "LONG_DOC": {
+          "n": 5,
+          "mean_q": 78.0,
+          "mean_obj": 77.18,
+          "fail_rate_pct": 40.0
+        },
+        "RESEARCH": {
+          "n": 17,
+          "mean_q": 80.06,
+          "mean_obj": 77.32,
+          "fail_rate_pct": 29.4
+        }
+      }
+    },
+    {
+      "model": "mistral-nemo:12b",
+      "run_id": "h2_mononemo12b_e2_pholdout_v2_60",
+      "description": "Mistral+NVIDIA Nemo 12.2B",
+      "n": 60,
+      "mean_q": 83.55,
+      "mean_obj": 78.96,
+      "mean_latency_s": 8.91,
+      "failures_n": 10,
+      "failure_rate_pct": 16.67,
+      "delta_q_vs_gemma3n": -2.62,
+      "delta_q_ci95": [
+        -8.75,
+        3.7
+      ],
+      "delta_obj_vs_gemma3n": -2.84,
+      "delta_obj_ci95": [
+        -9.02,
+        3.44
+      ],
+      "by_category": {
+        "CODE": {
+          "n": 15,
+          "mean_q": 84.2,
+          "mean_obj": 82.06,
+          "fail_rate_pct": 13.3
+        },
+        "FAST_GENERAL": {
+          "n": 23,
+          "mean_q": 92.65,
+          "mean_obj": 83.87,
+          "fail_rate_pct": 4.3
+        },
+        "LONG_DOC": {
+          "n": 5,
+          "mean_q": 75.4,
+          "mean_obj": 74.43,
+          "fail_rate_pct": 20.0
+        },
+        "RESEARCH": {
+          "n": 17,
+          "mean_q": 73.06,
+          "mean_obj": 70.91,
+          "fail_rate_pct": 35.3
+        }
+      }
+    }
+  ],
+  "pairwise_cofailure": [
+    {
+      "pair": "gemma4:26b-a4b + exaone3.5:7.8b",
+      "cofail_n": 1,
+      "cofail_pct": 1.67,
+      "jaccard_fail": 0.143
+    },
+    {
+      "pair": "gemma4:26b-a4b + mistral-nemo:12b",
+      "cofail_n": 1,
+      "cofail_pct": 1.67,
+      "jaccard_fail": 0.091
+    },
+    {
+      "pair": "gemma3n:e4b + gemma4:26b-a4b",
+      "cofail_n": 2,
+      "cofail_pct": 3.33,
+      "jaccard_fail": 0.286
+    },
+    {
+      "pair": "gemma4:26b-a4b + granite3.3:8b",
+      "cofail_n": 2,
+      "cofail_pct": 3.33,
+      "jaccard_fail": 0.182
+    },
+    {
+      "pair": "exaone3.5:7.8b + mistral-nemo:12b",
+      "cofail_n": 2,
+      "cofail_pct": 3.33,
+      "jaccard_fail": 0.143
+    },
+    {
+      "pair": "gemma3n:e4b + exaone3.5:7.8b",
+      "cofail_n": 3,
+      "cofail_pct": 5.0,
+      "jaccard_fail": 0.3
+    },
+    {
+      "pair": "gemma3n:e4b + mistral-nemo:12b",
+      "cofail_n": 4,
+      "cofail_pct": 6.67,
+      "jaccard_fail": 0.308
+    },
+    {
+      "pair": "exaone3.5:7.8b + granite3.3:8b",
+      "cofail_n": 4,
+      "cofail_pct": 6.67,
+      "jaccard_fail": 0.308
+    },
+    {
+      "pair": "gemma3n:e4b + granite3.3:8b",
+      "cofail_n": 5,
+      "cofail_pct": 8.33,
+      "jaccard_fail": 0.385
+    },
+    {
+      "pair": "mistral-nemo:12b + granite3.3:8b",
+      "cofail_n": 5,
+      "cofail_pct": 8.33,
+      "jaccard_fail": 0.312
+    }
+  ],
+  "frozen_category_router_dense": {
+    "routing_table_frozen_from_dev_all": {
+      "CODE": "exaone3.5:7.8b",
+      "FAST_GENERAL": "exaone3.5:7.8b",
+      "RESEARCH": "granite3.3:8b",
+      "LONG_DOC": "mistral-nemo:12b"
+    },
+    "mean_q": 85.2,
+    "mean_obj": 79.2,
+    "failures_n": 9,
+    "failure_rate_pct": 15.0,
+    "delta_q_vs_gemma3n": -0.97,
+    "delta_q_ci95": [
+      -5.6,
+      3.75
+    ],
+    "delta_obj_vs_gemma3n": -2.6,
+    "delta_obj_ci95": [
+      -7.22,
+      2.2
+    ]
+  },
+  "frozen_uspace_swarms": [
+    {
+      "label": "Essaim U-Space Dense K=3 (Exaone + Nemo + Granite)",
+      "run_id": "h2_uspace_dense_k3_pholdout_v2_60",
+      "architecture": "topo_uspace_weighted_swarm",
+      "k": 3,
+      "mode": "inv_fail_a05_frozen_dev",
+      "members": [
+        "exaone3.5:7.8b",
+        "mistral-nemo:12b",
+        "granite3.3:8b"
+      ],
+      "uspace_mean_q": 86.45,
+      "uspace_mean_obj": 80.42,
+      "uspace_parallel_mean_obj": 79.96,
+      "uspace_sequential_mean_obj": 74.42,
+      "selected_mean_latency_s": 10.83,
+      "parallel_mean_latency_s": 12.06,
+      "sequential_mean_latency_s": 29.06,
+      "best_member_mean_q": 86.28,
+      "best_member_mean_obj": 80.45,
+      "delta_vs_best_member_q": 0.17,
+      "delta_vs_best_member_obj": -0.03,
+      "uspace_failures_n": 6,
+      "uspace_failure_rate_pct": 10.0,
+      "delta_q_vs_gemma3n": 0.28,
+      "delta_q_ci95": [
+        -3.3,
+        3.82
+      ],
+      "delta_obj_vs_gemma3n": -1.38,
+      "delta_obj_ci95": [
+        -5.01,
+        2.28
+      ]
+    },
+    {
+      "label": "Essaim U-Space Dense K=4 (Gemma3n + Exaone + Nemo + Granite)",
+      "run_id": "h2_uspace_dense_k4_pholdout_v2_60",
+      "architecture": "topo_uspace_weighted_swarm",
+      "k": 4,
+      "mode": "inv_fail_a05_frozen_dev",
+      "members": [
+        "gemma3n:e4b",
+        "exaone3.5:7.8b",
+        "mistral-nemo:12b",
+        "granite3.3:8b"
+      ],
+      "uspace_mean_q": 86.37,
+      "uspace_mean_obj": 80.27,
+      "uspace_parallel_mean_obj": 79.80,
+      "uspace_sequential_mean_obj": 71.75,
+      "selected_mean_latency_s": 10.89,
+      "parallel_mean_latency_s": 12.16,
+      "sequential_mean_latency_s": 36.94,
+      "best_member_mean_q": 86.28,
+      "best_member_mean_obj": 81.8,
+      "delta_vs_best_member_q": 0.09,
+      "delta_vs_best_member_obj": -1.53,
+      "uspace_failures_n": 6,
+      "uspace_failure_rate_pct": 10.0,
+      "delta_q_vs_gemma3n": 0.2,
+      "delta_q_ci95": [
+        -3.38,
+        3.73
+      ],
+      "delta_obj_vs_gemma3n": -1.53,
+      "delta_obj_ci95": [
+        -5.21,
+        2.1
+      ]
+    },
+    {
+      "label": "Essaim U-Space Tous Horizons K=3 (Gemma4 + Exaone + Nemo)",
+      "run_id": "h2_uspace_k3_gemma4_exaone_nemo_pholdout_v2_60",
+      "architecture": "topo_uspace_weighted_swarm",
+      "k": 3,
+      "mode": "inv_fail_a05_frozen_dev",
+      "members": [
+        "gemma4:26b-a4b",
+        "exaone3.5:7.8b",
+        "mistral-nemo:12b"
+      ],
+      "uspace_mean_q": 92.08,
+      "uspace_mean_obj": 83.81,
+      "uspace_parallel_mean_obj": 83.24,
+      "uspace_sequential_mean_obj": 77.16,
+      "selected_mean_latency_s": 12.09,
+      "parallel_mean_latency_s": 13.72,
+      "sequential_mean_latency_s": 31.79,
+      "best_member_mean_q": 92.08,
+      "best_member_mean_obj": 83.81,
+      "delta_vs_best_member_q": 0.0,
+      "delta_vs_best_member_obj": -0.0,
+      "uspace_failures_n": 2,
+      "uspace_failure_rate_pct": 3.33,
+      "delta_q_vs_gemma3n": 5.92,
+      "delta_q_ci95": [
+        2.57,
+        9.87
+      ],
+      "delta_obj_vs_gemma3n": 2.01,
+      "delta_obj_ci95": [
+        -1.88,
+        6.43
+      ]
+    },
+    {
+      "label": "Essaim U-Space Tous Horizons K=4 (Gemma4 + Exaone + Nemo + Granite)",
+      "k": 4,
+      "mode": "inv_fail_a05_frozen_dev",
+      "members": [
+        "gemma4:26b-a4b",
+        "exaone3.5:7.8b",
+        "mistral-nemo:12b",
+        "granite3.3:8b"
+      ],
+      "uspace_mean_q": 92.08,
+      "uspace_mean_obj": 83.81,
+      "best_member_mean_q": 92.08,
+      "best_member_mean_obj": 83.81,
+      "delta_vs_best_member_q": 0.0,
+      "delta_vs_best_member_obj": -0.0,
+      "uspace_failures_n": 2,
+      "uspace_failure_rate_pct": 3.33,
+      "delta_q_vs_gemma3n": 5.92,
+      "delta_q_ci95": [
+        2.57,
+        9.87
+      ],
+      "delta_obj_vs_gemma3n": 2.01,
+      "delta_obj_ci95": [
+        -1.88,
+        6.43
+      ]
+    },
+    {
+      "label": "Essaim U-Space Complet K=5",
+      "k": 5,
+      "mode": "inv_fail_a05_frozen_dev",
+      "members": [
+        "gemma3n:e4b",
+        "exaone3.5:7.8b",
+        "mistral-nemo:12b",
+        "granite3.3:8b",
+        "gemma4:26b-a4b"
+      ],
+      "uspace_mean_q": 92.08,
+      "uspace_mean_obj": 83.81,
+      "best_member_mean_q": 92.08,
+      "best_member_mean_obj": 83.81,
+      "delta_vs_best_member_q": 0.0,
+      "delta_vs_best_member_obj": -0.0,
+      "uspace_failures_n": 2,
+      "uspace_failure_rate_pct": 3.33,
+      "delta_q_vs_gemma3n": 5.92,
+      "delta_q_ci95": [
+        2.57,
+        9.87
+      ],
+      "delta_obj_vs_gemma3n": 2.01,
+      "delta_obj_ci95": [
+        -1.88,
+        6.43
+      ]
+    }
+  ]
+}

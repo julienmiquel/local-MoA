@@ -33,6 +33,8 @@ import moa_lab as L  # noqa: E402
 def _judge_from_args(a: argparse.Namespace, suite: str = "") -> L.Judge:
     # Suites décontaminées (p*) : la référence Alpaca ne correspond plus à l'énoncé modifié → juge sans référence,
     # signature suffixée « -noref ». --no-reference force ce mode (témoin apparié sur les runs d'origine).
+    if suite in ("family_dev", "family_holdout") and a.judge != "none":
+        return L.Judge(kind="family_bench")
     noref = bool(getattr(a, "no_reference", False)) or L.is_perturbed_suite(suite or "")
     return L.Judge(kind=a.judge, model=a.judge_model, temperature=a.judge_temp, no_reference=noref)
 
@@ -47,7 +49,7 @@ def cmd_suites(_: argparse.Namespace) -> int:
             n = len(L.load_suite(name))
         except Exception as e:  # fichier manquant
             n = f"ERR {e}"
-        print(f"{name:<11} n={n!s:<5} {desc}")
+        print(f"{name:<22} n={n!s:<5} {desc}")
     return 0
 
 
@@ -151,7 +153,8 @@ def cmd_run(a: argparse.Namespace) -> int:
             text, meta_out = target.run(it["instruction"])
         except Exception as e:  # l'architecture a planté : on l'enregistre, on continue
             err = f"{type(e).__name__}: {e}"[:500]
-        lat = round(time.perf_counter() - t0, 3)
+        wall_lat = round(time.perf_counter() - t0, 3)
+        lat = round(float(meta_out.get("measured_sequential_latency_s") or wall_lat), 3)
         c1, t1k, f1 = L.METER.snapshot()
         fallback_in_text = text.startswith(L.FALLBACK_MARK)
         rec = {
@@ -171,7 +174,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     def judge_one(it: dict, rec: dict) -> None:
         if judge and it["id"] not in judged and not rec.get("error"):
             try:
-                L.append_jsonl(jpath, judge.score(it, rec["response"]), lock)
+                L.append_jsonl(jpath, judge.score(it, rec["response"], rec.get("arch_metadata")), lock)
             except Exception as e:
                 L.append_jsonl(jpath, {"id": it["id"], "judge": judge.signature, "score": None,
                                        "judge_fallback": True, "critique": f"harness judge error {e}"}, lock)
@@ -249,7 +252,7 @@ def cmd_judge(a: argparse.Namespace) -> int:
     def one(r: dict) -> dict:
         it = suite_items.get(r["id"]) or {"id": r["id"], "instruction": r["instruction"], "reference": None, "expected_keywords": []}
         try:
-            res = judge.score(it, r["response"])
+            res = judge.score(it, r["response"], r.get("arch_metadata"))
         except Exception as e:
             res = {"id": r["id"], "judge": judge.signature, "score": None, "judge_fallback": True, "critique": f"harness judge error {e}"}
         L.append_jsonl(jpath, res, lock)
@@ -309,7 +312,7 @@ def main() -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def add_judge_args(sp: argparse.ArgumentParser, default: str) -> None:
-        sp.add_argument("--judge", choices=["gemini", "keywords", "none"], default=default)
+        sp.add_argument("--judge", choices=["gemini", "keywords", "family_bench", "swebench", "none"], default=default)
         sp.add_argument("--judge-model", default="gemini-3.8-flash")
         sp.add_argument("--judge-temp", type=float, default=0.0)
         sp.add_argument("--judge-workers", type=int, default=8)

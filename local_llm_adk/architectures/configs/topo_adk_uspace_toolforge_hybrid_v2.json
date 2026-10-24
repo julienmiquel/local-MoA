@@ -1,0 +1,44 @@
+{
+  "architecture_tag": "topo_adk_uspace_toolforge_hybrid_v2",
+  "architecture_name": "Google ADK U-Space-Gated ToolForge Hybrid v2 (U-Space on every LLM call + early stop)",
+  "framework": "google_adk",
+  "adk_enabled": true,
+  "category_type": "ToolForge_USpace_Gated",
+  "members": [
+    "gemma4:26b-a4b",
+    "gemma3n:e4b",
+    "qwen2.5:7b"
+  ],
+  "alpha": 0.5,
+  "temperature": 0.2,
+  "max_tokens": 780,
+  "live_anchor_max_tokens": 1600,
+  "continuation_max_tokens": 650,
+  "ceiling_threshold": 770,
+  "allow_on_the_fly_synthesis": true,
+  "disable_spools": true,
+  "live_peers_when_unspooled": true,
+  "prior_fail_rates": {
+    "gemma4:26b-a4b": 0.0283,
+    "gemma3n:e4b": 0.1731,
+    "qwen2.5:7b": 0.2014
+  },
+  "uspace_gate": {
+    "enabled": true,
+    "top_logprobs": 20,
+    "checkpoints": [32, 64, 128, 256],
+    "ext_max_tokens": 128,
+    "ext_min_incompleteness": 0.0,
+    "unc_min_tokens": 64,
+    "unc_ulens_debiased_min": 0.22,
+    "unc_window_entropy_min": 0.40,
+    "max_live_peers": 2,
+    "consensus_min_similarity": 0.30
+  },
+  "calibration": {
+    "set": "dev_all minus (dev42 U dev92), seeded sample N=100 (seed 20261024)",
+    "anchor_prefix_uncertainty_vs_judged_quality": "Spearman |rho| <= 0.10 at 64/128/256 tokens (no predictive signal)",
+    "expected_uncertainty_stop_rate": "11/100 (10 at 64 tokens, 1 at 128 tokens)",
+    "expected_external_need_stop_rate": "0/100 on calibration; 5/5 on synthetic no-access probes"
+  }
+}

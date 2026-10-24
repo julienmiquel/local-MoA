@@ -1,23 +1,24 @@
 {
   "architecture_tag": "topo_adk_sandbox_t2",
-  "name": "Google ADK Reference + SafeProbeHarness Sandbox Tool T2 & When2Call Gate (Gemma3n-E4B E2 + Qwen2.5-7B PAL — F2/T2)",
+  "name": "Google ADK Reference + SafeProbeHarness Sandbox Tool T2 & Gemma-4 LLM When2Call Router (Zero Regex — F2/T2)",
   "category_type": "ADK_Tool_Augmented",
-  "memory_footprint": "< 5.0 GB unified RAM (gemma3n:e4b single-model ADK + SafeProbeHarness)",
+  "memory_footprint": "~20.0 GB unified RAM (co-resident gemma3n:e4b + gemma4:26b-a4b + SafeProbeHarness)",
   "hypothesis_id": "H-20261004-07",
+  "router_model": "gemma4:26b-a4b",
   "flags": {
     "use_sandbox_tool": true,
     "use_code_probe": true,
     "sandbox_mode": "pal_tool"
   },
   "sandbox_tool": {
-    "model": "gemma3n:e4b",
+    "model": "gemma4:26b-a4b",
     "temperature": 0.0,
-    "max_tokens": 280
+    "max_tokens": 380
   },
   "routes": {
     "GENERAL": {
       "model": "gemma3n:e4b",
-      "temperature": 0.2,
+      "temperature": 0.0,
       "max_tokens": 780,
       "sla_s": 90.0,
       "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",

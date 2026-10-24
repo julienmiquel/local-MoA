@@ -1,0 +1,307 @@
+{
+  "generated_at": "2026-10-22T19:42:00+02:00",
+  "hypothesis_id": "H-20261022-01",
+  "engine": "llamaserver.rust v5 (1.3.0-v5)",
+  "spec_type_tested": "ngram-mod",
+  "target_model": "gemma4:26b-a4b (unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M)",
+  "top_performer_swarms_tested": [
+    "topo_uspace_toolforge_hybrid",
+    "topo_adk_uspace_guarded"
+  ],
+  "dev42_paired_analysis": {
+    "n_items": 42,
+    "quality_mean_off": 94.595,
+    "quality_mean_ngram_mod": 94.595,
+    "delta_quality": 0.0,
+    "delta_quality_ci95": [
+      -0.59,
+      0.62
+    ],
+    "quality_mean_excl_alpaca294_off": 96.415,
+    "quality_mean_excl_alpaca294_ngram_mod": 96.415,
+    "quality_mean_excl_alpaca294_cpp_ref": 96.195,
+    "exact_text_match_count": 22,
+    "exact_text_match_pct": 52.38,
+    "exact_judge_score_match_count": 29,
+    "exact_judge_score_match_pct": 69.05,
+    "judge_score_within_3pts_count": 38,
+    "judge_score_within_3pts_pct": 90.48,
+    "spec_drafted_total": 2981,
+    "spec_accepted_total": 225,
+    "spec_steps_total": 102,
+    "accepted_per_spec_step": 2.206,
+    "decode_steps_off": 19342,
+    "decode_steps_ngram_mod": 19064,
+    "decode_steps_saved": 278
+  },
+  "runs": {
+    "rv5_tf_live_off_smoke5": {
+      "run_id": "rv5_tf_live_off_smoke5",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 98.2,
+      "latency_mean_s": 12.542,
+      "latency_p50_s": 14.18,
+      "latency_p90_s": 29.707,
+      "words_mean": 296.0,
+      "gen_tokens_mean": 453.6,
+      "llm_calls_mean": 1.0,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 5,
+          "tokens": 2268,
+          "wall_s": 61.371607165783644,
+          "backend": "llama-server",
+          "spec_drafted": 0,
+          "spec_accepted": 0,
+          "spec_steps": 0,
+          "decode_steps": 2263
+        }
+      }
+    },
+    "rv5_tf_live_ngram_mod_def_smoke5": {
+      "run_id": "rv5_tf_live_ngram_mod_def_smoke5",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 97.6,
+      "latency_mean_s": 9.928,
+      "latency_p50_s": 12.987,
+      "latency_p90_s": 18.55,
+      "words_mean": 296.0,
+      "gen_tokens_mean": 453.6,
+      "llm_calls_mean": 1.0,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 5,
+          "tokens": 2268,
+          "wall_s": 49.050912043079734,
+          "backend": "llama-server",
+          "spec_drafted": 0,
+          "spec_accepted": 0,
+          "spec_steps": 0,
+          "decode_steps": 2263
+        }
+      }
+    },
+    "rv5_tf_live_ngram_mod_m8_smoke5": {
+      "run_id": "rv5_tf_live_ngram_mod_m8_smoke5",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 98.6,
+      "latency_mean_s": 9.776,
+      "latency_p50_s": 12.904,
+      "latency_p90_s": 17.6,
+      "words_mean": 292.2,
+      "gen_tokens_mean": 451.8,
+      "llm_calls_mean": 1.0,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 5,
+          "tokens": 2259,
+          "wall_s": 48.2718275829684,
+          "backend": "llama-server",
+          "spec_drafted": 128,
+          "spec_accepted": 7,
+          "spec_steps": 4,
+          "decode_steps": 2247
+        }
+      }
+    },
+    "rv5_tf_live_ngram_mod_m4_smoke5": {
+      "run_id": "rv5_tf_live_ngram_mod_m4_smoke5",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 98.6,
+      "latency_mean_s": 11.815,
+      "latency_p50_s": 15.727,
+      "latency_p90_s": 19.249,
+      "words_mean": 294.4,
+      "gen_tokens_mean": 452.2,
+      "llm_calls_mean": 1.0,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 5,
+          "tokens": 2261,
+          "wall_s": 58.47475495911203,
+          "backend": "llama-server",
+          "spec_drafted": 1536,
+          "spec_accepted": 54,
+          "spec_steps": 68,
+          "decode_steps": 2202
+        }
+      }
+    },
+    "rv5_tf_live_ngram_mod_m6_d8_smoke5": {
+      "run_id": "rv5_tf_live_ngram_mod_m6_d8_smoke5",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 97.2,
+      "latency_mean_s": 9.907,
+      "latency_p50_s": 12.934,
+      "latency_p90_s": 17.425,
+      "words_mean": 294.6,
+      "gen_tokens_mean": 456.6,
+      "llm_calls_mean": 1.0,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 5,
+          "tokens": 2283,
+          "wall_s": 48.96288787503727,
+          "backend": "llama-server",
+          "spec_drafted": 118,
+          "spec_accepted": 14,
+          "spec_steps": 15,
+          "decode_steps": 2264
+        }
+      }
+    },
+    "rv5_adk_guarded_ngram_mod_smoke5": {
+      "run_id": "rv5_adk_guarded_ngram_mod_smoke5",
+      "target": "arch:topo_adk_uspace_guarded",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 96.0,
+      "latency_mean_s": 5.166,
+      "latency_p50_s": 3.832,
+      "latency_p90_s": 11.578,
+      "words_mean": 99.2,
+      "gen_tokens_mean": 152.4,
+      "llm_calls_mean": 1.6,
+      "per_model_usage": {
+        "gemma3n:e4b": {
+          "calls": 5,
+          "tokens": 756,
+          "wall_s": 19.81982208415866,
+          "backend": "llama-server",
+          "spec_drafted": 76,
+          "spec_accepted": 4,
+          "spec_steps": 4,
+          "decode_steps": 747
+        },
+        "gemma4:26b-a4b": {
+          "calls": 3,
+          "tokens": 6,
+          "wall_s": 4.634338793111965,
+          "backend": "llama-server",
+          "spec_drafted": 0,
+          "spec_accepted": 0,
+          "spec_steps": 0,
+          "decode_steps": 3
+        }
+      }
+    },
+    "uspace_gemma4_p1_smoke5": {
+      "run_id": "uspace_gemma4_p1_smoke5",
+      "target": "arch:topo_adk_uspace_guarded",
+      "suite": "smoke5",
+      "n_total": 5,
+      "n_valid": 5,
+      "quality_mean": 93.4,
+      "latency_mean_s": 4.598,
+      "latency_p50_s": 3.991,
+      "latency_p90_s": 8.79,
+      "words_mean": 99.2,
+      "gen_tokens_mean": 152.4,
+      "llm_calls_mean": 1.6,
+      "per_model_usage": {
+        "gemma3n:e4b": {
+          "calls": 5,
+          "tokens": 756,
+          "wall_s": 20.30461804312654,
+          "backend": "llama-server"
+        },
+        "gemma4:26b-a4b": {
+          "calls": 3,
+          "tokens": 6,
+          "wall_s": 1.8635562919080257,
+          "backend": "llama-server"
+        }
+      }
+    },
+    "rv5_tf_gemma4_live_off_dev42": {
+      "run_id": "rv5_tf_gemma4_live_off_dev42",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "dev42",
+      "n_total": 42,
+      "n_valid": 42,
+      "quality_mean": 94.595,
+      "latency_mean_s": 9.568,
+      "latency_p50_s": 10.606,
+      "latency_p90_s": 14.618,
+      "words_mean": 303.4,
+      "gen_tokens_mean": 461.6,
+      "llm_calls_mean": 1.048,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 44,
+          "tokens": 19386,
+          "wall_s": 401.1636526188813,
+          "backend": "llama-server",
+          "spec_drafted": 0,
+          "spec_accepted": 0,
+          "spec_steps": 0,
+          "decode_steps": 19342
+        }
+      }
+    },
+    "rv5_tf_gemma4_live_ngram_mod_dev42": {
+      "run_id": "rv5_tf_gemma4_live_ngram_mod_dev42",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "dev42",
+      "n_total": 42,
+      "n_valid": 42,
+      "quality_mean": 94.595,
+      "latency_mean_s": 9.844,
+      "latency_p50_s": 10.572,
+      "latency_p90_s": 15.285,
+      "words_mean": 299.6,
+      "gen_tokens_mean": 460.3,
+      "llm_calls_mean": 1.048,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 44,
+          "tokens": 19333,
+          "wall_s": 412.786051079398,
+          "backend": "llama-server",
+          "spec_drafted": 2981,
+          "spec_accepted": 225,
+          "spec_steps": 102,
+          "decode_steps": 19064
+        }
+      }
+    },
+    "n7_uspace_toolforge_hybrid_dev42": {
+      "run_id": "n7_uspace_toolforge_hybrid_dev42",
+      "target": "arch:topo_uspace_toolforge_hybrid",
+      "suite": "dev42",
+      "n_total": 42,
+      "n_valid": 42,
+      "quality_mean": 95.571,
+      "latency_mean_s": 10.707,
+      "latency_p50_s": 10.647,
+      "latency_p90_s": 20.345,
+      "words_mean": 291.8,
+      "gen_tokens_mean": 484.5,
+      "llm_calls_mean": 1.119,
+      "per_model_usage": {
+        "gemma4:26b-a4b": {
+          "calls": 1,
+          "tokens": 60,
+          "wall_s": 1.432,
+          "backend": "llama-server"
+        }
+      }
+    }
+  }
+}

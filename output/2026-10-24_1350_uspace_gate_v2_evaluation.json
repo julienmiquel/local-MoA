@@ -1,0 +1,1001 @@
+{
+ "title": "H-20261024-01 — Porte U-Space v2 (U-Space sur chaque appel LLM + arrêt anticipé) : réévaluation dev42 + dev92",
+ "generated_at": "2026-10-24T13:50:13",
+ "hypothesis": "H-20261024-01",
+ "engine": "llama-server C++ (LLAMA_SERVER_ENGINE=cpp), LLAMA_MODELS_MAX=3",
+ "judge": "gemini__gemini-3.8-flash__t0__ref2 (ITT)",
+ "runs": {
+  "dev42": [
+   "uspg_legacy_live_dev42",
+   "uspg_legacy_live_dev42_bis",
+   "uspg_v2_dev42",
+   "uspg_v2_gateoff_dev42"
+  ],
+  "dev92": [
+   "uspg_legacy_live_dev92",
+   "uspg_v2_dev92",
+   "uspg_v2_gateoff_dev92"
+  ],
+  "smoke5": [
+   "uspg_v2_smoke5"
+  ]
+ },
+ "compare_runs_decisions": {
+  "dev42": {
+   "uspg_v2_dev42": {
+    "dQ": 0.88,
+    "ci95": [
+     -0.17,
+     2.24
+    ],
+    "dObj": 1.07,
+    "dLat_s": 0.44,
+    "decision": "INCONCLUSIVE"
+   },
+   "uspg_v2_gateoff_dev42": {
+    "dQ": 1.98,
+    "ci95": [
+     -0.36,
+     6.09
+    ],
+    "dObj": 2.12,
+    "dLat_s": -0.23,
+    "decision": "INCONCLUSIVE"
+   }
+  },
+  "dev92": {
+   "uspg_v2_dev92": {
+    "dQ": -0.87,
+    "ci95": [
+     -2.96,
+     0.98
+    ],
+    "dObj": -1.74,
+    "dLat_s": 1.54,
+    "decision": "REJECT"
+   },
+   "uspg_v2_gateoff_dev92": {
+    "dQ": 0.5,
+    "ci95": [
+     -1.13,
+     2.62
+    ],
+    "dObj": -0.03,
+    "dLat_s": 0.66,
+    "decision": "REJECT"
+   }
+  },
+  "sigma_noise": "1.00 (plancher ; s_AA item qualité 2.0-3.1)"
+ },
+ "dev42_analysis": {
+  "runs": {
+   "base": {
+    "label": "base",
+    "run_id": "uspg_legacy_live_dev42",
+    "n": 42,
+    "n_judged": 42,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 93.81,
+    "fail_lt90": 2,
+    "latency_s": 9.96,
+    "gen_tokens": 436.976,
+    "llm_calls": 1.0,
+    "routes": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE:registry_reuse:temporal_math_env_001": 1
+    },
+    "Q_by_route": {
+     "C0_FAST_PATH_ANCHOR": 93.659,
+     "C3_TOOLFORGE": 100.0
+    }
+   },
+   "bis": {
+    "label": "bis",
+    "run_id": "uspg_legacy_live_dev42_bis",
+    "n": 42,
+    "n_judged": 42,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 94.095,
+    "fail_lt90": 2,
+    "latency_s": 9.246,
+    "gen_tokens": 434.571,
+    "llm_calls": 1.0,
+    "routes": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE:registry_reuse:temporal_math_env_001": 1
+    },
+    "Q_by_route": {
+     "C0_FAST_PATH_ANCHOR": 93.951,
+     "C3_TOOLFORGE": 100.0
+    }
+   },
+   "cand": {
+    "label": "cand",
+    "run_id": "uspg_v2_dev42",
+    "n": 42,
+    "n_judged": 42,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 94.69,
+    "fail_lt90": 2,
+    "latency_s": 10.402,
+    "gen_tokens": 458.286,
+    "llm_calls": 1.405,
+    "routes": {
+     "G0_ANCHOR_ACCEPTED": 35,
+     "G2_UNCERTAIN": 6,
+     "G1_EXTERNAL": 1
+    },
+    "routes_full": {
+     "G0_ANCHOR_ACCEPTED": 35,
+     "G2_UNCERTAIN:resume": 5,
+     "G1_EXTERNAL:toolforge:temporal_math_env_001": 1,
+     "G2_UNCERTAIN:peer:gemma3n:e4b": 1
+    },
+    "Q_by_route": {
+     "G0_ANCHOR_ACCEPTED": 97.257,
+     "G2_UNCERTAIN": 78.833,
+     "G1_EXTERNAL": 100.0
+    },
+    "gate": {
+     "trace_coverage": 42,
+     "anchor_decisions": {
+      "accepted": 35,
+      "uncertainty": 6,
+      "external_info_need": 1
+     },
+     "stops_by_role": {
+      "anchor:uncertainty": 6,
+      "peer:uncertainty": 9,
+      "anchor:external_info_need": 1
+     },
+     "calls_by_role": {
+      "anchor": 42,
+      "peer": 12,
+      "continuation": 5
+     },
+     "mean_tokens_by_role": {
+      "anchor": 398.69,
+      "peer": 97.583,
+      "continuation": 266.4
+     },
+     "anchor_ulens_debiased_mean": 0.131,
+     "uspace_evaluated_calls": 59,
+     "executed_calls": 59,
+     "escalation_winners": {
+      "G2_uncertainty_escalation:None": 5,
+      "G2_uncertainty_escalation:gemma3n:e4b": 1
+     },
+     "peer_rejections": {
+      "qwen2.5:7b:uspace_uncertainty": 6,
+      "gemma3n:e4b:uspace_uncertainty": 3
+     }
+    }
+   },
+   "off": {
+    "label": "off",
+    "run_id": "uspg_v2_gateoff_dev42",
+    "n": 42,
+    "n_judged": 42,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 95.786,
+    "fail_lt90": 1,
+    "latency_s": 9.731,
+    "gen_tokens": 453.548,
+    "llm_calls": 1.0,
+    "routes": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "C0_FAST_PATH_ANCHOR": 41,
+     "C3_TOOLFORGE:registry_reuse:temporal_math_env_001": 1
+    },
+    "Q_by_route": {
+     "C0_FAST_PATH_ANCHOR": 95.683,
+     "C3_TOOLFORGE": 100.0
+    }
+   }
+  },
+  "paired_vs_first": {
+   "bis": {
+    "n": 42,
+    "dQ_mean": 0.286,
+    "wins": 8,
+    "losses": 5,
+    "ties": 29
+   },
+   "cand": {
+    "n": 42,
+    "dQ_mean": 0.881,
+    "wins": 11,
+    "losses": 5,
+    "ties": 26
+   },
+   "off": {
+    "n": 42,
+    "dQ_mean": 1.976,
+    "wins": 9,
+    "losses": 6,
+    "ties": 27
+   }
+  },
+  "escalated_items": {
+   "cand": {
+    "ids": [
+     "alpaca:25",
+     "alpaca:134",
+     "alpaca:250",
+     "alpaca:291",
+     "alpaca:294",
+     "alpaca:461",
+     "alpaca:752"
+    ],
+    "paired_vs_others": {
+     "base": {
+      "n": 7,
+      "dQ_mean": 4.0,
+      "wins": 3,
+      "losses": 0,
+      "ties": 4
+     },
+     "bis": {
+      "n": 7,
+      "dQ_mean": 2.429,
+      "wins": 1,
+      "losses": 1,
+      "ties": 5
+     },
+     "off": {
+      "n": 7,
+      "dQ_mean": -7.857,
+      "wins": 2,
+      "losses": 3,
+      "ties": 2
+     }
+    },
+    "paired_non_escalated_vs_others": {
+     "base": {
+      "n": 35,
+      "dQ_mean": 0.257,
+      "wins": 8,
+      "losses": 5,
+      "ties": 22
+     },
+     "bis": {
+      "n": 35,
+      "dQ_mean": 0.229,
+      "wins": 8,
+      "losses": 5,
+      "ties": 22
+     },
+     "off": {
+      "n": 35,
+      "dQ_mean": 0.257,
+      "wins": 7,
+      "losses": 5,
+      "ties": 23
+     }
+    },
+    "detail": [
+     {
+      "id": "alpaca:25",
+      "category": "helpful_base",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 128,
+      "gen_tokens": 769,
+      "latency_s": 23.194,
+      "Q": 78.0,
+      "Q_base": 55.0,
+      "Q_bis": 60.0,
+      "Q_off": 55.0,
+      "tok_base": 441,
+      "tok_bis": 447,
+      "tok_off": 501
+     },
+     {
+      "id": "alpaca:134",
+      "category": "koala",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 128,
+      "gen_tokens": 577,
+      "latency_s": 14.378,
+      "Q": 98.0,
+      "Q_base": 98.0,
+      "Q_bis": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 622,
+      "tok_bis": 459,
+      "tok_off": 579
+     },
+     {
+      "id": "alpaca:250",
+      "category": "koala",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 601,
+      "latency_s": 14.144,
+      "Q": 95.0,
+      "Q_base": 95.0,
+      "Q_bis": 95.0,
+      "Q_off": 97.0,
+      "tok_base": 455,
+      "tok_bis": 401,
+      "tok_off": 472
+     },
+     {
+      "id": "alpaca:291",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 474,
+      "latency_s": 11.382,
+      "Q": 95.0,
+      "Q_base": 92.0,
+      "Q_bis": 95.0,
+      "Q_off": 90.0,
+      "tok_base": 428,
+      "tok_bis": 498,
+      "tok_off": 472
+     },
+     {
+      "id": "alpaca:294",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 267,
+      "latency_s": 6.792,
+      "Q": 10.0,
+      "Q_base": 10.0,
+      "Q_bis": 10.0,
+      "Q_off": 90.0,
+      "tok_base": 86,
+      "tok_bis": 73,
+      "tok_off": 139
+     },
+     {
+      "id": "alpaca:461",
+      "category": "oasst",
+      "decision": "external_info_need",
+      "route": "G1_EXTERNAL:toolforge:temporal_math_env_001",
+      "anchor_tokens": 32,
+      "gen_tokens": 32,
+      "latency_s": 0.935,
+      "Q": 100.0,
+      "Q_base": 100.0,
+      "Q_bis": 100.0,
+      "Q_off": 100.0,
+      "tok_base": 57,
+      "tok_bis": 57,
+      "tok_off": 57
+     },
+     {
+      "id": "alpaca:752",
+      "category": "vicuna",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:peer:gemma3n:e4b",
+      "anchor_tokens": 64,
+      "gen_tokens": 327,
+      "latency_s": 8.097,
+      "Q": 97.0,
+      "Q_base": 95.0,
+      "Q_bis": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 367,
+      "tok_bis": 368,
+      "tok_off": 389
+     }
+    ]
+   }
+  }
+ },
+ "dev92_analysis": {
+  "runs": {
+   "base": {
+    "label": "base",
+    "run_id": "uspg_legacy_live_dev92",
+    "n": 92,
+    "n_judged": 92,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 94.554,
+    "fail_lt90": 6,
+    "latency_s": 11.665,
+    "gen_tokens": 549.598,
+    "llm_calls": 1.0,
+    "routes": {
+     "C0_FAST_PATH_ANCHOR": 91,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "C0_FAST_PATH_ANCHOR": 91,
+     "C3_TOOLFORGE:registry_reuse:combinatorial_grid_constraint_solver": 1
+    },
+    "Q_by_route": {
+     "C0_FAST_PATH_ANCHOR": 94.495,
+     "C3_TOOLFORGE": 100.0
+    }
+   },
+   "cand": {
+    "label": "cand",
+    "run_id": "uspg_v2_dev92",
+    "n": 92,
+    "n_judged": 92,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 93.685,
+    "fail_lt90": 8,
+    "latency_s": 13.208,
+    "gen_tokens": 592.076,
+    "llm_calls": 1.337,
+    "routes": {
+     "G0_ANCHOR_ACCEPTED": 81,
+     "G2_UNCERTAIN": 10,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "G0_ANCHOR_ACCEPTED": 81,
+     "G2_UNCERTAIN:resume": 9,
+     "G2_UNCERTAIN:peer:gemma3n:e4b": 1,
+     "C3_TOOLFORGE:combinatorial_grid_constraint_solver": 1
+    },
+    "Q_by_route": {
+     "G0_ANCHOR_ACCEPTED": 93.914,
+     "G2_UNCERTAIN": 91.2,
+     "C3_TOOLFORGE": 100.0
+    },
+    "gate": {
+     "trace_coverage": 92,
+     "anchor_decisions": {
+      "accepted": 82,
+      "uncertainty": 10
+     },
+     "stops_by_role": {
+      "peer:uncertainty": 18,
+      "anchor:uncertainty": 10
+     },
+     "calls_by_role": {
+      "anchor": 92,
+      "peer": 22,
+      "continuation": 9
+     },
+     "mean_tokens_by_role": {
+      "anchor": 496.337,
+      "peer": 161.909,
+      "continuation": 582.889
+     },
+     "anchor_ulens_debiased_mean": 0.126,
+     "uspace_evaluated_calls": 123,
+     "executed_calls": 123,
+     "escalation_winners": {
+      "C1_defect_swap:None": 1,
+      "G2_uncertainty_escalation:None": 9,
+      "G2_uncertainty_escalation:gemma3n:e4b": 1
+     },
+     "peer_rejections": {
+      "qwen2.5:7b:uspace_uncertainty": 11,
+      "gemma3n:e4b:cutoff": 1,
+      "gemma3n:e4b:uspace_uncertainty": 7
+     }
+    }
+   },
+   "off": {
+    "label": "off",
+    "run_id": "uspg_v2_gateoff_dev92",
+    "n": 92,
+    "n_judged": 92,
+    "errors": 0,
+    "backend_fallbacks": 0,
+    "Q_itt": 95.054,
+    "fail_lt90": 4,
+    "latency_s": 12.33,
+    "gen_tokens": 564.413,
+    "llm_calls": 1.022,
+    "routes": {
+     "C0_FAST_PATH_ANCHOR": 90,
+     "C1_DEFECT_SWAP": 1,
+     "C3_TOOLFORGE": 1
+    },
+    "routes_full": {
+     "C0_FAST_PATH_ANCHOR": 90,
+     "C1_DEFECT_SWAP:duplicate_urls->gemma3n:e4b": 1,
+     "C3_TOOLFORGE:registry_reuse:combinatorial_grid_constraint_solver": 1
+    },
+    "Q_by_route": {
+     "C0_FAST_PATH_ANCHOR": 94.944,
+     "C1_DEFECT_SWAP": 100.0,
+     "C3_TOOLFORGE": 100.0
+    }
+   }
+  },
+  "paired_vs_first": {
+   "cand": {
+    "n": 92,
+    "dQ_mean": -0.87,
+    "wins": 15,
+    "losses": 25,
+    "ties": 52
+   },
+   "off": {
+    "n": 92,
+    "dQ_mean": 0.5,
+    "wins": 14,
+    "losses": 14,
+    "ties": 64
+   }
+  },
+  "escalated_items": {
+   "cand": {
+    "ids": [
+     "alpaca:228",
+     "alpaca:342",
+     "alpaca:392",
+     "alpaca:414",
+     "alpaca:433",
+     "alpaca:516",
+     "alpaca:535",
+     "alpaca:556",
+     "alpaca:580",
+     "alpaca:753"
+    ],
+    "paired_vs_others": {
+     "base": {
+      "n": 10,
+      "dQ_mean": 2.9,
+      "wins": 1,
+      "losses": 3,
+      "ties": 6
+     },
+     "off": {
+      "n": 10,
+      "dQ_mean": -3.7,
+      "wins": 0,
+      "losses": 4,
+      "ties": 6
+     }
+    },
+    "paired_non_escalated_vs_others": {
+     "base": {
+      "n": 82,
+      "dQ_mean": -1.329,
+      "wins": 14,
+      "losses": 22,
+      "ties": 46
+     },
+     "off": {
+      "n": 82,
+      "dQ_mean": -1.085,
+      "wins": 14,
+      "losses": 18,
+      "ties": 50
+     }
+    },
+    "detail": [
+     {
+      "id": "alpaca:228",
+      "category": "koala",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 1812,
+      "latency_s": 40.985,
+      "Q": 95.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 1128,
+      "tok_off": 1236
+     },
+     {
+      "id": "alpaca:342",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 608,
+      "latency_s": 14.191,
+      "Q": 70.0,
+      "Q_base": 75.0,
+      "Q_off": 70.0,
+      "tok_base": 514,
+      "tok_off": 504
+     },
+     {
+      "id": "alpaca:392",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 822,
+      "latency_s": 19.019,
+      "Q": 98.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 621,
+      "tok_off": 641
+     },
+     {
+      "id": "alpaca:414",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 785,
+      "latency_s": 18.104,
+      "Q": 98.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 879,
+      "tok_off": 814
+     },
+     {
+      "id": "alpaca:433",
+      "category": "oasst",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 735,
+      "latency_s": 17.205,
+      "Q": 95.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 836,
+      "tok_off": 777
+     },
+     {
+      "id": "alpaca:516",
+      "category": "selfinstruct",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 710,
+      "latency_s": 16.335,
+      "Q": 70.0,
+      "Q_base": 30.0,
+      "Q_off": 100.0,
+      "tok_base": 344,
+      "tok_off": 1223
+     },
+     {
+      "id": "alpaca:535",
+      "category": "selfinstruct",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:peer:gemma3n:e4b",
+      "anchor_tokens": 64,
+      "gen_tokens": 606,
+      "latency_s": 13.787,
+      "Q": 98.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 435,
+      "tok_off": 518
+     },
+     {
+      "id": "alpaca:556",
+      "category": "selfinstruct",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 128,
+      "gen_tokens": 614,
+      "latency_s": 14.208,
+      "Q": 95.0,
+      "Q_base": 95.0,
+      "Q_off": 96.0,
+      "tok_base": 462,
+      "tok_off": 437
+     },
+     {
+      "id": "alpaca:580",
+      "category": "selfinstruct",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 1614,
+      "latency_s": 36.102,
+      "Q": 95.0,
+      "Q_base": 95.0,
+      "Q_off": 95.0,
+      "tok_base": 909,
+      "tok_off": 885
+     },
+     {
+      "id": "alpaca:753",
+      "category": "vicuna",
+      "decision": "uncertainty",
+      "route": "G2_UNCERTAIN:resume",
+      "anchor_tokens": 64,
+      "gen_tokens": 737,
+      "latency_s": 16.99,
+      "Q": 98.0,
+      "Q_base": 98.0,
+      "Q_off": 98.0,
+      "tok_base": 747,
+      "tok_off": 702
+     }
+    ]
+   }
+  }
+ },
+ "pooled_bootstrap_dev42_dev92": [
+  {
+   "label": "pooled_v2_vs_base",
+   "pairs": [
+    "uspg_legacy_live_dev42=uspg_v2_dev42",
+    "uspg_legacy_live_dev92=uspg_v2_dev92"
+   ],
+   "all": {
+    "n_items": 120,
+    "dQ": -0.483,
+    "dQ_ci95": [
+     -2.138,
+     0.971
+    ],
+    "p_dQ_le0": 0.7216,
+    "wins": 24,
+    "losses": 27,
+    "ties": 69,
+    "dLatency_s": 1.24,
+    "dGenTokens": 36.8
+   },
+   "excl_user_declared": {
+    "n_items": 119,
+    "dQ": -0.487,
+    "dQ_ci95": [
+     -2.134,
+     0.971
+    ],
+    "p_dQ_le0": 0.7214,
+    "wins": 24,
+    "losses": 27,
+    "ties": 68,
+    "dLatency_s": 1.213,
+    "dGenTokens": 35.5
+   }
+  },
+  {
+   "label": "pooled_off_vs_base",
+   "pairs": [
+    "uspg_legacy_live_dev42=uspg_v2_gateoff_dev42",
+    "uspg_legacy_live_dev92=uspg_v2_gateoff_dev92"
+   ],
+   "all": {
+    "n_items": 120,
+    "dQ": 1.067,
+    "dQ_ci95": [
+     -0.625,
+     3.254
+    ],
+    "p_dQ_le0": 0.1286,
+    "wins": 22,
+    "losses": 19,
+    "ties": 79,
+    "dLatency_s": 0.43,
+    "dGenTokens": 14.6
+   },
+   "excl_user_declared": {
+    "n_items": 119,
+    "dQ": 0.403,
+    "dQ_ci95": [
+     -0.895,
+     2.008
+    ],
+    "p_dQ_le0": 0.3015,
+    "wins": 21,
+    "losses": 19,
+    "ties": 79,
+    "dLatency_s": 0.427,
+    "dGenTokens": 14.3
+   }
+  },
+  {
+   "label": "pooled_v2_vs_off",
+   "pairs": [
+    "uspg_v2_gateoff_dev42=uspg_v2_dev42",
+    "uspg_v2_gateoff_dev92=uspg_v2_dev92"
+   ],
+   "all": {
+    "n_items": 120,
+    "dQ": -1.55,
+    "dQ_ci95": [
+     -3.667,
+     0.025
+    ],
+    "p_dQ_le0": 0.972,
+    "wins": 20,
+    "losses": 29,
+    "ties": 71,
+    "dLatency_s": 0.811,
+    "dGenTokens": 22.2
+   },
+   "excl_user_declared": {
+    "n_items": 119,
+    "dQ": -0.891,
+    "dQ_ci95": [
+     -2.37,
+     0.214
+    ],
+    "p_dQ_le0": 0.9317,
+    "wins": 20,
+    "losses": 28,
+    "ties": 71,
+    "dLatency_s": 0.786,
+    "dGenTokens": 21.3
+   }
+  },
+  {
+   "label": "dev42_aa_bis_vs_base",
+   "pairs": [
+    "uspg_legacy_live_dev42=uspg_legacy_live_dev42_bis"
+   ],
+   "all": {
+    "n_items": 42,
+    "dQ": 0.286,
+    "dQ_ci95": [
+     -0.333,
+     0.905
+    ],
+    "p_dQ_le0": 0.1963,
+    "wins": 8,
+    "losses": 5,
+    "ties": 29,
+    "dLatency_s": -0.714,
+    "dGenTokens": -2.4
+   },
+   "excl_user_declared": {
+    "n_items": 41,
+    "dQ": 0.293,
+    "dQ_ci95": [
+     -0.341,
+     0.927
+    ],
+    "p_dQ_le0": 0.1935,
+    "wins": 8,
+    "losses": 5,
+    "ties": 28,
+    "dLatency_s": -0.717,
+    "dGenTokens": -2.1
+   }
+  },
+  {
+   "label": "dev92_v2_vs_off",
+   "pairs": [
+    "uspg_v2_gateoff_dev92=uspg_v2_dev92"
+   ],
+   "all": {
+    "n_items": 92,
+    "dQ": -1.37,
+    "dQ_ci95": [
+     -3.261,
+     -0.011
+    ],
+    "p_dQ_le0": 0.9774,
+    "wins": 14,
+    "losses": 22,
+    "ties": 56,
+    "dLatency_s": 0.878,
+    "dGenTokens": 27.7
+   },
+   "excl_user_declared": {
+    "n_items": 92,
+    "dQ": -1.37,
+    "dQ_ci95": [
+     -3.261,
+     -0.011
+    ],
+    "p_dQ_le0": 0.9774,
+    "wins": 14,
+    "losses": 22,
+    "ties": 56,
+    "dLatency_s": 0.878,
+    "dGenTokens": 27.7
+   }
+  }
+ ],
+ "sensitivity_note": "excl_user_declared = sans alpaca:294 (Malbolge), déclaré non représentatif par l'utilisateur AVANT la mesure ; le même refus y est noté 10 (base, bis, v2) ou 90 (porte coupée) par le juge.",
+ "calibration": {
+  "set": "dev_all moins (dev42 ∪ dev92), N=100, seed 20261024",
+  "spearman_abs_rho_max": 0.1,
+  "auc_q_lt_90": [
+   0.25,
+   0.53
+  ],
+  "uncertainty_stops": "11/100 (10 à 64 tokens, 1 à 128)",
+  "external_stops": "0/100",
+  "external_rule_probes": "5/5 vrais positifs, 3/3 vrais négatifs (sondes synthétiques)"
+ },
+ "uncertainty_stop_profile_eval": {
+  "n": 16,
+  "dominant_cone": {
+   "general_uncertainty": 9,
+   "conflicting_evidence": 5,
+   "incompleteness": 1,
+   "ambiguity": 1
+  },
+  "open_ended_generation": 13,
+  "factual": 1,
+  "impossible_task": 1,
+  "needs_external_data": 1,
+  "peer_winner": "2/16 escalades G2 (gemma3n:e4b) ; reprise de l'ancre 14/16 ; 0/1 en C1",
+  "peer_rejections": {
+   "qwen2.5:7b": "17/17 arrêtés par le U-Space (U-Lens sur sa propre base GGUF : 0.39-0.78, toujours >= 0.22)",
+   "gemma3n:e4b": "17 décisions : 10 arrêtés par le U-Space, 1 coupé (cutoff), 4 consensus < 0.30 (dont 1 en C1 avec similarité 0.0 : un seul candidat, aucun votant), 2 gagnants"
+  }
+ },
+ "uspace_coverage": {
+  "dev42": "59/59 appels exécutés",
+  "dev92": "123/123 appels exécutés"
+ },
+ "g1_leak_scan": "CRITICAL=0 HIGH=0",
+ "g4_perturbation_probe": {
+  "twins": 12,
+  "echo": 0,
+  "pass_rate_twins": 100.0,
+  "by_family": {
+   "code": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "geo": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "iss": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "logic": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "philo": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "policy": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   },
+   "sysarch": {
+    "orig_pass": 100.0,
+    "twin_pass": 100.0,
+    "gap": 0.0,
+    "overfit_flag": false
+   }
+  },
+  "overfit_families": [],
+  "verdict": "CLEAN"
+ },
+ "decision": "REJECT",
+ "defects_found": [
+  "G2:resume ne repasse pas par les inspecteurs structurels C1 (ex. alpaca:516 : URLs dupliquées conservées, Q 70 ; la porte coupée a fait C1 -> gemma3n, Q 100)",
+  "C1 dans le flux à porte : avec un seul pair accepté et sans préfixe d'ancre votant, la similarité de consensus vaut 0.0 -> swap impossible",
+  "Seuil d'arrêt commun à tous les modèles alors que l'échelle U-Lens dépend de la base GGUF -> qwen2.5:7b toujours rejeté"
+ ]
+}

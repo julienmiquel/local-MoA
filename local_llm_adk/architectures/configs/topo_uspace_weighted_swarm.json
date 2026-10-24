@@ -1,0 +1,25 @@
+{
+  "architecture_tag": "topo_uspace_weighted_swarm",
+  "name": "Prior-Weighted U-Space TF-IDF Consensus Swarm (inv_fail_a05, Frozen Dev Priors)",
+  "category_type": "Swarm",
+  "memory_footprint": "Sequential pass or multi-model Metal MPS (4.2 GB to 16 GB per member)",
+  "hypothesis_id": "H-20261021-01",
+  "alpha": 0.5,
+  "temperature": 0.2,
+  "max_tokens": 780,
+  "members": [
+    "gemma4:26b-a4b",
+    "gemma3n:e4b",
+    "qwen2.5:7b"
+  ],
+  "prior_fail_rates": {
+    "gemma4:26b-a4b": 0.0283,
+    "exaone3.5:7.8b": 0.0742,
+    "granite3.3:8b": 0.1148,
+    "mistral-nemo:12b": 0.1307,
+    "aya-expanse:8b": 0.1572,
+    "gemma3n:e4b": 0.1731,
+    "qwen2.5:7b": 0.2014
+  },
+  "system_prompt": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition."
+}

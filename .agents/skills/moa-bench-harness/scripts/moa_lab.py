@@ -52,6 +52,10 @@ JUDGE_PROMPT_VERSION = "ref2"
 REF_LABEL_BASELINE = ("BASELINE-MODEL REFERENCE ANSWER (from an older model; may be incomplete, outdated or wrong — "
                       "use only as a hint, do NOT reward similarity or length)")
 REF_LABEL_KEYFACTS = "KEY FACTS/VALUES A CORRECT ANSWER IS EXPECTED TO CONTAIN (verify correctness, not mere mention)"
+REF_LABEL_SWEBENCH_GOLD = (
+    "OFFICIAL SWE-BENCH VERIFIED GOLD PATCH & TARGET FILES (ground-truth commit diff resolving the issue "
+    "and passing FAIL_TO_PASS unit tests — verify root-cause localization, AST validity, and patch semantic equivalence)"
+)
 
 
 # --------------------------------------------------------------------------------------
@@ -184,6 +188,12 @@ def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:
                 "expected_keywords": [],
             })
         return out
+    if name in ("family_dev", "family_holdout"):
+        from local_llm_adk.family_bench.dataset import load_family_suite
+        return load_family_suite(name)
+    if name in SWEBENCH_SUITES:
+        from local_llm_adk.benchmarks.swebench_dataset import load_swebench_suite_items
+        return load_swebench_suite_items(name, seed=seed)
     # Partitions figées dev / holdout (skill moa-scientific-rigor) : jamais de canoniques (contaminés).
     if name == "holdout_fresh":
         pool = [x for x in alpaca if partition_of(x["id"]) == "holdout"]
@@ -204,47 +214,153 @@ def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:
 # héritée de l'id d'origine. Items sans variante validée : exclus (listés dans le fichier, clé `rejected`).
 # --------------------------------------------------------------------------------------
 PERTURBED_FILE = REPO_ROOT / "data" / "perturbed" / "alpaca_perturbed_v1.json"
+PERTURBED_V2_FILE = REPO_ROOT / "data" / "perturbed" / "alpaca_perturbed_v2_holdout.json"
+PERTURBED_V3_FILE = REPO_ROOT / "data" / "perturbed" / "alpaca_perturbed_v3_holdout.json"
 PERTURBED_PREFIX = "p"
+PERTURBED_V2_PREFIX = "p2"
+PERTURBED_V3_PREFIX = "p3"
 _load_suite_original = load_suite
+
+SWEBENCH_SUITES = (
+    "swebench_smoke5",
+    "swebench_dev24",
+    "swebench_dev48",
+    "swebench_dev_all",
+    "swebench_holdout30",
+    "swebench_holdout60",
+    "swebench_holdout_all",
+    "swebench_verified500",
+)
+SWEBENCH_HOLDOUT_SUITES = (
+    "swebench_holdout30",
+    "swebench_holdout60",
+    "swebench_holdout_all",
+)
+
+HOLDOUT_V2_SLICE_SUITES: Dict[str, str] = {
+    "pholdout_v2_numeric": "work/slices/holdout_v2_numeric.ids",
+    "pholdout_v2_research": "work/slices/holdout_v2_research.ids",
+    "pholdout_v2_code": "work/slices/holdout_v2_code.ids",
+    "pholdout_v2_long_doc": "work/slices/holdout_v2_long_doc.ids",
+    "pholdout_v2_general": "work/slices/holdout_v2_general.ids",
+}
+HOLDOUT_V2_MAIN_SUITES = ("pholdout_v2", "pholdout_v2_60", "pholdout_v2_all")
+
+HOLDOUT_V3_SLICE_SUITES: Dict[str, str] = {
+    "pholdout_v3_numeric": "work/slices/holdout_v3_numeric.ids",
+    "pholdout_v3_research": "work/slices/holdout_v3_research.ids",
+    "pholdout_v3_code": "work/slices/holdout_v3_code.ids",
+    "pholdout_v3_long_doc": "work/slices/holdout_v3_long_doc.ids",
+    "pholdout_v3_general": "work/slices/holdout_v3_general.ids",
+}
+HOLDOUT_V3_MAIN_SUITES = ("pholdout_v3", "pholdout_v3_60", "pholdout_v3_all")
 
 
 def is_perturbed_suite(name: str) -> bool:
     if not name:
         return False
-    if name.startswith("pids:"):
+    if name.startswith(("pids:", "pids2:", "pids3:")):
+        return True
+    if (
+        name in HOLDOUT_V2_MAIN_SUITES
+        or name in HOLDOUT_V2_SLICE_SUITES
+        or name in HOLDOUT_V3_MAIN_SUITES
+        or name in HOLDOUT_V3_SLICE_SUITES
+    ):
         return True
     return name.startswith(PERTURBED_PREFIX) and (name[1:] in HOLDOUT_SUITES or name[1:] == "holdout_fresh")
 
 
 def is_holdout_suite(name: str) -> bool:
+    if not name:
+        return False
+    if (
+        name in HOLDOUT_V2_MAIN_SUITES
+        or name in HOLDOUT_V2_SLICE_SUITES
+        or name in HOLDOUT_V3_MAIN_SUITES
+        or name in HOLDOUT_V3_SLICE_SUITES
+        or name in SWEBENCH_HOLDOUT_SUITES
+        or name.startswith(("pids2:", "pids3:"))
+    ):
+        return True
     base = name[1:] if is_perturbed_suite(name) and not name.startswith("pids:") else name
-    return base.startswith("holdout")
+    return base.startswith("holdout") or base == "family_holdout" or ("holdout" in name and name.startswith(("pids:", "ids:")))
 
 
-def _perturbed_map() -> Dict[str, Dict[str, Any]]:
-    if not PERTURBED_FILE.exists():
-        raise ValueError(f"Variantes décontaminées absentes : {PERTURBED_FILE} (lancer work/build_perturbed_suite.py)")
-    return _load_json(PERTURBED_FILE)["items"]
+def _perturbed_map(version: str = "v1") -> Dict[str, Dict[str, Any]]:
+    if version == "v3":
+        target_file = PERTURBED_V3_FILE
+        script_hint = "work/build_holdout_v3.py"
+    elif version == "v2":
+        target_file = PERTURBED_V2_FILE
+        script_hint = "work/build_holdout_v2.py"
+    else:
+        target_file = PERTURBED_FILE
+        script_hint = "work/build_perturbed_suite.py"
+    if not target_file.exists():
+        raise ValueError(f"Variantes décontaminées ({version}) absentes : {target_file} (lancer {script_hint})")
+    return _load_json(target_file)["items"]
 
 
-def perturb_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    pm = _perturbed_map()
+def perturb_items(items: List[Dict[str, Any]], version: str = "v1") -> List[Dict[str, Any]]:
+    pm = _perturbed_map(version=version)
+    if version == "v3":
+        prefix = PERTURBED_V3_PREFIX
+        cat_suffix = "PERTURBED_V3"
+    elif version == "v2":
+        prefix = PERTURBED_V2_PREFIX
+        cat_suffix = "PERTURBED_V2"
+    else:
+        prefix = PERTURBED_PREFIX
+        cat_suffix = "PERTURBED"
     out = []
     for it in items:
         rec = pm.get(it["id"])
         if not rec:
             continue
-        out.append({**it, "id": f"{PERTURBED_PREFIX}{it['id']}", "orig_id": it["id"], "instruction": rec["instruction"],
-                    "reference": None, "expected_keywords": [], "perturbation": rec.get("kind"),
-                    "category": f"{it.get('category', 'ALPACA')}_PERTURBED"})
+        out.append({
+            **it,
+            "id": f"{prefix}{it['id']}",
+            "orig_id": it["id"],
+            "instruction": rec["instruction"],
+            "reference": None,
+            "expected_keywords": [],
+            "perturbation": rec.get("kind"),
+            "target_slice": rec.get("target_slice"),
+            "category": f"{it.get('category', 'ALPACA')}_{cat_suffix}",
+        })
     return out
 
 
 def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:  # noqa: F811 — enveloppe la version d'origine
+    if name.startswith("pids3:"):
+        return perturb_items(_load_suite_original("ids:" + name[6:], seed), version="v3")
+    if name in HOLDOUT_V3_SLICE_SUITES:
+        rel_ids = HOLDOUT_V3_SLICE_SUITES[name]
+        return perturb_items(_load_suite_original(f"ids:{REPO_ROOT / rel_ids}", seed), version="v3")
+    if name == "pholdout_v3_all":
+        return perturb_items(_load_suite_original("holdout_all", seed), version="v3")
+    if name == "pholdout_v3_60":
+        return perturb_items(_load_suite_original("holdout60", seed + 3039), version="v3")
+    if name == "pholdout_v3":
+        all_ho = _load_suite_original("holdout_all", seed)
+        return perturb_items(_stratified(all_ho, 180, seed + 3039), version="v3")
+    if name.startswith("pids2:"):
+        return perturb_items(_load_suite_original("ids:" + name[6:], seed), version="v2")
+    if name in HOLDOUT_V2_SLICE_SUITES:
+        rel_ids = HOLDOUT_V2_SLICE_SUITES[name]
+        return perturb_items(_load_suite_original(f"ids:{REPO_ROOT / rel_ids}", seed), version="v2")
+    if name == "pholdout_v2_all":
+        return perturb_items(_load_suite_original("holdout_all", seed), version="v2")
+    if name == "pholdout_v2_60":
+        return perturb_items(_load_suite_original("holdout60", seed + 2026), version="v2")
+    if name == "pholdout_v2":
+        all_ho = _load_suite_original("holdout_all", seed)
+        return perturb_items(_stratified(all_ho, 180, seed + 2026), version="v2")
     if name.startswith("pids:"):
-        return perturb_items(_load_suite_original("ids:" + name[5:], seed))
+        return perturb_items(_load_suite_original("ids:" + name[5:], seed), version="v1")
     if is_perturbed_suite(name):
-        return perturb_items(_load_suite_original(name[1:], seed))
+        return perturb_items(_load_suite_original(name[1:], seed), version="v1")
     return _load_suite_original(name, seed)
 
 
@@ -271,19 +387,47 @@ SUITES_HELP.update({
     "holdout_all": "Toute la partition HOLDOUT (~30 % d'Alpaca, ~240 prompts)",
     "holdout_fresh": "Partition HOLDOUT vierge : holdout_all \\ holdout60 (179 prompts jamais consultés sur holdout60)",
     "deepswe16": "16 tâches logicielles calibrées DeepSWE v1.1 (LocalLLaMA/deepswe-mini, énoncé pur sans fuite)",
+    "swebench_smoke5": "5 issues SWE-bench Verified (DEV, 5 dépôts distincts) — sanity check rapide (< 2 min)",
+    "swebench_dev24": "24 issues SWE-bench Verified stratifiées (DEV, 12 dépôts × 4 difficultés, énoncé GitHub pur G1)",
+    "swebench_dev48": "48 issues SWE-bench Verified stratifiées (DEV, 12 dépôts × 4 difficultés, confirmation dev)",
+    "swebench_dev_all": "Toutes les issues DEV de SWE-bench Verified (~350 issues GitHub réelles, 12 dépôts Python)",
+    "swebench_holdout30": "30 issues SWE-bench Verified stratifiées (HOLDOUT scellé : --hypothesis + --confirm-holdout)",
+    "swebench_holdout60": "60 issues SWE-bench Verified stratifiées (HOLDOUT scellé : --hypothesis + --confirm-holdout)",
+    "swebench_holdout_all": "Toutes les issues HOLDOUT de SWE-bench Verified (~150 issues scellées)",
+    "swebench_verified500": "Les 500 issues officielles complètes de princeton-nlp/SWE-bench_Verified",
+    "family_dev": "96 tâches familiales françaises FamilyBench-FR (DEV : 7 serveurs MCP à état + optimiseur panier T8)",
+    "family_holdout": "64 tâches familiales françaises FamilyBench-FR (HOLDOUT scellé : --hypothesis + --confirm-holdout)",
 })
 SUITES_HELP.update({
     "pdev42": "dev42 DÉCONTAMINÉ : énoncés légèrement modifiés et figés (data/perturbed/alpaca_perturbed_v1.json), juge sans référence",
     "pdev92": "dev92 DÉCONTAMINÉ (énoncés modifiés, juge -noref)",
     "pdev_all": "dev_all DÉCONTAMINÉ (énoncés modifiés, juge -noref) — suite d'itération par défaut depuis le 2026-10-04",
-    "pholdout_fresh": "holdout_fresh DÉCONTAMINÉ (scellé : --hypothesis + --confirm-holdout)",
+    "pholdout_fresh": "holdout_fresh DÉCONTAMINÉ v1 (scellé : --hypothesis + --confirm-holdout)",
+    "pholdout_v2": "NOUVEAU Holdout Scellé v2 (180 items contrefactuels équilibrés, disjoint de v1, juge -noref)",
+    "pholdout_v2_60": "NOUVEAU Holdout Scellé v2 rapide (60 items stratifiés contrefactuels v2, juge -noref)",
+    "pholdout_v2_all": "NOUVEAU Holdout Scellé v2 complet (239 items contrefactuels v2, juge -noref)",
+    "pholdout_v2_numeric": "Tranche NUMERIC du Holdout Scellé v2 (calculs exacts multi-étapes, cible Sandbox T2)",
+    "pholdout_v2_research": "Tranche RESEARCH du Holdout Scellé v2 (recherche STEM/épistémique, cible MediaWiki T1 / U-Space)",
+    "pholdout_v2_code": "Tranche CODE du Holdout Scellé v2 (algorithmique & Python, cible Sonde AST / CodeFix)",
+    "pholdout_v2_long_doc": "Tranche LONG_DOC du Holdout Scellé v2 (rapports 600-800 mots multi-sections, cible Span-Infilling P1)",
+    "pholdout_v2_general": "Tranche FAST_GENERAL du Holdout Scellé v2 (questions rapides SLA ≤ 5s)",
+    "pholdout_v3": "NOUVEAU Holdout Scellé v3 (180 items contrefactuels équilibrés, disjoint de orig/v1/v2, juge -noref)",
+    "pholdout_v3_60": "NOUVEAU Holdout Scellé v3 rapide (60 items stratifiés contrefactuels v3, graine dédiée, juge -noref)",
+    "pholdout_v3_all": "NOUVEAU Holdout Scellé v3 complet (239 items contrefactuels v3, juge -noref)",
+    "pholdout_v3_numeric": "Tranche NUMERIC du Holdout Scellé v3 (calculs exacts multi-étapes, cible Sandbox T2)",
+    "pholdout_v3_research": "Tranche RESEARCH du Holdout Scellé v3 (recherche STEM/épistémique, cible MediaWiki T1 / U-Space)",
+    "pholdout_v3_code": "Tranche CODE du Holdout Scellé v3 (algorithmique & Python, cible Sonde AST / CodeFix)",
+    "pholdout_v3_long_doc": "Tranche LONG_DOC du Holdout Scellé v3 (rapports 600-800 mots multi-sections, cible Span-Infilling P1)",
+    "pholdout_v3_general": "Tranche FAST_GENERAL du Holdout Scellé v3 (questions rapides SLA ≤ 5s)",
 })
 
 
 def partition_of(item_id: str) -> str:
     """'dev' ou 'holdout', déterministe (sha256 de l'id + sel figé), indépendant de l'ordre du fichier."""
     import hashlib
-    if item_id.startswith("palpaca:"):  # variante décontaminée : même partition que l'item d'origine
+    if item_id.startswith(("p2alpaca:", "p3alpaca:")):
+        item_id = item_id[2:]
+    elif item_id.startswith("palpaca:"):  # variante décontaminée : même partition que l'item d'origine
         item_id = item_id[1:]
     h = int(hashlib.sha256(f"{HOLDOUT_SALT}:{item_id}".encode()).hexdigest(), 16)
     return "holdout" if (h % 100) < HOLDOUT_FRACTION_PCT else "dev"
@@ -325,10 +469,26 @@ class TokenMeter:
             self.fallbacks += int(fb)
             # clé = nom demandé ; suffixe @ollama pour les appels servis par le démon Ollama (backend distinct)
             key = model if backend == "llama-server" else f"{model}@{backend}"
-            pm = self.per_model.setdefault(key, {"calls": 0, "tokens": 0, "wall_s": 0.0, "backend": backend})
+            pm = self.per_model.setdefault(
+                key,
+                {
+                    "calls": 0,
+                    "tokens": 0,
+                    "wall_s": 0.0,
+                    "backend": backend,
+                    "spec_drafted": 0,
+                    "spec_accepted": 0,
+                    "spec_steps": 0,
+                    "decode_steps": 0,
+                },
+            )
             pm["calls"] += 1
             pm["tokens"] += int(toks or 0)
             pm["wall_s"] += float(res.get("wall_time_s") or 0.0)
+            pm["spec_drafted"] = int(pm.get("spec_drafted", 0)) + int(res.get("spec_drafted") or 0)
+            pm["spec_accepted"] = int(pm.get("spec_accepted", 0)) + int(res.get("spec_accepted") or 0)
+            pm["spec_steps"] = int(pm.get("spec_steps", 0)) + int(res.get("spec_steps") or 0)
+            pm["decode_steps"] = int(pm.get("decode_steps", 0)) + int(res.get("decode_steps") or 0)
 
     def install(self) -> None:
         if self.installed:
@@ -420,6 +580,9 @@ def _compact_meta(meta: Dict[str, Any], limit: int = 400) -> Dict[str, Any]:
     for k, v in meta.items():
         if k in ("traces", "intermediate_traces", "blackboard", "proposals"):
             continue
+        if k == "family_final_state":
+            keep[k] = v
+            continue
         try:
             s = json.dumps(v, ensure_ascii=False, default=str)
         except Exception:
@@ -464,23 +627,44 @@ class Target:
         return d
 
     def run(self, instruction: str) -> Tuple[str, Dict[str, Any]]:
+        is_fbench = False
+        try:
+            from local_llm_adk.family_bench.dataset import find_public_family_task_by_instruction
+            from local_llm_adk.family_bench.mcp_servers import FamilyEnvironment, get_active_family_env, set_active_family_env
+            f_task = find_public_family_task_by_instruction(instruction)
+            if f_task is not None:
+                is_fbench = True
+                set_active_family_env(FamilyEnvironment(f_task.get("initial_state")))
+        except Exception:
+            pass
+
         if self.model:
             from local_llm_adk.architectures.base_architecture import query_local_ollama
             res = query_local_ollama(model=self.model, prompt=instruction, system_prompt=self.system_prompt,
                                      temp=self.temperature, max_tokens=self.max_tokens)
-            return str(res.get("response", "")), {"model": res.get("model"), "tps": res.get("tps"),
-                                                  "backend": res.get("backend"),
-                                                  "model_resolution": res.get("model_resolution")}
-        self.load()
-        arch = self._arch
-        try:
-            out = arch.execute(prompt=instruction, **self.arch_kwargs)
-        except TypeError:
-            out = arch.execute(instruction, **self.arch_kwargs)
-        if hasattr(out, "__await__"):
-            import asyncio
-            out = asyncio.run(out)
-        return _output_to_text_and_meta(out)
+            txt = str(res.get("response", ""))
+            meta = {"model": res.get("model"), "tps": res.get("tps"),
+                    "backend": res.get("backend"),
+                    "model_resolution": res.get("model_resolution")}
+        else:
+            self.load()
+            arch = self._arch
+            try:
+                out = arch.execute(prompt=instruction, **self.arch_kwargs)
+            except TypeError:
+                out = arch.execute(instruction, **self.arch_kwargs)
+            if hasattr(out, "__await__"):
+                import asyncio
+                out = asyncio.run(out)
+            txt, meta = _output_to_text_and_meta(out)
+
+        if is_fbench:
+            try:
+                from local_llm_adk.family_bench.mcp_servers import get_active_family_env
+                meta["family_final_state"] = get_active_family_env().snapshot()
+            except Exception:
+                pass
+        return txt, meta
 
 
 # --------------------------------------------------------------------------------------
@@ -508,7 +692,7 @@ def keyword_recall(text: str, keywords: List[str]) -> Optional[float]:
 
 
 class Judge:
-    """kind ∈ {gemini, keywords, none}. Signature = identifiant de comparabilité des scores."""
+    """kind ∈ {gemini, keywords, family_bench, swebench, none}. Signature = identifiant de comparabilité des scores."""
 
     def __init__(self, kind: str = "gemini", model: str = "gemini-3.8-flash", temperature: float = 0.0,
                  no_reference: bool = False) -> None:
@@ -520,6 +704,10 @@ class Judge:
 
     @property
     def signature(self) -> str:
+        if self.kind == "family_bench":
+            return "family_bench_v1"
+        if self.kind == "swebench":
+            return "swebench_v1"
         if self.kind == "gemini":
             suffix = "-noref" if self.no_reference else ""
             return f"gemini__{self.model}__t{self.temperature:g}__{JUDGE_PROMPT_VERSION}{suffix}"
@@ -531,7 +719,7 @@ class Judge:
             self._g = GeminiJudge(model_name=self.model, temperature=self.temperature)
         return self._g
 
-    def score(self, item: Dict[str, Any], response: str) -> Dict[str, Any]:
+    def score(self, item: Dict[str, Any], response: str, arch_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         kws = discriminative_keywords(item)
         kw = keyword_recall(response, kws)
         base = {"id": item["id"], "judge": self.signature, "keyword_recall": kw, "judged_at": now_iso()}
@@ -539,10 +727,48 @@ class Judge:
             return {**base, "score": 0.0, "judge_fallback": False, "critique": "Réponse vide ou repli backend"}
         if self.kind == "none":
             return {**base, "score": None, "judge_fallback": False, "critique": ""}
+        if self.kind == "family_bench" or str(item.get("id", "")).startswith("fbench:"):
+            from local_llm_adk.benchmarks.family_bench_evaluator import FamilyBenchEvaluator
+            final_state = (arch_metadata or {}).get("family_final_state") or {}
+            ev = FamilyBenchEvaluator.evaluate_task(item["id"], final_state, response)
+            return {
+                **base,
+                "score": float(ev.quality_score),
+                "task_success": bool(ev.task_success),
+                "milestone_score": float(ev.milestone_score),
+                "safety_gate_ok": bool(ev.safety_gate_ok),
+                "optimality_gap_pct": ev.optimality_gap_pct,
+                "keyword_recall": 100.0 if ev.task_success else 0.0,
+                "judge_fallback": False,
+                "critique": ev.rationale[:600],
+            }
+        is_swebench = str(item.get("id", "")).startswith("swebench:")
+        swebench_payload: Dict[str, Any] = {}
+        if is_swebench or self.kind == "swebench":
+            from local_llm_adk.benchmarks.swebench_evaluator import SWEBenchEvaluator
+            sw_ev = SWEBenchEvaluator.evaluate(item, response)
+            swebench_payload = {
+                "swebench_eval": sw_ev.to_dict(),
+                "task_success": bool(sw_ev.task_success),
+                "localization_score": float(sw_ev.localization_score),
+                "ast_sandbox_score": float(sw_ev.ast_sandbox_score),
+                "patch_alignment_score": float(sw_ev.patch_alignment_score),
+                "test_verification_score": float(sw_ev.test_verification_score),
+            }
+            if self.kind == "swebench":
+                return {
+                    **base,
+                    **swebench_payload,
+                    "score": float(sw_ev.quality_score),
+                    "judge_fallback": False,
+                    "critique": sw_ev.rationale[:600],
+                }
         if self.kind == "keywords":
-            return {**base, "score": kw, "judge_fallback": kw is None, "critique": "keyword recall"}
+            return {**base, **swebench_payload, "score": kw, "judge_fallback": kw is None, "critique": "keyword recall"}
         reference, label = item.get("reference"), REF_LABEL_BASELINE
-        if kws:
+        if is_swebench and reference:
+            label = REF_LABEL_SWEBENCH_GOLD
+        elif kws:
             reference, label = ", ".join(kws), REF_LABEL_KEYFACTS
         elif item.get("expected_keywords"):
             reference = None   # tous les mots-clés sont dans l'énoncé : aucune information utile pour le juge
@@ -554,7 +780,7 @@ class Judge:
             res = self._gemini().evaluate(item["instruction"], response, reference)
         crit = str(res.get("critique", ""))
         fb = crit.startswith(JUDGE_FALLBACK_MARK) or bool(res.get("judge_fallback"))
-        return {**base, "score": None if fb else float(res.get("score", 0.0)), "judge_fallback": fb,
+        return {**base, **swebench_payload, "score": None if fb else float(res.get("score", 0.0)), "judge_fallback": fb,
                 "critique": crit[:600], "is_refusal": res.get("is_refusal"),
                 "language_match": res.get("language_match")}
 
@@ -646,6 +872,8 @@ def classify_task_complexity(instruction: str, item_id: str = "", category: str 
     """Classifie déterministement une requête en {FAST_GENERAL, CODE, RESEARCH, LONG_DOC}."""
     low = " " + (instruction or "").lower() + " "
     cat_up = (category or "").upper()
+    if item_id.startswith(("swebench:", "deepswe:")) or cat_up in ("CODE", "CODE_AST_INVARIANT"):
+        return "CODE"
     if (
         item_id.startswith("lf")
         or "LONG_FORM" in cat_up
@@ -653,7 +881,7 @@ def classify_task_complexity(instruction: str, item_id: str = "", category: str 
         or any(h in low for h in _TASK_LONG_DOC_HINTS)
     ):
         return "LONG_DOC"
-    if cat_up == "CODE_AST_INVARIANT" or any(h in low for h in _TASK_CODE_HINTS):
+    if any(h in low for h in _TASK_CODE_HINTS):
         return "CODE"
     if len((instruction or "").split()) > 140:
         return "LONG_DOC"

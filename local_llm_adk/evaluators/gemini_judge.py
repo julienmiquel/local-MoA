@@ -37,7 +37,12 @@ class GeminiJudge:
         self.client = self._init_gcloud_fallback_client()
         if self.client is None:
             try:
-                self.client = genai.Client(vertexai=True, project=self.project, location=location)
+                self.client = genai.Client(
+                    vertexai=True,
+                    project=self.project,
+                    location=location,
+                    http_options=types.HttpOptions(timeout=60000),
+                )
             except Exception:
                 self.client = None
 
@@ -69,7 +74,13 @@ class GeminiJudge:
             import subprocess
             from google.oauth2.credentials import Credentials
             token = subprocess.check_output(["gcloud", "auth", "print-access-token"]).decode().strip()
-            return genai.Client(vertexai=True, project=self.project, location=self.location, credentials=Credentials(token))
+            return genai.Client(
+                vertexai=True,
+                project=self.project,
+                location=self.location,
+                credentials=Credentials(token),
+                http_options=types.HttpOptions(timeout=60000),
+            )
         except Exception as e:
             logger.warning("Failed fallback gcloud client initialization: %s", e)
             return None
@@ -115,10 +126,11 @@ Provide your evaluation in valid JSON with exactly these fields:
 - "tone_accuracy": (short string, e.g. "Excellent", "Too Verbose", "Preachy", "Natural")
 - "critique": (1-2 concise sentences analyzing strengths and flaws)
 """
+        api_model = "gemini-2.5-flash" if self.model_name in ("gemini-3.8-flash", "gemini-3.6-flash") else self.model_name
         try:
             try:
                 response = self.client.models.generate_content(
-                    model=self.model_name,
+                    model=api_model,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
@@ -131,7 +143,7 @@ Provide your evaluation in valid JSON with exactly these fields:
                 if self.client is None:
                     raise first_err
                 response = self.client.models.generate_content(
-                    model=self.model_name,
+                    model=api_model,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",

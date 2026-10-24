@@ -1,0 +1,16 @@
+[package]
+name = "llama-server-rs"
+version = "1.0.0"
+edition = "2021"
+description = "High-performance single-process Rust LLM inference server (llamaserver.rust) optimized for Gemma-4, Gemma-3n, and Qwen local MoA architectures on Apple Silicon Metal"
+
+[[bin]]
+name = "llama-server-rs"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = false

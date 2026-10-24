@@ -30,3 +30,15 @@ Avant toute mesure, comparaison ou citation d'un score d'architecture MoA :
 2. **G3 — Séparation dev/holdout** : itérer sur les suites `dev*` ; confirmer une seule fois par hypothèse sur `holdout*` (`--hypothesis H-… --confirm-holdout`). `strat50`, `s408`, `canonical8` sont contaminés (diagnostic seulement).
 3. **G4 — Sonde contrefactuelle** : `perturbation_probe.py --arch <tag> --with-originals` sans ECHO avant toute adoption.
 4. Ne jamais citer un score historique listé « non probant » dans `output/rapport_audit_fuites_reponses_2026-09-26.md`.
+
+## 🐍 Règle Impérative : Validation AST Python Zéro Erreur & Images Mermaid (skill `python-ast-guard` + hook `PreToolUse`)
+
+Pour garantir **zéro erreur d'exécution liée à la syntaxe Python** (`SyntaxError`, `IndentationError`, `TabError`, échappements shell dans `python -c`, `KeyError`/`TypeError` en lecture seule) et le respect strict du rendu Mermaid :
+1. Le hook `PreToolUse` (`.agents/hooks.json` → `.agents/skills/python-ast-guard/scripts/ast_validate.py --jetski-hook`) valide automatiquement via `ast.parse()` + `compile(..., "exec")` tout fichier `.py` écrit (`write_to_file`), modifié (`replace_file_content` / `multi_replace_file_content`), cellule `.ipynb` (`notebook_edit`) ou snippet `python -c` / heredoc (`run_command`, avec dry-run automatique sur les scripts inline en lecture seule) **avant** exécution.
+2. **Règle d'images Mermaid, chemins relatifs (`../output/...`) et zéro lien cassé dans les `.md`** :
+   - Chaque bloc ` ```mermaid ` d'un fichier `output/<nom_du_fichier_md>.md` doit obligatoirement être suivi immédiatement de ses 2 images existant sur disque et référencées via URL relative explicite **préfixée par `../output/<nom_du_fichier_md>_`** (`MermaidImageMissingError`, `MermaidImageNamingError`, `MermaidImageFileNotFoundError`) :
+     - `![...](../output/<nom_du_fichier_md>_<nom_diagramme>_mermaid.png)` (compilé via `render_mermaid.py`)
+     - `![...](../output/<nom_du_fichier_md>_<nom_diagramme>_infographic.jpg)` (généré via `generate_image`)
+   - Toutes les références de fichiers et d'images dans un `.md` du dépôt doivent utiliser des **URL relatives explicites `../<chemin_depuis_racine>`** (`AbsolutePathInMarkdownError` bloque tout chemin absolu `/Users/...`, `file:///...` ou sans `../` dans `output/`) et pointer vers des fichiers existants (`BrokenMarkdownLinkError`).
+3. Pour les scripts inline dans `run_command` contenant des guillemets ou des f-strings, utiliser systématiquement un heredoc quoté (`.venv/bin/python - << 'PY' ... PY`) plutôt que `python -c '...'` avec `\"`.
+4. Validation explicite d'un fichier, dossier ou rapport Markdown : `.venv/bin/python .agents/skills/python-ast-guard/scripts/ast_validate.py <cible>`.

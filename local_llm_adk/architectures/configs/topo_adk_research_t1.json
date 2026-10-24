@@ -1,0 +1,36 @@
+{
+  "architecture_tag": "topo_adk_research_t1",
+  "name": "Google ADK Reference + Encyclopedia Research Tool T1 & Sandbox Tool T2 + Gemma-4 LLM Router (Zero Regex — F2b/T1)",
+  "category_type": "ADK_Tool_Augmented",
+  "memory_footprint": "~20.0 GB unified RAM (co-resident gemma3n:e4b + gemma4:26b-a4b + MediaWiki T1 + SafeProbeHarness T2)",
+  "hypothesis_id": "H-20261004-08",
+  "router_model": "gemma4:26b-a4b",
+  "extended_max_tokens": 1600,
+  "flags": {
+    "use_research_tool": true,
+    "use_sandbox_tool": true,
+    "use_code_probe": true,
+    "use_adaptive_budget": true,
+    "sandbox_mode": "pal_tool"
+  },
+  "research_tool": {
+    "model": "gemma4:26b-a4b",
+    "temperature": 0.0,
+    "max_tokens": 48
+  },
+  "sandbox_tool": {
+    "model": "gemma4:26b-a4b",
+    "temperature": 0.0,
+    "max_tokens": 380
+  },
+  "routes": {
+    "GENERAL": {
+      "model": "gemma3n:e4b",
+      "temperature": 0.0,
+      "max_tokens": 780,
+      "sla_s": 90.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    }
+  }
+}

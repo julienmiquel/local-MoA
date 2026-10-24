@@ -154,10 +154,15 @@ def load_corpus() -> List[BenchItem]:
     if alp.exists():
         for i, x in enumerate(_load(alp)):
             items.append(BenchItem(f"alpaca:{i}", False, x.get("instruction", ""), [x.get("output", "") or ""], []))
-    pert = DATA_DIR / "perturbed" / "alpaca_perturbed_v1.json"  # variantes décontaminées (2026-10-04)
-    if pert.exists():
-        for iid, x in (_load(pert).get("items") or {}).items():
-            items.append(BenchItem(f"p{iid}", False, x.get("instruction", ""), [], []))
+    for pfx, fname in [
+        ("p", "alpaca_perturbed_v1.json"),
+        ("p2", "alpaca_perturbed_v2_holdout.json"),
+        ("p3", "alpaca_perturbed_v3_holdout.json"),
+    ]:
+        pert = DATA_DIR / "perturbed" / fname
+        if pert.exists():
+            for iid, x in (_load(pert).get("items") or {}).items():
+                items.append(BenchItem(f"{pfx}{iid}", False, x.get("instruction", ""), [], []))
     lf = DATA_DIR / "long_form_bench_sample.json"
     if lf.exists():
         for i, x in enumerate(_load(lf)):

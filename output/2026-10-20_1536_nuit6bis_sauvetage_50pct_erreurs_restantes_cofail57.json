@@ -1,0 +1,973 @@
+{
+  "hypothesis": "H-20261020-01",
+  "n_dev_all": 566,
+  "n_cofail57": 57,
+  "base_pair_oracle_devall": 81.37,
+  "base_pair_oracle_cofail57": 28.05,
+  "base_pair_q_cofail57": 34.65,
+  "models": [
+    {
+      "label": "gemma4:26b-a4b (MoE 26B/A4B)",
+      "run_id": "n6b_monogemma4_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 47,
+      "rescue_60_pct": 82.5,
+      "saved_80": 30,
+      "rescue_80_pct": 52.6,
+      "mean_q": 76.86,
+      "mean_obj": 64.98,
+      "mean_latency_s": 11.46,
+      "delta_obj_cofail": 38.4,
+      "proj_devall_oracle_gain": 3.87,
+      "proj_devall_oracle_total": 85.24,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 5,
+          "rescue_pct": 55.6,
+          "mean_q": 66.4
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 36,
+          "rescue_pct": 85.7,
+          "mean_q": 78.9
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 60.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 5,
+          "rescue_pct": 100.0,
+          "mean_q": 82.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:12",
+        "alpaca:25",
+        "alpaca:47",
+        "alpaca:58",
+        "alpaca:67",
+        "alpaca:76",
+        "alpaca:81",
+        "alpaca:86",
+        "alpaca:94",
+        "alpaca:109",
+        "alpaca:111",
+        "alpaca:126",
+        "alpaca:128",
+        "alpaca:129",
+        "alpaca:149",
+        "alpaca:150",
+        "alpaca:169",
+        "alpaca:170",
+        "alpaca:176",
+        "alpaca:195",
+        "alpaca:235",
+        "alpaca:248",
+        "alpaca:249",
+        "alpaca:266",
+        "alpaca:269",
+        "alpaca:283",
+        "alpaca:284",
+        "alpaca:286",
+        "alpaca:305",
+        "alpaca:325",
+        "alpaca:377",
+        "alpaca:386",
+        "alpaca:399",
+        "alpaca:414",
+        "alpaca:440",
+        "alpaca:444",
+        "alpaca:446",
+        "alpaca:451",
+        "alpaca:457",
+        "alpaca:482",
+        "alpaca:490",
+        "alpaca:512",
+        "alpaca:586",
+        "alpaca:623",
+        "alpaca:625",
+        "alpaca:655",
+        "alpaca:723"
+      ]
+    },
+    {
+      "label": "llama3.1:8b (Meta 8B)",
+      "run_id": "n6b_monollama8b_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 26,
+      "rescue_60_pct": 45.6,
+      "saved_80": 14,
+      "rescue_80_pct": 24.6,
+      "mean_q": 51.74,
+      "mean_obj": 42.03,
+      "mean_latency_s": 9.26,
+      "delta_obj_cofail": 20.67,
+      "proj_devall_oracle_gain": 2.08,
+      "proj_devall_oracle_total": 83.45,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 5,
+          "rescue_pct": 55.6,
+          "mean_q": 54.4
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 18,
+          "rescue_pct": 42.9,
+          "mean_q": 50.9
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 65.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 2,
+          "rescue_pct": 40.0,
+          "mean_q": 51.6
+        }
+      },
+      "saved_ids": [
+        "alpaca:25",
+        "alpaca:81",
+        "alpaca:94",
+        "alpaca:109",
+        "alpaca:126",
+        "alpaca:149",
+        "alpaca:150",
+        "alpaca:176",
+        "alpaca:203",
+        "alpaca:249",
+        "alpaca:266",
+        "alpaca:284",
+        "alpaca:325",
+        "alpaca:377",
+        "alpaca:399",
+        "alpaca:409",
+        "alpaca:414",
+        "alpaca:444",
+        "alpaca:446",
+        "alpaca:451",
+        "alpaca:457",
+        "alpaca:512",
+        "alpaca:586",
+        "alpaca:623",
+        "alpaca:651",
+        "alpaca:723"
+      ]
+    },
+    {
+      "label": "mistral:7b (Mistral v0.3 7B)",
+      "run_id": "n6b_monomistral7b_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 25,
+      "rescue_60_pct": 43.9,
+      "saved_80": 16,
+      "rescue_80_pct": 28.1,
+      "mean_q": 50.14,
+      "mean_obj": 42.57,
+      "mean_latency_s": 7.58,
+      "delta_obj_cofail": 20.47,
+      "proj_devall_oracle_gain": 2.06,
+      "proj_devall_oracle_total": 83.43,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 4,
+          "rescue_pct": 44.4,
+          "mean_q": 49.4
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 18,
+          "rescue_pct": 42.9,
+          "mean_q": 49.0
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 60.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 2,
+          "rescue_pct": 40.0,
+          "mean_q": 59.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:12",
+        "alpaca:67",
+        "alpaca:81",
+        "alpaca:94",
+        "alpaca:109",
+        "alpaca:128",
+        "alpaca:150",
+        "alpaca:170",
+        "alpaca:176",
+        "alpaca:248",
+        "alpaca:249",
+        "alpaca:266",
+        "alpaca:284",
+        "alpaca:286",
+        "alpaca:325",
+        "alpaca:377",
+        "alpaca:399",
+        "alpaca:414",
+        "alpaca:440",
+        "alpaca:444",
+        "alpaca:446",
+        "alpaca:490",
+        "alpaca:512",
+        "alpaca:625",
+        "alpaca:723"
+      ]
+    },
+    {
+      "label": "llama3.2:3b (Meta 3B)",
+      "run_id": "n6b_monollama3b_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 18,
+      "rescue_60_pct": 31.6,
+      "saved_80": 11,
+      "rescue_80_pct": 19.3,
+      "mean_q": 43.37,
+      "mean_obj": 36.91,
+      "mean_latency_s": 4.28,
+      "delta_obj_cofail": 15.96,
+      "proj_devall_oracle_gain": 1.61,
+      "proj_devall_oracle_total": 82.98,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 38.3
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 13,
+          "rescue_pct": 31.0,
+          "mean_q": 41.2
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 60.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 3,
+          "rescue_pct": 60.0,
+          "mean_q": 67.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:81",
+        "alpaca:94",
+        "alpaca:109",
+        "alpaca:111",
+        "alpaca:128",
+        "alpaca:149",
+        "alpaca:176",
+        "alpaca:195",
+        "alpaca:235",
+        "alpaca:284",
+        "alpaca:286",
+        "alpaca:305",
+        "alpaca:377",
+        "alpaca:399",
+        "alpaca:409",
+        "alpaca:414",
+        "alpaca:444",
+        "alpaca:651"
+      ]
+    },
+    {
+      "label": "qwen3.8:27b-q4_K_M (Dense 27B)",
+      "run_id": "n6b_mono27b_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 14,
+      "rescue_60_pct": 24.6,
+      "saved_80": 7,
+      "rescue_80_pct": 12.3,
+      "mean_q": 42.86,
+      "mean_obj": 10.01,
+      "mean_latency_s": 44.32,
+      "delta_obj_cofail": 9.03,
+      "proj_devall_oracle_gain": 0.91,
+      "proj_devall_oracle_total": 82.28,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 4,
+          "rescue_pct": 44.4,
+          "mean_q": 52.0
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 10,
+          "rescue_pct": 23.8,
+          "mean_q": 42.7
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 35.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 29.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:12",
+        "alpaca:128",
+        "alpaca:150",
+        "alpaca:169",
+        "alpaca:195",
+        "alpaca:294",
+        "alpaca:440",
+        "alpaca:444",
+        "alpaca:446",
+        "alpaca:451",
+        "alpaca:482",
+        "alpaca:625",
+        "alpaca:651",
+        "alpaca:723"
+      ]
+    },
+    {
+      "label": "qwen2.5-coder:7b (Coder 7B)",
+      "run_id": "n6b_monocoder7b_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 13,
+      "rescue_60_pct": 22.8,
+      "saved_80": 8,
+      "rescue_80_pct": 14.0,
+      "mean_q": 33.51,
+      "mean_obj": 27.2,
+      "mean_latency_s": 6.01,
+      "delta_obj_cofail": 10.83,
+      "proj_devall_oracle_gain": 1.09,
+      "proj_devall_oracle_total": 82.46,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 3,
+          "rescue_pct": 33.3,
+          "mean_q": 42.8
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 9,
+          "rescue_pct": 21.4,
+          "mean_q": 31.1
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 75.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 29.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:81",
+        "alpaca:128",
+        "alpaca:169",
+        "alpaca:176",
+        "alpaca:195",
+        "alpaca:248",
+        "alpaca:269",
+        "alpaca:284",
+        "alpaca:325",
+        "alpaca:399",
+        "alpaca:444",
+        "alpaca:451",
+        "alpaca:512"
+      ]
+    },
+    {
+      "label": "phi4-mini:3.8b (Microsoft 3.8B)",
+      "run_id": "n6b_monophi4m_e2_cofail57",
+      "group": "≥3B_new",
+      "n_covered": 57,
+      "saved_60": 12,
+      "rescue_60_pct": 21.1,
+      "saved_80": 9,
+      "rescue_80_pct": 15.8,
+      "mean_q": 36.02,
+      "mean_obj": 30.27,
+      "mean_latency_s": 4.34,
+      "delta_obj_cofail": 12.74,
+      "proj_devall_oracle_gain": 1.28,
+      "proj_devall_oracle_total": 82.65,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 35.0
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 9,
+          "rescue_pct": 21.4,
+          "mean_q": 33.2
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 55.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 2,
+          "rescue_pct": 40.0,
+          "mean_q": 58.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:128",
+        "alpaca:149",
+        "alpaca:169",
+        "alpaca:176",
+        "alpaca:195",
+        "alpaca:235",
+        "alpaca:286",
+        "alpaca:414",
+        "alpaca:444",
+        "alpaca:512",
+        "alpaca:623",
+        "alpaca:625"
+      ]
+    },
+    {
+      "label": "qwen2.5-coder:1.5b (Nuit 6)",
+      "run_id": "n6_monocoder15b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 6,
+      "rescue_60_pct": 10.5,
+      "saved_80": 2,
+      "rescue_80_pct": 3.5,
+      "mean_q": 20.53,
+      "mean_obj": 14.89,
+      "mean_latency_s": 3.14,
+      "delta_obj_cofail": 3.93,
+      "proj_devall_oracle_gain": 0.4,
+      "proj_devall_oracle_total": 81.77,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 2,
+          "rescue_pct": 22.2,
+          "mean_q": 28.9
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 4,
+          "rescue_pct": 9.5,
+          "mean_q": 19.8
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 25.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 11.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:128",
+        "alpaca:195",
+        "alpaca:325",
+        "alpaca:512",
+        "alpaca:647",
+        "alpaca:651"
+      ]
+    },
+    {
+      "label": "qwen2.5:3b (réf. Nuit 1)",
+      "run_id": "n1_mono3b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 5,
+      "rescue_60_pct": 8.8,
+      "saved_80": 2,
+      "rescue_80_pct": 3.5,
+      "mean_q": 27.42,
+      "mean_obj": 23.36,
+      "mean_latency_s": 2.89,
+      "delta_obj_cofail": 4.77,
+      "proj_devall_oracle_gain": 0.48,
+      "proj_devall_oracle_total": 81.85,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 31.1
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 4,
+          "rescue_pct": 9.5,
+          "mean_q": 26.3
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 45.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 27.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:81",
+        "alpaca:325",
+        "alpaca:409",
+        "alpaca:444",
+        "alpaca:651"
+      ]
+    },
+    {
+      "label": "Témoin 7B t=0.7 (re-tirage)",
+      "run_id": "n2_mono7b_t07_s1_devall",
+      "group": "control",
+      "n_covered": 57,
+      "saved_60": 4,
+      "rescue_60_pct": 7.0,
+      "saved_80": 1,
+      "rescue_80_pct": 1.8,
+      "mean_q": 29.65,
+      "mean_obj": 22.82,
+      "mean_latency_s": 6.44,
+      "delta_obj_cofail": 3.6,
+      "proj_devall_oracle_gain": 0.36,
+      "proj_devall_oracle_total": 81.73,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 37.8
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 3,
+          "rescue_pct": 7.1,
+          "mean_q": 27.1
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 55.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 31.6
+        }
+      },
+      "saved_ids": [
+        "alpaca:128",
+        "alpaca:414",
+        "alpaca:512",
+        "alpaca:625"
+      ]
+    },
+    {
+      "label": "llama3.2:1b (Nuit 6)",
+      "run_id": "n6_monollama1b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 4,
+      "rescue_60_pct": 7.0,
+      "saved_80": 2,
+      "rescue_80_pct": 3.5,
+      "mean_q": 20.3,
+      "mean_obj": 16.61,
+      "mean_latency_s": 1.94,
+      "delta_obj_cofail": 4.26,
+      "proj_devall_oracle_gain": 0.43,
+      "proj_devall_oracle_total": 81.8,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 22.8
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 3,
+          "rescue_pct": 7.1,
+          "mean_q": 20.1
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 42.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 13.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:128",
+        "alpaca:176",
+        "alpaca:248",
+        "alpaca:249"
+      ]
+    },
+    {
+      "label": "smollm2:1.7b (Nuit 6)",
+      "run_id": "n6_monosmol17b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 3,
+      "rescue_60_pct": 5.3,
+      "saved_80": 0,
+      "rescue_80_pct": 0.0,
+      "mean_q": 21.56,
+      "mean_obj": 16.79,
+      "mean_latency_s": 3.05,
+      "delta_obj_cofail": 2.35,
+      "proj_devall_oracle_gain": 0.24,
+      "proj_devall_oracle_total": 81.61,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 23.9
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 2,
+          "rescue_pct": 4.8,
+          "mean_q": 20.6
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 15.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 27.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:176",
+        "alpaca:414",
+        "alpaca:651"
+      ]
+    },
+    {
+      "label": "deepseek-r1:1.5b-2500t (Nuit 6)",
+      "run_id": "n6_monor1_15b_2500t_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 3,
+      "rescue_60_pct": 5.3,
+      "saved_80": 0,
+      "rescue_80_pct": 0.0,
+      "mean_q": 16.14,
+      "mean_obj": 6.06,
+      "mean_latency_s": 7.37,
+      "delta_obj_cofail": 1.74,
+      "proj_devall_oracle_gain": 0.17,
+      "proj_devall_oracle_total": 81.55,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 12.8
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 2,
+          "rescue_pct": 4.8,
+          "mean_q": 16.4
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 1,
+          "rescue_pct": 100.0,
+          "mean_q": 68.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 10.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:149",
+        "alpaca:176",
+        "alpaca:284"
+      ]
+    },
+    {
+      "label": "qwen2.5:1.5b (Nuit 6)",
+      "run_id": "n6_monoq15b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 2,
+      "rescue_60_pct": 3.5,
+      "saved_80": 1,
+      "rescue_80_pct": 1.8,
+      "mean_q": 21.44,
+      "mean_obj": 16.06,
+      "mean_latency_s": 2.51,
+      "delta_obj_cofail": 2.37,
+      "proj_devall_oracle_gain": 0.24,
+      "proj_devall_oracle_total": 81.61,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 1,
+          "rescue_pct": 11.1,
+          "mean_q": 30.2
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 1,
+          "rescue_pct": 2.4,
+          "mean_q": 20.0
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 45.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 13.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:195",
+        "alpaca:248"
+      ]
+    },
+    {
+      "label": "gemma3:1b (Nuit 6)",
+      "run_id": "n6_monogemma1b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 2,
+      "rescue_60_pct": 3.5,
+      "saved_80": 0,
+      "rescue_80_pct": 0.0,
+      "mean_q": 18.3,
+      "mean_obj": 11.82,
+      "mean_latency_s": 3.3,
+      "delta_obj_cofail": 2.26,
+      "proj_devall_oracle_gain": 0.23,
+      "proj_devall_oracle_total": 81.6,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 19.2
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 2,
+          "rescue_pct": 4.8,
+          "mean_q": 18.9
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 30.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 9.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:149",
+        "alpaca:195"
+      ]
+    },
+    {
+      "label": "qwen2.5:0.5b (Nuit 6)",
+      "run_id": "n6_mono05b_e2_devall",
+      "group": "≤3B_nuit6",
+      "n_covered": 57,
+      "saved_60": 2,
+      "rescue_60_pct": 3.5,
+      "saved_80": 1,
+      "rescue_80_pct": 1.8,
+      "mean_q": 16.26,
+      "mean_obj": 11.43,
+      "mean_latency_s": 1.57,
+      "delta_obj_cofail": 2.59,
+      "proj_devall_oracle_gain": 0.26,
+      "proj_devall_oracle_total": 81.63,
+      "by_category": {
+        "CODE": {
+          "n": 9,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 18.3
+        },
+        "FAST_GENERAL": {
+          "n": 42,
+          "saved": 2,
+          "rescue_pct": 4.8,
+          "mean_q": 17.1
+        },
+        "LONG_DOC": {
+          "n": 1,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 30.0
+        },
+        "RESEARCH": {
+          "n": 5,
+          "saved": 0,
+          "rescue_pct": 0.0,
+          "mean_q": 3.0
+        }
+      },
+      "saved_ids": [
+        "alpaca:128",
+        "alpaca:149"
+      ]
+    }
+  ],
+  "greedy_new_models": [
+    {
+      "k": 1,
+      "added": "gemma4:26b-a4b (MoE 26B/A4B)",
+      "cum_saved_60": 47,
+      "cum_rescue_pct": 82.5,
+      "remaining_hard_core": 10,
+      "cofail_oracle_obj": 66.44,
+      "proj_devall_oracle_obj": 85.24
+    },
+    {
+      "k": 2,
+      "added": "llama3.1:8b (Meta 8B)",
+      "cum_saved_60": 50,
+      "cum_rescue_pct": 87.7,
+      "remaining_hard_core": 7,
+      "cofail_oracle_obj": 70.45,
+      "proj_devall_oracle_obj": 85.64
+    },
+    {
+      "k": 3,
+      "added": "qwen3.8:27b-q4_K_M (Dense 27B)",
+      "cum_saved_60": 51,
+      "cum_rescue_pct": 89.5,
+      "remaining_hard_core": 6,
+      "cofail_oracle_obj": 72.06,
+      "proj_devall_oracle_obj": 85.8
+    },
+    {
+      "k": 4,
+      "added": "qwen2.5-coder:7b (Coder 7B)",
+      "cum_saved_60": 51,
+      "cum_rescue_pct": 89.5,
+      "remaining_hard_core": 6,
+      "cofail_oracle_obj": 73.75,
+      "proj_devall_oracle_obj": 85.97
+    },
+    {
+      "k": 5,
+      "added": "llama3.2:3b (Meta 3B)",
+      "cum_saved_60": 51,
+      "cum_rescue_pct": 89.5,
+      "remaining_hard_core": 6,
+      "cofail_oracle_obj": 74.88,
+      "proj_devall_oracle_obj": 86.09
+    },
+    {
+      "k": 6,
+      "added": "mistral:7b (Mistral v0.3 7B)",
+      "cum_saved_60": 51,
+      "cum_rescue_pct": 89.5,
+      "remaining_hard_core": 6,
+      "cofail_oracle_obj": 75.67,
+      "proj_devall_oracle_obj": 86.17
+    },
+    {
+      "k": 7,
+      "added": "phi4-mini:3.8b (Microsoft 3.8B)",
+      "cum_saved_60": 51,
+      "cum_rescue_pct": 89.5,
+      "remaining_hard_core": 6,
+      "cofail_oracle_obj": 75.87,
+      "proj_devall_oracle_obj": 86.19
+    }
+  ],
+  "hard_core_after_all_models_n": 5,
+  "hard_core_after_all_models_ids": [
+    "alpaca:148",
+    "alpaca:466",
+    "alpaca:470",
+    "alpaca:607",
+    "alpaca:618"
+  ]
+}

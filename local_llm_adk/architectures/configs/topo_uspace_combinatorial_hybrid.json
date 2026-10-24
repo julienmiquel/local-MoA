@@ -1,0 +1,52 @@
+{
+  "architecture_tag": "topo_uspace_combinatorial_hybrid",
+  "architecture_name": "Combinatorial Multi-Horizon U-Space Hybrid (Gemma-4 + Exaone + Granite + Nemo + Aya)",
+  "category_type": "Combinatorial_USpace_Hybrid",
+  "members": [
+    "gemma4:26b-a4b",
+    "exaone3.5:7.8b",
+    "granite3.3:8b",
+    "mistral-nemo:12b",
+    "aya-expanse:8b"
+  ],
+  "alpha": 0.5,
+  "temperature": 0.2,
+  "max_tokens": 780,
+  "live_anchor_max_tokens": 1600,
+  "continuation_max_tokens": 650,
+  "ceiling_threshold": 770,
+  "prior_fail_rates": {
+    "gemma4:26b-a4b": 0.0283,
+    "exaone3.5:7.8b": 0.0742,
+    "granite3.3:8b": 0.1148,
+    "mistral-nemo:12b": 0.1307,
+    "aya-expanse:8b": 0.1572,
+    "gemma3n:e4b": 0.1731,
+    "qwen2.5:7b": 0.2014,
+    "qwen2.5:3b": 0.3400
+  },
+  "member_pass_runs": {
+    "gemma4:26b-a4b": [
+      "n7_monogemma4_e2_devall",
+      "h2_monogemma4_e2_pholdout_v2_60",
+      "h3_monogemma4_e2_pholdout_v3_60",
+      "n7_monogemma4_e2_pdev42"
+    ],
+    "exaone3.5:7.8b": [
+      "n7_monoexaone8b_e2_devall",
+      "h2_monoexaone8b_e2_pholdout_v2_60"
+    ],
+    "granite3.3:8b": [
+      "n7_monogranite8b_e2_devall",
+      "h2_monogranite8b_e2_pholdout_v2_60"
+    ],
+    "mistral-nemo:12b": [
+      "n7_mononemo12b_e2_devall",
+      "h2_mononemo12b_e2_pholdout_v2_60"
+    ],
+    "aya-expanse:8b": [
+      "n7_monoaya8b_e2_devall",
+      "h2_monogemma3n_e2_pholdout_v2_60"
+    ]
+  }
+}

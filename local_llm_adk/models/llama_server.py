@@ -321,6 +321,15 @@ class LlamaServerLlm(BaseLocalLlm):
     presence_penalty: float = 0.3
     frequency_penalty: float = 0.3
     strip_adk_identity: bool = True
+    logprobs: bool = False
+    top_logprobs: Optional[int] = None
+    grammar: Optional[str] = None
+    last_uspace: Optional[Dict[str, Any]] = None
+    last_cache_n: int = 0
+    # Optional U-Space guard `(text_so_far, logprob_entries) -> Optional[str]`. When set, the request is
+    # streamed with logprobs and stopped as soon as the guard returns a reason (uncertainty, external need).
+    uspace_stream_guard: Optional[Any] = None
+    last_early_stop: Optional[str] = None
 
     @classmethod
     def supported_models(cls) -> list[str]:
@@ -503,6 +512,7 @@ class LlamaServerLlm(BaseLocalLlm):
             port=self.port,
             presence_penalty=self.presence_penalty,
             frequency_penalty=self.frequency_penalty,
+            grammar=self.grammar,
         )
         return {
             "response": res.get("response", ""),
@@ -561,7 +571,27 @@ class LlamaServerLlm(BaseLocalLlm):
                 tool_choice if (active_tools is not None and tool_choice is not None) else None
             )
 
-            if stream:
+            if self.uspace_stream_guard is not None and not stream and active_tools is None:
+                # U-Space guarded generation: streamed internally with logprobs so that the guard can stop
+                # the decoding early; the ADK caller still receives a single final response.
+                res = await asyncio.to_thread(
+                    query_llama_server,
+                    model=self.clean_model_name,
+                    messages=messages,
+                    temp=temperature,
+                    max_tokens=max_tokens,
+                    stream=True,
+                    host=self.host,
+                    port=self.port,
+                    tools=None,
+                    logprobs=True,
+                    top_logprobs=int(self.top_logprobs or 20),
+                    presence_penalty=self.presence_penalty,
+                    frequency_penalty=self.frequency_penalty,
+                    grammar=self.grammar,
+                    stop_check=self.uspace_stream_guard,
+                )
+            elif stream:
                 loop = asyncio.get_running_loop()
                 chunk_queue: asyncio.Queue[Optional[str]] = asyncio.Queue()
 
@@ -582,8 +612,11 @@ class LlamaServerLlm(BaseLocalLlm):
                             port=self.port,
                             tools=active_tools,
                             tool_choice=active_tool_choice,
+                            logprobs=self.logprobs,
+                            top_logprobs=self.top_logprobs,
                             presence_penalty=self.presence_penalty,
                             frequency_penalty=self.frequency_penalty,
+                            grammar=self.grammar if active_tools is None else None,
                         )
                     finally:
                         loop.call_soon_threadsafe(chunk_queue.put_nowait, None)
@@ -613,8 +646,11 @@ class LlamaServerLlm(BaseLocalLlm):
                     port=self.port,
                     tools=active_tools,
                     tool_choice=active_tool_choice,
+                    logprobs=self.logprobs,
+                    top_logprobs=self.top_logprobs,
                     presence_penalty=self.presence_penalty,
                     frequency_penalty=self.frequency_penalty,
+                    grammar=self.grammar if active_tools is None else None,
                 )
 
             # Automatic fallback if native tools caused a backend fallback (e.g. template error)
@@ -631,13 +667,19 @@ class LlamaServerLlm(BaseLocalLlm):
                     host=self.host,
                     port=self.port,
                     tools=None,
+                    logprobs=self.logprobs,
+                    top_logprobs=self.top_logprobs,
                     presence_penalty=self.presence_penalty,
                     frequency_penalty=self.frequency_penalty,
+                    grammar=self.grammar,
                 )
 
             elapsed_s = time.perf_counter() - t0
             raw_resp = res.get("raw_response") or res.get("response") or ""
             clean_text = sanitize_thinking_output(raw_resp).get("clean_text", raw_resp).strip()
+            self.last_uspace = res.get("uspace")
+            self.last_early_stop = res.get("early_stop_reason")
+            self.last_cache_n = int(res.get("cache_n", 0) or 0)
 
             # Parse tool calls (either structured OpenAI `tool_calls` or inline JSON tool calls)
             parts_out: List[types.Part] = []
@@ -713,5 +755,8 @@ class LlamaServerLlm(BaseLocalLlm):
                     "model": res.get("model", self.clean_model_name),
                     "backend_fallback": bool(res.get("backend_fallback")),
                     "finish_reason": res.get("finish_reason"),
+                    "uspace": res.get("uspace"),
+                    "early_stop_reason": res.get("early_stop_reason"),
+                    "eval_count": c_tokens,
                 },
             )

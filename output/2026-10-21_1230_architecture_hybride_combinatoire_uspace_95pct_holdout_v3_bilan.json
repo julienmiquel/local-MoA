@@ -1,0 +1,215 @@
+{
+  "generated_at": "2026-10-21 12:30",
+  "hypothesis_id": "H-20261021-02",
+  "architecture_tag": "topo_uspace_combinatorial_hybrid",
+  "architecture_class": "local_llm_adk.architectures.uspace_combinatorial_hybrid_moa.USpaceCombinatorialHybridMoA",
+  "config_path": "local_llm_adk/architectures/configs/topo_uspace_combinatorial_hybrid.json",
+  "scientific_rigor_gates": {
+    "G1_leak_scan": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "verdict": "PASS"
+    },
+    "G2_strict_native_models": {
+      "backend_fallbacks": 0,
+      "substitutions": 0,
+      "verdict": "PASS"
+    },
+    "G3_holdout_v3_prepared": {
+      "dataset_path": "data/perturbed/alpaca_perturbed_v3_holdout.json",
+      "n_items": 239,
+      "rejected": 0,
+      "sim_orig": 0.315,
+      "sim_v1": 0.254,
+      "sim_v2": 0.308,
+      "verdict": "PASS"
+    },
+    "G4_perturbation_probe": {
+      "probe_path": "output/leak_probe/2026-10-21_1123_topo_uspace_combinatorial_hybrid.json",
+      "twins_pass_rate": 0.92,
+      "echo_count": 0,
+      "verdict": "CLEAN"
+    }
+  },
+  "suites": {
+    "pholdout_v2_60": {
+      "run_id": "h2_uspace_combinatorial_hybrid_pholdout_v2_60",
+      "baseline_run_id": "h2_monogemma4_e2_pholdout_v2_60",
+      "n": 60,
+      "quality_itt": 96.217,
+      "baseline_quality_itt": 92.083,
+      "delta_quality": 4.13,
+      "delta_quality_ci95": [
+        1.58,
+        7.23
+      ],
+      "objective_cat_itt": 86.498,
+      "baseline_objective_cat_itt": 83.81,
+      "delta_objective": 2.69,
+      "delta_objective_ci95": [
+        0.18,
+        5.7
+      ],
+      "p_value": 0.0205,
+      "wins_ties_losses": "11/49/0",
+      "failure_rate_pct": 0.0,
+      "latency_mean_s": 17.224,
+      "llm_calls_mean": 1.25,
+      "per_category_quality": {
+        "FAST_GENERAL": 96.174,
+        "CODE": 96.533,
+        "RESEARCH": 95.353,
+        "LONG_DOC": 98.4
+      },
+      "decision": "ADOPT"
+    },
+    "pholdout_v3_60": {
+      "run_id": "h3_uspace_combinatorial_hybrid_pholdout_v3_60",
+      "baseline_run_id": "h3_monogemma4_e2_pholdout_v3_60",
+      "n": 60,
+      "quality_itt": 94.6,
+      "baseline_quality_itt": 91.15,
+      "delta_quality": 3.45,
+      "delta_quality_ci95": [
+        0.92,
+        6.23
+      ],
+      "objective_cat_itt": 87.15,
+      "baseline_objective_cat_itt": 84.26,
+      "delta_objective": 2.89,
+      "delta_objective_ci95": [
+        0.32,
+        5.62
+      ],
+      "p_value": 0.0112,
+      "wins_ties_losses": "9/50/1",
+      "failure_rate_pct": 1.67,
+      "latency_mean_s": 14.364,
+      "llm_calls_mean": 1.183,
+      "per_category_quality": {
+        "FAST_GENERAL": 96.625,
+        "CODE": 96.231,
+        "RESEARCH": 95.625,
+        "LONG_DOC": 83.429
+      },
+      "decision": "ADOPT"
+    },
+    "dev_all": {
+      "run_id": "n7_uspace_combinatorial_hybrid_devall",
+      "baseline_run_id": "n7_monogemma4_e2_devall",
+      "n": 566,
+      "quality_itt": 94.661,
+      "baseline_quality_itt": 93.226,
+      "delta_quality": 1.44,
+      "delta_quality_ci95": [
+        0.9,
+        2.04
+      ],
+      "objective_cat_itt": 83.062,
+      "baseline_objective_cat_itt": 82.45,
+      "delta_objective": 0.61,
+      "delta_objective_ci95": [
+        0.14,
+        1.13
+      ],
+      "p_value": 0.0047,
+      "wins_ties_losses": "45/519/2",
+      "latency_mean_s": 11.441,
+      "llm_calls_mean": 1.118,
+      "per_category_quality": {
+        "FAST_GENERAL": 94.483,
+        "CODE": 93.328,
+        "RESEARCH": 95.99,
+        "LONG_DOC": 97.0
+      },
+      "decision": "ADOPT (4/4 categories won)"
+    },
+    "dev92": {
+      "run_id": "n7_uspace_combinatorial_hybrid_dev92",
+      "baseline_run_id": "unified_7b_e2_router_dev92",
+      "n": 92,
+      "quality_itt": 95.37,
+      "baseline_quality_itt": 77.7,
+      "delta_quality": 17.67,
+      "objective_cat_itt": 81.663,
+      "p_value": 0.0002,
+      "wins_ties_losses": "73/16/3",
+      "latency_mean_s": 13.913,
+      "per_category_quality": {
+        "FAST_GENERAL": 94.593,
+        "CODE": 97.455,
+        "RESEARCH": 96.632,
+        "LONG_DOC": 95.0
+      },
+      "decision": "ADOPT"
+    },
+    "dev42": {
+      "run_id": "n7_uspace_combinatorial_hybrid_dev42",
+      "baseline_run_id": "unified_7b_e2_router_dev42",
+      "n": 42,
+      "quality_itt": 94.857,
+      "baseline_quality_itt": 77.52,
+      "delta_quality": 17.33,
+      "objective_cat_itt": 85.747,
+      "p_value": 0.0005,
+      "wins_ties_losses": "32/8/2",
+      "latency_mean_s": 10.802,
+      "per_category_quality": {
+        "FAST_GENERAL": 96.48,
+        "CODE": 89.0,
+        "RESEARCH": 94.9
+      },
+      "decision": "ADOPT"
+    },
+    "smoke5": {
+      "run_id": "n7_uspace_combinatorial_hybrid_smoke5",
+      "baseline_run_id": "uspace_gemma4_v5_smoke5",
+      "n": 5,
+      "quality_itt": 97.6,
+      "baseline_quality_itt": 92.8,
+      "delta_quality": 4.8,
+      "objective_cat_itt": 92.838,
+      "p_value": 0.0225,
+      "wins_ties_losses": "4/1/0",
+      "latency_mean_s": 9.133,
+      "decision": "ADOPT"
+    },
+    "pdev42": {
+      "run_id": "n7_uspace_combinatorial_hybrid_pdev42",
+      "n": 42,
+      "quality_itt": 92.405,
+      "objective_cat_itt": 87.448,
+      "latency_mean_s": 7.253
+    },
+    "longform5": {
+      "run_id": "n7_uspace_combinatorial_hybrid_longform5",
+      "baseline_run_id": "uspace_gemma4_v5_longform5",
+      "n": 5,
+      "quality_itt": 70.0,
+      "baseline_quality_itt": 36.0,
+      "delta_quality": 34.0,
+      "objective_cat_itt": 67.549,
+      "p_value": 0.0002,
+      "wins_ties_losses": "4/1/0",
+      "latency_mean_s": 49.012,
+      "decision": "ADOPT"
+    },
+    "deepswe16": {
+      "run_id": "n7_uspace_combinatorial_hybrid_deepswe16",
+      "baseline_run_id": "uspace_gemma4_v5_deepswe16",
+      "n": 16,
+      "quality_itt": 69.562,
+      "baseline_quality_itt": 28.81,
+      "delta_quality": 40.75,
+      "code_quality_itt": 73.786,
+      "objective_cat_itt": 57.645,
+      "p_value": 0.0002,
+      "wins_ties_losses": "14/2/0",
+      "latency_mean_s": 43.94,
+      "decision": "ADOPT"
+    }
+  }
+}

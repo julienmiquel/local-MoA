@@ -21,7 +21,19 @@ from typing import Any, Callable, Dict, List, Optional, Set
 logger = logging.getLogger("llama_server_manager")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LLAMA_SERVER_BIN = os.path.join(BASE_DIR, "llama.cpp", "build", "bin", "llama-server")
+LLAMA_SERVER_CPP_BIN = os.path.join(BASE_DIR, "llama.cpp", "build", "bin", "llama-server")
+LLAMA_SERVER_RUST_BIN = os.path.join(BASE_DIR, "rust_llama_server", "target", "release", "llama-server-rs")
+LLAMA_SERVER_BIN = LLAMA_SERVER_CPP_BIN
+
+
+def get_llama_server_bin() -> str:
+    """Returns the active server binary path (llamaserver.cpp or llamaserver.rust)."""
+    engine = os.environ.get("LLAMA_SERVER_ENGINE", "cpp").strip().lower()
+    if engine in ("rust", "rs", "llamaserver.rust", "llama-server-rs"):
+        return LLAMA_SERVER_RUST_BIN
+    return LLAMA_SERVER_CPP_BIN
+
+
 MODELS_GGUF_DIR = os.path.join(BASE_DIR, "models", "gguf")
 DEFAULT_PORT = int(os.environ.get("LLAMA_SERVER_PORT", "8088"))
 DEFAULT_HOST = os.environ.get("LLAMA_SERVER_HOST", "127.0.0.1")
@@ -33,7 +45,17 @@ MODEL_ID_MAP = {
     "qwen2.5:7b-instruct": "qwen2.5_7b",
     "qwen2.5-coder:1.5b": "qwen2.5-coder_1.5b",
     "qwen2.5-coder:1.5b-instruct-q8_0": "qwen2.5-coder_1.5b-q8_0",
+    "qwen2.5-coder:7b": "qwen2.5-coder_7b",
     "llama3.2:1b": "llama3.2_1b",
+    "llama3.2:3b": "llama3.2_3b",
+    "llama3.1:8b": "llama3.1_8b",
+    "mistral:7b": "mistral_7b",
+    "phi4-mini": "phi4-mini",
+    "phi4-mini:latest": "phi4-mini",
+    "phi4-mini:3.8b": "phi4-mini",
+    "gemma3:4b": "gemma3_4b",
+    "deepseek-r1:7b": "deepseek-r1_7b",
+    "deepseek-r1:8b": "deepseek-r1_8b",
     "smollm2:1.7b": "smollm2_1.7b",
     "deepseek-r1:1.5b": "deepseek-r1_1.5b",
     # Petits modèles ajoutés le 2026-10-04 (étude de co-défaillance < 3B) : blobs Ollama liés dans models/gguf.
@@ -45,10 +67,22 @@ MODEL_ID_MAP = {
     "gemma3n": "gemma3n_e4b",
     "gemma3n:e4b": "gemma3n_e4b",
     "gemma": "gemma3n_e4b",
+    "gemma4:26b-a4b": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
+    "gemma4": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
+    "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
     "qwen3.6:35b-a3b-q4_K_M": "qwen3.6_35b-a3b-q4_K_M",
     "qwen3.8:27b-q4_K_M": "qwen3.8_27b-q4_K_M",
     "qwen3.8:27b": "qwen3.8_27b-q4_K_M",
     "qwen3.8": "qwen3.8_27b-q4_K_M",
+    # Nuit 6-ter : 5 modèles d'horizons variés (Mistral-Nemo, Cohere Aya, IBM Granite, TII Falcon, LG EXAONE)
+    "mistral-nemo:12b": "mistral-nemo_12b",
+    "mistral-nemo:latest": "mistral-nemo_12b",
+    "aya-expanse:8b": "aya-expanse_8b",
+    "granite3.3:8b": "granite3.3_8b",
+    "falcon3:10b": "falcon3_10b",
+    "falcon3:7b": "falcon3_7b",
+    "exaone3.5:7.8b": "exaone3.5_7.8b",
+    "olmo2:7b": "olmo2_7b",
 }
 
 
@@ -107,7 +141,10 @@ def ollama_installed_models(ttl_s: float = 60.0) -> Optional[Set[str]]:
 
 
 def _family(name: str) -> str:
-    return name.split(":")[0].split("_")[0].strip().lower()
+    low = name.strip().lower()
+    if "gemma-4" in low or "gemma4" in low:
+        return "gemma4"
+    return low.split(":")[0].split("_")[0].strip()
 
 
 def resolve_model(requested_model: str) -> Dict[str, Any]:
@@ -125,7 +162,14 @@ def resolve_model(requested_model: str) -> Dict[str, Any]:
             status = "default"
         else:
             status = "fuzzy"
-    gguf_present = os.path.exists(os.path.join(MODELS_GGUF_DIR, f"{gid}.gguf"))
+    gguf_present = os.path.exists(os.path.join(MODELS_GGUF_DIR, f"{gid}.gguf")) or (
+        gid == "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"
+        and os.path.exists(
+            os.path.expanduser(
+                "~/.cache/huggingface/hub/models--unsloth--gemma-4-26B-A4B-it-GGUF"
+            )
+        )
+    )
     return {"requested": m, "gguf_id": gid, "status": status, "gguf_present": gguf_present}
 
 
@@ -167,12 +211,16 @@ def enforce_model_available(requested_model: str) -> Dict[str, Any]:
 
 
 def sanitize_thinking_output(text: str) -> Dict[str, Any]:
-    """Separates internal thought trace (<think>...</think> or <thought>...</thought>) without regex."""
+    """Separates internal thought trace (<think>...</think>, <thought>...</thought>, <|channel>thought...<channel|>) without regex."""
     has_thinking = False
     reasoning_traces = []
     clean_text = text
 
-    for open_tag, close_tag in [("<think>", "</think>"), ("<thought>", "</thought>")]:
+    for open_tag, close_tag in [
+        ("<think>", "</think>"),
+        ("<thought>", "</thought>"),
+        ("<|channel>thought", "<channel|>"),
+    ]:
         while open_tag in clean_text:
             start_idx = clean_text.find(open_tag)
             end_idx = clean_text.find(close_tag, start_idx + len(open_tag))
@@ -205,8 +253,42 @@ class LlamaServerManager:
     """Manages background llama-server process lifecycle and routing."""
 
     _process: Optional[subprocess.Popen] = None
+    _caffeinate_proc: Optional[subprocess.Popen] = None
     _log_file: Optional[Any] = None
     _is_running: bool = False
+    _env_optimized: bool = False
+    _optimized_models: set = set()
+
+    @classmethod
+    def apply_darwin_high_qos(cls) -> None:
+        """Applies Darwin Tier-0 QoS (taskpolicy -B -t 0 -l 0) and caffeinate to all llama-server / llama-server-rs processes."""
+        try:
+            pids: List[int] = []
+            for proc_name in ("llama-server", "llama-server-rs"):
+                res = subprocess.run(
+                    ["pgrep", "-x", proc_name],
+                    capture_output=True,
+                    text=True,
+                )
+                pids.extend(int(p) for p in res.stdout.strip().split() if p.isdigit())
+            for pid in pids:
+                subprocess.run(
+                    ["/usr/sbin/taskpolicy", "-B", "-t", "0", "-l", "0", "-p", str(pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            if pids and (cls._caffeinate_proc is None or cls._caffeinate_proc.poll() is not None):
+                # Tie caffeinate assertion to the main llama-server router PID so it auto-exits when server stops
+                router_pid = cls._process.pid if (cls._process and cls._process.poll() is None) else min(pids)
+                cls._caffeinate_proc = subprocess.Popen(
+                    ["/usr/bin/caffeinate", "-i", "-w", str(router_pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    close_fds=True,
+                )
+        except Exception as e:
+            logger.debug(f"apply_darwin_high_qos skipped: {e}")
 
     @classmethod
     def resolve_model_id(cls, requested_model: str, _record: bool = True) -> str:
@@ -227,6 +309,8 @@ class LlamaServerManager:
         clean = m.replace(":", "_").replace("/", "_")
         if clean.endswith(".gguf"):
             clean = clean[:-5]
+        if os.path.exists(os.path.join(MODELS_GGUF_DIR, f"{clean}.gguf")):
+            return clean
 
         # Fuzzy heuristic matching
         clean_lower = clean.lower()
@@ -244,11 +328,13 @@ class LlamaServerManager:
             return "smollm2_1.7b"
         if "r1" in clean_lower or "deepseek" in clean_lower:
             return "deepseek-r1_1.5b"
+        if "gemma4" in clean_lower or "gemma-4" in clean_lower or "gemma_4" in clean_lower:
+            return "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"
         if "gemma" in clean_lower:
             return "gemma3n_e4b"
 
         # Default fallback to 3B model
-        valid_models = {"qwen2.5_0.5b", "qwen2.5_3b", "llama3.2_1b", "smollm2_1.7b", "deepseek-r1_1.5b", "qwen3.6_35b-a3b-q4_K_M", "qwen3.8_27b-q4_K_M", "gemma3n_e4b"}
+        valid_models = {"qwen2.5_0.5b", "qwen2.5_3b", "llama3.2_1b", "smollm2_1.7b", "deepseek-r1_1.5b", "qwen3.6_35b-a3b-q4_K_M", "qwen3.8_27b-q4_K_M", "gemma3n_e4b", "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"}
         return clean if clean in valid_models else "qwen2.5_3b"
 
     @classmethod
@@ -273,10 +359,14 @@ class LlamaServerManager:
         """Ensures that native llama-server is active and healthy on the target port."""
         if cls.check_health(host, port):
             cls._is_running = True
+            if not cls._env_optimized:
+                cls.apply_darwin_high_qos()
+                cls._env_optimized = True
             return True
 
-        if not os.path.exists(LLAMA_SERVER_BIN):
-            raise FileNotFoundError(f"llama-server binary not found at: {LLAMA_SERVER_BIN}")
+        active_bin = get_llama_server_bin()
+        if not os.path.exists(active_bin):
+            raise FileNotFoundError(f"llama-server binary not found at: {active_bin}")
 
         if not os.path.exists(MODELS_GGUF_DIR):
             raise FileNotFoundError(f"GGUF models directory not found at: {MODELS_GGUF_DIR}")
@@ -286,24 +376,67 @@ class LlamaServerManager:
             m_id = cls.resolve_model_id(default_model)
             default_m = os.path.join(MODELS_GGUF_DIR, f"{m_id}.gguf")
 
+        # Leave 2 P-cores of headroom on Apple M4 Pro (8 threads out of 10 P-cores) so background
+        # processes (CrowdStrike, transcriber, kernel) never push a llama-server thread onto an E-core.
+        n_threads = str(int(os.environ.get("LLAMA_THREADS", "8")))
+        # Slots par modèle (batching continu des requêtes simultanées) ; 1 par défaut (comportement historique).
+        n_parallel = str(max(1, int(os.environ.get("LLAMA_PARALLEL", "1"))))
+        eff_ctx_size = int(os.environ.get("LLAMA_CTX_SIZE", str(ctx_size)))
         cmd = [
-            LLAMA_SERVER_BIN,
+            active_bin,
             "--models-dir", MODELS_GGUF_DIR,
             "--port", str(port),
             "--host", host,
             "-ngl", "99",
-            "-c", str(ctx_size),
-            "-np", "1",
-            "-t", "10",
+            "-c", str(eff_ctx_size),
+            "-np", n_parallel,
+            "-t", n_threads,
+            "-tb", n_threads,
             "-fa", "on",
             "-ctk", "q8_0",
             "-ctv", "q8_0",
             "--models-max", str(max_models),
         ]
+        # Cache de prompts en RAM (MiB ; 0 = désactivé) : défaut du moteur si non défini
+        # (llama-server C++ : 8192 MiB ; llamaserver.rust v4 : 2048 MiB).
+        cache_ram = os.environ.get("LLAMA_CACHE_RAM", "").strip()
+        if cache_ram:
+            cmd.extend(["--cache-ram", str(int(cache_ram))])
         if os.environ.get("LLAMA_SERVER_JINJA", "1").strip().lower() not in ("0", "false", "no", "off"):
             cmd.append("--jinja")
-        if os.environ.get("LLAMA_SPEC_DEFAULT", "0").strip() in ("1", "true", "yes", "on"):
-            cmd.append("--spec-default")
+        spec_type = os.environ.get("LLAMA_SPEC_TYPE", "").strip()
+        if spec_type:
+            cmd.extend(["--spec-type", spec_type])
+        elif os.environ.get("LLAMA_SPEC_DEFAULT", "0").strip() in ("1", "true", "yes", "on"):
+            cmd.extend(["--spec-type", "ngram-simple"])
+        # Décodage spéculatif n-gram : taille du n-gramme cherché / longueur max du draft
+        # (options communes à llama-server C++ et llamaserver.rust v5 ; défauts llama.cpp : 12 / 48).
+        spec_size_n = os.environ.get("LLAMA_SPEC_NGRAM_SIZE_N", "").strip()
+        if spec_size_n:
+            cmd.extend(["--spec-ngram-simple-size-n", str(int(spec_size_n))])
+        spec_size_m = os.environ.get("LLAMA_SPEC_NGRAM_SIZE_M", "").strip()
+        if spec_size_m:
+            cmd.extend(["--spec-ngram-simple-size-m", str(int(spec_size_m))])
+        spec_mod_n = os.environ.get("LLAMA_SPEC_NGRAM_MOD_N_MATCH", "").strip()
+        if spec_mod_n:
+            cmd.extend(["--spec-ngram-mod-n-match", str(int(spec_mod_n))])
+        spec_mod_min = os.environ.get("LLAMA_SPEC_NGRAM_MOD_N_MIN", "").strip()
+        if spec_mod_min:
+            cmd.extend(["--spec-ngram-mod-n-min", str(int(spec_mod_min))])
+        spec_mod_max = os.environ.get("LLAMA_SPEC_NGRAM_MOD_N_MAX", "").strip()
+        if spec_mod_max:
+            cmd.extend(["--spec-ngram-mod-n-max", str(int(spec_mod_max))])
+        draft_max = os.environ.get("LLAMA_DRAFT_MAX", "").strip()
+        if draft_max:
+            cmd.extend(["--draft-max", str(int(draft_max))])
+        draft_min = os.environ.get("LLAMA_DRAFT_MIN", "").strip()
+        if draft_min:
+            cmd.extend(["--draft-min", str(int(draft_min))])
+        # Budget mémoire global (poids + KV + caches de prompts + checkpoints), llamaserver.rust uniquement :
+        # le serveur C++ refuse les options inconnues.
+        mem_budget = os.environ.get("LLAMA_MEM_BUDGET_MIB", "").strip()
+        if mem_budget and active_bin == LLAMA_SERVER_RUST_BIN:
+            cmd.extend(["--mem-budget-mib", str(int(mem_budget))])
         default_preset = os.path.join(BASE_DIR, "local_llm_adk", "configs", "llama_models_preset.ini")
         preset_file = os.environ.get("LLAMA_MODELS_PRESET", default_preset).strip()
         if preset_file and os.path.exists(preset_file):
@@ -342,6 +475,9 @@ class LlamaServerManager:
         while time.time() - t_start < 35.0:
             time.sleep(0.4)
             if cls.check_health(host, port):
+                cls.apply_darwin_high_qos()
+                cls._env_optimized = True
+                cls._optimized_models.clear()
                 logger.info(f"llama-server ready on http://{host}:{port} in {time.time()-t_start:.2f}s")
                 cls._is_running = True
                 return True
@@ -354,6 +490,12 @@ class LlamaServerManager:
     @classmethod
     def stop_server(cls) -> None:
         """Gracefully stops any managed llama-server subprocess and releases all GPU/RAM memory."""
+        if cls._caffeinate_proc is not None:
+            try:
+                cls._caffeinate_proc.terminate()
+            except Exception:
+                pass
+            cls._caffeinate_proc = None
         if cls._process is not None:
             try:
                 cls._process.terminate()
@@ -371,18 +513,21 @@ class LlamaServerManager:
                 pass
             cls._log_file = None
 
-        # Ensure all router and child llama-server instances are terminated cleanly (exact binary match)
-        try:
-            subprocess.run(["pkill", "-TERM", "-x", "llama-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            for _ in range(15):
-                r = subprocess.run(["pgrep", "-x", "llama-server"], capture_output=True, text=True)
-                if not r.stdout.strip():
-                    break
-                time.sleep(0.2)
-            subprocess.run(["pkill", "-KILL", "-x", "llama-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception:
-            pass
+        # Ensure all router and child llama-server / llama-server-rs instances are terminated cleanly
+        for bin_name in ("llama-server", "llama-server-rs"):
+            try:
+                subprocess.run(["pkill", "-TERM", "-x", bin_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                for _ in range(15):
+                    r = subprocess.run(["pgrep", "-x", bin_name], capture_output=True, text=True)
+                    if not r.stdout.strip():
+                        break
+                    time.sleep(0.2)
+                subprocess.run(["pkill", "-KILL", "-x", bin_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
         cls._is_running = False
+        cls._env_optimized = False
+        cls._optimized_models.clear()
 
     @classmethod
     def fresh_restart_server(
@@ -404,6 +549,36 @@ class LlamaServerManager:
         )
 
 
+def _compute_uspace_dict(
+    logprobs_payload: Any,
+    model_id: str,
+    response_text: str,
+    prompt: str,
+    messages: Optional[List[Dict[str, Any]]],
+    finish_reason: Optional[str],
+) -> Optional[Dict[str, Any]]:
+    """Single-pass U-Space signals of one generation (shared by the batch and streaming paths)."""
+    try:
+        from local_llm_adk.inference.uspace_signals import compute_uspace_signals
+
+        user_prompt_txt = prompt
+        if not user_prompt_txt and messages:
+            for m in reversed(messages):
+                if m.get("role") == "user" and isinstance(m.get("content"), str):
+                    user_prompt_txt = m["content"]
+                    break
+        return compute_uspace_signals(
+            logprobs_payload,
+            model=model_id,
+            response_text=response_text,
+            prompt_text=user_prompt_txt,
+            finish_reason=finish_reason,
+        ).to_dict()
+    except Exception as uspace_err:
+        logger.debug(f"U-Space signal extraction skipped: {uspace_err}")
+        return None
+
+
 def query_llama_server(
     model: str,
     prompt: str = "",
@@ -421,6 +596,8 @@ def query_llama_server(
     top_logprobs: Optional[int] = None,
     presence_penalty: Optional[float] = None,
     frequency_penalty: Optional[float] = None,
+    grammar: Optional[str] = None,
+    stop_check: Optional[Callable[[str, List[Dict[str, Any]]], Optional[str]]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a prompt against native llama-server using the OpenAI-compatible chat API.
@@ -438,7 +615,7 @@ def query_llama_server(
         if prompt:
             chat_messages.append({"role": "user", "content": prompt})
 
-    default_pen = 0.0 if (logprobs and max_tokens <= 2) else 0.3
+    default_pen = 0.0 if ( (logprobs and max_tokens <= 2) or grammar is not None ) else 0.3
     payload: Dict[str, Any] = {
         "model": active_model_id,
         "messages": chat_messages,
@@ -449,6 +626,8 @@ def query_llama_server(
         "presence_penalty": default_pen if presence_penalty is None else presence_penalty,
         "frequency_penalty": default_pen if frequency_penalty is None else frequency_penalty,
     }
+    if grammar:
+        payload["grammar"] = grammar
     if tools:
         payload["tools"] = tools
     if tool_choice is not None:
@@ -478,6 +657,8 @@ def query_llama_server(
                 finish_reason: Optional[str] = None
                 ttft: Optional[float] = None
                 final_meta: Dict[str, Any] = {}
+                stream_lp_entries: List[Dict[str, Any]] = []
+                early_stop_reason: Optional[str] = None
 
                 with urllib.request.urlopen(req, timeout=360.0) as resp:
                     for line in resp:
@@ -503,6 +684,9 @@ def query_llama_server(
                             collected_chunks.append(delta_content)
                             if on_chunk:
                                 on_chunk(delta_content)
+                        chunk_lp = c0.get("logprobs")
+                        if isinstance(chunk_lp, dict) and isinstance(chunk_lp.get("content"), list):
+                            stream_lp_entries.extend(chunk_lp["content"])
                         for tc_delta in delta.get("tool_calls") or []:
                             if not isinstance(tc_delta, dict):
                                 continue
@@ -526,6 +710,18 @@ def query_llama_server(
                             final_meta["timings"] = chunk_obj["timings"]
                         if chunk_obj.get("usage"):
                             final_meta["usage"] = chunk_obj["usage"]
+                        # U-Space early stop: leaving the `with` block closes the connection, which makes
+                        # llama-server cancel the remaining decoding of this request.
+                        if stop_check is not None and (delta_content or chunk_lp) and not finish_reason:
+                            try:
+                                stop_reason = stop_check("".join(collected_chunks), stream_lp_entries)
+                            except Exception as stop_err:
+                                logger.debug(f"U-Space stop_check failed: {stop_err}")
+                                stop_reason = None
+                            if stop_reason:
+                                early_stop_reason = str(stop_reason)
+                                finish_reason = "uspace_early_stop"
+                                break
 
                 dur = time.perf_counter() - t0
                 resp_txt = "".join(collected_chunks)
@@ -534,21 +730,45 @@ def query_llama_server(
 
                 timings = final_meta.get("timings", {})
                 usage = final_meta.get("usage", {})
-                eval_count = usage.get("completion_tokens", len(resp_txt.split()))
+                if usage.get("completion_tokens") is not None:
+                    eval_count = usage.get("completion_tokens")
+                elif timings.get("predicted_n") is not None:
+                    eval_count = timings.get("predicted_n")
+                elif stream_lp_entries:
+                    eval_count = len(stream_lp_entries)
+                else:
+                    eval_count = len(resp_txt.split())
                 tps = timings.get("predicted_per_second", (eval_count / max(0.001, dur)))
                 prompt_eval_dur_ms = timings.get("prompt_ms", 0.0)
                 prompt_eval_count = timings.get("prompt_n", usage.get("prompt_tokens", 0))
-                cache_hit = timings.get("cache_n", 0) > 0 or usage.get("prompt_tokens_details", {}).get("cached_tokens", 0) > 0
+                cache_n = int(timings.get("cache_n", usage.get("prompt_tokens_details", {}).get("cached_tokens", 0)) or 0)
+                cache_hit = cache_n > 0
 
                 base_prior = 0.90 if "r1" in active_model_id or "gemma" in active_model_id else 0.85
                 length_bonus = 0.05 if len(sanitized["clean_text"]) > 80 else -0.05
                 confidence = round(min(0.98, max(0.55, base_prior + length_bonus)), 3)
+
+                stream_uspace: Optional[Dict[str, Any]] = None
+                if logprobs and stream_lp_entries:
+                    stream_uspace = _compute_uspace_dict(
+                        {"content": stream_lp_entries},
+                        active_model_id,
+                        sanitized["clean_text"],
+                        prompt,
+                        messages,
+                        finish_reason,
+                    )
+                    if stream_uspace is not None:
+                        confidence = round(min(0.98, max(0.05, float(stream_uspace.get("prediction_quality_score", confidence)))), 3)
 
                 return {
                     "response": sanitized["clean_text"],
                     "raw_response": resp_txt,
                     "reasoning_trace": sanitized["reasoning_trace"],
                     "tool_calls": tool_calls_list,
+                    "logprobs": {"content": stream_lp_entries} if stream_lp_entries else None,
+                    "uspace": stream_uspace,
+                    "early_stop_reason": early_stop_reason,
                     "finish_reason": finish_reason,
                     "wall_time_s": dur,
                     "ttft_s": round(ttft or dur, 4),
@@ -557,14 +777,19 @@ def query_llama_server(
                     "confidence": confidence,
                     "logprob_weight": round(math.log(confidence / max(0.01, 1.0 - confidence)), 3),
                     "cache_hit": cache_hit,
+                    "cache_n": cache_n,
                     "prompt_eval_duration_ms": round(prompt_eval_dur_ms, 2),
                     "prompt_eval_count": prompt_eval_count,
                     "eval_count": eval_count,
                     "backend_fallback": False,
                 }
 
+
             with urllib.request.urlopen(req, timeout=360.0) as resp:
                 dur = time.perf_counter() - t0
+                if active_model_id not in LlamaServerManager._optimized_models:
+                    LlamaServerManager._optimized_models.add(active_model_id)
+                    LlamaServerManager.apply_darwin_high_qos()
                 data = json.loads(resp.read().decode("utf-8", errors="replace"))
                 choices = data.get("choices", [{}])
                 c0 = choices[0] if choices else {}
@@ -587,16 +812,45 @@ def query_llama_server(
 
                 timings = data.get("timings", {})
                 usage = data.get("usage", {})
+                rust_eng = data.get("rust_engine") or {}
+                rust_spec = (rust_eng.get("spec") or {}) if isinstance(rust_eng, dict) else {}
+                spec_drafted = int(
+                    rust_spec.get("drafted")
+                    if "drafted" in rust_spec
+                    else (timings.get("draft_n") or 0)
+                )
+                spec_accepted = int(
+                    rust_spec.get("accepted")
+                    if "accepted" in rust_spec
+                    else (timings.get("draft_n_accepted") or 0)
+                )
+                spec_steps = int(rust_spec.get("steps") or 0)
+                decode_steps = int(rust_spec.get("decode_steps") or 0)
+                spec_type_used = str(rust_spec.get("type") or "")
                 eval_count = usage.get("completion_tokens", len(resp_txt.split()))
                 tps = timings.get("predicted_per_second", (eval_count / max(0.001, dur)))
                 prompt_eval_dur_ms = timings.get("prompt_ms", 0.0)
                 prompt_eval_count = timings.get("prompt_n", usage.get("prompt_tokens", 0))
-                cache_hit = timings.get("cache_n", 0) > 0 or usage.get("prompt_tokens_details", {}).get("cached_tokens", 0) > 0
+                cache_n = int(timings.get("cache_n", usage.get("prompt_tokens_details", {}).get("cached_tokens", 0)) or 0)
+                cache_hit = cache_n > 0
                 ttft_s = round(prompt_eval_dur_ms / 1000.0, 4) if prompt_eval_dur_ms > 0 else round(dur * 0.15, 4)
 
                 base_prior = 0.90 if "r1" in active_model_id or "gemma" in active_model_id else 0.85
                 length_bonus = 0.05 if len(sanitized["clean_text"]) > 80 else -0.05
                 confidence = round(min(0.98, max(0.55, base_prior + length_bonus)), 3)
+
+                uspace_dict: Optional[Dict[str, Any]] = None
+                if choice_logprobs is not None:
+                    uspace_dict = _compute_uspace_dict(
+                        choice_logprobs,
+                        active_model_id,
+                        sanitized["clean_text"],
+                        prompt,
+                        messages,
+                        finish_reason,
+                    )
+                    if uspace_dict is not None:
+                        confidence = round(min(0.98, max(0.05, float(uspace_dict.get("prediction_quality_score", confidence)))), 3)
 
                 return {
                     "response": sanitized["clean_text"],
@@ -604,6 +858,7 @@ def query_llama_server(
                     "reasoning_trace": sanitized["reasoning_trace"],
                     "tool_calls": tool_calls,
                     "logprobs": choice_logprobs,
+                    "uspace": uspace_dict,
                     "finish_reason": finish_reason,
                     "wall_time_s": dur,
                     "ttft_s": ttft_s,
@@ -612,9 +867,15 @@ def query_llama_server(
                     "confidence": confidence,
                     "logprob_weight": round(math.log(confidence / max(0.01, 1.0 - confidence)), 3),
                     "cache_hit": cache_hit,
+                    "cache_n": cache_n,
                     "prompt_eval_duration_ms": round(prompt_eval_dur_ms, 2),
                     "prompt_eval_count": prompt_eval_count,
                     "eval_count": eval_count,
+                    "spec_type": spec_type_used,
+                    "spec_drafted": spec_drafted,
+                    "spec_accepted": spec_accepted,
+                    "spec_steps": spec_steps,
+                    "decode_steps": decode_steps,
                     "backend_fallback": False,
                 }
 

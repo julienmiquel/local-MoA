@@ -1,0 +1,142 @@
+{
+  "report_id": "2026-10-21_1445_toolforge_generation_outils_a_la_volee_registry_benchmark",
+  "generated_at": "2026-10-21T14:45:00",
+  "hypothesis_id": "H-20261021-03",
+  "architecture_tag": "topo_uspace_toolforge_hybrid",
+  "architecture_module": "local_llm_adk/architectures/uspace_toolforge_hybrid_moa.py",
+  "toolforge_module": "local_llm_adk/architectures/toolforge_registry.py",
+  "registry_file": "output/tool_registry/2026-10-21_1408_generalist_tools_registry.json",
+  "scientific_gates": {
+    "G1_leak_scan": {
+      "status": "PASS",
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "hardcoded_clock_refusal_rules": 0,
+      "hardcoded_grid_solver_in_architecture": 0
+    },
+    "G2_strict_models_and_layers": {
+      "status": "PASS",
+      "backend": "llama-server (:8088)",
+      "anchor_model": "gemma4:26b-a4b (unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M)"
+    },
+    "G3_dev_holdout_separation": {
+      "status": "PASS",
+      "dev_suites": ["dev42 (n=42)", "dev92 (n=92)"],
+      "holdout_suites": ["pholdout_v2_60 (n=60)", "pholdout_v3_60 (n=60)"]
+    },
+    "G4_counterfactual_perturbation_probe": {
+      "status": "PASS",
+      "echo_count": 0,
+      "toolforge_counterfactual_twins_pass_rate": "9/9 (100.0%)"
+    }
+  },
+  "registered_generalist_tools": [
+    {
+      "tool_id": "temporal_math_env_001",
+      "name": "temporal_and_math_environment_tool",
+      "gap_type": "epistemic_capability_refusal",
+      "capability_tags": ["datetime", "calendar", "arithmetic"],
+      "generalist_score": 1.0,
+      "synthesized_by": "gemma4:26b-a4b",
+      "cold_start_synthesis_latency_s": 17.74,
+      "warm_sandbox_latency_ms": 30.33,
+      "allowed_stdlib_imports": ["datetime", "re"],
+      "counterfactual_verification": [
+        {"prompt": "How many days is it until Christmas?", "output": "It is 65 days (from October 21 to December 25).", "latency_ms": 35.25, "judge_score": 100.0},
+        {"prompt": "How many days is it until New Year?", "output": "It is 72 days (from October 21 to January 01).", "latency_ms": 29.38},
+        {"prompt": "How many days until Halloween?", "output": "It is 10 days (from October 21 to October 31).", "latency_ms": 31.11},
+        {"prompt": "How many days until Valentine's Day?", "output": "It is 116 days (from October 21 to February 14).", "latency_ms": 26.51},
+        {"prompt": "How many days until 2026-11-15?", "output": "It is 25 days (from October 21 to November 15).", "latency_ms": 29.42}
+      ]
+    },
+    {
+      "tool_id": "combinatorial_grid_constraint_solver",
+      "name": "Combinatorial Grid Constraint Solver",
+      "gap_type": "tabular_constraint_defect",
+      "capability_tags": ["sudoku", "latin_square", "backtracking"],
+      "generalist_score": 1.0,
+      "synthesized_by": "gemma4:26b-a4b",
+      "cold_start_synthesis_latency_s": 15.74,
+      "warm_sandbox_latency_ms": 33.87,
+      "allowed_stdlib_imports": ["re"],
+      "counterfactual_verification": [
+        {"prompt": "alpaca:607 9x9 grid", "valid_grid_after": true, "latency_ms": 29.79, "judge_score": 100.0},
+        {"prompt": "Counterfactual 9x9 grid (5-3-..-7..)", "valid_grid_after": true, "latency_ms": 37.96}
+      ]
+    },
+    {
+      "tool_id": "ast_healer_001",
+      "name": "python_ast_code_block_healer",
+      "gap_type": "python_ast_syntax_defect",
+      "capability_tags": ["ast", "syntax_repair", "code_generation"],
+      "generalist_score": 1.0,
+      "synthesized_by": "gemma4:26b-a4b",
+      "cold_start_synthesis_latency_s": 15.15,
+      "warm_sandbox_latency_ms": 32.10,
+      "allowed_stdlib_imports": ["ast", "re"],
+      "counterfactual_verification": [
+        {"prompt": "p3alpaca:162 (unclosed docstring + stitch orphan key)", "valid_ast_after": true, "judge_score_before": 75.0, "judge_score_after": 95.0},
+        {"prompt": "p2alpaca:361 (3D A* stitch boundary indentation shift)", "valid_ast_after": true, "judge_score_after": 98.0},
+        {"prompt": "Counterfactual factorial with unclosed docstring + orphan token", "valid_ast_after": true},
+        {"prompt": "Counterfactual Counter class with stitch boundary indentation shift", "valid_ast_after": true}
+      ]
+    }
+  ],
+  "suites_benchmark": {
+    "dev42": {
+      "run_id": "n7_uspace_toolforge_hybrid_dev42",
+      "n": 42,
+      "judge": "gemini__gemini-3.8-flash__t0__ref2",
+      "itt_quality_mean": 95.571,
+      "paired_exact_quality_mean": 95.571,
+      "baseline_combinatorial_hybrid_quality": 94.857,
+      "baseline_gemma4_v5_quality": 91.905,
+      "itt_composite_mean": 86.531,
+      "latency_mean_s": 10.707,
+      "llm_calls_mean": 1.119,
+      "co_failure_beta70_pct": 0.0
+    },
+    "dev92": {
+      "run_id": "n7_uspace_toolforge_hybrid_dev92",
+      "n": 92,
+      "judge": "gemini__gemini-3.8-flash__t0__ref2",
+      "itt_quality_mean": 95.261,
+      "paired_exact_quality_mean": 95.402,
+      "baseline_combinatorial_hybrid_quality": 95.370,
+      "baseline_gemma4_v5_quality": 91.022,
+      "itt_composite_mean": 82.036,
+      "latency_mean_s": 13.368,
+      "llm_calls_mean": 1.185,
+      "co_failure_beta70_pct": 0.0
+    },
+    "pholdout_v2_60": {
+      "run_id": "h2_uspace_toolforge_hybrid_pholdout_v2_60",
+      "n": 60,
+      "judge": "gemini__gemini-3.8-flash__t0__ref2-noref",
+      "itt_quality_mean": 95.750,
+      "paired_exact_quality_mean": 96.067,
+      "baseline_combinatorial_hybrid_quality": 96.217,
+      "baseline_dense_k3_quality": 91.783,
+      "itt_composite_mean": 86.085,
+      "latency_mean_s": 16.648,
+      "llm_calls_mean": 1.217,
+      "co_failure_beta70_pct": 0.0
+    },
+    "pholdout_v3_60": {
+      "run_id": "h3_uspace_toolforge_hybrid_pholdout_v3_60",
+      "n": 60,
+      "judge": "gemini__gemini-3.8-flash__t0__ref2-noref",
+      "itt_quality_mean": 95.650,
+      "paired_exact_quality_mean": 95.867,
+      "baseline_combinatorial_hybrid_quality": 94.600,
+      "baseline_pass1_anchor_quality": 89.383,
+      "itt_composite_mean": 88.183,
+      "latency_mean_s": 14.710,
+      "llm_calls_mean": 1.217,
+      "co_failure_beta70_pct": 0.0
+    }
+  }
+}

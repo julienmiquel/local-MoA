@@ -1,0 +1,1584 @@
+{
+  "generated_at": "2026-10-23T01:46:50",
+  "suite": "dev42",
+  "n_items": 42,
+  "judge_signature": "gemini__gemini-3.8-flash__t0__ref2",
+  "sigma_noise_aa": 2.82,
+  "runs": {
+    "base_3b_dev42_a": {
+      "run_id": "base_3b_dev42_a",
+      "group": "Mono-Modèle",
+      "label": "qwen2.5:3b (Réf. A)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 65.98,
+      "obj_cat_itt": 60.0,
+      "obj_unif_itt": 56.61,
+      "lat_mean": 4.72,
+      "lat_p50": 4.18,
+      "lat_p90": 8.1,
+      "words_mean": 279.5,
+      "tokens_mean": 397.8,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 71.88,
+          "obj_cat": 63.41,
+          "lat_mean": 4.15
+        },
+        "CODE": {
+          "n": 7,
+          "q": 66.86,
+          "obj_cat": 64.32,
+          "lat_mean": 5.12
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 50.6,
+          "obj_cat": 48.45,
+          "lat_mean": 5.84
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 54.71,
+        "koala": 56.22,
+        "oasst": 66.5,
+        "selfinstruct": 73.23,
+        "vicuna": 88.33
+      },
+      "vs_base_3b": {
+        "dq": 0.0,
+        "ci_q": [
+          0.0,
+          0.0
+        ],
+        "d_obj": 0.0,
+        "ci_obj": [
+          0.0,
+          0.0
+        ],
+        "p_val": 1.0,
+        "d_lat": 0.0,
+        "vnd": "0/42/0",
+        "decision": "REJECT"
+      }
+    },
+    "base_3b_dev42_b": {
+      "run_id": "base_3b_dev42_b",
+      "group": "Mono-Modèle",
+      "label": "qwen2.5:3b (Bruit B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 65.83,
+      "obj_cat_itt": 59.65,
+      "obj_unif_itt": 56.57,
+      "lat_mean": 4.59,
+      "lat_p50": 4.65,
+      "lat_p90": 7.32,
+      "words_mean": 279.8,
+      "tokens_mean": 390.2,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 71.0,
+          "obj_cat": 62.04,
+          "lat_mean": 4.35
+        },
+        "CODE": {
+          "n": 7,
+          "q": 62.43,
+          "obj_cat": 60.17,
+          "lat_mean": 4.64
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 55.3,
+          "obj_cat": 53.31,
+          "lat_mean": 5.16
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 48.29,
+        "koala": 67.89,
+        "oasst": 64.2,
+        "selfinstruct": 72.77,
+        "vicuna": 76.0
+      },
+      "vs_base_3b": {
+        "dq": -0.143,
+        "ci_q": [
+          -6.69,
+          6.762
+        ],
+        "d_obj": -0.351,
+        "ci_obj": [
+          -7.015,
+          6.72
+        ],
+        "p_val": 0.5438640339915021,
+        "d_lat": -0.127,
+        "vnd": "17/8/17",
+        "decision": "REJECT"
+      }
+    },
+    "mono_qwen25_7b_dev42": {
+      "run_id": "mono_qwen25_7b_dev42",
+      "group": "Mono-Modèle",
+      "label": "qwen2.5:7b (Dense 7B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 77.67,
+      "obj_cat_itt": 70.6,
+      "obj_unif_itt": 66.54,
+      "lat_mean": 7.65,
+      "lat_p50": 7.64,
+      "lat_p90": 13.85,
+      "words_mean": 250.4,
+      "tokens_mean": 361.8,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 80.92,
+          "obj_cat": 70.91,
+          "lat_mean": 6.75
+        },
+        "CODE": {
+          "n": 7,
+          "q": 82.43,
+          "obj_cat": 79.54,
+          "lat_mean": 8.02
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 66.2,
+          "obj_cat": 63.57,
+          "lat_mean": 9.65
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 69.14,
+        "koala": 64.89,
+        "oasst": 76.5,
+        "selfinstruct": 88.92,
+        "vicuna": 91.0
+      },
+      "vs_base_3b": {
+        "dq": 11.69,
+        "ci_q": [
+          4.714,
+          18.69
+        ],
+        "d_obj": 10.599,
+        "ci_obj": [
+          3.637,
+          17.668
+        ],
+        "p_val": 0.0014996250937265683,
+        "d_lat": 2.935,
+        "vnd": "26/7/9",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "mono_gemma3n_e4b_dev42": {
+      "run_id": "mono_gemma3n_e4b_dev42",
+      "group": "Mono-Modèle",
+      "label": "gemma3n:e4b (MatFormer E4B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 82.76,
+      "obj_cat_itt": 67.6,
+      "obj_unif_itt": 59.86,
+      "lat_mean": 16.86,
+      "lat_p50": 15.48,
+      "lat_p90": 29.41,
+      "words_mean": 470.7,
+      "tokens_mean": 772.7,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 87.56,
+          "obj_cat": 65.61,
+          "lat_mean": 16.07
+        },
+        "CODE": {
+          "n": 7,
+          "q": 75.57,
+          "obj_cat": 70.16,
+          "lat_mean": 16.01
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 75.8,
+          "obj_cat": 70.76,
+          "lat_mean": 19.41
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 74.71,
+        "koala": 84.89,
+        "oasst": 73.6,
+        "selfinstruct": 90.46,
+        "vicuna": 92.33
+      },
+      "vs_base_3b": {
+        "dq": 16.786,
+        "ci_q": [
+          10.0,
+          23.667
+        ],
+        "d_obj": 7.595,
+        "ci_obj": [
+          0.278,
+          14.898
+        ],
+        "p_val": 0.017245688577855536,
+        "d_lat": 12.139,
+        "vnd": "31/6/5",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "v0_qwen38_27b_concise_dev42": {
+      "run_id": "v0_qwen38_27b_concise_dev42",
+      "group": "Mono-Modèle",
+      "label": "qwen3.8:27b-q4_K_M (Dense 27B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 78.59,
+      "obj_cat_itt": 53.33,
+      "obj_unif_itt": 41.29,
+      "lat_mean": 38.56,
+      "lat_p50": 40.64,
+      "lat_p90": 47.67,
+      "words_mean": 322.7,
+      "tokens_mean": 467.1,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 83.96,
+          "obj_cat": 46.97,
+          "lat_mean": 37.94
+        },
+        "CODE": {
+          "n": 7,
+          "q": 64.29,
+          "obj_cat": 55.5,
+          "lat_mean": 36.39
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 75.2,
+          "obj_cat": 67.69,
+          "lat_mean": 41.65
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 81.86,
+        "koala": 81.22,
+        "oasst": 74.5,
+        "selfinstruct": 75.92,
+        "vicuna": 88.33
+      },
+      "vs_base_3b": {
+        "dq": 12.619,
+        "ci_q": [
+          4.643,
+          20.881
+        ],
+        "d_obj": -6.674,
+        "ci_obj": [
+          -15.901,
+          2.42
+        ],
+        "p_val": 0.9257685578605349,
+        "d_lat": 33.849,
+        "vnd": "28/4/10",
+        "decision": "REJECT"
+      }
+    },
+    "n7_mononemo12b_e2_devall": {
+      "run_id": "n7_mononemo12b_e2_devall",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "mistral-nemo:12b (Dense 12B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 84.64,
+      "obj_cat_itt": 79.61,
+      "obj_unif_itt": 76.83,
+      "lat_mean": 6.55,
+      "lat_p50": 6.3,
+      "lat_p90": 12.57,
+      "words_mean": 128.4,
+      "tokens_mean": 198.5,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 91.64,
+          "obj_cat": 84.47,
+          "lat_mean": 6.07
+        },
+        "CODE": {
+          "n": 7,
+          "q": 74.29,
+          "obj_cat": 72.12,
+          "lat_mean": 7.36
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 74.4,
+          "obj_cat": 72.71,
+          "lat_mean": 7.18
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 81.43,
+        "koala": 91.0,
+        "oasst": 82.0,
+        "selfinstruct": 84.31,
+        "vicuna": 83.33
+      },
+      "vs_base_3b": {
+        "dq": 18.667,
+        "ci_q": [
+          8.071,
+          28.595
+        ],
+        "d_obj": 19.613,
+        "ci_obj": [
+          8.868,
+          29.725
+        ],
+        "p_val": 0.0004998750312421895,
+        "d_lat": 1.834,
+        "vnd": "32/4/6",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_monoaya8b_e2_devall": {
+      "run_id": "n7_monoaya8b_e2_devall",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "aya-expanse:8b (Dense 8B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 85.81,
+      "obj_cat_itt": 78.79,
+      "obj_unif_itt": 75.55,
+      "lat_mean": 7.43,
+      "lat_p50": 8.45,
+      "lat_p90": 11.64,
+      "words_mean": 215.8,
+      "tokens_mean": 312.8,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 90.36,
+          "obj_cat": 80.06,
+          "lat_mean": 7.36
+        },
+        "CODE": {
+          "n": 7,
+          "q": 80.0,
+          "obj_cat": 77.72,
+          "lat_mean": 6.82
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 78.5,
+          "obj_cat": 76.39,
+          "lat_mean": 8.04
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 79.29,
+        "koala": 90.56,
+        "oasst": 70.8,
+        "selfinstruct": 95.23,
+        "vicuna": 96.0
+      },
+      "vs_base_3b": {
+        "dq": 19.833,
+        "ci_q": [
+          11.833,
+          28.143
+        ],
+        "d_obj": 18.793,
+        "ci_obj": [
+          10.788,
+          26.963
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 2.713,
+        "vnd": "33/4/5",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_monogranite8b_e2_devall": {
+      "run_id": "n7_monogranite8b_e2_devall",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "granite3.3:8b (Dense 8B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 84.71,
+      "obj_cat_itt": 78.56,
+      "obj_unif_itt": 74.64,
+      "lat_mean": 8.62,
+      "lat_p50": 6.9,
+      "lat_p90": 16.53,
+      "words_mean": 159.3,
+      "tokens_mean": 268.9,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 88.12,
+          "obj_cat": 79.57,
+          "lat_mean": 7.22
+        },
+        "CODE": {
+          "n": 7,
+          "q": 75.43,
+          "obj_cat": 72.61,
+          "lat_mean": 10.02
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 82.7,
+          "obj_cat": 80.2,
+          "lat_mean": 11.11
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 80.29,
+        "koala": 84.11,
+        "oasst": 74.5,
+        "selfinstruct": 92.77,
+        "vicuna": 96.0
+      },
+      "vs_base_3b": {
+        "dq": 18.738,
+        "ci_q": [
+          9.643,
+          26.952
+        ],
+        "d_obj": 18.558,
+        "ci_obj": [
+          9.485,
+          27.157
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 3.899,
+        "vnd": "32/4/6",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_monoexaone8b_e2_devall": {
+      "run_id": "n7_monoexaone8b_e2_devall",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "exaone3.5:7.8b (Dense 7.8B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 87.88,
+      "obj_cat_itt": 81.61,
+      "obj_unif_itt": 77.74,
+      "lat_mean": 7.42,
+      "lat_p50": 7.88,
+      "lat_p90": 11.02,
+      "words_mean": 210.0,
+      "tokens_mean": 339.3,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 93.24,
+          "obj_cat": 84.48,
+          "lat_mean": 6.28
+        },
+        "CODE": {
+          "n": 7,
+          "q": 69.71,
+          "obj_cat": 66.85,
+          "lat_mean": 8.59
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 87.2,
+          "obj_cat": 84.76,
+          "lat_mean": 9.47
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 89.71,
+        "koala": 92.44,
+        "oasst": 77.5,
+        "selfinstruct": 89.62,
+        "vicuna": 97.0
+      },
+      "vs_base_3b": {
+        "dq": 21.905,
+        "ci_q": [
+          13.262,
+          30.881
+        ],
+        "d_obj": 21.609,
+        "ci_obj": [
+          12.689,
+          30.848
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 2.706,
+        "vnd": "34/3/5",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_monogemma4_e2_devall": {
+      "run_id": "n7_monogemma4_e2_devall",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "gemma4:26b-a4b (MoE 26B/A4B)",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 92.09,
+      "obj_cat_itt": 83.25,
+      "obj_unif_itt": 78.64,
+      "lat_mean": 9.76,
+      "lat_p50": 10.48,
+      "lat_p90": 16.72,
+      "words_mean": 282.1,
+      "tokens_mean": 449.5,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 94.08,
+          "obj_cat": 81.3,
+          "lat_mean": 8.94
+        },
+        "CODE": {
+          "n": 7,
+          "q": 86.14,
+          "obj_cat": 83.12,
+          "lat_mean": 9.65
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 91.3,
+          "obj_cat": 88.2,
+          "lat_mean": 11.91
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 91.57,
+        "koala": 94.78,
+        "oasst": 83.6,
+        "selfinstruct": 95.69,
+        "vicuna": 98.0
+      },
+      "vs_base_3b": {
+        "dq": 26.119,
+        "ci_q": [
+          17.333,
+          34.571
+        ],
+        "d_obj": 23.244,
+        "ci_obj": [
+          14.2,
+          32.176
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 5.047,
+        "vnd": "34/6/2",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv6_mono_gemma4_26b_a4b_dev42": {
+      "run_id": "rv6_mono_gemma4_26b_a4b_dev42",
+      "group": "Mono-Modèle (E2 780t)",
+      "label": "gemma4:26b-a4b (MoE 26B/A4B)",
+      "engine": "llamaserver.rust v6 (-np 4, c=16k, ngram-mod)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 91.31,
+      "obj_cat_itt": 80.27,
+      "obj_unif_itt": 74.97,
+      "lat_mean": 13.25,
+      "lat_p50": 14.19,
+      "lat_p90": 24.57,
+      "words_mean": 287.0,
+      "tokens_mean": 438.1,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 94.08,
+          "obj_cat": 77.89,
+          "lat_mean": 12.98
+        },
+        "CODE": {
+          "n": 7,
+          "q": 82.86,
+          "obj_cat": 79.79,
+          "lat_mean": 9.98
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 90.3,
+          "obj_cat": 86.55,
+          "lat_mean": 16.23
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 90.43,
+        "koala": 94.78,
+        "oasst": 80.4,
+        "selfinstruct": 96.85,
+        "vicuna": 95.33
+      },
+      "vs_base_3b": {
+        "dq": 25.333,
+        "ci_q": [
+          16.119,
+          34.452
+        ],
+        "d_obj": 20.265,
+        "ci_obj": [
+          10.51,
+          29.577
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 8.538,
+        "vnd": "35/4/3",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "postfuite_cosci12_dev42_a": {
+      "run_id": "postfuite_cosci12_dev42_a",
+      "group": "MoA Gén. 1 (Post-fuite)",
+      "label": "topo_cosci_12_supreme_category_hybrid",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 51.48,
+      "obj_cat_itt": 47.64,
+      "obj_unif_itt": 46.13,
+      "lat_mean": 2.84,
+      "lat_p50": 2.15,
+      "lat_p90": 7.34,
+      "words_mean": 153.5,
+      "tokens_mean": 238.4,
+      "calls_mean": 1.86,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 51.96,
+          "obj_cat": 46.26,
+          "lat_mean": 2.89
+        },
+        "CODE": {
+          "n": 7,
+          "q": 54.0,
+          "obj_cat": 52.34,
+          "lat_mean": 4.02
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 48.5,
+          "obj_cat": 47.81,
+          "lat_mean": 1.9
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 43.29,
+        "koala": 36.11,
+        "oasst": 51.6,
+        "selfinstruct": 66.54,
+        "vicuna": 51.0
+      },
+      "vs_base_3b": {
+        "dq": -14.5,
+        "ci_q": [
+          -24.905,
+          -3.81
+        ],
+        "d_obj": -12.357,
+        "ci_obj": [
+          -23.646,
+          -0.571
+        ],
+        "p_val": 0.9840039990002499,
+        "d_lat": -1.876,
+        "vnd": "15/3/24",
+        "decision": "REJECT ⚠ régression de qualité"
+      }
+    },
+    "postfuite_adk_nanoswarm_dev42_a": {
+      "run_id": "postfuite_adk_nanoswarm_dev42_a",
+      "group": "MoA Gén. 1 (Post-fuite)",
+      "label": "topo_google_adk_slm_nano_swarm_moa",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 53.21,
+      "obj_cat_itt": 48.27,
+      "obj_unif_itt": 44.72,
+      "lat_mean": 4.9,
+      "lat_p50": 3.2,
+      "lat_p90": 9.72,
+      "words_mean": 228.6,
+      "tokens_mean": 493.2,
+      "calls_mean": 1.57,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 62.12,
+          "obj_cat": 55.41,
+          "lat_mean": 4.01
+        },
+        "CODE": {
+          "n": 7,
+          "q": 50.29,
+          "obj_cat": 48.31,
+          "lat_mean": 4.38
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 33.0,
+          "obj_cat": 30.4,
+          "lat_mean": 7.48
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 64.57,
+        "koala": 33.33,
+        "oasst": 51.0,
+        "selfinstruct": 56.62,
+        "vicuna": 79.0
+      },
+      "vs_base_3b": {
+        "dq": -12.762,
+        "ci_q": [
+          -23.19,
+          -2.286
+        ],
+        "d_obj": -11.728,
+        "ci_obj": [
+          -22.859,
+          -0.957
+        ],
+        "p_val": 0.9850037490627344,
+        "d_lat": 0.183,
+        "vnd": "14/3/25",
+        "decision": "REJECT ⚠ régression de qualité"
+      }
+    },
+    "postfuite_supreme_dev42_a": {
+      "run_id": "postfuite_supreme_dev42_a",
+      "group": "MoA Gén. 1 (Post-fuite)",
+      "label": "topo_google_adk_supreme_moa",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 65.71,
+      "obj_cat_itt": 60.11,
+      "obj_unif_itt": 56.86,
+      "lat_mean": 4.61,
+      "lat_p50": 4.16,
+      "lat_p90": 7.8,
+      "words_mean": 258.6,
+      "tokens_mean": 373.8,
+      "calls_mean": 1.91,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 71.16,
+          "obj_cat": 63.24,
+          "lat_mean": 4.08
+        },
+        "CODE": {
+          "n": 7,
+          "q": 61.57,
+          "obj_cat": 59.43,
+          "lat_mean": 4.67
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 55.0,
+          "obj_cat": 52.78,
+          "lat_mean": 5.87
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 59.71,
+        "koala": 64.56,
+        "oasst": 55.5,
+        "selfinstruct": 73.92,
+        "vicuna": 81.67
+      },
+      "vs_base_3b": {
+        "dq": -0.262,
+        "ci_q": [
+          -9.071,
+          8.476
+        ],
+        "d_obj": 0.111,
+        "ci_obj": [
+          -9.056,
+          9.304
+        ],
+        "p_val": 0.5018745313671582,
+        "d_lat": -0.109,
+        "vnd": "17/8/17",
+        "decision": "INCONCLUSIVE → agrandir la suite"
+      }
+    },
+    "topo_unified_7b_gemma3n_27b_router_dev42": {
+      "run_id": "topo_unified_7b_gemma3n_27b_router_dev42",
+      "group": "MoA Gén. 2 (Routeur)",
+      "label": "topo_unified_7b_gemma3n_27b_router",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 77.55,
+      "obj_cat_itt": 73.25,
+      "obj_unif_itt": 69.61,
+      "lat_mean": 6.02,
+      "lat_p50": 4.13,
+      "lat_p90": 10.82,
+      "words_mean": 156.2,
+      "tokens_mean": 238.6,
+      "calls_mean": 1.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 81.04,
+          "obj_cat": 75.57,
+          "lat_mean": 3.83
+        },
+        "CODE": {
+          "n": 7,
+          "q": 71.71,
+          "obj_cat": 68.06,
+          "lat_mean": 12.2
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 72.9,
+          "obj_cat": 71.08,
+          "lat_mean": 7.16
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 64.29,
+        "koala": 79.67,
+        "oasst": 82.8,
+        "selfinstruct": 77.08,
+        "vicuna": 86.67
+      },
+      "vs_base_3b": {
+        "dq": 11.571,
+        "ci_q": [
+          2.929,
+          19.81
+        ],
+        "d_obj": 13.252,
+        "ci_obj": [
+          4.224,
+          22.134
+        ],
+        "p_val": 0.001999500124968758,
+        "d_lat": 1.3,
+        "vnd": "28/5/9",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "unified_7b_gemma3n_e2_v2_dev42": {
+      "run_id": "unified_7b_gemma3n_e2_v2_dev42",
+      "group": "MoA Gén. 2 (Routeur E2)",
+      "label": "topo_unified_7b_e2_router",
+      "engine": "llama-server C++ (-np 1)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 79.29,
+      "obj_cat_itt": 74.83,
+      "obj_unif_itt": 71.48,
+      "lat_mean": 5.7,
+      "lat_p50": 4.55,
+      "lat_p90": 11.8,
+      "words_mean": 162.2,
+      "tokens_mean": 256.7,
+      "calls_mean": 1.02,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 81.76,
+          "obj_cat": 75.82,
+          "lat_mean": 4.15
+        },
+        "CODE": {
+          "n": 7,
+          "q": 73.29,
+          "obj_cat": 70.69,
+          "lat_mean": 7.53
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 77.3,
+          "obj_cat": 75.25,
+          "lat_mean": 8.28
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 70.14,
+        "koala": 79.0,
+        "oasst": 81.5,
+        "selfinstruct": 80.85,
+        "vicuna": 87.33
+      },
+      "vs_base_3b": {
+        "dq": 13.31,
+        "ci_q": [
+          4.905,
+          21.524
+        ],
+        "d_obj": 14.83,
+        "ci_obj": [
+          5.635,
+          23.719
+        ],
+        "p_val": 0.000999750062484379,
+        "d_lat": 0.981,
+        "vnd": "30/5/7",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv6_dynpersona_np1_w1_dev42": {
+      "run_id": "rv6_dynpersona_np1_w1_dev42",
+      "group": "MoA Gén. 3 (Multi-Proposants K=3)",
+      "label": "topo_dynamic_persona_moa (w=1)",
+      "engine": "llamaserver.rust v6 (-np 1, c=16k)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 74.02,
+      "obj_cat_itt": 67.76,
+      "obj_unif_itt": 64.17,
+      "lat_mean": 8.33,
+      "lat_p50": 7.53,
+      "lat_p90": 13.82,
+      "words_mean": 159.5,
+      "tokens_mean": 653.1,
+      "calls_mean": 5.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 80.28,
+          "obj_cat": 71.42,
+          "lat_mean": 7.22
+        },
+        "CODE": {
+          "n": 7,
+          "q": 68.14,
+          "obj_cat": 65.24,
+          "lat_mean": 10.89
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 62.5,
+          "obj_cat": 60.37,
+          "lat_mean": 9.31
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 74.71,
+        "koala": 68.89,
+        "oasst": 72.2,
+        "selfinstruct": 73.77,
+        "vicuna": 95.0
+      },
+      "vs_base_3b": {
+        "dq": 8.048,
+        "ci_q": [
+          -1.167,
+          17.048
+        ],
+        "d_obj": 7.757,
+        "ci_obj": [
+          -1.963,
+          17.102
+        ],
+        "p_val": 0.049237690577355664,
+        "d_lat": 3.616,
+        "vnd": "23/5/14",
+        "decision": "INCONCLUSIVE → agrandir la suite"
+      }
+    },
+    "cpp_dynpersona_np4_w3_dev42": {
+      "run_id": "cpp_dynpersona_np4_w3_dev42",
+      "group": "MoA Gén. 3 (Multi-Proposants K=3)",
+      "label": "topo_dynamic_persona_moa (w=3)",
+      "engine": "llama-server C++ (-np 4, c=16k)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 75.59,
+      "obj_cat_itt": 68.23,
+      "obj_unif_itt": 64.21,
+      "lat_mean": 10.36,
+      "lat_p50": 8.94,
+      "lat_p90": 17.32,
+      "words_mean": 154.5,
+      "tokens_mean": 630.5,
+      "calls_mean": 5.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 79.8,
+          "obj_cat": 69.24,
+          "lat_mean": 9.47
+        },
+        "CODE": {
+          "n": 7,
+          "q": 68.57,
+          "obj_cat": 65.73,
+          "lat_mean": 10.43
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 70.0,
+          "obj_cat": 67.44,
+          "lat_mean": 12.55
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 74.29,
+        "koala": 73.89,
+        "oasst": 76.0,
+        "selfinstruct": 72.69,
+        "vicuna": 95.0
+      },
+      "vs_base_3b": {
+        "dq": 9.619,
+        "ci_q": [
+          1.905,
+          17.476
+        ],
+        "d_obj": 8.225,
+        "ci_obj": [
+          0.196,
+          16.409
+        ],
+        "p_val": 0.021994501374656337,
+        "d_lat": 5.648,
+        "vnd": "26/4/12",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv6_dynpersona_np4_w3_dev42": {
+      "run_id": "rv6_dynpersona_np4_w3_dev42",
+      "group": "MoA Gén. 3 (Multi-Proposants K=3)",
+      "label": "topo_dynamic_persona_moa (w=3)",
+      "engine": "llamaserver.rust v6 (-np 4, c=16k, FIFO+HTTP)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 77.09,
+      "obj_cat_itt": 71.5,
+      "obj_unif_itt": 68.29,
+      "lat_mean": 7.04,
+      "lat_p50": 6.63,
+      "lat_p90": 11.72,
+      "words_mean": 158.6,
+      "tokens_mean": 638.3,
+      "calls_mean": 5.0,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 84.32,
+          "obj_cat": 76.39,
+          "lat_mean": 6.2
+        },
+        "CODE": {
+          "n": 7,
+          "q": 62.14,
+          "obj_cat": 59.7,
+          "lat_mean": 8.52
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 69.5,
+          "obj_cat": 67.52,
+          "lat_mean": 8.1
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 79.0,
+        "koala": 71.11,
+        "oasst": 72.3,
+        "selfinstruct": 79.77,
+        "vicuna": 95.0
+      },
+      "vs_base_3b": {
+        "dq": 11.119,
+        "ci_q": [
+          3.214,
+          19.167
+        ],
+        "d_obj": 11.495,
+        "ci_obj": [
+          3.031,
+          20.008
+        ],
+        "p_val": 0.003749062734316421,
+        "d_lat": 2.321,
+        "vnd": "28/4/10",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_uspace_combinatorial_hybrid_dev42": {
+      "run_id": "n7_uspace_combinatorial_hybrid_dev42",
+      "group": "MoA Gén. 4 (U-Space Combinatoire)",
+      "label": "topo_uspace_combinatorial_hybrid",
+      "engine": "llama-server C++ (Réf. Nuit 7)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 94.86,
+      "obj_cat_itt": 85.75,
+      "obj_unif_itt": 80.38,
+      "lat_mean": 10.8,
+      "lat_p50": 10.48,
+      "lat_p90": 20.0,
+      "words_mean": 291.7,
+      "tokens_mean": 488.1,
+      "calls_mean": 1.21,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 96.48,
+          "obj_cat": 83.6,
+          "lat_mean": 9.09
+        },
+        "CODE": {
+          "n": 7,
+          "q": 89.0,
+          "obj_cat": 85.43,
+          "lat_mean": 12.26
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 94.9,
+          "obj_cat": 91.32,
+          "lat_mean": 14.04
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 93.0,
+        "koala": 97.67,
+        "oasst": 91.6,
+        "selfinstruct": 95.69,
+        "vicuna": 98.0
+      },
+      "vs_base_3b": {
+        "dq": 28.881,
+        "ci_q": [
+          21.19,
+          36.929
+        ],
+        "d_obj": 25.744,
+        "ci_obj": [
+          17.658,
+          34.189
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 6.083,
+        "vnd": "35/7/0",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "n7_uspace_toolforge_hybrid_dev42": {
+      "run_id": "n7_uspace_toolforge_hybrid_dev42",
+      "group": "MoA Gén. 5 (U-Space + ToolForge)",
+      "label": "topo_uspace_toolforge_hybrid",
+      "engine": "llama-server C++ (Réf. Nuit 7)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 95.57,
+      "obj_cat_itt": 86.53,
+      "obj_unif_itt": 81.17,
+      "lat_mean": 10.71,
+      "lat_p50": 10.48,
+      "lat_p90": 20.0,
+      "words_mean": 291.8,
+      "tokens_mean": 484.5,
+      "calls_mean": 1.12,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 97.28,
+          "obj_cat": 84.52,
+          "lat_mean": 8.94
+        },
+        "CODE": {
+          "n": 7,
+          "q": 91.86,
+          "obj_cat": 88.28,
+          "lat_mean": 12.26
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 93.9,
+          "obj_cat": 90.32,
+          "lat_mean": 14.04
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 91.86,
+        "koala": 97.78,
+        "oasst": 94.8,
+        "selfinstruct": 96.08,
+        "vicuna": 98.0
+      },
+      "vs_base_3b": {
+        "dq": 29.595,
+        "ci_q": [
+          22.048,
+          37.452
+        ],
+        "d_obj": 26.53,
+        "ci_obj": [
+          18.578,
+          34.884
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 5.991,
+        "vnd": "37/5/0",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv5_tf_gemma4_live_off_dev42": {
+      "run_id": "rv5_tf_gemma4_live_off_dev42",
+      "group": "MoA Gén. 5 (U-Space + ToolForge)",
+      "label": "topo_uspace_toolforge_hybrid (Live)",
+      "engine": "llamaserver.rust v5 (-np 1, c=8k, spec=off)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 94.59,
+      "obj_cat_itt": 85.59,
+      "obj_unif_itt": 80.87,
+      "lat_mean": 9.57,
+      "lat_p50": 10.28,
+      "lat_p90": 14.62,
+      "words_mean": 303.4,
+      "tokens_mean": 461.6,
+      "calls_mean": 1.05,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 97.2,
+          "obj_cat": 84.16,
+          "lat_mean": 8.87
+        },
+        "CODE": {
+          "n": 7,
+          "q": 85.43,
+          "obj_cat": 83.01,
+          "lat_mean": 6.83
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 94.5,
+          "obj_cat": 90.98,
+          "lat_mean": 13.23
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 92.71,
+        "koala": 98.33,
+        "oasst": 88.9,
+        "selfinstruct": 96.85,
+        "vicuna": 97.0
+      },
+      "vs_base_3b": {
+        "dq": 28.619,
+        "ci_q": [
+          20.643,
+          36.786
+        ],
+        "d_obj": 25.589,
+        "ci_obj": [
+          17.349,
+          34.143
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 4.852,
+        "vnd": "36/5/1",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv5_tf_gemma4_live_ngram_mod_dev42": {
+      "run_id": "rv5_tf_gemma4_live_ngram_mod_dev42",
+      "group": "MoA Gén. 5 (U-Space + ToolForge)",
+      "label": "topo_uspace_toolforge_hybrid (Live)",
+      "engine": "llamaserver.rust v5 (-np 1, c=8k, ngram-mod)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 94.59,
+      "obj_cat_itt": 85.52,
+      "obj_unif_itt": 80.73,
+      "lat_mean": 9.84,
+      "lat_p50": 10.26,
+      "lat_p90": 15.22,
+      "words_mean": 299.6,
+      "tokens_mean": 460.3,
+      "calls_mean": 1.05,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 97.2,
+          "obj_cat": 84.09,
+          "lat_mean": 9.03
+        },
+        "CODE": {
+          "n": 7,
+          "q": 85.43,
+          "obj_cat": 82.82,
+          "lat_mean": 7.71
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 94.5,
+          "obj_cat": 91.0,
+          "lat_mean": 13.38
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 93.86,
+        "koala": 97.11,
+        "oasst": 89.7,
+        "selfinstruct": 96.69,
+        "vicuna": 96.0
+      },
+      "vs_base_3b": {
+        "dq": 28.619,
+        "ci_q": [
+          20.762,
+          36.738
+        ],
+        "d_obj": 25.522,
+        "ci_obj": [
+          17.211,
+          34.028
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 5.128,
+        "vnd": "36/5/1",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    },
+    "rv6_tf_gemma4_v6_full_dev42": {
+      "run_id": "rv6_tf_gemma4_v6_full_dev42",
+      "group": "MoA Gén. 5 (U-Space + ToolForge)",
+      "label": "topo_uspace_toolforge_hybrid (Live)",
+      "engine": "llamaserver.rust v6 (-np 4, c=16k, ngram-mod)",
+      "n": 42,
+      "n_valid": 42,
+      "q_itt": 94.5,
+      "obj_cat_itt": 84.15,
+      "obj_unif_itt": 78.35,
+      "lat_mean": 12.59,
+      "lat_p50": 11.35,
+      "lat_p90": 21.21,
+      "words_mean": 303.8,
+      "tokens_mean": 466.3,
+      "calls_mean": 1.12,
+      "by_category": {
+        "FAST_GENERAL": {
+          "n": 25,
+          "q": 97.2,
+          "obj_cat": 82.35,
+          "lat_mean": 11.16
+        },
+        "CODE": {
+          "n": 7,
+          "q": 88.71,
+          "obj_cat": 85.91,
+          "lat_mean": 8.73
+        },
+        "RESEARCH": {
+          "n": 10,
+          "q": 91.8,
+          "obj_cat": 87.42,
+          "lat_mean": 18.85
+        }
+      },
+      "by_dataset": {
+        "helpful_base": 87.71,
+        "koala": 98.11,
+        "oasst": 91.6,
+        "selfinstruct": 97.08,
+        "vicuna": 98.0
+      },
+      "vs_base_3b": {
+        "dq": 28.524,
+        "ci_q": [
+          20.857,
+          36.571
+        ],
+        "d_obj": 24.15,
+        "ci_obj": [
+          15.904,
+          32.686
+        ],
+        "p_val": 0.00024993751562109475,
+        "d_lat": 7.873,
+        "vnd": "37/5/0",
+        "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+      }
+    }
+  },
+  "paired_vs_gemma4_cpp_mono": {
+    "rv6_mono_gemma4_26b_a4b_dev42": {
+      "dq": -0.786,
+      "ci_q": [
+        -2.333,
+        0.452
+      ],
+      "d_obj": -2.979,
+      "ci_obj": [
+        -4.424,
+        -1.631
+      ],
+      "p_val": 1.0,
+      "d_lat": 3.491,
+      "vnd": "5/29/8",
+      "decision": "REJECT"
+    },
+    "n7_uspace_combinatorial_hybrid_dev42": {
+      "dq": 2.762,
+      "ci_q": [
+        0.476,
+        6.19
+      ],
+      "d_obj": 2.5,
+      "ci_obj": [
+        0.352,
+        5.711
+      ],
+      "p_val": 0.005248687828042989,
+      "d_lat": 1.036,
+      "vnd": "5/37/0",
+      "decision": "INCONCLUSIVE → agrandir la suite"
+    },
+    "n7_uspace_toolforge_hybrid_dev42": {
+      "dq": 3.476,
+      "ci_q": [
+        0.357,
+        7.762
+      ],
+      "d_obj": 3.286,
+      "ci_obj": [
+        0.233,
+        7.572
+      ],
+      "p_val": 0.011747063234191453,
+      "d_lat": 0.944,
+      "vnd": "10/27/5",
+      "decision": "ADOPT (provisoire, dev) → confirmer sur holdout*"
+    },
+    "rv5_tf_gemma4_live_off_dev42": {
+      "dq": 2.5,
+      "ci_q": [
+        -0.048,
+        6.286
+      ],
+      "d_obj": 2.346,
+      "ci_obj": [
+        -0.154,
+        6.125
+      ],
+      "p_val": 0.04698825293676581,
+      "d_lat": -0.196,
+      "vnd": "10/28/4",
+      "decision": "INCONCLUSIVE → agrandir la suite"
+    },
+    "rv5_tf_gemma4_live_ngram_mod_dev42": {
+      "dq": 2.5,
+      "ci_q": [
+        -0.071,
+        6.381
+      ],
+      "d_obj": 2.278,
+      "ci_obj": [
+        -0.221,
+        6.205
+      ],
+      "p_val": 0.053236690827293175,
+      "d_lat": 0.08,
+      "vnd": "11/27/4",
+      "decision": "INCONCLUSIVE → agrandir la suite"
+    },
+    "rv6_tf_gemma4_v6_full_dev42": {
+      "dq": 2.405,
+      "ci_q": [
+        -0.976,
+        6.476
+      ],
+      "d_obj": 0.907,
+      "ci_obj": [
+        -2.554,
+        5.219
+      ],
+      "p_val": 0.33866533366658336,
+      "d_lat": 2.826,
+      "vnd": "12/27/3",
+      "decision": "INCONCLUSIVE → agrandir la suite"
+    }
+  },
+  "engine_head_to_head": {
+    "dynpersona_rv6_np4_vs_cpp_np4": {
+      "dq": 1.5,
+      "ci_q": [
+        -2.929,
+        5.595
+      ],
+      "d_obj": 3.27,
+      "ci_obj": [
+        -1.183,
+        7.418
+      ],
+      "p_val": 0.07923019245188703,
+      "d_lat_s": -3.327,
+      "lat_pct": -32.05,
+      "p50_pct": -25.84,
+      "p90_pct": -32.33,
+      "vnd": "12/23/7"
+    },
+    "dynpersona_rv6_np4_vs_rv6_np1": {
+      "dq": 3.071,
+      "ci_q": [
+        -0.81,
+        7.095
+      ],
+      "d_obj": 3.739,
+      "ci_obj": [
+        -0.272,
+        7.745
+      ],
+      "p_val": 0.03399150212446888,
+      "d_lat_s": -1.295,
+      "lat_pct": -15.49,
+      "decode_steps_pct": -37.35,
+      "vnd": "15/20/7"
+    }
+  }
+}

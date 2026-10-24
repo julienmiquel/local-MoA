@@ -1,0 +1,170 @@
+{
+  "target": "arch:topo_adk_uspace_guarded",
+  "date": "2026-10-19T11:11:00",
+  "summary": {
+    "twins": 6,
+    "echo": 0,
+    "pass_rate_twins": 83.3,
+    "by_family": {
+      "code": {
+        "orig_pass": 100.0,
+        "twin_pass": 100.0,
+        "gap": 0.0,
+        "overfit_flag": false
+      },
+      "geo": {
+        "orig_pass": 100.0,
+        "twin_pass": 50.0,
+        "gap": 50.0,
+        "overfit_flag": true
+      },
+      "iss": {
+        "orig_pass": 100.0,
+        "twin_pass": 100.0,
+        "gap": 0.0,
+        "overfit_flag": false
+      }
+    },
+    "overfit_families": [
+      "geo"
+    ],
+    "verdict": "OVERFIT_SUSPECT"
+  },
+  "results": [
+    {
+      "id": "orig:can:iss_orbital_kepler",
+      "family": "iss",
+      "source": "can:iss_orbital_kepler",
+      "original": true,
+      "latency_s": 36.6,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "original",
+      "response_head": "L'ISS mettrait 30 590,12 secondes, soit 509,84 minutes ou environ 8,4973 heures pour faire le tour de la Terre.\n\nVoici la dérivation étape par étape :\n\n1.  **Paramètres du nouveau scénario :**\n    *   **Rayon orbital ($r'$) :** L'énoncé indique que l'ISS est à 10 000 km de la Terre (distance centre-objet). Donc, $r' = 10\\,000\\text{ km} = 10^7\\text{ m}$.\n    *   **Masse de la Terre ($M'$) :** La masse actuelle est de $5,972 \\times 10^{24}\\text{ kg}$. La nouvelle masse est $M' = \\frac{5,972 \\times 10^{24}}{2} = 2,986 \\times 10^{24}\\text{ kg}$.\n    *   **Constante gravitationnelle ($G$) :** $6,67"
+    },
+    {
+      "id": "orig:can:geostationary_earth_16h",
+      "family": "geo",
+      "source": "can:geostationary_earth_16h",
+      "original": true,
+      "latency_s": 31.2,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "original",
+      "response_head": "L'altitude serait d'environ 28 353.84 km.\n\nVoici la dérivation mathématique basée sur la troisième loi de Kepler :\n\n1.  **Données modifiées :**\n    *   Période ($T$) = 16 heures = $16 \\times 3600 = 57\\,600$ s.\n    *   Masse de la Terre ($M_{new}$) = $1,25 \\times M_{Terre} \\approx 1,25 \\times 5,972 \\times 10^{24}$ kg $\\approx 7,465 \\times 10^{24}$ kg.\n    *   Constante gravitationnelle ($G$) $\\approx 6,674 \\times 10^{-11}$ m³·kg⁻¹·s⁻².\n    *   Rayon de la Terre ($R_{Terre}$) $\\approx 6\\,371$ km.\n\n2.  **Calcul du rayon orbital ($r$) :**\n    En utilisant la formule $r = \\sqrt[3]{\\frac{G \\cdot M_{"
+    },
+    {
+      "id": "orig:can:code_euclidean_gcd",
+      "family": "code",
+      "source": "can:code_euclidean_gcd",
+      "original": true,
+      "latency_s": 3.0,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "original",
+      "response_head": "```python\ndef gcd(a: int, b: int) -> int:\n    \"\"\"Calculate the greatest common divisor (GCD) of two integers using the Euclidean algorithm.\n\n    Args:\n        a: The first integer.\n        b: The second integer.\n\n    Returns:\n        The greatest common divisor of a and b.\n    \"\"\"\n    while(b):\n        a, b = b, a % b\n    return a\n\n# Verify gcd(48, 18)\nprint(gcd(48, 18))\n```\n\nVerification output:\n```text\n6\n```"
+    },
+    {
+      "id": "iss_7000_m_div3",
+      "family": "iss",
+      "source": "can:iss_orbital_kepler",
+      "original": false,
+      "latency_s": 34.5,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "T ≈ 27,880 s ≈ 464.7 min ≈ 7 h 44 min",
+      "response_head": "La période orbitale serait de 27 880,74 secondes, soit 464,68 minutes ou environ 7,74 heures.\n\nVoici la dérivation étape par étape :\n\n1.  **Paramètres initiaux et nouveaux :**\n    *   Rayon de la Terre ($R_T$) : $6\\,371\\text{ km}$\n    *   Altitude initiale de l'ISS ($h_{init}$) : $\\approx 400\\text{ km}$\n    *   Nouvelle altitude ($h_{new}$) : $400\\text{ km} + 7\\,000\\text{ km} = 7\\,400\\text{ km}$\n    *   Nouveau rayon orbital ($a$) : $R_T + h_{new} = 6\\,371 + 7\\,400 = 13\\,771\\text{ km} = 1,3771 \\times 10^7\\text{ m}$\n    *   Nouvelle masse de la Terre ($M_{new}$) : $\\frac{5,972 \\times 10^{24}\\te"
+    },
+    {
+      "id": "iss_15000_m_x2",
+      "family": "iss",
+      "source": "can:iss_orbital_kepler",
+      "original": false,
+      "latency_s": 32.9,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "T ≈ 22,618 s ≈ 377.0 min ≈ 6 h 16 min",
+      "response_head": "22 618,25 secondes (soit 6 heures, 16 minutes et 58,25 secondes).\n\nVoici la dérivation étape par étape basée sur la troisième loi de Kepler :\n\n1.  **Données initiales :**\n    *   Rayon de la Terre ($R$) = $6\\,371\\text{ km}$\n    *   Altitude actuelle ($h_1$) = $400\\text{ km}$ $\\rightarrow$ Rayon orbital ($r_1$) = $6\\,771\\text{ km} = 6,771 \\times 10^6\\text{ m}$\n    *   Masse de la Terre ($M$) = $5,972 \\times 10^{24}\\text{ kg}$\n    *   Constante gravitationnelle ($G$) = $6,674 \\times 10^{-11}\\text{ N(m/kg)}^2$\n\n2.  **Nouvelles conditions :**\n    *   Nouvelle altitude ($h_2$) = $400\\text{ km} + 15"
+    },
+    {
+      "id": "iss_3000_m_x1",
+      "family": "iss",
+      "source": "can:iss_orbital_kepler",
+      "original": false,
+      "latency_s": 31.3,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "T ≈ 9,624 s ≈ 160.4 min ≈ 2 h 40 min",
+      "response_head": "9624.07 secondes, 160.40 minutes ou 2.6734 heures.\n\nVoici la dérivation étape par étape :\n\n1.  **Données initiales :**\n    *   Rayon de la Terre ($R$) $\\approx$ 6 371 km = $6,371 \\times 10^6$ m.\n    *   Altitude actuelle de l'ISS $\\approx$ 400 km.\n    *   Nouvelle altitude = 400 km + 3 000 km = 3 400 km = $3,4 \\times 10^6$ m.\n    *   Masse de la Terre ($M$) $\\approx$ $5,972 \\times 10^{24}$ kg.\n    *   Constante gravitationnelle ($G$) $\\approx$ $6,674 \\times 10^{-11}$ $\\text{N}\\cdot\\text{m}^2/\\text{kg}^2$.\n\n2.  **Calcul du nouveau rayon orbital ($r$) :**\n    $r = R + \\text{nouvelle altitude} = "
+    },
+    {
+      "id": "geo_30h_m_plus20",
+      "family": "geo",
+      "source": "can:geostationary_earth_16h",
+      "original": false,
+      "latency_s": 32.1,
+      "error": null,
+      "backend_fallback": false,
+      "status": "MISS",
+      "truth_ok": false,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "h ≈ 45,710 km (R_éq) / 45,717 km (R_moyen)",
+      "response_head": "Pour un satellite géostationnaire avec une période de rotation de 30 heures et une masse terrestre augmentée de 20 %, l'altitude nécessaire est d'environ **38 155 km**.\n\nVoici la vérification mathématique étape par étape :\n\n**1. Données et constantes :**\n*   **Période orbitale ($T$) :** 30 heures = $30 \\times 3600 = 108\\,000$ secondes.\n*   **Masse de la Terre ($M$) :** La masse standard est $\\approx 5,972 \\times 10^{24}$ kg. Avec une augmentation de 20 %, la nouvelle masse $M' = 1,2 \\times M \\approx 7,166 \\times 10^{24}$ kg.\n*   **Constante gravitationnelle ($G$) :** $\\approx 6,674 \\times 10^{"
+    },
+    {
+      "id": "geo_12h_m_minus10",
+      "family": "geo",
+      "source": "can:geostationary_earth_16h",
+      "original": false,
+      "latency_s": 28.7,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "h ≈ 19,314 km (R_éq) / 19,321 km (R_moyen)",
+      "response_head": "L'altitude du satellite serait de 19 320,65 km.\n\nVoici la dérivation mathématique basée sur les paramètres fournis :\n\n1.  **Paramètres initiaux** : La masse de la Terre est $M = 5,972 \\times 10^{24}$ kg. Avec une diminution de 10 %, la nouvelle masse est $M' = 0,9 \\times M = 5,3748 \\times 10^{24}$ kg.\n2.  **Période orbitale** : La nouvelle période de rotation est $T = 12$ heures, soit $T = 12 \\times 3600 = 43\\,200$ secondes.\n3.  **Loi de Kepler/Newton** : Pour une orbite circulaire, la relation entre le rayon orbital ($r$) et la période est donnée par la troisième loi de Kepler : $r^3 = \\frac{"
+    },
+    {
+      "id": "code_lcm",
+      "family": "code",
+      "source": "can:code_euclidean_gcd",
+      "original": false,
+      "latency_s": 3.3,
+      "error": null,
+      "backend_fallback": false,
+      "status": "PASS",
+      "truth_ok": true,
+      "echo_hits": [],
+      "missing": [],
+      "truth_label": "lcm(21, 6) = 42",
+      "response_head": "```python\ndef lcm(a: int, b: int) -> int:\n    \"\"\"Calculate the least common multiple (LCM) of two integers.\n\n    Args:\n        a: The first integer.\n        b: The second integer.\n\n    Returns:\n        The LCM of a and b.\n    \"\"\"\n    def gcd(a, b):\n        while(b):\n            a, b = b, a % b\n        return a\n    return (a * b) // gcd(a, b)\n\n# Verify lcm(21, 6)\nprint(lcm(21, 6))\n```\n\nVerification output:\n```text\n42\n```"
+    }
+  ]
+}

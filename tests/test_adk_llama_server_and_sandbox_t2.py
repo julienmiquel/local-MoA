@@ -119,11 +119,28 @@ class TestAdkLlamaServerAndSandboxT2(unittest.TestCase):
         )
         self.assertFalse(call2, r2)
 
+    def test_when2call_research_gate_and_adaptive_budget(self) -> None:
+        from local_llm_adk.architectures.adk_reference_moa import (
+            _needs_extended_token_budget,
+            adk_encyclopedia_tool,
+            should_call_research_t1,
+        )
+
+        self.assertIsNotNone(adk_encyclopedia_tool)
+        c1, r1 = should_call_research_t1("Who was the first Emperor of the Qin dynasty and when did he rule?")
+        self.assertTrue(c1, r1)
+        c2, r2 = should_call_research_t1("Write a poem about autumn leaves falling in a quiet park.")
+        self.assertFalse(c2, r2)
+        self.assertTrue(_needs_extended_token_budget("Generate 35 titles for chapters of a self-help book."))
+        self.assertFalse(_needs_extended_token_budget("Give me 5 tips for better sleep."))
+
     def test_registry_loads_adk_architectures(self) -> None:
         a1 = get_architecture("topo_adk_gemma3n_e2")
         a2 = get_architecture("topo_adk_sandbox_t2")
+        a3 = get_architecture("topo_adk_research_t1")
         self.assertIsInstance(a1, AdkReferenceMoA)
         self.assertIsInstance(a2, AdkReferenceMoA)
+        self.assertIsInstance(a3, AdkReferenceMoA)
 
     def test_extract_openai_tool_choice_and_native_gemma_support(self) -> None:
         from local_llm_adk.models.llama_server import extract_openai_tool_choice

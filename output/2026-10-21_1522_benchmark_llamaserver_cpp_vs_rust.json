@@ -1,0 +1,220 @@
+{
+  "timestamp": "2026-10-21T15:22:05.237386",
+  "hardware": "Apple Silicon Metal (M4 Pro, Unified Memory, q8_0 KV cache, Flash Attention)",
+  "llamaserver_cpp": {
+    "engine": "cpp",
+    "boot_ms": 669.86,
+    "workloads": {
+      "W1_http_and_template_ms": {
+        "health_median_ms": 0.196,
+        "health_p95_ms": 0.234,
+        "apply_template_median_ms": 0.831,
+        "tokenize_median_ms": 0.467
+      },
+      "W3_gemma4_logprobs_262k_vocab": {
+        "no_logprobs_tps": 49.0,
+        "no_logprobs_wall_ms": 3512.0,
+        "no_logprobs_tokens": 160,
+        "with_logprobs_tps": 48.0,
+        "with_logprobs_wall_ms": 3868.6,
+        "with_logprobs_tokens": 160,
+        "uspace_quality_score": 0.543,
+        "uspace_mean_entropy": 0.0,
+        "logprobs_overhead_pct": 10.15
+      },
+      "W5_c2_prefix_continuation_gemma4": {
+        "stage1_generated_tokens": 220,
+        "stage2_total_prompt_tokens": 412,
+        "stage2_cached_tokens_cache_n": 59,
+        "stage2_evaluated_tokens_prompt_n": 353,
+        "stage2_prompt_eval_ms": 675.53,
+        "stage2_total_wall_ms": 3098.2,
+        "stage2_predicted_tps": 49.68
+      },
+      "W6_interleaved_multi_agent_slots": {
+        "total_wall_ms": 7086.1,
+        "warm_turns_mean_cache_n": 72,
+        "warm_turns_mean_prompt_n": 32.8,
+        "warm_turns_mean_prompt_ms": 192.38,
+        "turns": [
+          {
+            "turn": 1,
+            "agent": "AgentA_E2",
+            "cache_n": 59,
+            "prompt_n": 30,
+            "prompt_ms": 189.97,
+            "seq_slot": 0
+          },
+          {
+            "turn": 2,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 1,
+            "prompt_n": 113,
+            "prompt_ms": 384.03,
+            "seq_slot": 0
+          },
+          {
+            "turn": 3,
+            "agent": "AgentA_E2",
+            "cache_n": 59,
+            "prompt_n": 30,
+            "prompt_ms": 189.76,
+            "seq_slot": 0
+          },
+          {
+            "turn": 4,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 85,
+            "prompt_n": 30,
+            "prompt_ms": 190.31,
+            "seq_slot": 0
+          },
+          {
+            "turn": 5,
+            "agent": "AgentA_E2",
+            "cache_n": 59,
+            "prompt_n": 41,
+            "prompt_ms": 199.19,
+            "seq_slot": 0
+          },
+          {
+            "turn": 6,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 85,
+            "prompt_n": 30,
+            "prompt_ms": 190.24,
+            "seq_slot": 0
+          }
+        ]
+      },
+      "W2_W4_multi_model_stats": {
+        "gemma3n:e4b": {
+          "cold_wall_ms": 2901.7,
+          "cold_prompt_ms": 245.9,
+          "cold_tps": 48.3,
+          "warm_wall_ms": 2913.0,
+          "warm_prompt_ms": 215.56,
+          "warm_cache_n": 1,
+          "warm_tps": 47.55
+        },
+        "qwen2.5:0.5b": {
+          "cold_wall_ms": 560.0,
+          "cold_prompt_ms": 33.08,
+          "cold_tps": 245.41,
+          "warm_wall_ms": 532.1,
+          "warm_prompt_ms": 12.71,
+          "warm_cache_n": 61,
+          "warm_tps": 248.89
+        }
+      }
+    }
+  },
+  "llamaserver_rust": {
+    "engine": "rust",
+    "boot_ms": 882.36,
+    "workloads": {
+      "W1_http_and_template_ms": {
+        "health_median_ms": 0.202,
+        "health_p95_ms": 0.287,
+        "apply_template_median_ms": 0.226,
+        "tokenize_median_ms": 0.287
+      },
+      "W3_gemma4_logprobs_262k_vocab": {
+        "no_logprobs_tps": 49.5,
+        "no_logprobs_wall_ms": 3255.5,
+        "no_logprobs_tokens": 160,
+        "with_logprobs_tps": 48.8,
+        "with_logprobs_wall_ms": 3538.3,
+        "with_logprobs_tokens": 160,
+        "uspace_quality_score": 0.7452,
+        "uspace_mean_entropy": 0.0,
+        "logprobs_overhead_pct": 8.69
+      },
+      "W5_c2_prefix_continuation_gemma4": {
+        "stage1_generated_tokens": 220,
+        "stage2_total_prompt_tokens": 416,
+        "stage2_cached_tokens_cache_n": 362,
+        "stage2_evaluated_tokens_prompt_n": 54,
+        "stage2_prompt_eval_ms": 170.99,
+        "stage2_total_wall_ms": 2590.7,
+        "stage2_predicted_tps": 49.65
+      },
+      "W6_interleaved_multi_agent_slots": {
+        "total_wall_ms": 6598.8,
+        "warm_turns_mean_cache_n": 84.2,
+        "warm_turns_mean_prompt_n": 20.5,
+        "warm_turns_mean_prompt_ms": 115.08,
+        "turns": [
+          {
+            "turn": 1,
+            "agent": "AgentA_E2",
+            "cache_n": 63,
+            "prompt_n": 26,
+            "prompt_ms": 138.06,
+            "seq_slot": 1
+          },
+          {
+            "turn": 2,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 2,
+            "prompt_n": 112,
+            "prompt_ms": 252.75,
+            "seq_slot": 0
+          },
+          {
+            "turn": 3,
+            "agent": "AgentA_E2",
+            "cache_n": 74,
+            "prompt_n": 15,
+            "prompt_ms": 105.35,
+            "seq_slot": 1
+          },
+          {
+            "turn": 4,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 100,
+            "prompt_n": 15,
+            "prompt_ms": 105.94,
+            "seq_slot": 0
+          },
+          {
+            "turn": 5,
+            "agent": "AgentA_E2",
+            "cache_n": 63,
+            "prompt_n": 37,
+            "prompt_ms": 143.51,
+            "seq_slot": 1
+          },
+          {
+            "turn": 6,
+            "agent": "AgentB_ToolForge",
+            "cache_n": 100,
+            "prompt_n": 15,
+            "prompt_ms": 105.52,
+            "seq_slot": 0
+          }
+        ]
+      },
+      "W2_W4_multi_model_stats": {
+        "gemma3n:e4b": {
+          "cold_wall_ms": 2835.6,
+          "cold_prompt_ms": 169.45,
+          "cold_tps": 48.04,
+          "warm_wall_ms": 2755.3,
+          "warm_prompt_ms": 83.17,
+          "warm_cache_n": 59,
+          "warm_tps": 47.93
+        },
+        "qwen2.5:0.5b": {
+          "cold_wall_ms": 527.8,
+          "cold_prompt_ms": 19.81,
+          "cold_tps": 252.63,
+          "warm_wall_ms": 526.4,
+          "warm_prompt_ms": 13.24,
+          "warm_cache_n": 61,
+          "warm_tps": 249.99
+        }
+      }
+    }
+  }
+}

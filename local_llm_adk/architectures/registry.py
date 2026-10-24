@@ -105,16 +105,39 @@ from local_llm_adk.architectures.topo_slm_nano_swarm_tri_tier_moa import TopoSLM
 from local_llm_adk.architectures.google_adk_slm_nano_swarm_moa import GoogleAdkSLMNanoSwarmMoA
 from local_llm_adk.architectures.dynamic_persona_moa import DynamicPersonaMoA
 from local_llm_adk.architectures.fast_3b_cascade_moa import Fast3bCascadeMoA
+from local_llm_adk.architectures.uspace_weighted_swarm_moa import USpaceWeightedSwarmMoA
+from local_llm_adk.architectures.uspace_combinatorial_hybrid_moa import USpaceCombinatorialHybridMoA
+from local_llm_adk.architectures.uspace_toolforge_hybrid_moa import USpaceToolForgeHybridMoA
 from local_llm_adk.architectures.adk_reference_moa import AdkReferenceMoA
+from local_llm_adk.architectures.adk_family_agent import AdkFamilyAgentMoA
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
-    # Google ADK Reference Agent (F1/T9) & Sandbox Tool T2 (F2/T2)
+    # U-Space Combinatorial Hybrid + On-the-Fly ToolForge Registry (H-20261021-03 / ADK)
+    "topo_uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
+    "topo_adk_uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
+    "uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
+    "adk_uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
+    # v2 : portail U-Space sur tous les appels LLM + arrêt anticipé (2026-10-24)
+    "topo_adk_uspace_toolforge_hybrid_v2": USpaceToolForgeHybridMoA,
+    # Combinatorial Multi-Horizon U-Space Hybrid (H-20261021-02)
+    "topo_uspace_combinatorial_hybrid": USpaceCombinatorialHybridMoA,
+    "uspace_combinatorial_hybrid": USpaceCombinatorialHybridMoA,
+    # Prior-Weighted U-Space TF-IDF Consensus Swarm (Nuit 7 / Holdout v2)
+    "topo_uspace_weighted_swarm": USpaceWeightedSwarmMoA,
+    "uspace_weighted_swarm": USpaceWeightedSwarmMoA,
+    # Google ADK Reference Agent (F1/T9), Sandbox Tool T2 (F2/T2), Research Tool T1 (F2b/T1), U-Space Guard & Family Agent (F4/F6/F8)
     "topo_adk_gemma3n_e2": AdkReferenceMoA,
     "topo_adk_sandbox_t2": AdkReferenceMoA,
+    "topo_adk_research_t1": AdkReferenceMoA,
+    "topo_adk_uspace_guarded": AdkReferenceMoA,
+    "topo_adk_family_agent": AdkFamilyAgentMoA,
     "adk_reference": AdkReferenceMoA,
     "adk_sandbox_t2": AdkReferenceMoA,
+    "adk_research_t1": AdkReferenceMoA,
+    "adk_uspace_guarded": AdkReferenceMoA,
+    "adk_family_agent": AdkFamilyAgentMoA,
     # Unified Single-Entry Category Router & Fast3bCascadeMoA
     "topo_unified_7b_gemma3n_27b_router": Fast3bCascadeMoA,
     "topo_unified_7b_gemma3n_e2_router": Fast3bCascadeMoA,
@@ -268,8 +291,14 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
 # Sans cette table, les alias sans JSON tombaient dans le fuzzy match de get_architecture() :
 # échec (« not found » / ambiguïté) ou, pire, mauvaise architecture (`supreme_hybrid` chargeait cosci_13).
 ARCHITECTURE_ALIASES: Dict[str, str] = {
+    "uspace_toolforge_hybrid": "topo_uspace_toolforge_hybrid",
+    "adk_uspace_toolforge_hybrid": "topo_adk_uspace_toolforge_hybrid",
+    "uspace_combinatorial_hybrid": "topo_uspace_combinatorial_hybrid",
+    "uspace_weighted_swarm": "topo_uspace_weighted_swarm",
     "adk_reference": "topo_adk_gemma3n_e2",
     "adk_sandbox_t2": "topo_adk_sandbox_t2",
+    "adk_research_t1": "topo_adk_research_t1",
+    "adk_uspace_guarded": "topo_adk_uspace_guarded",
     "unified_category_router": "topo_unified_category_router",
     "TopoSupremeOmega_M100_System3_v5": "topo_supreme_omega_m100_system3_v5",
     "omega_v5": "topo_supreme_omega_m100_system3_v5",

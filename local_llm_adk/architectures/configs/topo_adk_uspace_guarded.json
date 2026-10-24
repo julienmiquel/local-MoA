@@ -1,0 +1,36 @@
+{
+  "architecture_tag": "topo_adk_uspace_guarded",
+  "name": "Google ADK U-Space v5 Zero-Regex + Gemma-4 Epistemic Auditor (Gemma3n-E4B + Löwdin 4-Simplex + Gemma-4-26B-A4B Auditor)",
+  "category_type": "ADK_Reference",
+  "memory_footprint": "~20.0 GB unified RAM (co-resident gemma3n:e4b + gemma4:26b-a4b MoE, LLAMA_MODELS_MAX=2)",
+  "hypothesis_id": "H-20261018-01",
+  "router_model": "gemma4:26b-a4b",
+  "flags": {
+    "use_uspace_guard": true,
+    "use_adaptive_budget": true,
+    "use_sandbox_tool": false,
+    "use_research_tool": false,
+    "use_code_probe": true,
+    "sandbox_mode": "pal_tool"
+  },
+  "uspace_guard": {
+    "auditor_model": "gemma4:26b-a4b",
+    "refusal_fallback_model": "gemma4:26b-a4b",
+    "enable_t1_on_high_ulens": true
+  },
+  "sandbox_tool": {
+    "model": "gemma4:26b-a4b",
+    "temperature": 0.0,
+    "max_tokens": 380
+  },
+  "routes": {
+    "GENERAL": {
+      "model": "gemma3n:e4b",
+      "temperature": 0.0,
+      "max_tokens": 780,
+      "sla_s": 90.0,
+      "system": "Provide a clear, accurate, well-structured answer in the exact language of the user's request. Follow all formatting, creative, and structural constraints faithfully. Cover all key points needed to fully satisfy the request, then stop immediately without filler, preamble, or repetition.",
+      "prompt_template": "{prompt}"
+    }
+  }
+}

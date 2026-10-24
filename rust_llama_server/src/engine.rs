@@ -1,0 +1,2008 @@
+//! Moteur d'inférence par modèle (v5).
+//!
+//! Chaque modèle chargé possède un thread dédié qui détient le contexte `llama` et sert jusqu'à
+//! N séquences simultanées (slots, `-np N`) par **batching continu** : à chaque pas, un seul
+//! `llama_decode` contient un token par séquence en décodage plus des morceaux de prompt des
+//! séquences en prefill. Les requêtes vers des modèles différents s'exécutent en parallèle
+//! (un thread par modèle) au lieu d'être sérialisées par le verrou global de la v3.
+//!
+//! Le thread garde aussi un **cache de prompts en RAM** (`--cache-ram`) : avant d'écraser le KV
+//! d'un slot, son état est sauvegardé (`llama_state_seq_get_data`) ; une requête qui partage un long
+//! préfixe avec une entrée du cache la restaure (`llama_state_seq_set_data`) au lieu de recalculer.
+//!
+//! v5 :
+//! - **budget mémoire global** ([`MemBudget`]) : le cache de prompts et les checkpoints SWA comptent dans
+//!   `--mem-budget-mib` avec les poids et le surcoût KV/calcul des modèles ; en dépassement, le moteur libère
+//!   ses entrées de cache LRU (puis les checkpoints des slots inactifs) — avant toute éviction de modèle ;
+//! - **décodage spéculatif n-gram** (`--spec-type ngram-simple|ngram-map-k|ngram-mod`, mêmes algorithmes et
+//!   défauts que llama.cpp) : les tokens proposés par l'historique sont vérifiés dans le même `llama_decode`
+//!   que le token courant ; les drafts rejetés sont retirés du KV (`llama_memory_seq_rm`). Chaque token est
+//!   échantillonné exactement comme en décodage normal (même graine, mêmes pénalités).
+
+use super::*;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc;
+
+extern "C" {
+    fn llama_state_seq_get_size_ext(ctx: *mut c_void, seq_id: i32, flags: u32) -> usize;
+    fn llama_state_seq_get_data_ext(ctx: *mut c_void, dst: *mut u8, size: usize, seq_id: i32, flags: u32) -> usize;
+    fn llama_state_seq_set_data_ext(ctx: *mut c_void, src: *const u8, size: usize, dest_seq_id: i32, flags: u32) -> usize;
+    fn rs_batch_clear(b: *mut c_void);
+    fn rs_batch_add(b: *mut c_void, token: i32, pos: i32, seq_id: i32, logits: i32);
+    fn rs_batch_decode(ctx: *mut c_void, b: *mut c_void) -> i32;
+    fn rs_llama_sync(ctx: *mut c_void);
+}
+
+/// Taille maximale d'un morceau de prefill quand des séquences sont en cours de décodage :
+/// borne la latence par token des autres requêtes (un morceau de 2 048 tokens coûte ~3.4 s sur gemma4).
+const PREFILL_CHUNK_WHEN_DECODING: usize = 512;
+
+/// État complet (toutes les couches) / partiel (couches SWA seulement), cf. llama.h.
+const STATE_FULL: u32 = 0;
+const STATE_PARTIAL_ONLY: u32 = 1;
+/// Checkpoints de fin de prompt, comme llama-server (PR #20288) : 4 + n_ubatch et 4 tokens avant la fin.
+const CKPT_TAIL_OFFSETS: [usize; 2] = [4 + 512, 4];
+/// Écart minimal entre deux checkpoints d'une même séquence ; taille minimale d'un préfixe checkpointé
+/// (en dessous, recalculer coûte < 0,4 s et couper le prefill ajouterait des passes à chaque requête courte).
+const CKPT_MIN_STEP: usize = 64;
+const CKPT_MIN_TOKENS: usize = 256;
+/// Table de hachage partagée de ngram-mod (comme llama.cpp : 4 Mi entrées i32 = 16 MiB).
+const NGRAM_MOD_TABLE: usize = 4 * 1024 * 1024;
+
+// ----------------------------------------------------------------------------
+// Budget mémoire global (v5)
+// ----------------------------------------------------------------------------
+
+/// Budget mémoire partagé par l'état serveur et tous les moteurs.
+/// - part **statique** (tenue par l'état serveur, sous son verrou) : poids projetés + surcoût KV/calcul des
+///   modèles résidents, réservations des chargements en cours, modèles en cours d'arrêt ;
+/// - part **dynamique** (publiée par chaque moteur) : cache de prompts + checkpoints SWA (+ table ngram-mod).
+///
+/// Invariant visé : `statique + dynamique <= budget`. Les moteurs le rétablissent en libérant leur cache.
+pub(crate) struct MemBudget {
+    pub(crate) budget: u64,
+    pub(crate) static_used: AtomicU64,
+    pub(crate) dynamic_used: AtomicU64,
+    pub(crate) peak_used: AtomicU64,
+    /// Entrées de cache / checkpoints libérés pour respecter le budget, et octets correspondants.
+    pub(crate) trimmed_entries: AtomicU64,
+    pub(crate) trimmed_bytes: AtomicU64,
+    /// Sauvegardes de cache refusées faute de place dans le budget global.
+    pub(crate) save_skips: AtomicU64,
+}
+
+impl MemBudget {
+    pub(crate) fn new(budget: u64) -> Self {
+        Self {
+            budget,
+            static_used: AtomicU64::new(0),
+            dynamic_used: AtomicU64::new(0),
+            peak_used: AtomicU64::new(0),
+            trimmed_entries: AtomicU64::new(0),
+            trimmed_bytes: AtomicU64::new(0),
+            save_skips: AtomicU64::new(0),
+        }
+    }
+
+    pub(crate) fn used(&self) -> u64 {
+        self.static_used.load(Ordering::Acquire) + self.dynamic_used.load(Ordering::Acquire)
+    }
+
+    /// Octets au-delà du budget (0 si respecté).
+    pub(crate) fn over_by(&self) -> u64 {
+        self.used().saturating_sub(self.budget)
+    }
+
+    pub(crate) fn note_peak(&self) {
+        self.peak_used.fetch_max(self.used(), Ordering::Relaxed);
+    }
+
+    /// Publie la part dynamique d'un moteur (`slot` = son compteur) et met à jour le total.
+    fn publish(&self, slot: &AtomicU64, new: u64) {
+        let old = slot.swap(new, Ordering::AcqRel);
+        if new >= old {
+            self.dynamic_used.fetch_add(new - old, Ordering::AcqRel);
+        } else {
+            self.dynamic_used.fetch_sub(old - new, Ordering::AcqRel);
+        }
+        self.note_peak();
+    }
+
+    /// Part dynamique maximale d'un moteur dont la part actuelle est `mine`.
+    fn allowance_for(&self, mine: u64) -> u64 {
+        let others = self.dynamic_used.load(Ordering::Acquire).saturating_sub(mine);
+        self.budget.saturating_sub(self.static_used.load(Ordering::Acquire)).saturating_sub(others)
+    }
+
+    pub(crate) fn json(&self) -> String {
+        let used = self.used();
+        format!(
+            "{{\"budget_mib\":{:.0},\"static_mib\":{:.1},\"dynamic_mib\":{:.1},\"used_mib\":{:.1},\"headroom_mib\":{:.1},\"peak_used_mib\":{:.1},\"trimmed_entries\":{},\"trimmed_mib\":{:.1},\"save_skips\":{}}}",
+            self.budget as f64 / MIB,
+            self.static_used.load(Ordering::Acquire) as f64 / MIB,
+            self.dynamic_used.load(Ordering::Acquire) as f64 / MIB,
+            used as f64 / MIB,
+            (self.budget as f64 - used as f64) / MIB,
+            self.peak_used.load(Ordering::Relaxed) as f64 / MIB,
+            self.trimmed_entries.load(Ordering::Relaxed),
+            self.trimmed_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.save_skips.load(Ordering::Relaxed)
+        )
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Décodage spéculatif n-gram (v5) — mêmes algorithmes que common/ngram-map.cpp et ngram-mod.cpp
+// ----------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SpecType {
+    Off,
+    NgramSimple,
+    NgramMapK,
+    NgramMod,
+}
+
+impl SpecType {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            SpecType::Off => "none",
+            SpecType::NgramSimple => "ngram-simple",
+            SpecType::NgramMapK => "ngram-map-k",
+            SpecType::NgramMod => "ngram-mod",
+        }
+    }
+}
+
+/// Valeur de `--spec-type` / `speculative.type` (liste séparée par des virgules : premier type n-gram reconnu).
+/// `None` si aucun type pris en charge (les types à modèle de brouillon — draft, eagle3, mtp — ne le sont pas).
+pub(crate) fn parse_spec_type(s: &str) -> Option<SpecType> {
+    let mut saw_none = false;
+    for part in s.split(',') {
+        match part.trim().to_ascii_lowercase().as_str() {
+            "none" | "off" | "0" | "false" | "" => saw_none = true,
+            "ngram-simple" | "ngram_simple" | "ngram" | "simple" => return Some(SpecType::NgramSimple),
+            "ngram-map-k" | "ngram_map_k" | "ngram-map-k4v" | "ngram_map_k4v" | "ngram-cache" | "ngram_cache" => {
+                return Some(SpecType::NgramMapK)
+            }
+            "ngram-mod" | "ngram_mod" => return Some(SpecType::NgramMod),
+            _ => {}
+        }
+    }
+    if saw_none {
+        Some(SpecType::Off)
+    } else {
+        None
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SpecParams {
+    pub(crate) kind: SpecType,
+    /// ngram-simple / ngram-map-k : taille du n-gramme cherché et longueur max du draft (llama.cpp : 12 / 48).
+    pub(crate) size_n: usize,
+    pub(crate) size_m: usize,
+    /// ngram-map-k : occurrences minimales de la clé dans l'historique.
+    pub(crate) min_hits: usize,
+    /// ngram-mod : taille du n-gramme haché, draft max, draft min (llama.cpp : 24 / 64 / 48).
+    pub(crate) mod_n_match: usize,
+    pub(crate) mod_n_max: usize,
+    pub(crate) mod_n_min: usize,
+    /// Plafond supplémentaire du draft (`--draft-max`, `speculative.n_max`), 0 = aucun.
+    pub(crate) n_max_cap: usize,
+    /// Longueur minimale d'un draft (`--draft-min`, `speculative.n_min`), 0 = règle de l'algorithme.
+    pub(crate) n_min: usize,
+}
+
+impl SpecParams {
+    pub(crate) fn defaults(kind: SpecType) -> Self {
+        Self { kind, size_n: 12, size_m: 48, min_hits: 1, mod_n_match: 24, mod_n_max: 64, mod_n_min: 48, n_max_cap: 0, n_min: 0 }
+    }
+
+    /// Longueur maximale d'un draft (tokens proposés par pas de décodage).
+    pub(crate) fn max_draft(&self) -> usize {
+        let base = match self.kind {
+            SpecType::Off => 0,
+            SpecType::NgramSimple | SpecType::NgramMapK => self.size_m,
+            SpecType::NgramMod => self.mod_n_max,
+        };
+        if self.n_max_cap > 0 {
+            base.min(self.n_max_cap)
+        } else {
+            base
+        }
+    }
+
+    /// Longueur minimale d'un draft : règle de llama.cpp (ngram-simple : n ; ngram-mod : n_min ; map-k : 1),
+    /// bornée par le draft maximal.
+    pub(crate) fn min_draft(&self) -> usize {
+        let rule = if self.n_min > 0 {
+            self.n_min
+        } else {
+            match self.kind {
+                SpecType::Off => 0,
+                SpecType::NgramSimple => self.size_n,
+                SpecType::NgramMapK => 1,
+                SpecType::NgramMod => self.mod_n_min,
+            }
+        };
+        rule.min(self.max_draft()).max(1)
+    }
+
+    pub(crate) fn json(&self) -> String {
+        format!(
+            "{{\"type\":\"{}\",\"size_n\":{},\"size_m\":{},\"min_hits\":{},\"mod_n_match\":{},\"mod_n_max\":{},\"mod_n_min\":{},\"n_max_cap\":{},\"n_min\":{},\"max_draft\":{},\"min_draft\":{}}}",
+            self.kind.name(),
+            self.size_n,
+            self.size_m,
+            self.min_hits,
+            self.mod_n_match,
+            self.mod_n_max,
+            self.mod_n_min,
+            self.n_max_cap,
+            self.n_min,
+            self.max_draft(),
+            if self.kind == SpecType::Off { 0 } else { self.min_draft() }
+        )
+    }
+}
+
+/// Table ngram-mod partagée par les séquences d'un modèle : hachage d'un n-gramme -> token suivant.
+struct NgramMod {
+    n: usize,
+    entries: Vec<i32>,
+    used: usize,
+}
+
+impl NgramMod {
+    fn new(n: usize) -> Self {
+        Self { n: n.max(1), entries: vec![-1; NGRAM_MOD_TABLE], used: 0 }
+    }
+
+    fn bytes(&self) -> u64 {
+        (self.entries.len() * std::mem::size_of::<i32>()) as u64
+    }
+
+    #[inline]
+    fn idx(&self, toks: &[i32]) -> usize {
+        let mut r: u64 = 0;
+        for &t in &toks[..self.n] {
+            r = r.wrapping_mul(6364136223846793005).wrapping_add(t as i64 as u64);
+        }
+        (r % self.entries.len() as u64) as usize
+    }
+
+    /// `toks` = n tokens de clé + le token suivant.
+    fn add(&mut self, toks: &[i32]) {
+        let i = self.idx(toks);
+        if self.entries[i] < 0 {
+            self.used += 1;
+        }
+        self.entries[i] = toks[self.n];
+    }
+
+    fn get(&self, toks: &[i32]) -> i32 {
+        self.entries[self.idx(toks)]
+    }
+
+    fn reset(&mut self) {
+        self.entries.iter_mut().for_each(|e| *e = -1);
+        self.used = 0;
+    }
+
+    fn occupancy(&self) -> f64 {
+        self.used as f64 / self.entries.len() as f64
+    }
+}
+
+/// État spéculatif d'une séquence.
+struct SpecState {
+    p: SpecParams,
+    /// Tokens proposés placés dans le batch courant (après `last_token`).
+    draft: Vec<i32>,
+    // ngram-map-k : clé (hachage du n-gramme) -> (dernière position, occurrences) ; tokens acceptés au dernier
+    // draft issu de chaque clé (longueur du prochain draft, comme llama.cpp).
+    key_map: HashMap<u64, (usize, u32)>,
+    key_acc: HashMap<u64, usize>,
+    indexed_upto: usize,
+    last_key: Option<u64>,
+    // ngram-mod
+    mod_begun: bool,
+    mod_i_last: usize,
+    mod_n_low: u32,
+    // télémétrie
+    drafted: usize,
+    accepted: usize,
+    steps: usize,
+}
+
+impl SpecState {
+    fn new(p: SpecParams) -> Self {
+        Self {
+            p,
+            draft: Vec::new(),
+            key_map: HashMap::new(),
+            key_acc: HashMap::new(),
+            indexed_upto: 0,
+            last_key: None,
+            mod_begun: false,
+            mod_i_last: 0,
+            mod_n_low: 0,
+            drafted: 0,
+            accepted: 0,
+            steps: 0,
+        }
+    }
+}
+
+#[inline]
+fn key_hash(head: &[i32], tail: Option<i32>) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &t in head.iter().chain(tail.iter()) {
+        h = (h ^ (t as u32 as u64)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+/// ngram-simple (miroir de common_ngram_simple_draft) : le n-gramme formé des n-1 derniers tokens de
+/// l'historique et du token échantillonné est cherché en remontant l'historique ; les tokens qui suivent
+/// l'occurrence la plus récente forment le draft (au moins `min_len`, sinon aucun).
+fn draft_simple(hist: &[i32], sampled: i32, n: usize, m_cfg: usize, cap: usize, min_len: usize, out: &mut Vec<i32>) {
+    out.clear();
+    let cur = hist.len();
+    if n == 0 || cap == 0 || cur <= n + m_cfg + 1 {
+        return;
+    }
+    let pat = &hist[cur + 1 - n..];
+    let mut j = cur - n - 1;
+    let mut found = 0usize;
+    while j > 0 {
+        if hist[j + n - 1] == sampled && &hist[j..j + n - 1] == pat {
+            found = j;
+            break;
+        }
+        j -= 1;
+    }
+    if found == 0 {
+        return;
+    }
+    let copy = cap.min(cur - (found + n));
+    if copy < min_len.max(1) {
+        return;
+    }
+    out.extend_from_slice(&hist[found + n..found + n + copy]);
+}
+
+/// ngram-map-k (mode « clés seules » de common_ngram_map_draft) : index incrémental hachage -> occurrence la
+/// plus récente ; la longueur du draft d'une clé est bornée par les tokens acceptés lors de son dernier draft.
+fn draft_mapk(st: &mut SpecState, hist: &[i32], sampled: i32, cap: usize, min_len: usize, out: &mut Vec<i32>) {
+    out.clear();
+    st.last_key = None;
+    let n = st.p.size_n.max(1);
+    let cur = hist.len();
+    if cur < n + 1 || cap == 0 {
+        return;
+    }
+    // indexe les n-grammes complets ayant au moins un token de continuation (j + n < cur)
+    let upto = cur - n;
+    let mut j = st.indexed_upto;
+    while j < upto {
+        let h = key_hash(&hist[j..j + n], None);
+        let e = st.key_map.entry(h).or_insert((j, 0));
+        e.0 = j;
+        e.1 = e.1.saturating_add(1);
+        j += 1;
+    }
+    st.indexed_upto = st.indexed_upto.max(upto);
+    let head = &hist[cur + 1 - n..];
+    let h = key_hash(head, Some(sampled));
+    let Some(&(pos, hits)) = st.key_map.get(&h) else { return };
+    if (hits as usize) < st.p.min_hits.max(1) || pos + n >= cur {
+        return;
+    }
+    // vérification (collisions de hachage)
+    if hist[pos + n - 1] != sampled || &hist[pos..pos + n - 1] != head {
+        return;
+    }
+    let acc_cap = st.key_acc.get(&h).copied().unwrap_or(usize::MAX);
+    let copy = cap.min(acc_cap).min(cur - (pos + n));
+    if copy == 0 || copy < min_len {
+        return;
+    }
+    out.extend_from_slice(&hist[pos + n..pos + n + copy]);
+    st.last_key = Some(h);
+}
+
+/// ngram-mod (miroir de common_speculative_impl_ngram_mod) : chaîne de Markov d'ordre n_match sur une table
+/// de hachage partagée, alimentée par les prompts et les générations ; au moins `min_len` tokens, sinon rien.
+fn draft_mod(st: &mut SpecState, table: &mut NgramMod, hist: &[i32], sampled: i32, cap: usize, min_len: usize, out: &mut Vec<i32>) {
+    out.clear();
+    let n = table.n;
+    let cur = hist.len();
+    if cur < n + 1 || cap == 0 {
+        return;
+    }
+    if !st.mod_begun {
+        for i in 0..cur - n {
+            table.add(&hist[i..i + n + 1]);
+        }
+        st.mod_i_last = cur - n;
+        st.mod_begun = true;
+        if table.occupancy() > 0.25 {
+            table.reset();
+        }
+    } else if st.mod_i_last + 32 < cur {
+        for i in st.mod_i_last..cur - n {
+            table.add(&hist[i..i + n + 1]);
+        }
+        st.mod_i_last = cur - n;
+    }
+    let mut ctxv: Vec<i32> = Vec::with_capacity(n + cap);
+    ctxv.extend_from_slice(&hist[cur + 1 - n..]);
+    ctxv.push(sampled);
+    for i in 0..cap {
+        let t = table.get(&ctxv[i..i + n]);
+        if t < 0 {
+            if i < min_len {
+                return;
+            }
+            break;
+        }
+        ctxv.push(t);
+    }
+    out.extend_from_slice(&ctxv[n..]);
+}
+
+fn propose_draft(st: &mut SpecState, mod_table: &mut Option<NgramMod>, hist: &[i32], sampled: i32, cap: usize, min_len: usize) {
+    let mut out = std::mem::take(&mut st.draft);
+    match st.p.kind {
+        SpecType::Off => out.clear(),
+        SpecType::NgramSimple => draft_simple(hist, sampled, st.p.size_n.max(1), st.p.size_m, cap, min_len, &mut out),
+        SpecType::NgramMapK => draft_mapk(st, hist, sampled, cap, min_len, &mut out),
+        SpecType::NgramMod => {
+            let n = st.p.mod_n_match.max(1);
+            if mod_table.as_ref().map(|t| t.n != n).unwrap_or(true) {
+                *mod_table = Some(NgramMod::new(n));
+            }
+            match mod_table.as_mut() {
+                Some(t) => draft_mod(st, t, hist, sampled, cap, min_len, &mut out),
+                None => out.clear(),
+            }
+        }
+    }
+    st.draft = out;
+}
+
+/// Retour d'expérience après vérification (comme les `accept()` de llama.cpp).
+fn spec_feedback(st: &mut SpecState, mod_table: Option<&mut NgramMod>, drafted: usize, accepted: usize) {
+    match st.p.kind {
+        SpecType::NgramMapK => {
+            if let Some(h) = st.last_key.take() {
+                st.key_acc.insert(h, accepted);
+            }
+        }
+        SpecType::NgramMod => {
+            if drafted > 0 {
+                if (accepted as f64) / (drafted as f64) < 0.25 {
+                    st.mod_n_low += 1;
+                    if st.mod_n_low >= 5 {
+                        if let Some(t) = mod_table {
+                            t.reset();
+                        }
+                        st.mod_n_low = 0;
+                        st.mod_i_last = 0;
+                    }
+                } else {
+                    st.mod_n_low = 0;
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn spec_field<'a>(req: &'a JsonVal, flat: &str, nested: &str, short: &str) -> Option<&'a JsonVal> {
+    req.get(flat)
+        .or_else(|| req.get("speculative").and_then(|o| o.get(nested)))
+        .or_else(|| if short.is_empty() { None } else { req.get(short) })
+}
+
+/// Paramètres spéculatifs effectifs d'une requête : défauts du serveur surchargés par les champs de
+/// llama-server (`speculative.type`, `speculative.n_max`, `speculative.n_min`, `speculative.ngram_size_n`,
+/// `speculative.ngram_size_m`, `speculative.ngram_min_hits`), leurs équivalents imbriqués
+/// (`"speculative": {"type": …}`, `"speculative": false|true`) et les alias `spec_type`, `draft_max`, `draft_min`.
+/// Sans capacité réservée au chargement (`capacity == 0`), le décodage spéculatif reste désactivé.
+fn request_spec(req: &JsonVal, default: SpecParams, capacity: usize) -> SpecParams {
+    let mut p = default;
+    if capacity == 0 {
+        p.kind = SpecType::Off;
+        return p;
+    }
+    match req.get("speculative") {
+        Some(JsonVal::Bool(false)) => {
+            p.kind = SpecType::Off;
+            return p;
+        }
+        Some(JsonVal::Bool(true)) => {
+            if p.kind == SpecType::Off {
+                p.kind = SpecType::NgramSimple;
+            }
+        }
+        _ => {}
+    }
+    if let Some(t) = spec_field(req, "speculative.type", "type", "spec_type").and_then(|v| v.as_str()) {
+        if let Some(k) = parse_spec_type(t) {
+            p.kind = k;
+        }
+    }
+    let num = |v: Option<&JsonVal>| v.and_then(|x| x.as_i64()).filter(|&x| x >= 0).map(|x| x as usize);
+    if let Some(v) = num(spec_field(req, "speculative.n_max", "n_max", "draft_max")) {
+        if v == 0 {
+            p.kind = SpecType::Off;
+        }
+        p.n_max_cap = v;
+    }
+    if let Some(v) = num(spec_field(req, "speculative.n_min", "n_min", "draft_min")) {
+        p.n_min = v;
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_size_n", "ngram_size_n", "")) {
+        if v > 0 {
+            p.size_n = v;
+        }
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_size_m", "ngram_size_m", "")) {
+        if v > 0 {
+            p.size_m = v;
+        }
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_min_hits", "ngram_min_hits", "")) {
+        p.min_hits = v.max(1);
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_mod_n_match", "ngram_mod_n_match", "")) {
+        if v > 0 {
+            p.mod_n_match = v;
+        }
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_mod_n_max", "ngram_mod_n_max", "")) {
+        if v > 0 {
+            p.mod_n_max = v;
+        }
+    }
+    if let Some(v) = num(spec_field(req, "speculative.ngram_mod_n_min", "ngram_mod_n_min", "")) {
+        p.mod_n_min = v;
+    }
+    p
+}
+
+// ----------------------------------------------------------------------------
+// Checkpoints SWA (v4)
+// ----------------------------------------------------------------------------
+
+/// Checkpoint de contexte : état des couches SWA (fenêtre glissante) quand `n_tokens` tokens du slot
+/// étaient évalués. Restaurer ce checkpoint permet de reprendre le prefill exactement à `n_tokens` alors
+/// que la fenêtre SWA vivante ne couvre plus ce point (elle ne garde que les n_swa dernières positions).
+pub(crate) struct Checkpoint {
+    n_tokens: usize,
+    data: Vec<u8>,
+}
+
+type Ckpt = Arc<Checkpoint>;
+
+/// Paramètres du moteur liés au cache (fixes pour un modèle chargé).
+#[derive(Clone, Copy)]
+struct KvPolicy {
+    /// Le modèle a une attention à fenêtre glissante non pleine (gemma4 sans --swa-full).
+    swa: bool,
+    n_swa: i32,
+    max_ckpts: usize,
+}
+
+fn make_checkpoint(ctx: *mut c_void, seq_id: i32, n_tokens: usize) -> Option<Checkpoint> {
+    let size = unsafe { llama_state_seq_get_size_ext(ctx, seq_id, STATE_PARTIAL_ONLY) };
+    if size == 0 {
+        return None;
+    }
+    let mut data = vec![0u8; size];
+    // get_data_ext synchronise le contexte avant de lire le KV
+    let n = unsafe { llama_state_seq_get_data_ext(ctx, data.as_mut_ptr(), size, seq_id, STATE_PARTIAL_ONLY) };
+    if n == 0 {
+        return None;
+    }
+    data.truncate(n);
+    Some(Checkpoint { n_tokens, data })
+}
+
+fn load_checkpoint(ctx: *mut c_void, seq_id: i32, c: &Checkpoint) -> bool {
+    unsafe { llama_state_seq_set_data_ext(ctx, c.data.as_ptr(), c.data.len(), seq_id, STATE_PARTIAL_ONLY) != 0 }
+}
+
+/// Longueur réutilisable d'un état KV (tokens couverts, début de fenêtre SWA `pos_min`, checkpoints) pour un
+/// prompt : `(longueur, Some(i))` si le checkpoint `i` doit être restauré pour reprendre à cette longueur.
+/// Au moins un token du prompt reste à évaluer (logits frais).
+fn reusable(tokens: &[i32], pos_min: i32, ckpts: &[Ckpt], prompt: &[i32], pol: KvPolicy) -> (usize, Option<usize>) {
+    let r = lcp_length(tokens, prompt).min(prompt.len().saturating_sub(1));
+    if r == 0 {
+        return (0, None);
+    }
+    if !pol.swa || pos_min <= (r as i32 - pol.n_swa.max(1)).max(0) {
+        return (r, None);
+    }
+    let mut best: Option<(usize, usize)> = None;
+    for (i, c) in ckpts.iter().enumerate() {
+        if c.n_tokens > 0 && c.n_tokens <= r && best.map(|b| c.n_tokens > b.1).unwrap_or(true) {
+            best = Some((i, c.n_tokens));
+        }
+    }
+    match best {
+        Some((i, n)) => (n, Some(i)),
+        None => (0, None),
+    }
+}
+
+/// Frontières où couper le prefill pour y prendre un checkpoint : début du dernier message utilisateur,
+/// puis 4 + n_ubatch et 4 tokens avant la fin du prompt (écart minimal CKPT_MIN_STEP, la plus tardive gagne).
+fn checkpoint_bounds(n_prompt: usize, n_past: usize, user_start: usize) -> Vec<usize> {
+    let mut cand: Vec<usize> = Vec::new();
+    if user_start > 0 {
+        cand.push(user_start);
+    }
+    for off in CKPT_TAIL_OFFSETS {
+        if n_prompt > off {
+            cand.push(n_prompt - off);
+        }
+    }
+    cand.retain(|&b| b > n_past && b >= CKPT_MIN_TOKENS && b < n_prompt);
+    cand.sort_unstable();
+    cand.dedup();
+    let mut out: Vec<usize> = Vec::new();
+    for b in cand.into_iter().rev() {
+        if out.last().map(|&l| l - b >= CKPT_MIN_STEP).unwrap_or(true) {
+            out.push(b);
+        }
+    }
+    out.reverse();
+    out
+}
+
+// ----------------------------------------------------------------------------
+// Travaux, événements, statistiques
+// ----------------------------------------------------------------------------
+
+pub(crate) enum JobKind {
+    Chat {
+        prep: Box<Prepared>,
+        stream: bool,
+    },
+    /// Réduit le cache de prompts de ce moteur à `target_bytes` (admission d'un autre modèle), puis applique
+    /// le budget global ; `ack` reçoit les octets libérés.
+    TrimCache {
+        target_bytes: u64,
+        ack: Option<mpsc::Sender<u64>>,
+    },
+    Shutdown,
+}
+
+pub(crate) enum JobEvent {
+    Started,
+    Delta(String),
+    Done(Result<GenerationResult, String>),
+}
+
+pub(crate) struct Job {
+    pub(crate) kind: JobKind,
+    pub(crate) reply: Option<mpsc::Sender<JobEvent>>,
+    pub(crate) enqueued: Instant,
+}
+
+#[derive(Default)]
+pub(crate) struct EngineStats {
+    /// Requêtes HTTP qui détiennent le canal du moteur et attendent sa réponse (incrémenté sous le
+    /// verrou global) : un modèle avec des requêtes en vol n'est jamais évincé.
+    pub(crate) inflight: AtomicUsize,
+    pub(crate) active: AtomicUsize,
+    pub(crate) queued: AtomicUsize,
+    pub(crate) completed: AtomicU64,
+    pub(crate) steps: AtomicU64,
+    pub(crate) batch_tokens: AtomicU64,
+    pub(crate) decode_tokens: AtomicU64,
+    pub(crate) max_concurrent: AtomicUsize,
+    pub(crate) cache_entries: AtomicUsize,
+    /// Octets que libérerait la purge complète du cache (données + checkpoints non partagés avec un slot).
+    pub(crate) cache_bytes: AtomicU64,
+    pub(crate) cache_saves: AtomicU64,
+    pub(crate) cache_restores: AtomicU64,
+    pub(crate) decode_failures: AtomicU64,
+    pub(crate) cancelled: AtomicU64,
+    pub(crate) ckpt_created: AtomicU64,
+    pub(crate) ckpt_restored: AtomicU64,
+    /// Checkpoints référencés par les slots (sans double compte).
+    pub(crate) ckpt_live_bytes: AtomicU64,
+    // --- v5 ---
+    /// Part dynamique publiée dans le budget global (cache + checkpoints + table ngram-mod).
+    pub(crate) dyn_bytes: AtomicU64,
+    pub(crate) spec_bytes: AtomicU64,
+    pub(crate) spec_steps: AtomicU64,
+    pub(crate) spec_drafted: AtomicU64,
+    pub(crate) spec_accepted: AtomicU64,
+    pub(crate) spec_fallbacks: AtomicU64,
+    pub(crate) trim_jobs: AtomicU64,
+    pub(crate) trimmed_bytes: AtomicU64,
+    /// Temps cumulé (microsecondes) de préparation (template + tokenisation) exécuté dans les threads HTTP.
+    pub(crate) prep_us_total: AtomicU64,
+}
+
+impl EngineStats {
+    pub(crate) fn busy(&self) -> bool {
+        self.inflight.load(Ordering::Relaxed) + self.active.load(Ordering::Relaxed) + self.queued.load(Ordering::Relaxed) > 0
+    }
+
+    pub(crate) fn json(&self) -> String {
+        let steps = self.steps.load(Ordering::Relaxed);
+        let bt = self.batch_tokens.load(Ordering::Relaxed);
+        let dt = self.decode_tokens.load(Ordering::Relaxed);
+        let drafted = self.spec_drafted.load(Ordering::Relaxed);
+        let accepted = self.spec_accepted.load(Ordering::Relaxed);
+        let prep_ms_total = self.prep_us_total.load(Ordering::Relaxed) as f64 / 1000.0;
+        format!(
+            "{{\"inflight\":{},\"active\":{},\"queued\":{},\"completed\":{},\"steps\":{},\"avg_batch_tokens\":{:.2},\"avg_decode_seqs_per_step\":{:.2},\"max_concurrent\":{},\"cache_entries\":{},\"cache_mib\":{:.1},\"cache_saves\":{},\"cache_restores\":{},\"decode_failures\":{},\"cancelled\":{},\"ckpt_created\":{},\"ckpt_restored\":{},\"ckpt_live_mib\":{:.1},\"dyn_mib\":{:.1},\"spec_steps\":{},\"spec_drafted\":{},\"spec_accepted\":{},\"spec_accept_rate\":{:.3},\"spec_fallbacks\":{},\"spec_table_mib\":{:.1},\"trim_jobs\":{},\"trimmed_mib\":{:.1},\"http_prep_ms_total\":{:.2}}}",
+            self.inflight.load(Ordering::Relaxed),
+            self.active.load(Ordering::Relaxed),
+            self.queued.load(Ordering::Relaxed),
+            self.completed.load(Ordering::Relaxed),
+            steps,
+            if steps > 0 { bt as f64 / steps as f64 } else { 0.0 },
+            if steps > 0 { dt as f64 / steps as f64 } else { 0.0 },
+            self.max_concurrent.load(Ordering::Relaxed),
+            self.cache_entries.load(Ordering::Relaxed),
+            self.cache_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.cache_saves.load(Ordering::Relaxed),
+            self.cache_restores.load(Ordering::Relaxed),
+            self.decode_failures.load(Ordering::Relaxed),
+            self.cancelled.load(Ordering::Relaxed),
+            self.ckpt_created.load(Ordering::Relaxed),
+            self.ckpt_restored.load(Ordering::Relaxed),
+            self.ckpt_live_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.dyn_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.spec_steps.load(Ordering::Relaxed),
+            drafted,
+            accepted,
+            if drafted > 0 { accepted as f64 / drafted as f64 } else { 0.0 },
+            self.spec_fallbacks.load(Ordering::Relaxed),
+            self.spec_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.trim_jobs.load(Ordering::Relaxed),
+            self.trimmed_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            prep_ms_total
+        )
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Cache de prompts en RAM (états KV par séquence)
+// ----------------------------------------------------------------------------
+
+struct CacheEntry {
+    tokens: Vec<i32>,
+    data: Vec<u8>,
+    /// Checkpoints SWA du slot au moment de la sauvegarde (partagés, pas de copie).
+    ckpts: Vec<Ckpt>,
+    last_used: u64,
+}
+
+impl CacheEntry {
+    fn bytes(&self) -> usize {
+        self.data.len() + self.ckpts.iter().map(|c| c.data.len()).sum::<usize>()
+    }
+}
+
+pub(crate) struct PromptCache {
+    entries: Vec<CacheEntry>,
+    bytes: usize,
+    budget: usize,
+    min_tokens: usize,
+}
+
+impl PromptCache {
+    pub(crate) fn new(budget: usize, min_tokens: usize) -> Self {
+        Self { entries: Vec::new(), bytes: 0, budget, min_tokens: min_tokens.max(16) }
+    }
+
+    fn enabled(&self) -> bool {
+        self.budget > 0
+    }
+
+    fn recount(&mut self) {
+        self.bytes = self.entries.iter().map(|e| e.bytes()).sum();
+    }
+
+    /// Évince l'entrée la moins récemment utilisée ; false si le cache est vide.
+    fn evict_lru(&mut self) -> bool {
+        let lru = self.entries.iter().enumerate().min_by_key(|(_, e)| e.last_used).map(|(i, _)| i);
+        match lru {
+            Some(i) => {
+                self.entries.remove(i);
+                self.recount();
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Meilleure entrée pour ce prompt : `(index, longueur réutilisable)`, longueur ≥ `min_tokens`.
+    /// Après restauration, la fenêtre SWA ne contient que les n_swa dernières positions de l'entrée : la reprise
+    /// directe n'est possible qu'en continuation stricte ; sinon il faut un checkpoint antérieur au point de reprise.
+    fn best_match(&self, prompt: &[i32], pol: KvPolicy) -> Option<(usize, usize)> {
+        let mut best: Option<(usize, usize)> = None;
+        for (i, e) in self.entries.iter().enumerate() {
+            let est_pos_min = if pol.swa { (e.tokens.len() as i32 - pol.n_swa.max(1)).max(0) } else { 0 };
+            let (l, _) = reusable(&e.tokens, est_pos_min, &e.ckpts, prompt, pol);
+            if l >= self.min_tokens && l > best.map(|b| b.1).unwrap_or(0) {
+                best = Some((i, l));
+            }
+        }
+        best
+    }
+
+    /// Sauvegarde l'état KV complet de `seq_id` (tokens = contenu exact du KV) et ses checkpoints.
+    /// `limit` = place accordée au cache par le budget global (v5) ; la limite effective est
+    /// `min(--cache-ram, limit)` et les entrées LRU sont évincées pour la respecter.
+    #[allow(clippy::too_many_arguments)]
+    fn save(
+        &mut self,
+        ctx: *mut c_void,
+        seq_id: i32,
+        tokens: &[i32],
+        ckpts: &[Ckpt],
+        tick: u64,
+        limit: usize,
+        stats: &EngineStats,
+        mem: &MemBudget,
+    ) -> bool {
+        if !self.enabled() || tokens.len() < self.min_tokens {
+            return false;
+        }
+        if self.entries.iter().any(|e| e.tokens.len() >= tokens.len() && e.tokens.starts_with(tokens)) {
+            return false; // déjà couvert par une entrée plus longue
+        }
+        let cap = self.budget.min(limit);
+        let size = unsafe { llama_state_seq_get_size_ext(ctx, seq_id, STATE_FULL) };
+        if size == 0 || size > cap {
+            if size > 0 && size <= self.budget {
+                mem.save_skips.fetch_add(1, Ordering::Relaxed);
+            }
+            return false;
+        }
+        let mut data = vec![0u8; size];
+        let n = unsafe { llama_state_seq_get_data_ext(ctx, data.as_mut_ptr(), size, seq_id, STATE_FULL) };
+        if n == 0 {
+            return false;
+        }
+        data.truncate(n);
+        // une entrée dont les tokens sont un préfixe des nouveaux est supplantée
+        self.entries.retain(|e| !tokens.starts_with(&e.tokens));
+        self.entries.push(CacheEntry { tokens: tokens.to_vec(), data, ckpts: ckpts.to_vec(), last_used: tick });
+        self.recount();
+        let before = self.bytes;
+        let mut n_evicted = 0u64;
+        while self.bytes > cap && !self.entries.is_empty() {
+            self.evict_lru();
+            n_evicted += 1;
+        }
+        if n_evicted > 0 && limit < self.budget {
+            // évictions dues au budget global (et non au plafond --cache-ram)
+            let freed = before.saturating_sub(self.bytes) as u64;
+            mem.trimmed_entries.fetch_add(n_evicted, Ordering::Relaxed);
+            mem.trimmed_bytes.fetch_add(freed, Ordering::Relaxed);
+            stats.trimmed_bytes.fetch_add(freed, Ordering::Relaxed);
+        }
+        stats.cache_saves.fetch_add(1, Ordering::Relaxed);
+        true
+    }
+
+    /// Restaure l'entrée `idx` dans `seq_id` ; retourne les tokens et checkpoints restaurés.
+    fn restore(&mut self, idx: usize, ctx: *mut c_void, seq_id: i32, tick: u64) -> Option<(Vec<i32>, Vec<Ckpt>)> {
+        let e = self.entries.get_mut(idx)?;
+        unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
+        let n = unsafe { llama_state_seq_set_data_ext(ctx, e.data.as_ptr(), e.data.len(), seq_id, STATE_FULL) };
+        if n == 0 {
+            unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
+            return None;
+        }
+        e.last_used = tick;
+        Some((e.tokens.clone(), e.ckpts.clone()))
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Comptabilité mémoire dynamique (v5)
+// ----------------------------------------------------------------------------
+
+/// Octets dynamiques d'un moteur sans double compte des checkpoints partagés (Arc) entre slots et cache :
+/// `(cache, live)` = données des entrées + checkpoints référencés seulement par le cache, checkpoints des slots.
+fn dyn_bytes(cache: &PromptCache, slot_ckpts: &[Vec<Ckpt>]) -> (u64, u64) {
+    let mut live: HashSet<usize> = HashSet::new();
+    let mut live_b = 0u64;
+    for c in slot_ckpts.iter().flatten() {
+        if live.insert(Arc::as_ptr(c) as usize) {
+            live_b += c.data.len() as u64;
+        }
+    }
+    let mut seen: HashSet<usize> = HashSet::new();
+    let mut cache_b = 0u64;
+    for e in &cache.entries {
+        cache_b += e.data.len() as u64;
+        for c in &e.ckpts {
+            let p = Arc::as_ptr(c) as usize;
+            if !live.contains(&p) && seen.insert(p) {
+                cache_b += c.data.len() as u64;
+            }
+        }
+    }
+    (cache_b, live_b)
+}
+
+/// Recalcule et publie la part dynamique du moteur (statistiques + budget global).
+fn account(cache: &PromptCache, slot_ckpts: &[Vec<Ckpt>], stats: &EngineStats, mem: &MemBudget) {
+    let (c, l) = dyn_bytes(cache, slot_ckpts);
+    stats.cache_entries.store(cache.entries.len(), Ordering::Relaxed);
+    stats.cache_bytes.store(c, Ordering::Release);
+    stats.ckpt_live_bytes.store(l, Ordering::Release);
+    let total = c + l + stats.spec_bytes.load(Ordering::Relaxed);
+    mem.publish(&stats.dyn_bytes, total);
+}
+
+/// Rétablit `statique + dynamique <= budget` : libère les entrées LRU du cache de prompts de ce moteur, puis
+/// les plus anciens checkpoints des slots inactifs. Retourne les octets libérés.
+fn enforce_budget(
+    cache: &mut PromptCache,
+    slot_ckpts: &mut [Vec<Ckpt>],
+    seqs: &[Option<Seq>],
+    stats: &EngineStats,
+    mem: &MemBudget,
+) -> u64 {
+    let mut freed = 0u64;
+    while mem.over_by() > 0 {
+        let before = stats.dyn_bytes.load(Ordering::Acquire);
+        if cache.evict_lru() {
+            // entrée LRU libérée
+        } else if let Some(i) =
+            (0..slot_ckpts.len()).find(|&i| seqs.get(i).map(|s| s.is_none()).unwrap_or(true) && !slot_ckpts[i].is_empty())
+        {
+            slot_ckpts[i].remove(0);
+        } else {
+            break;
+        }
+        account(cache, slot_ckpts, stats, mem);
+        let f = before.saturating_sub(stats.dyn_bytes.load(Ordering::Acquire));
+        freed += f;
+        mem.trimmed_entries.fetch_add(1, Ordering::Relaxed);
+        mem.trimmed_bytes.fetch_add(f, Ordering::Relaxed);
+        stats.trimmed_bytes.fetch_add(f, Ordering::Relaxed);
+    }
+    freed
+}
+
+/// Travail TrimCache : réduit le cache à `target` octets puis applique le budget. Retourne les octets libérés.
+fn trim_cache(
+    cache: &mut PromptCache,
+    slot_ckpts: &mut [Vec<Ckpt>],
+    seqs: &[Option<Seq>],
+    stats: &EngineStats,
+    mem: &MemBudget,
+    target: u64,
+) -> u64 {
+    let before = stats.dyn_bytes.load(Ordering::Acquire);
+    let mut n = 0u64;
+    while stats.cache_bytes.load(Ordering::Acquire) > target && cache.evict_lru() {
+        account(cache, slot_ckpts, stats, mem);
+        n += 1;
+    }
+    let own = before.saturating_sub(stats.dyn_bytes.load(Ordering::Acquire));
+    if n > 0 {
+        mem.trimmed_entries.fetch_add(n, Ordering::Relaxed);
+        mem.trimmed_bytes.fetch_add(own, Ordering::Relaxed);
+        stats.trimmed_bytes.fetch_add(own, Ordering::Relaxed);
+    }
+    let extra = enforce_budget(cache, slot_ckpts, seqs, stats, mem);
+    stats.trim_jobs.fetch_add(1, Ordering::Relaxed);
+    own + extra
+}
+
+// ----------------------------------------------------------------------------
+// Séquences actives
+// ----------------------------------------------------------------------------
+
+#[derive(PartialEq, Clone, Copy)]
+enum Phase {
+    Prefill,
+    Decode,
+}
+
+struct Seq {
+    reply: mpsc::Sender<JobEvent>,
+    stream: bool,
+    phase: Phase,
+    prompt_tokens: Vec<i32>,
+    /// Tokens présents dans le KV pour cette séquence (positions 0..n_past).
+    n_past: usize,
+    cached_tokens: usize,
+    chunk: usize,
+    /// Frontières de prefill où prendre un checkpoint SWA (croissantes, > n_past à l'admission).
+    ckpt_bounds: Vec<usize>,
+    batch_idx: i32,
+    last_token: i32,
+    temperature: f32,
+    frequency_penalty: f32,
+    presence_penalty: f32,
+    top_logprobs: i32,
+    seed: u32,
+    max_tokens: usize,
+    custom_stops: Vec<String>,
+    continue_final_message: bool,
+    reasoning_default: bool,
+    gen_tokens: Vec<i32>,
+    utf8_pending: Vec<u8>,
+    assembled_text: String,
+    logprobs: Vec<TokenLogprobInfo>,
+    t_admit: Instant,
+    t_first: Option<Instant>,
+    prompt_ms: f64,
+    queue_ms: f64,
+    concurrent: usize,
+    kv_reset_reason: &'static str,
+    cache_restored: bool,
+    ps_start: RsProcStats,
+    finish: Option<&'static str>,
+    // --- v5 ---
+    spec: SpecState,
+    /// Pas de décodage (llama_decode) auxquels la séquence a participé après son prefill.
+    decode_steps: usize,
+    // --- v6 : équité FIFO du prefill + préparation HTTP ---
+    admit_order: u64,
+    prep_ms: f64,
+}
+
+fn random_seed() -> u32 {
+    let t = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0) as u64;
+    let mut x = t ^ 0x9E37_79B9_7F4A_7C15;
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xFF51_AFD7_ED55_8CCD);
+    x ^= x >> 33;
+    (x & 0xFFFF_FFFF) as u32
+}
+
+/// Paramètres et tokens de prompt d'une requête chat préparés dans le thread HTTP (v6).
+pub(crate) struct Prepared {
+    prompt_tokens: Vec<i32>,
+    tokens_aligned: Option<Vec<i32>>,
+    user_start_toks: Option<Vec<i32>>,
+    temperature: f32,
+    max_tokens: usize,
+    cache_prompt: bool,
+    presence_penalty: f32,
+    frequency_penalty: f32,
+    top_logprobs: i32,
+    seed: u32,
+    custom_stops: Vec<String>,
+    continue_final_message: bool,
+    reasoning_default: bool,
+    spec_p: SpecParams,
+    prep_ms: f64,
+}
+
+/// Prépare la requête (extraction JSON, formatage du template chat et tokenisation via le vocabulaire en
+/// lecture seule) directement dans le thread HTTP avant l'envoi au moteur.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn prepare_in_http(
+    model_ptr: *const c_void,
+    family: ModelFamily,
+    n_ctx: u32,
+    reasoning_default: bool,
+    want_user_start: bool,
+    spec_default: SpecParams,
+    spec_capacity: usize,
+    req_json: &JsonVal,
+) -> Result<Prepared, String> {
+    let t_prep = Instant::now();
+    let messages = extract_messages(req_json);
+    if messages.is_empty() {
+        return Err("messages array is empty".to_string());
+    }
+    let temperature = req_json.get("temperature").and_then(|v| v.as_f64()).unwrap_or(0.2) as f32;
+    let max_tokens = req_json
+        .get("max_tokens")
+        .or_else(|| req_json.get("n_predict"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(1024)
+        .max(1) as usize;
+    let cache_prompt = req_json.get("cache_prompt").and_then(|v| v.as_bool()).unwrap_or(true);
+    let presence_penalty = req_json.get("presence_penalty").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let frequency_penalty = req_json.get("frequency_penalty").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let want_logprobs = req_json.get("logprobs").and_then(|v| v.as_bool()).unwrap_or(false);
+    let top_logprobs = if want_logprobs {
+        req_json
+            .get("top_logprobs")
+            .or_else(|| req_json.get("n_probs"))
+            .and_then(|v| v.as_i64())
+            .unwrap_or(5)
+            .clamp(1, 20) as i32
+    } else {
+        req_json.get("n_probs").and_then(|v| v.as_i64()).unwrap_or(0).clamp(0, 20) as i32
+    };
+    let seed = match req_json.get("seed").and_then(|v| v.as_i64()) {
+        Some(s) if s >= 0 => s as u32,
+        Some(_) => random_seed(),
+        None => 42,
+    };
+    let mut custom_stops = Vec::new();
+    if let Some(stop_val) = req_json.get("stop") {
+        match stop_val {
+            JsonVal::Str(s) => custom_stops.push(s.clone()),
+            JsonVal::Arr(arr) => {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        custom_stops.push(s.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let continue_final_message = req_json.get("continue_final_message").and_then(|v| v.as_bool()).unwrap_or(false)
+        || messages.last().map(|m| m.role == "assistant").unwrap_or(false);
+    let has_assistant_history = messages.iter().any(|m| m.role == "assistant");
+    let mut prompt_std = format_chat_prompt(family, &messages, reasoning_default, false);
+    if continue_final_message && family == ModelFamily::Gemma4 {
+        let open_suffix = if reasoning_default {
+            "<turn|>\n<|turn>model\n<|channel>thought\n"
+        } else {
+            "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+        };
+        if prompt_std.ends_with(open_suffix) {
+            prompt_std.truncate(prompt_std.len() - open_suffix.len());
+        }
+    }
+    let prompt_tokens = tokenize_with(model_ptr, &prompt_std, true, true);
+    let tokens_aligned = if cache_prompt && family == ModelFamily::Gemma4 && has_assistant_history && !reasoning_default {
+        let mut prompt_aligned = format_chat_prompt(family, &messages, reasoning_default, true);
+        if continue_final_message {
+            let open_suffix = "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>";
+            if prompt_aligned.ends_with(open_suffix) {
+                prompt_aligned.truncate(prompt_aligned.len() - open_suffix.len());
+            }
+        }
+        Some(tokenize_with(model_ptr, &prompt_aligned, true, true))
+    } else {
+        None
+    };
+    let n_ctx_usize = n_ctx as usize;
+    if prompt_tokens.len() + 1 > n_ctx_usize {
+        return Err(format!(
+            "exceed_context_size_error: the request exceeds the available context size ({} prompt tokens, n_ctx = {})",
+            prompt_tokens.len(),
+            n_ctx_usize
+        ));
+    }
+    let mut user_start_toks = None;
+    if want_user_start {
+        if let Some(lu) = messages.iter().rposition(|x| x.role == "user") {
+            if lu > 0 {
+                const SENTINEL: &str = "\u{E000}\u{E001}\u{E002}";
+                let mut ms = messages.clone();
+                ms[lu].content = SENTINEL.to_string();
+                let s = format_chat_prompt(family, &ms, reasoning_default, false);
+                if let Some(off) = s.find(SENTINEL) {
+                    user_start_toks = Some(tokenize_with(model_ptr, &s[..off], true, true));
+                }
+            }
+        }
+    }
+    let spec_p = request_spec(req_json, spec_default, spec_capacity);
+    let prep_ms = t_prep.elapsed().as_secs_f64() * 1000.0;
+    Ok(Prepared {
+        prompt_tokens,
+        tokens_aligned,
+        user_start_toks,
+        temperature,
+        max_tokens,
+        cache_prompt,
+        presence_penalty,
+        frequency_penalty,
+        top_logprobs,
+        seed,
+        custom_stops,
+        continue_final_message,
+        reasoning_default,
+        spec_p,
+        prep_ms,
+    })
+}
+
+/// Admet une requête chat (déjà formatée et tokenisée dans le thread HTTP) dans un slot libre :
+/// choix du slot (préfixe commun puis LRU), longueur réutilisable (fenêtre SWA vivante ou checkpoint),
+/// cache de prompts en RAM (sauvegarde du slot écrasé, restauration d'un état plus utile), restauration
+/// de checkpoint, troncature du KV au point de reprise.
+#[allow(clippy::too_many_arguments)]
+fn admit(
+    m: &mut LoadedModel,
+    seqs: &mut [Option<Seq>],
+    slot_ckpts: &mut [Vec<Ckpt>],
+    job: Job,
+    cache: &mut PromptCache,
+    pol: KvPolicy,
+    stats: &EngineStats,
+    tick: u64,
+    mem: &MemBudget,
+) {
+    let reply = match job.reply {
+        Some(r) => r,
+        None => return,
+    };
+    let (mut p, stream) = match job.kind {
+        JobKind::Chat { prep, stream } => (*prep, stream),
+        _ => return,
+    };
+    let queue_ms = job.enqueued.elapsed().as_secs_f64() * 1000.0;
+    let ps_start = proc_stats();
+    stats.prep_us_total.fetch_add((p.prep_ms * 1000.0) as u64, Ordering::Relaxed);
+    let use_ckpt = pol.swa && pol.max_ckpts > 0;
+    if let Some(tokens_aligned) = p.tokens_aligned.take() {
+        if !pol.swa && m.seq_rm_type == 1 {
+            let best_std = m.slots.iter().map(|s| lcp_length(&s.tokens, &p.prompt_tokens)).max().unwrap_or(0);
+            let best_aligned = m.slots.iter().map(|s| lcp_length(&s.tokens, &tokens_aligned)).max().unwrap_or(0);
+            if best_aligned > best_std + 4 && tokens_aligned.len() + 1 <= m.n_ctx as usize {
+                p.prompt_tokens = tokens_aligned;
+            }
+        }
+    }
+    let n_ctx = m.n_ctx as usize;
+    if p.prompt_tokens.len() + 1 > n_ctx {
+        let _ = reply.send(JobEvent::Done(Err(format!(
+            "exceed_context_size_error: the request exceeds the available context size ({} prompt tokens, n_ctx = {})",
+            p.prompt_tokens.len(),
+            n_ctx
+        ))));
+        return;
+    }
+    p.max_tokens = p.max_tokens.min(n_ctx - p.prompt_tokens.len());
+    let user_start = p
+        .user_start_toks
+        .as_ref()
+        .map(|toks| lcp_length(toks, &p.prompt_tokens))
+        .unwrap_or(0);
+    let spec_p = p.spec_p;
+    let reasoning_default = p.reasoning_default;
+    let free: Vec<usize> = (0..seqs.len()).filter(|&i| seqs[i].is_none()).collect();
+    if free.is_empty() {
+        let _ = reply.send(JobEvent::Done(Err("no free slot".to_string())));
+        return;
+    }
+    let lru_free = *free.iter().min_by_key(|&&i| m.slots[i].last_used).unwrap_or(&free[0]);
+    let slot_idx = if p.cache_prompt {
+        let mut best = (free[0], 0usize);
+        for &i in &free {
+            let l = lcp_length(&m.slots[i].tokens, &p.prompt_tokens);
+            if l > best.1 {
+                best = (i, l);
+            }
+        }
+        if best.1 < 8 {
+            lru_free
+        } else {
+            best.0
+        }
+    } else {
+        lru_free
+    };
+    let seq_id = m.slots[slot_idx].seq_id;
+    let ctx = m.ctx_ptr;
+    let mut kv_reset_reason: &'static str = "none";
+    let mut cache_restored = false;
+
+    let n_resume = if !p.cache_prompt {
+        unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
+        m.slots[slot_idx].tokens.clear();
+        slot_ckpts[slot_idx].clear();
+        kv_reset_reason = "cache_prompt_false";
+        0
+    } else {
+        let lcp_raw = lcp_length(&m.slots[slot_idx].tokens, &p.prompt_tokens);
+        let live_pos_min = unsafe { rs_llama_kv_pos_min(ctx, seq_id) };
+        let (mut reuse, mut ck) = reusable(&m.slots[slot_idx].tokens, live_pos_min, &slot_ckpts[slot_idx], &p.prompt_tokens, pol);
+
+        // Cache de prompts en RAM : sauvegarde du slot écrasé, restauration d'un état plus utile
+        if cache.enabled() {
+            let want_restore = cache.best_match(&p.prompt_tokens, pol).map(|(_, l)| l > reuse + 64).unwrap_or(false);
+            let slot_len = m.slots[slot_idx].tokens.len();
+            let kept = if want_restore { 0 } else { reuse };
+            if slot_len >= cache.min_tokens && slot_len.saturating_sub(kept) >= cache.min_tokens / 2 {
+                let toks = m.slots[slot_idx].tokens.clone();
+                let cks = slot_ckpts[slot_idx].clone();
+                // v5 : place accordée au cache par le budget global (part dynamique max - checkpoints vivants)
+                let limit = mem
+                    .allowance_for(stats.dyn_bytes.load(Ordering::Acquire))
+                    .saturating_sub(stats.ckpt_live_bytes.load(Ordering::Acquire)) as usize;
+                cache.save(ctx, seq_id, &toks, &cks, tick, limit, stats, mem);
+            }
+            // index recalculé après la sauvegarde (qui peut supprimer / évincer des entrées)
+            let restore = if want_restore {
+                cache.best_match(&p.prompt_tokens, pol).filter(|&(_, l)| l > reuse + 64).map(|(ci, _)| ci)
+            } else {
+                None
+            };
+            if let Some(ci) = restore {
+                match cache.restore(ci, ctx, seq_id, tick) {
+                    Some((toks, cks)) => {
+                        m.slots[slot_idx].tokens = toks;
+                        slot_ckpts[slot_idx] = cks;
+                        cache_restored = true;
+                        stats.cache_restores.fetch_add(1, Ordering::Relaxed);
+                        let pm = unsafe { rs_llama_kv_pos_min(ctx, seq_id) };
+                        let rr = reusable(&m.slots[slot_idx].tokens, pm, &slot_ckpts[slot_idx], &p.prompt_tokens, pol);
+                        reuse = rr.0;
+                        ck = rr.1;
+                    }
+                    None => {
+                        m.slots[slot_idx].tokens.clear();
+                        slot_ckpts[slot_idx].clear();
+                        reuse = 0;
+                        ck = None;
+                    }
+                }
+            }
+        }
+
+        // Fenêtre SWA insuffisante au point de reprise : restauration du checkpoint retenu
+        if let Some(ci) = ck {
+            let c = Arc::clone(&slot_ckpts[slot_idx][ci]);
+            if load_checkpoint(ctx, seq_id, &c) {
+                stats.ckpt_restored.fetch_add(1, Ordering::Relaxed);
+                kv_reset_reason = "checkpoint_restored";
+            } else {
+                reuse = 0;
+                kv_reset_reason = "checkpoint_load_failed";
+            }
+        } else if reuse == 0 && lcp_raw > 0 && !cache_restored {
+            kv_reset_reason = "swa_window_evicted";
+        }
+        if reuse > 0 {
+            let pos_max = unsafe { rs_llama_kv_pos_max(ctx, seq_id) };
+            if pos_max < reuse as i32 - 1 {
+                reuse = 0;
+                kv_reset_reason = "kv_shorter_than_prefix";
+            }
+        }
+        // Troncature du KV (toutes couches) et des checkpoints au point de reprise
+        if reuse == 0 {
+            unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
+            m.slots[slot_idx].tokens.clear();
+            slot_ckpts[slot_idx].clear();
+        } else if unsafe { rs_llama_kv_seq_rm(ctx, seq_id, reuse as i32, -1) } == 0 {
+            unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
+            m.slots[slot_idx].tokens.clear();
+            slot_ckpts[slot_idx].clear();
+            reuse = 0;
+            kv_reset_reason = "partial_rm_unsupported";
+        } else {
+            m.slots[slot_idx].tokens.truncate(reuse);
+            slot_ckpts[slot_idx].retain(|c| c.n_tokens <= reuse);
+        }
+        reuse
+    };
+    let ckpt_bounds = if use_ckpt { checkpoint_bounds(p.prompt_tokens.len(), n_resume, user_start) } else { Vec::new() };
+
+    let concurrent = seqs.iter().filter(|s| s.is_some()).count() + 1;
+    let seq = Seq {
+        reply,
+        stream,
+        phase: Phase::Prefill,
+        prompt_tokens: p.prompt_tokens,
+        n_past: n_resume,
+        cached_tokens: n_resume,
+        chunk: 0,
+        ckpt_bounds,
+        batch_idx: -1,
+        last_token: 0,
+        temperature: p.temperature,
+        frequency_penalty: p.frequency_penalty,
+        presence_penalty: p.presence_penalty,
+        top_logprobs: p.top_logprobs,
+        seed: p.seed,
+        max_tokens: p.max_tokens,
+        custom_stops: p.custom_stops,
+        continue_final_message: p.continue_final_message,
+        reasoning_default,
+        gen_tokens: Vec::new(),
+        utf8_pending: Vec::new(),
+        assembled_text: String::new(),
+        logprobs: Vec::new(),
+        t_admit: Instant::now(),
+        t_first: None,
+        prompt_ms: 0.0,
+        queue_ms,
+        concurrent,
+        kv_reset_reason,
+        cache_restored,
+        ps_start,
+        finish: None,
+        spec: SpecState::new(spec_p),
+        decode_steps: 0,
+        admit_order: tick,
+        prep_ms: p.prep_ms,
+    };
+    if seq.stream {
+        let _ = seq.reply.send(JobEvent::Started);
+    }
+    seqs[slot_idx] = Some(seq);
+    stats.max_concurrent.fetch_max(concurrent, Ordering::Relaxed);
+}
+
+/// Échantillonne le token suivant d'une séquence (logits de `s.batch_idx`) et l'intègre au texte ;
+/// retourne true si terminée, sinon `s.last_token` reçoit le token échantillonné.
+fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq) -> bool {
+    let mut top_ids = [0i32; 20];
+    let mut top_lps = [0.0f32; 20];
+    let mut sampled_lp = 0.0f32;
+    let recent = &m.slots[si].tokens;
+    let tok = unsafe {
+        rs_llama_sample_fast(
+            m.ctx_ptr,
+            m.model_ptr,
+            s.temperature,
+            s.frequency_penalty,
+            s.presence_penalty,
+            recent.as_ptr(),
+            recent.len() as i32,
+            s.seed.wrapping_add(s.gen_tokens.len() as u32),
+            s.top_logprobs,
+            if s.top_logprobs > 0 { top_ids.as_mut_ptr() } else { std::ptr::null_mut() },
+            if s.top_logprobs > 0 { top_lps.as_mut_ptr() } else { std::ptr::null_mut() },
+            &mut sampled_lp,
+            s.batch_idx,
+        )
+    };
+    let is_eog = unsafe { rs_llama_is_eog(m.model_ptr, tok) != 0 };
+    let piece_bytes = if is_eog { Vec::new() } else { m.token_to_piece_bytes(tok, false) };
+    if s.top_logprobs > 0 {
+        let k = s.top_logprobs as usize;
+        let mut cands = Vec::with_capacity(k);
+        for j in 0..k {
+            let cid = top_ids[j];
+            cands.push((cid, m.token_to_piece_lossy(cid, false), top_lps[j]));
+        }
+        s.logprobs.push(TokenLogprobInfo {
+            token_id: tok,
+            piece: String::from_utf8_lossy(&piece_bytes).into_owned(),
+            logprob: sampled_lp,
+            top_candidates: cands,
+        });
+    }
+    s.gen_tokens.push(tok);
+    if is_eog {
+        s.finish = Some("stop");
+        return true;
+    }
+    s.utf8_pending.extend_from_slice(&piece_bytes);
+    let valid_delta = match std::str::from_utf8(&s.utf8_pending) {
+        Ok(text) => {
+            let owned = text.to_string();
+            s.utf8_pending.clear();
+            owned
+        }
+        Err(e) => {
+            let valid_up_to = e.valid_up_to();
+            if valid_up_to > 0 {
+                let owned = std::str::from_utf8(&s.utf8_pending[..valid_up_to]).unwrap_or("").to_string();
+                s.utf8_pending.drain(..valid_up_to);
+                owned
+            } else if s.utf8_pending.len() >= 4 {
+                let owned = String::from_utf8_lossy(&s.utf8_pending).into_owned();
+                s.utf8_pending.clear();
+                owned
+            } else {
+                String::new()
+            }
+        }
+    };
+    if !valid_delta.is_empty() {
+        s.assembled_text.push_str(&valid_delta);
+        if let Some(stop_pos) = is_stop_suffix(&s.assembled_text, &s.custom_stops) {
+            s.assembled_text.truncate(stop_pos);
+            s.finish = Some("stop");
+            return true;
+        }
+        if s.stream && s.reply.send(JobEvent::Delta(valid_delta)).is_err() {
+            // client déconnecté : libère le slot au lieu de générer pour personne
+            s.finish = Some("cancelled");
+            return true;
+        }
+    }
+    if s.gen_tokens.len() >= s.max_tokens {
+        s.finish = Some("length");
+        return true;
+    }
+    s.last_token = tok;
+    false
+}
+
+/// Vérifie le draft d'une séquence après llama_decode. Le KV contient `last_token` (déjà compté dans n_past
+/// par l'appelant) puis les tokens proposés. À chaque position, le token est échantillonné exactement comme en
+/// décodage normal (même graine, même fenêtre de pénalités) ; on accepte tant qu'il égale le token proposé.
+/// Les positions des drafts rejetés (ou postérieures à la fin) sont retirées du KV.
+/// Retourne (séquence terminée, retrait KV réussi).
+fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats, mod_table: &mut Option<NgramMod>) -> (bool, bool) {
+    let draft = std::mem::take(&mut s.spec.draft);
+    let d = draft.len();
+    let base = s.batch_idx;
+    let kv_end = s.n_past + d;
+    let mut accepted = 0usize;
+    let mut finished = false;
+    for j in 0..=d {
+        s.batch_idx = base + j as i32;
+        if sample_and_process(m, si, s) {
+            finished = true;
+            break;
+        }
+        let tok = s.last_token;
+        if j < d && tok == draft[j] {
+            // le token proposé est déjà dans le KV à la position n_past
+            m.slots[si].tokens.push(tok);
+            s.n_past += 1;
+            accepted += 1;
+        } else {
+            // rejet (ou token bonus après acceptation complète) : `tok` sera évalué au prochain pas
+            break;
+        }
+    }
+    let mut ok = true;
+    if s.n_past < kv_end {
+        ok = unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, s.n_past as i32, -1) } != 0;
+    }
+    s.spec.drafted += d;
+    s.spec.accepted += accepted;
+    s.spec.steps += 1;
+    stats.spec_steps.fetch_add(1, Ordering::Relaxed);
+    stats.spec_drafted.fetch_add(d as u64, Ordering::Relaxed);
+    stats.spec_accepted.fetch_add(accepted as u64, Ordering::Relaxed);
+    spec_feedback(&mut s.spec, mod_table.as_mut(), d, accepted);
+    let mut draft = draft;
+    draft.clear();
+    s.spec.draft = draft; // réutilise l'allocation
+    (finished, ok)
+}
+
+fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick: u64) {
+    let t_end = Instant::now();
+    let predicted_ms = s.t_first.map(|t| (t_end - t).as_secs_f64() * 1000.0).unwrap_or(0.0);
+    let content = if !s.reasoning_default {
+        if s.continue_final_message {
+            strip_thinking_blocks_preserve_ws(&s.assembled_text)
+        } else {
+            strip_thinking_blocks(&s.assembled_text)
+        }
+    } else {
+        s.assembled_text.clone()
+    };
+    let vocab_size = unsafe { rs_llama_vocab_size(m.model_ptr) };
+    let ps_end = proc_stats();
+    m.slots[si].last_used = tick;
+    let res = GenerationResult {
+        loaded_model_id: m.model_id.clone(),
+        vocab_size,
+        content,
+        finish_reason: s.finish.unwrap_or("length").to_string(),
+        prompt_tokens: s.prompt_tokens.len(),
+        cached_tokens: s.cached_tokens,
+        evaluated_prompt_tokens: s.prompt_tokens.len() - s.cached_tokens,
+        completion_tokens: s.gen_tokens.len(),
+        prompt_ms: s.prompt_ms,
+        predicted_ms,
+        seq_slot_used: m.slots[si].seq_id,
+        logprobs: s.logprobs,
+        n_seq_slots: m.slots.len(),
+        swa_full: m.swa_full,
+        kv_reset_reason: s.kv_reset_reason,
+        pageins: ps_end.pageins.saturating_sub(s.ps_start.pageins),
+        footprint_mib: ps_end.phys_footprint as f64 / MIB,
+        peak_footprint_mib: ps_end.lifetime_max_phys_footprint as f64 / MIB,
+        queue_ms: s.queue_ms,
+        prompt_cache_restored: s.cache_restored,
+        concurrent_at_admit: s.concurrent,
+        spec_type: s.spec.p.kind.name(),
+        spec_drafted: s.spec.drafted,
+        spec_accepted: s.spec.accepted,
+        spec_steps: s.spec.steps,
+        decode_steps: s.decode_steps,
+        prep_ms: s.prep_ms,
+        admit_order: s.admit_order,
+    };
+    if s.finish == Some("cancelled") {
+        stats.cancelled.fetch_add(1, Ordering::Relaxed);
+    }
+    let _ = s.reply.send(JobEvent::Done(Ok(res)));
+    stats.completed.fetch_add(1, Ordering::Relaxed);
+}
+
+#[derive(Default)]
+struct BatchInfo {
+    n_tok: usize,
+    n_decode: usize,
+    n_draft: usize,
+    ckpt_changed: bool,
+}
+
+/// Construit le batch du pas : 1 token par séquence en décodage (+ draft spéculatif si `with_spec`), puis
+/// morceaux de prefill (coupés sur les frontières de checkpoint SWA). Le nombre total de sorties (logits)
+/// reste <= n_outputs_max du contexte (sinon llama.cpp interrompt le processus).
+#[allow(clippy::too_many_arguments)]
+fn build_batch(
+    m: &LoadedModel,
+    seqs: &mut [Option<Seq>],
+    slot_ckpts: &mut [Vec<Ckpt>],
+    spec_capacity: usize,
+    with_spec: bool,
+    mod_table: &mut Option<NgramMod>,
+    stats: &EngineStats,
+    max_ckpts: usize,
+    use_ckpt: bool,
+) -> BatchInfo {
+    unsafe { rs_batch_clear(m.batch_ptr) };
+    let n_batch = m.n_batch as usize;
+    let n_ctx = m.n_ctx as usize;
+    let mut info = BatchInfo::default();
+    let n_active = seqs.iter().filter(|s| s.is_some()).count();
+    // une sortie réservée par séquence active (token de décodage ou dernier token de prefill)
+    let mut spare_outputs = m.n_outputs_max.saturating_sub(n_active);
+    for (si, so) in seqs.iter_mut().enumerate() {
+        if let Some(s) = so {
+            s.batch_idx = -1;
+            s.chunk = 0;
+            s.spec.draft.clear();
+            if s.phase == Phase::Decode {
+                let seq_id = m.slots[si].seq_id;
+                unsafe { rs_batch_add(m.batch_ptr, s.last_token, s.n_past as i32, seq_id, 1) };
+                s.batch_idx = info.n_tok as i32;
+                s.chunk = 1;
+                info.n_tok += 1;
+                info.n_decode += 1;
+                if with_spec && s.spec.p.kind != SpecType::Off && spare_outputs > 0 {
+                    let rem_gen = s.max_tokens.saturating_sub(s.gen_tokens.len() + 1);
+                    let rem_ctx = n_ctx.saturating_sub(s.n_past + 1);
+                    let rem_batch = n_batch.saturating_sub(info.n_tok);
+                    let cap = s
+                        .spec
+                        .p
+                        .max_draft()
+                        .min(spec_capacity)
+                        .min(rem_gen)
+                        .min(rem_ctx)
+                        .min(rem_batch)
+                        .min(spare_outputs);
+                    let min_len = s.spec.p.min_draft();
+                    if cap > 0 && cap >= min_len {
+                        propose_draft(&mut s.spec, mod_table, &m.slots[si].tokens, s.last_token, cap, min_len);
+                        let d = s.spec.draft.len().min(cap);
+                        s.spec.draft.truncate(d);
+                        for k in 0..d {
+                            unsafe { rs_batch_add(m.batch_ptr, s.spec.draft[k], (s.n_past + 1 + k) as i32, seq_id, 1) };
+                        }
+                        info.n_tok += d;
+                        info.n_draft += d;
+                        spare_outputs -= d;
+                    }
+                }
+            }
+        }
+    }
+    let prefill_cap = if info.n_decode > 0 { PREFILL_CHUNK_WHEN_DECODING.min(n_batch) } else { n_batch };
+    let mut budget = prefill_cap.min(n_batch.saturating_sub(info.n_tok));
+    // v6 (point 4) : équité FIFO du prefill entre slots — tri par `admit_order` croissant
+    // au lieu de l'indice de slot `0..n_slots`.
+    let mut prefill_slots: Vec<(usize, u64)> = seqs
+        .iter()
+        .enumerate()
+        .filter_map(|(si, so)| so.as_ref().filter(|s| s.phase == Phase::Prefill).map(|s| (si, s.admit_order)))
+        .collect();
+    prefill_slots.sort_by_key(|&(_, ord)| ord);
+    for (si, _) in prefill_slots {
+        if budget == 0 {
+            break;
+        }
+        if let Some(s) = seqs[si].as_mut() {
+            if s.phase == Phase::Prefill {
+                let rem = s.prompt_tokens.len() - s.n_past;
+                let mut take = rem.min(budget);
+                if use_ckpt {
+                    // morceau coupé sur la prochaine frontière de checkpoint
+                    if let Some(&b) = s.ckpt_bounds.iter().find(|&&b| b > s.n_past) {
+                        if s.n_past + take > b {
+                            take = b - s.n_past;
+                        }
+                    }
+                    // le morceau commence sur une frontière : checkpoint de l'état courant (positions < n_past),
+                    // pris avant llama_decode comme llama-server
+                    if take > 0 && s.ckpt_bounds.contains(&s.n_past) {
+                        let at = s.n_past;
+                        if let Some(c) = make_checkpoint(m.ctx_ptr, m.slots[si].seq_id, at) {
+                            let list = &mut slot_ckpts[si];
+                            list.retain(|x| x.n_tokens != at);
+                            list.push(Arc::new(c));
+                            while list.len() > max_ckpts {
+                                list.remove(0);
+                            }
+                            stats.ckpt_created.fetch_add(1, Ordering::Relaxed);
+                            info.ckpt_changed = true;
+                        }
+                        s.ckpt_bounds.retain(|&b| b != at);
+                    }
+                }
+                for k in 0..take {
+                    let p = s.n_past + k;
+                    let last = p + 1 == s.prompt_tokens.len();
+                    unsafe { rs_batch_add(m.batch_ptr, s.prompt_tokens[p], p as i32, m.slots[si].seq_id, if last { 1 } else { 0 }) };
+                    if last {
+                        s.batch_idx = info.n_tok as i32;
+                    }
+                    info.n_tok += 1;
+                }
+                s.chunk = take;
+                budget -= take;
+            }
+        }
+    }
+    info
+}
+
+/// Configuration d'un moteur (fixe pour un modèle chargé).
+pub(crate) struct EngineCfg {
+    pub(crate) max_ckpts: usize,
+    pub(crate) mem: Arc<MemBudget>,
+}
+
+pub(crate) fn spawn_engine(
+    model: LoadedModel,
+    stats: Arc<EngineStats>,
+    cache: PromptCache,
+    ecfg: EngineCfg,
+) -> (mpsc::Sender<Job>, thread::JoinHandle<()>) {
+    let (tx, rx) = mpsc::channel::<Job>();
+    let name = format!("engine-{}", model.model_id);
+    let handle = thread::Builder::new()
+        .name(name)
+        .spawn(move || engine_main(model, rx, stats, cache, ecfg))
+        .expect("failed to spawn engine thread");
+    (tx, handle)
+}
+
+fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineStats>, mut cache: PromptCache, ecfg: EngineCfg) {
+    unsafe { rs_llama_set_thread_qos() };
+    let mem = Arc::clone(&ecfg.mem);
+    let max_ckpts = ecfg.max_ckpts;
+    let n_slots = m.slots.len();
+    let mut seqs: Vec<Option<Seq>> = (0..n_slots).map(|_| None).collect();
+    let mut slot_ckpts: Vec<Vec<Ckpt>> = (0..n_slots).map(|_| Vec::new()).collect();
+    let mut pending: VecDeque<Job> = VecDeque::new();
+    let mut shutting_down = false;
+    let mut tick: u64 = 0;
+    let pol = KvPolicy { swa: m.n_swa > 0 && !m.swa_full, n_swa: m.n_swa.max(1), max_ckpts };
+    let use_ckpt = pol.swa && pol.max_ckpts > 0;
+    let mut spec_capacity = m.spec_capacity;
+    let mut mod_table: Option<NgramMod> = None;
+
+    loop {
+        // 1) Réception des travaux (bloquante si rien à faire)
+        let n_active = seqs.iter().filter(|s| s.is_some()).count();
+        if n_active == 0 && pending.is_empty() {
+            if shutting_down {
+                break;
+            }
+            match rx.recv() {
+                Ok(j) => pending.push_back(j),
+                Err(_) => break,
+            }
+        }
+        loop {
+            match rx.try_recv() {
+                Ok(j) => pending.push_back(j),
+                Err(mpsc::TryRecvError::Empty) => break,
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    shutting_down = true;
+                    break;
+                }
+            }
+        }
+
+        // 2) Admission FIFO des requêtes chat dans les slots libres ; réductions de cache demandées
+        let mut kept: VecDeque<Job> = VecDeque::new();
+        while let Some(job) = pending.pop_front() {
+            match &job.kind {
+                JobKind::Shutdown => shutting_down = true,
+                JobKind::TrimCache { target_bytes, ack } => {
+                    let freed = trim_cache(&mut cache, &mut slot_ckpts, &seqs, &stats, &mem, *target_bytes);
+                    if let Some(a) = ack {
+                        let _ = a.send(freed);
+                    }
+                }
+                JobKind::Chat { .. } => {
+                    if shutting_down {
+                        if let Some(r) = &job.reply {
+                            let _ = r.send(JobEvent::Done(Err("model unloaded (evicted), retry".to_string())));
+                        }
+                    } else if seqs.iter().any(|s| s.is_none()) {
+                        tick += 1;
+                        admit(
+                            &mut m,
+                            &mut seqs,
+                            &mut slot_ckpts,
+                            job,
+                            &mut cache,
+                            pol,
+                            &stats,
+                            tick,
+                            &mem,
+                        );
+                        account(&cache, &slot_ckpts, &stats, &mem);
+                        enforce_budget(&mut cache, &mut slot_ckpts, &seqs, &stats, &mem);
+                    } else {
+                        kept.push_back(job);
+                    }
+                }
+            }
+        }
+        pending = kept;
+        stats.queued.store(pending.len(), Ordering::Relaxed);
+        let n_active = seqs.iter().filter(|s| s.is_some()).count();
+        stats.active.store(n_active, Ordering::Relaxed);
+        if n_active == 0 {
+            continue;
+        }
+
+        // 3) Construction du batch : 1 token (+ draft) par séquence en décodage, puis morceaux de prefill
+        let mut info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, spec_capacity > 0, &mut mod_table, &stats, max_ckpts, use_ckpt);
+        let sb = mod_table.as_ref().map(|t| t.bytes()).unwrap_or(0);
+        if info.ckpt_changed || sb != stats.spec_bytes.load(Ordering::Relaxed) {
+            stats.spec_bytes.store(sb, Ordering::Relaxed);
+            account(&cache, &slot_ckpts, &stats, &mem);
+            enforce_budget(&mut cache, &mut slot_ckpts, &seqs, &stats, &mem);
+        }
+        if info.n_tok == 0 {
+            continue;
+        }
+
+        // 4) Décodage ; KV plein : nouvel essai sans drafts, puis en libérant les slots inactifs
+        let mut rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
+        if rc == 1 && info.n_draft > 0 {
+            stats.spec_fallbacks.fetch_add(1, Ordering::Relaxed);
+            info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, false, &mut mod_table, &stats, max_ckpts, use_ckpt);
+            rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
+        }
+        if rc != 0 {
+            let mut freed = false;
+            for si in 0..n_slots {
+                if seqs[si].is_none() && !m.slots[si].tokens.is_empty() {
+                    unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
+                    m.slots[si].tokens.clear();
+                    slot_ckpts[si].clear();
+                    freed = true;
+                }
+            }
+            if freed {
+                account(&cache, &slot_ckpts, &stats, &mem);
+                rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
+            }
+        }
+        if rc != 0 {
+            stats.decode_failures.fetch_add(1, Ordering::Relaxed);
+            for si in 0..n_slots {
+                let involved = seqs[si].as_ref().map(|s| s.chunk > 0).unwrap_or(false);
+                if involved {
+                    if let Some(s) = seqs[si].take() {
+                        unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
+                        m.slots[si].tokens.clear();
+                        slot_ckpts[si].clear();
+                        let _ = s.reply.send(JobEvent::Done(Err(format!(
+                            "llama_decode failed with code {} ({} concurrent sequences, KV cache full?)",
+                            rc, n_active
+                        ))));
+                    }
+                }
+            }
+            account(&cache, &slot_ckpts, &stats, &mem);
+            continue;
+        }
+        stats.steps.fetch_add(1, Ordering::Relaxed);
+        stats.batch_tokens.fetch_add(info.n_tok as u64, Ordering::Relaxed);
+        stats.decode_tokens.fetch_add(info.n_decode as u64, Ordering::Relaxed);
+
+        // 5) Mise à jour du KV suivi, échantillonnage (vérification des drafts), fin de séquence.
+        // llama_decode est asynchrone (Metal) : si une séquence termine son prefill dans ce pas, on attend le
+        // GPU avant d'horodater (sinon le temps GPU du prefill glisse dans predicted_ms, comme mesuré).
+        let prefill_done_now = seqs.iter().any(|s| matches!(s, Some(s) if s.phase == Phase::Prefill && s.batch_idx >= 0));
+        let t_sync = if prefill_done_now {
+            unsafe { rs_llama_sync(m.ctx_ptr) };
+            Some(Instant::now())
+        } else {
+            None
+        };
+        for si in 0..n_slots {
+            let mut rollback_failed = false;
+            let finished = match seqs[si].as_mut() {
+                None => false,
+                Some(s) => {
+                    if s.chunk == 0 {
+                        false
+                    } else if s.phase == Phase::Decode {
+                        m.slots[si].tokens.push(s.last_token);
+                        s.n_past += 1;
+                        s.decode_steps += 1;
+                        if s.spec.draft.is_empty() {
+                            sample_and_process(&m, si, s)
+                        } else {
+                            let (fin, ok) = verify_draft(&mut m, si, s, &stats, &mut mod_table);
+                            rollback_failed = !ok;
+                            fin
+                        }
+                    } else {
+                        let start = s.n_past;
+                        m.slots[si].tokens.extend_from_slice(&s.prompt_tokens[start..start + s.chunk]);
+                        s.n_past += s.chunk;
+                        if s.batch_idx >= 0 {
+                            s.phase = Phase::Decode;
+                            let now = t_sync.unwrap_or_else(Instant::now);
+                            s.prompt_ms = (now - s.t_admit).as_secs_f64() * 1000.0;
+                            s.t_first = Some(now);
+                            sample_and_process(&m, si, s)
+                        } else {
+                            false
+                        }
+                    }
+                }
+            };
+            if rollback_failed {
+                eprintln!(
+                    "[llamaserver.rust] {} : retrait KV des drafts rejetés impossible, décodage spéculatif désactivé pour ce modèle",
+                    m.model_id
+                );
+                spec_capacity = 0;
+            }
+            if finished || rollback_failed {
+                if let Some(mut s) = seqs[si].take() {
+                    if rollback_failed && !finished {
+                        s.finish = Some("error_spec_rollback");
+                    }
+                    tick += 1;
+                    finish_seq(&mut m, si, s, &stats, tick);
+                    if rollback_failed {
+                        // KV incohérent : le slot repart de zéro
+                        unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
+                        m.slots[si].tokens.clear();
+                        slot_ckpts[si].clear();
+                        account(&cache, &slot_ckpts, &stats, &mem);
+                    }
+                }
+            }
+        }
+        stats.active.store(seqs.iter().filter(|s| s.is_some()).count(), Ordering::Relaxed);
+    }
+
+    for job in pending {
+        if let Some(r) = job.reply {
+            let _ = r.send(JobEvent::Done(Err("model unloaded (evicted), retry".to_string())));
+        }
+        if let JobKind::TrimCache { ack: Some(a), .. } = job.kind {
+            let _ = a.send(0);
+        }
+    }
+    stats.active.store(0, Ordering::Relaxed);
+    stats.queued.store(0, Ordering::Relaxed);
+    // libère cache, checkpoints et table ngram-mod, puis retire la part dynamique du budget global
+    cache.entries.clear();
+    cache.recount();
+    for l in slot_ckpts.iter_mut() {
+        l.clear();
+    }
+    drop(mod_table);
+    stats.spec_bytes.store(0, Ordering::Relaxed);
+    account(&cache, &slot_ckpts, &stats, &mem);
+    drop(m); // libère contexte, batch et modèle sur le thread qui les utilisait
+}
