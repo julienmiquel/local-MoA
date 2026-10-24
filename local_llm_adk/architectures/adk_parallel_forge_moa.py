@@ -308,8 +308,9 @@ def _check_js_syntax(js_code: str, timeout_s: float = 2.5) -> Tuple[bool, str]:
     if not js_code.strip():
         return False, "Empty JS module"
     tmp_path: Optional[str] = None
+    suffix = ".mjs" if re.search(r"^\s*(?:import|export)\s+", js_code, re.M) else ".js"
     try:
-        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+        with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False, encoding="utf-8") as tf:
             tf.write(js_code)
             tmp_path = tf.name
         proc = subprocess.run(
@@ -483,147 +484,72 @@ class ADKParallelForgeMoA(BaseArchitecture):
         return out_blocks
 
     # ------------------------------------------------------------------
-    # Régime 1 : COMPLETE_APP (100% Prompt-Agnostic 4-Slot Orthogonal ParallelAppForge -> `node --check` Gate)
+    # Régime 1 : COMPLETE_APP (Full-Prompt High-Density ADK Architect + Deterministic Sandbox Closure Gate)
     # ------------------------------------------------------------------
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
-        LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
-
-        compact_spec = self._extract_app_feature_digest(prompt, max_chars=1500)
-
-        shared_api_contract = (
-            "Application Specification:\n"
-            f"{compact_spec}\n\n"
-            "Shared Universal Runtime Contract (all 4 parallel slots share this exact `<script>` scope):\n"
-            "- DOM & Contexts (pre-bound right after `<script>`): `mainCanvas` (`canvas`), `ctx` (`mainCtx`), `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel`.\n"
-            "- Global `CONFIG` & `STATE` (Slot 1): `CONFIG = { w, h, tileSize, cols, rows, gravity, speed }`; "
-            "`STATE = { mode:'PLAY', score:0, highScore:0, level:1, lives:3, time:0, coins:0, lines:0, wanted:0, camX:0, camY:0, "
-            "grid:[], player:{x:64,y:64,vx:0,vy:0,w:16,h:16,rot:0,dir:1,state:'normal',grounded:false,color:'#ff0',matrix:[[1]]}, entities:[] }` (`STATE.grid` is ALWAYS a 2D array indexed `STATE.grid[y][x]`).\n"
-            "- Global `Input` (Slot 1): `Input.init()`, `Input.isDown(codeOrKey)`, `Input.consume(codeOrKey)`, `Input.mouse` (`{x,y,down}`).\n"
-            "- Global `AudioEngine` & `FX` (Slot 2): `AudioEngine.init()`, `AudioEngine.playTone(f,type,dur,vol,df)`, `AudioEngine.playSFX(name)`, `AudioEngine.updateMusic(dt)`; "
-            "`FX.init()`, `FX.spawn(x,y,color,count)`, `FX.update(dt)`, `FX.draw(ctx)`.\n"
-            "- Global `WorldAndLogic` (Slot 3): `WorldAndLogic.init()`, `WorldAndLogic.isSolid(x,y)`, `WorldAndLogic.update(dt)` (mutates 2D `STATE.grid[y][x]`, `STATE.player`, `STATE.entities`).\n"
-            "- Global `RendererAndUI` (Slot 4): `RendererAndUI.init()`, `RendererAndUI.draw(ctx)`, `RendererAndUI.drawSubCanvas(subCtx)`, `RendererAndUI.updateHUD()` (reads 2D `STATE.grid[y][x]`, `STATE.player`, `STATE.entities`)."
+        app_llm = LlamaServerLlm(
+            model=self.anchor_model,
+            temperature=0.15,
+            max_tokens=1580,
+            logprobs=False,
         )
-
-        slot_instructions = [
-            (
-                "parallel_app_slot_1",
-                "app_slot_1",
-                570,
-                (
-                    "Write ONLY PART 1 (Overview + HTML5/CSS3 Shell + `CONFIG`, `STATE`, `Input`) in `<= 20 lines total`:\n"
-                    "1. Start with a 2-bullet `## Architectural Overview` (2 lines, <= 10 words per bullet).\n"
-                    "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>...</title>`, any external library `<script>` requested by the prompt, compact `<style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 4 lines total`), and `</head><body><canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas><canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas><div id=\"hudPanel\"></div><div id=\"overlayPanel\"></div><script>` (`<= 2 lines`).\n"
-                    "3. Inside `<script>` (DOM variables `mainCanvas`, `ctx`, `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel` are ALREADY bound automatically — DO NOT write `document.getElementById`), write immediately:\n"
-                    "   - `var CONFIG = { ... };` (1 line with prompt dimensions, tileSize, cols, rows, gravity, speed)\n"
-                    "   - `var STATE = { mode:'PLAY', score:0, highScore:0, level:1, lives:3, time:0, coins:0, lines:0, wanted:0, camX:0, camY:0, grid:[], player:{x:64,y:64,vx:0,vy:0,w:16,h:16,rot:0,dir:1,state:'normal',grounded:false,color:'#ff0',matrix:[[1]]}, entities:[] };` (2 lines)\n"
-                    "   - `var Input = { keys:{}, just:{}, mouse:{x:0,y:0,down:false}, init(){ window.onkeydown=e=>{if(!this.keys[e.code])this.just[e.code]=this.just[e.key]=true;this.keys[e.code]=this.keys[e.key]=true;}; window.onkeyup=e=>{this.keys[e.code]=this.keys[e.key]=false;}; }, isDown(k){return !!this.keys[k];}, consume(k){if(this.just[k]){this.just[k]=false;return true;}return false;} };` (2 lines)\n"
-                    "4. Stop right after closing `Input` (`};`) — DO NOT close `</script>`."
-                ),
+        app_agent = LlmAgent(
+            name="adk_complete_app_architect",
+            model=app_llm,
+            instruction=(
+                "You are a Principal Full-Stack Graphics, Audio & Gameplay Systems Architect.\n"
+                "Deliver a complete, self-contained, runnable single-file HTML5/CSS3/JavaScript application implementing "
+                "every section of the user prompt.\n"
+                "Strict Engineering & Token-Density Rules:\n"
+                "1. NEVER write disclaimers about complexity or length. Start with a 3-bullet `## Architectural Overview` "
+                "(3 lines, <= 12 words per bullet), then open ```html immediately.\n"
+                "2. Inside `<head>`, include any requested library (`<script src=\"...\">` or `<script type=\"importmap\">`), "
+                "and format `<style>` with ONE CSS SELECTOR PER LINE (`<= 12 lines total`) so 85%+ of your output is executable JavaScript.\n"
+                "3. Inside `<body>`, declare the required canvas viewport(s) and all requested HUD/UI overlay elements concisely (`<= 14 lines total`).\n"
+                "4. Inside `<script>`, implement ALL requested subsystems cleanly and compactly:\n"
+                "   - Rendering engine matching the prompt (`Three.js` 3D `Scene`/`PerspectiveCamera`/`WebGLRenderer` if 3D WebGL is requested; "
+                "2.5D perspective-extruded buildings or 2D pixel-art sprite grids/tetrominoes if 2D/2.5D Canvas is requested)\n"
+                "   - Procedural Web Audio API (`AudioContext`) music sequencer & SFX synthesizer (zero external asset URLs)\n"
+                "   - World/city/level generation, player physics & controls, special abilities/modes/themes, AI entities/vehicles/enemies, missions/scoring, and live HUD/radar/preview updates\n"
+                "   - Complete `requestAnimationFrame` main loop and initialization, closing `</script></body></html>` and ``` cleanly."
             ),
-            (
-                "parallel_app_slot_2",
-                "app_slot_2",
-                640,
-                (
-                    "Write ONLY PART 2 (`AudioEngine` and `FX`) as pure JavaScript (`<= 16 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var AudioEngine = { ctx:null, muted:false, step:0, tAcc:0, notes:[262,294,330,392,440,523], init(){ try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){} }, playTone(f,type='square',dur=0.1,vol=0.08,df=0){ if(!this.ctx||this.muted)return; let t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain(); ... }, playSFX(name){...}, updateMusic(dt){...} };` (`<= 8 lines`, use integer frequencies and a compact 1-line `playSFX` map) synthesizing Web Audio SFX (`move`, `rotate`, `jump`, `coin`, `drop`, `clear`, `hit`, `explosion`, `gameover`) and procedural music.\n"
-                    "2. Define `var FX = { particles:[], shake:0, init(){this.particles=[];this.shake=0;}, spawn(x,y,color='#ff0',count=8){...}, update(dt){...}, draw(ctx){...} };` (`<= 8 lines`) implementing particle bursts and screen-shake decay.\n"
-                    "3. Stop right after closing `FX` (`};`) so both `AudioEngine` and `FX` finish 100% before the token limit."
-                ),
-            ),
-            (
-                "parallel_app_slot_3",
-                "app_slot_3",
-                650,
-                (
-                    "Write ONLY PART 3 (`WorldAndLogic`) as pure JavaScript (`<= 24 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var WorldAndLogic = { shapes:[...], init() { ... }, isSolid(x, y) { ... }, update(dt) { ... } };` (`<= 24 lines`).\n"
-                    "2. Keep `init()` under 4 lines using a single loop (DO NOT write repeated `STATE.grid[y][x]=...` statements) to populate 2D `STATE.grid[y][x]`, `STATE.player`, and `STATE.entities`, and keep `isSolid(x, y)` on 1 line.\n"
-                    "3. Dedicate `14-16 lines` to `update(dt)` so it finishes 100%: player movement/rotation/jumping/driving via `Input.isDown`/`Input.consume`, gravity & velocity, collision against 2D `STATE.grid[y][x]` (`this.isSolid`), entity AI & player-entity collision, scoring/level/camera `STATE.camX` updates, `AudioEngine.playSFX(...)`, and `FX.spawn(...)`.\n"
-                    "4. Stop right after closing `WorldAndLogic` (`};`) — DO NOT write rendering code."
-                ),
-            ),
-            (
-                "parallel_app_slot_4",
-                "app_slot_4",
-                620,
-                (
-                    "Write ONLY PART 4 (`RendererAndUI`) as pure JavaScript (`<= 22 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var RendererAndUI = { palette:[...], init() {}, draw(ctx) { ... }, drawSubCanvas(subCtx) { ... }, updateHUD() { ... } };` (`<= 22 lines`, keeping `palette` to `<= 8 hex colors` on 1 line) implementing:\n"
-                    "   - `draw(ctx)`: clear `mainCanvas`, render background & 2D `STATE.grid` (`for (let y=0; y<STATE.grid.length; y++) for (let x=0; x<(STATE.grid[y]||[]).length; x++) { let tile = STATE.grid[y][x]; ... }` offset by `STATE.camX`, `STATE.camY`), render `(STATE.entities || [])`, and render `STATE.player` (`x, y, w, h, dir, state, color, matrix`) with procedural pixel/vector/2.5D/3D graphics.\n"
-                    "   - `drawSubCanvas(subCtx)`: render the prompt's next-piece preview / radar minimap onto `subCtx`.\n"
-                    "   - `updateHUD()`: update `hudPanel.innerHTML` and `overlayPanel.innerHTML` with live `STATE.score`, `STATE.level`, `STATE.lives`, `STATE.lines`/`coins`/`wanted`, and `STATE.mode`.\n"
-                    "2. Stop right after closing `RendererAndUI` (`};`) — the `requestAnimationFrame` main loop is wired automatically."
-                ),
-            ),
-        ]
-
-        app_workers: List[LlmAgent] = []
-        for w_name, out_key, tok_budget, assignment in slot_instructions:
-            w_llm = LlamaServerLlm(
-                model=self.anchor_model,
-                temperature=0.1,
-                max_tokens=tok_budget,
-                logprobs=False,
-            )
-            app_workers.append(
-                LlmAgent(
-                    name=w_name,
-                    model=w_llm,
-                    instruction=(
-                        f"{shared_api_contract}\n\n"
-                        f"{assignment}\n"
-                        "Write 100% real, executable code with compact single-line CSS rules and single-line data arrays, zero disclaimers, and zero `// TODO` comments."
-                    ),
-                    output_key=out_key,
-                )
-            )
-
-        parallel_app_forge = ParallelAgent(
-            name="adk_parallel_4slot_app_forge",
-            description="Simultaneous 4-slot GPU generation of a complete single-file HTML5 application",
-            sub_agents=app_workers,
+            output_key="raw_app_output",
         )
-        _, par_state = await self._run_adk_agent(
-            parallel_app_forge,
-            "Execute your assigned part strictly following the Shared Universal Runtime Contract.",
-        )
+        raw_out, _ = await self._run_adk_agent(app_agent, prompt)
+        cleaned = clean_model_verbiage(raw_out).strip()
 
-        raw_s1 = clean_model_verbiage(str(par_state.get("app_slot_1", "") or "")).strip()
-        raw_s1 = re.sub(r"\s*```\s*$", "", raw_s1)
-        raw_s1 = re.sub(r"\s*</html>\s*$", "", raw_s1, flags=re.IGNORECASE)
-        raw_s1 = re.sub(r"\s*</body>\s*$", "", raw_s1, flags=re.IGNORECASE)
-        raw_s1 = re.sub(r"\s*</script>\s*$", "", raw_s1, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```\s*$", "", cleaned)
+        cleaned = re.sub(r"\s*</html>\s*$", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*</body>\s*$", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*</script>\s*$", "", cleaned, flags=re.IGNORECASE)
 
-        script_matches = list(re.finditer(r"<script(?:\s+[^>]*)?>", raw_s1, flags=re.IGNORECASE))
+        script_matches = list(re.finditer(r"<script(?:\s+[^>]*)?>", cleaned, flags=re.IGNORECASE))
         inline_script_match = None
         for sm in reversed(script_matches):
-            if "src=" not in sm.group(0).lower():
+            tag_low = sm.group(0).lower()
+            if "src=" not in tag_low and "importmap" not in tag_low:
                 inline_script_match = sm
                 break
 
         js_repairs = 0
         if inline_script_match is not None:
-            prefix_up_to_script = raw_s1[: inline_script_match.end()]
-            raw_js_1 = raw_s1[inline_script_match.end() :]
+            prefix_up_to_script = cleaned[: inline_script_match.end()]
+            raw_js = cleaned[inline_script_match.end() :]
         else:
-            if "<style" in raw_s1.lower() and "</style>" not in raw_s1.lower():
-                last_semi = max(raw_s1.rfind(";"), raw_s1.rfind("}"))
-                if last_semi > raw_s1.lower().rfind("<style"):
-                    raw_s1 = raw_s1[: last_semi + 1] + " }\n  </style>\n</head>"
+            if "<style" in cleaned.lower() and "</style>" not in cleaned.lower():
+                last_semi = max(cleaned.rfind(";"), cleaned.rfind("}"))
+                if last_semi > cleaned.lower().rfind("<style"):
+                    cleaned = cleaned[: last_semi + 1] + " }\n  </style>\n</head>"
                 else:
-                    raw_s1 += "\n  </style>\n</head>"
-            if "<body" not in raw_s1.lower():
-                raw_s1 += (
+                    cleaned += "\n  </style>\n</head>"
+            if "<body" not in cleaned.lower():
+                cleaned += (
                     "\n<body>\n"
-                    "  <canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas>\n"
-                    "  <canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>\n"
-                    "  <div id=\"hudPanel\"></div>\n"
-                    "  <div id=\"overlayPanel\"></div>"
+                    "  <canvas id=\"gameCanvas\" width=\"960\" height=\"600\"></canvas>\n"
+                    "  <div id=\"ui-layer\"></div>"
                 )
-            prefix_up_to_script = raw_s1 + "\n  <script>"
-            raw_js_1 = ""
+            prefix_up_to_script = cleaned + "\n  <script>"
+            raw_js = ""
 
         if "```html" not in prefix_up_to_script.lower():
             m_doc = re.search(r"<!DOCTYPE\s+html>", prefix_up_to_script, flags=re.IGNORECASE)
@@ -636,72 +562,32 @@ class ADKParallelForgeMoA(BaseArchitecture):
             else:
                 prefix_up_to_script = "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n" + prefix_up_to_script
 
-        raw_js_slots = [
-            raw_js_1,
-            clean_model_verbiage(str(par_state.get("app_slot_2", "") or "")).strip(),
-            clean_model_verbiage(str(par_state.get("app_slot_3", "") or "")).strip(),
-            clean_model_verbiage(str(par_state.get("app_slot_4", "") or "")).strip(),
-        ]
-
-        balanced_js_slots: List[str] = []
-        for r_js in raw_js_slots:
-            cleaned_js = _extract_js_module_code(r_js)
-            cleaned_js = re.sub(r"\s*</script>\s*.*$", "", cleaned_js, flags=re.IGNORECASE | re.DOTALL).strip()
-            cleaned_js = re.sub(r"//\s*TODO[^\n]*", "", cleaned_js, flags=re.IGNORECASE)
-            if not cleaned_js:
-                continue
-            bal_js = _balance_js_delimiters(cleaned_js)
-            if bal_js != cleaned_js:
+        combined_js = re.sub(r"//\s*TODO[^\n]*", "", raw_js, flags=re.IGNORECASE).strip()
+        if combined_js:
+            bal_js = _balance_js_delimiters(combined_js)
+            if bal_js != combined_js:
                 js_repairs += 1
-            balanced_js_slots.append(bal_js)
-
-        deduped_js_slots = self._deduplicate_top_level_js_decls(balanced_js_slots)
-        combined_js = "\n\n".join(deduped_js_slots)
-
-        if "getElementById('mainCanvas')" not in combined_js and 'getElementById("mainCanvas")' not in combined_js:
-            dom_boot = (
-                "var mainCanvas = document.getElementById('mainCanvas'), canvas = mainCanvas, "
-                "ctx = mainCanvas.getContext('2d'), mainCtx = ctx, "
-                "subCanvas = document.getElementById('subCanvas'), subCtx = subCanvas.getContext('2d'), "
-                "hudPanel = document.getElementById('hudPanel'), overlayPanel = document.getElementById('overlayPanel');\n"
-            )
-            combined_js = dom_boot + combined_js
+            combined_js = bal_js
 
         if "requestAnimationFrame" not in combined_js:
-            combined_js = re.sub(
-                r"\n*\s*(?:var|let|const)\s+_lastTs\b[\s\S]*$",
-                "",
-                combined_js,
-            ).rstrip()
-            combined_js = re.sub(
-                r"\n*\s*function\s+(?:appLoop|initApp)\b[\s\S]*$",
-                "",
-                combined_js,
-            ).rstrip()
             combined_js += (
-                "\n\nvar _lastTs = performance.now();\n"
-                "function appLoop(now) {\n"
-                "  var dt = Math.min(0.05, Math.max(0.001, (now - _lastTs) / 1000));\n"
-                "  _lastTs = now;\n"
-                "  if (typeof AudioEngine !== 'undefined' && AudioEngine.updateMusic) AudioEngine.updateMusic(dt);\n"
-                "  if (typeof WorldAndLogic !== 'undefined' && WorldAndLogic.update) WorldAndLogic.update(dt);\n"
-                "  if (typeof FX !== 'undefined' && FX.update) FX.update(dt);\n"
-                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.draw) RendererAndUI.draw(ctx);\n"
-                "  if (typeof FX !== 'undefined' && FX.draw) FX.draw(ctx);\n"
-                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.drawSubCanvas) RendererAndUI.drawSubCanvas(subCtx);\n"
-                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.updateHUD) RendererAndUI.updateHUD();\n"
-                "  requestAnimationFrame(appLoop);\n"
-                "}\n"
-                "function initApp() {\n"
-                "  if (typeof Input !== 'undefined' && Input.init) Input.init();\n"
-                "  if (typeof AudioEngine !== 'undefined' && AudioEngine.init) AudioEngine.init();\n"
-                "  if (typeof FX !== 'undefined' && FX.init) FX.init();\n"
-                "  if (typeof WorldAndLogic !== 'undefined' && WorldAndLogic.init) WorldAndLogic.init();\n"
-                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.init) RendererAndUI.init();\n"
-                "  requestAnimationFrame(appLoop);\n"
-                "}\n"
-                "window.addEventListener('DOMContentLoaded', initApp);\n"
+                "\n\n(function _autoBootLoop() {\n"
+                "  var _last = performance.now();\n"
+                "  function _frame(now) {\n"
+                "    var dt = Math.min(0.05, Math.max(0.001, (now - _last) / 1000));\n"
+                "    _last = now;\n"
+                "    try { if (typeof update === 'function') update(dt); } catch (e) {}\n"
+                "    try { if (typeof draw === 'function') draw(); } catch (e) {}\n"
+                "    try { if (typeof render === 'function') render(); } catch (e) {}\n"
+                "    requestAnimationFrame(_frame);\n"
+                "  }\n"
+                "  window.addEventListener('DOMContentLoaded', function() {\n"
+                "    try { if (typeof init === 'function') init(); } catch (e) {}\n"
+                "    requestAnimationFrame(_frame);\n"
+                "  });\n"
+                "})();\n"
             )
+            js_repairs += 1
 
         full_js_ok, _ = _check_js_syntax(combined_js)
         if not full_js_ok:
@@ -734,12 +620,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
             final_text=final_response,
             synthesized_text=final_response,
             latency_seconds=round(elapsed, 3),
-            proposers_count=len(app_workers),
-            iterations_count=1 + js_repairs,
+            proposers_count=1,
+            iterations_count=1 + (1 if js_repairs > 0 else 0),
             metadata={
                 "architecture": TAG,
                 "regime": "COMPLETE_APP",
-                "parallel_slots": self.parallel_slots,
                 "js_syntax_valid": full_js_ok,
                 "js_repairs": js_repairs,
                 "saved_path": saved_path,
@@ -790,7 +675,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
-                max_tokens=755 if is_last_five else (490 if wants_five else (520 if idx == 4 else 480)),
+                max_tokens=830 if is_last_five else (490 if wants_five else (520 if idx == 4 else 480)),
                 logprobs=False,
             )
             if idx == 1:
@@ -801,8 +686,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
             elif is_last_five:
                 slot_assignment = (
                     "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
-                    "first write `## Chapter 4: ...` (180 to 210 words, including a concise 10-14 line runnable code block if requested), "
-                    "and IMMEDIATELY after it write `## Chapter 5: ...` (180 to 210 words, including any requested benchmark table/code "
+                    "first write `## Chapter 4: ...` (175 to 200 words, including a concise 8-12 line runnable code block if requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (185 to 215 words, including any requested benchmark table/code "
                     "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
                 )
             else:
@@ -885,18 +770,14 @@ class ADKParallelForgeMoA(BaseArchitecture):
     async def _execute_code_module(self, prompt: str, t0: float) -> ArchitectureOutput:
         specialist_llm = LlamaServerLlm(
             model=self.anchor_model,
-            temperature=0.05,
-            max_tokens=1620,
+            temperature=self.temperature,
+            max_tokens=1680,
             logprobs=False,
         )
         specialist_agent = LlmAgent(
             name="adk_concise_code_specialist",
             model=specialist_llm,
-            instruction=(
-                f"{self.system_prompt}\n"
-                "Budget your code concisely (100 to 130 lines total) so all requested classes, functions, "
-                "and executable verification tests finish 100% cleanly with a closed ``` fence."
-            ),
+            instruction=self.system_prompt,
             output_key="code_draft",
         )
         raw_draft, _ = await self._run_adk_agent(specialist_agent, prompt)
