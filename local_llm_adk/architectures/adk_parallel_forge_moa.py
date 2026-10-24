@@ -260,9 +260,10 @@ def _balance_js_delimiters(js_code: str) -> str:
         if ok0:
             return code
 
-    # 1. Priorité absolue : reculer jusqu'à la dernière fin d'instruction propre (`;` ou `}`)
-    #    où aucune parenthèse `(`, crochet `[` ou chaîne/template literal n'est resté ouvert.
-    max_stmt_back = min(len(code), 650)
+    # 1. Priorité absolue : reculer uniquement sur la dernière ligne/instruction incomplète
+    #    (<= 150 car., ou <= 340 car. si coupé dans une chaîne/template literal) jusqu'au dernier `;` ou `}`
+    #    dont le bloc interne courant est `{` (préserve 100 % des boucles `.forEach(...)` et méthodes).
+    max_stmt_back = min(len(code), 340 if in_str0 is not None else 150)
     for idx in range(len(code) - 1, max(-1, len(code) - max_stmt_back - 1), -1):
         ch = code[idx]
         if ch not in (";", "}"):
@@ -273,14 +274,27 @@ def _balance_js_delimiters(js_code: str) -> str:
         stack, in_str, in_blk = _compute_js_stack(sub)
         if in_str is not None or in_blk:
             continue
-        if any(c != "}" for c in stack):
+        if stack and stack[-1] != "}":
             continue
         closers: List[str] = []
-        for depth_rem in range(len(stack) - 1, -1, -1):
-            if depth_rem == 0:
+        i_st = len(stack) - 1
+        while i_st >= 0:
+            c = stack[i_st]
+            if i_st == 0 and c == "}":
                 closers.append("};")
+                i_st -= 1
+            elif c == "}" and i_st >= 1 and stack[i_st - 1] == ")":
+                closers.append("  " * (i_st - 1) + "});")
+                i_st -= 2
+            elif c == "}":
+                closers.append("  " * i_st + "}")
+                i_st -= 1
+            elif c == ")":
+                closers.append("  " * i_st + ");")
+                i_st -= 1
             else:
-                closers.append("  " * depth_rem + "}")
+                closers.append("  " * i_st + c)
+                i_st -= 1
         cand = sub + ("\n" + "\n".join(closers) + "\n" if closers else "\n")
         cand = re.sub(
             r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
@@ -293,7 +307,7 @@ def _balance_js_delimiters(js_code: str) -> str:
 
     # 2. Repli : fermeture générique des délimiteurs si aucune frontière `;`/`}` propre n'a suffi
     candidate_positions: List[int] = [len(code)]
-    max_back = min(len(code), 260)
+    max_back = min(len(code), 240)
     for idx in range(len(code) - 1, max(-1, len(code) - max_back - 1), -1):
         ch = code[idx]
         if ch in (";", "}", ",", "{", "[", "\n"):
@@ -483,9 +497,9 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
     @staticmethod
     def _extract_app_sections_and_digest(
-        prompt: str, max_digest_chars: int = 2650
+        prompt: str, max_digest_chars: int = 1450
     ) -> Tuple[str, List[str]]:
-        """Extrait un condensé proportionnel couvrant TOUTES les sections `###` (en préfixe KV partagé) + les titres de sections assignés par slot."""
+        """Extrait un condensé global (préfixe KV partagé) + 4 tranches détaillées des sections `###` assignées par slot."""
         parts = re.split(r"(?m)^(?=###\s+)", prompt)
         intro = parts[0].strip()
         sections = [p.strip() for p in parts[1:] if p.strip()]
@@ -495,17 +509,17 @@ class ADKParallelForgeMoA(BaseArchitecture):
             sections = paras[1:] if len(paras) > 1 else [prompt]
 
         n_sec = len(sections)
-        intro_budget = min(420, max(220, max_digest_chars // (n_sec + 2)))
-        sec_budget = max(320, (max_digest_chars - intro_budget) // max(1, n_sec))
+        intro_budget = min(300, max(160, max_digest_chars // (n_sec + 2)))
+        sec_budget = max(175, (max_digest_chars - intro_budget) // max(1, n_sec))
         digest_chunks = [intro[:intro_budget].strip()]
         for sec in sections:
             lines = [ln.strip() for ln in sec.splitlines() if ln.strip()]
             if not lines:
                 continue
-            sec_out = [lines[0][:140]]
+            sec_out = [lines[0][:110]]
             used = len(sec_out[0])
             for ln in lines[1:]:
-                clipped = ln[:220]
+                clipped = ln[:140]
                 if used + len(clipped) + 1 > sec_budget:
                     break
                 sec_out.append(clipped)
@@ -518,24 +532,38 @@ class ADKParallelForgeMoA(BaseArchitecture):
             for s in sections
             if not re.match(r"^###\s*\d*\.?\s*Deliverable\b", s, re.I)
         ] or sections
-        sec_titles = [s.splitlines()[0].strip()[:110] for s in domain_secs if s.strip()]
-        m = len(sec_titles)
+        m = len(domain_secs)
 
-        s1_titles = sec_titles[: min(2, m)]
-        s2_titles = sec_titles[1 : min(3, m)] if m >= 2 else sec_titles[:1]
+        # Slot 1 (World): Section 1 (Visuals/Viewport/Engine) + Section 2 (World/Level/Districts/Grid)
+        s1_secs = [domain_secs[0][:460]]
+        if m >= 2:
+            s1_secs.append(domain_secs[1][:480])
+
+        # Slot 2 (Player): Section 2 & Section 3 (Player/Piece/Protagonist/Vehicle Physics & Controls)
+        s2_secs = [domain_secs[1][:480] if m >= 2 else domain_secs[0][:480]]
+        if m >= 3:
+            s2_secs.append(domain_secs[2][:480])
+
+        # Slot 3 (Gameplay): Core Mechanics, Enemies/Traffic/Police AI, Combat, Scoring, Modes & Missions
         if m <= 4:
-            s3_titles = [sec_titles[min(1, m - 1)], sec_titles[min(2, m - 1)]]
+            s3_secs = [domain_secs[min(1, m - 1)][:420], domain_secs[min(2, m - 1)][:520]]
         elif m == 5:
-            s3_titles = [sec_titles[1], sec_titles[3], sec_titles[4]]
+            s3_secs = [domain_secs[1][:320], domain_secs[3][:460], domain_secs[4][:380]]
         else:
-            s3_titles = [sec_titles[2], sec_titles[3], sec_titles[4]]
-        s4_titles = [sec_titles[0]] + (sec_titles[-2:] if m >= 3 else sec_titles[-1:])
+            s3_secs = [domain_secs[3][:480], domain_secs[4][:480]]
+
+        # Slot 4 (Renderer): Camera, HUD Telemetry, Preview/Minimap, Overlays & Audio Controls
+        s4_secs = [domain_secs[0][:320]]
+        if m >= 3:
+            s4_secs.append(domain_secs[-2][:420])
+        if m >= 2:
+            s4_secs.append(domain_secs[-1][:420])
 
         slot_focus = [
-            " ; ".join(s1_titles),
-            " ; ".join(s2_titles),
-            " ; ".join(s3_titles),
-            " ; ".join(s4_titles),
+            "\n\n".join(s1_secs),
+            "\n\n".join(s2_secs),
+            "\n\n".join(s3_secs),
+            "\n\n".join(s4_secs),
         ]
         return full_digest, slot_focus
 
@@ -568,7 +596,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
         app_title, app_sections = self._extract_app_title_and_sections(prompt)
-        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=2650)
+        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=1450)
         low_p = prompt.lower()
         no_three = any(
             neg in low_p
@@ -611,7 +639,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot1_world_coder",
                 "slot1_out",
                 "MODULE 1: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
-                465,
+                470,
                 slot_focus[0],
                 (
                     "Start Line 1 with `const World = {`, put compact properties on Line 2 (`districts: [], zones: [], structures: [], bgColor: '#07080d'`), and `isSolid(x, z)` on Line 3.\n"
@@ -631,7 +659,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot2_player_coder",
                 "slot2_out",
                 "MODULE 2: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
-                465,
+                470,
                 slot_focus[1],
                 (
                     "Start Line 1 with `const Player = {` and put all self-contained properties on Line 2 matching the specification's controllable characters, abilities, vehicles, and equipment.\n"
@@ -651,7 +679,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot3_gameplay_coder",
                 "slot3_out",
                 "MODULE 3: CORE GAMEPLAY RULES, SCORING, AI ENTITIES & PROGRESSION (`Gameplay`)",
-                465,
+                470,
                 slot_focus[2],
                 (
                     "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], traffic: [], responders: [], missions: [], wheelOpen: false, deviceOpen: false`).\n"
@@ -671,7 +699,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot4_renderer_coder",
                 "slot4_out",
                 "MODULE 4: VIEWPORT CAMERA, PREVIEW/MINIMAP & HUD TELEMETRY (`Renderer`)",
-                445,
+                450,
                 slot_focus[3],
                 (
                     "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1, transitionStage: 0},`.\n"
@@ -699,7 +727,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
             )
             inst_text = (
                 shared_prefix
-                + f"ASSIGNED {title} (Primary Sections: {s_focus}):\n{duty}\n\n"
+                + f"ASSIGNED {title}:\n{duty}\n\n"
+                + f"Assigned Sections Detail (implement these specific features/entities/rules):\n{s_focus}\n\n"
                 + "Format with normal multi-line indentation (1 statement per line, zero comments, <= 22 lines total, 100% self-contained)."
             )
             parallel_workers.append(
