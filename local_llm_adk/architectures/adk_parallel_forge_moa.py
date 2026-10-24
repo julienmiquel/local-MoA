@@ -218,7 +218,7 @@ def _compute_js_stack(code: str) -> Tuple[List[str], Optional[str], bool]:
 
 
 def _balance_js_delimiters(js_code: str) -> str:
-    """Ferme de manière déterministe les délimiteurs JS d'un module coupé en retirant toute ligne finale inachevée."""
+    """Ferme de manière déterministe les délimiteurs JS d'un module coupé au niveau de la dernière instruction valide."""
     code = (js_code or "").rstrip()
     if not code:
         return code
@@ -226,49 +226,47 @@ def _balance_js_delimiters(js_code: str) -> str:
     if ok0:
         return code
 
-    lines = code.splitlines()
+    candidate_positions: List[int] = [len(code)]
+    max_back = min(len(code), 1400)
+    for idx in range(len(code) - 1, len(code) - max_back, -1):
+        ch = code[idx]
+        if ch in (";", "}", "\n"):
+            candidate_positions.append(idx + 1 if ch in (";", "}") else idx)
+
     best_candidate = code
-    for cut in range(0, min(12, len(lines))):
-        sub_lines = list(lines[: len(lines) - cut])
-        if not sub_lines:
+    tested = 0
+    for pos in candidate_positions:
+        if tested >= 35:
             break
-        if cut == 0:
-            last_s = sub_lines[-1].strip()
-            if "//" in last_s or not (last_s.endswith(";") or last_s.endswith("}")):
-                continue
+        sub = code[:pos].rstrip()
+        if not sub:
+            break
+        sub_lines = sub.splitlines()
         while sub_lines:
-            tail_s = sub_lines[-1].strip()
-            if (
-                not tail_s
-                or tail_s.startswith("//")
-                or tail_s.startswith("/*")
-                or tail_s.startswith("*")
-                or tail_s.endswith("{")
-                or tail_s.endswith("(")
-                or tail_s.endswith("[")
-                or tail_s.endswith(",")
-            ):
+            last_ln = sub_lines[-1].strip()
+            if not last_ln or last_ln.startswith("//") or last_ln.startswith("/*") or last_ln.startswith("*"):
                 sub_lines.pop()
             else:
                 break
         if not sub_lines:
-            break
+            continue
         sub = "\n".join(sub_lines).rstrip()
+        sub = re.sub(r"[,+\-=:|&.<>]\s*$", "", sub).rstrip()
+        if not sub:
+            continue
         stack, in_str, in_blk = _compute_js_stack(sub)
         if in_str is not None or in_blk or "(" in stack or "[" in stack:
             continue
-        cand = re.sub(r"[,+\-=:|&.]\s*$", "", sub.rstrip())
-        stack2, _, _ = _compute_js_stack(cand)
-        if stack2:
-            cand = cand + "\n" + "\n".join(reversed(stack2)) + "\n"
-        else:
-            cand = cand + "\n"
+        tested += 1
+        cand = sub + ("\n" + "\n".join(reversed(stack)) + "\n" if stack else "\n")
         if best_candidate == code:
             best_candidate = cand
         ok_c, _ = _check_js_syntax(cand)
         if ok_c:
             return cand
+
     return best_candidate
+
 
 
 def _check_js_syntax(js_code: str, timeout_s: float = 2.5) -> Tuple[bool, str]:
@@ -456,21 +454,32 @@ class ADKParallelForgeMoA(BaseArchitecture):
         return f"{head}\n\n### Extracted Core Specification Checkpoints\n{mid_digest}\n\n{tail}"
 
     # ------------------------------------------------------------------
-    # Régime 1 : COMPLETE_APP (Single-Wave KV-Prefix-Shared ParallelAgent(4) -> Deterministic `node --check` Balancer -> Runnable HTML5)
+    # Régime 1 : COMPLETE_APP (Single-Wave KV-Prefix-Shared ParallelAgent(4) -> Statement-Level `node --check` Balancer -> Runnable HTML5)
     # ------------------------------------------------------------------
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
         compact_spec = self._extract_app_feature_digest(prompt, max_chars=3400)
-        needs_three = "three.js" in prompt.lower() or "three." in prompt.lower() or "webgl" in prompt.lower()
+        low_p = prompt.lower()
+        no_three = any(
+            neg in low_p
+            for neg in ("no three.js", "without three.js", "no webgl", "without webgl", "pure 2d")
+        )
+        needs_three = (not no_three) and ("three.js" in low_p or "three." in low_p or "webgl" in low_p)
 
         shared_contract = (
-            "Shared Single-File HTML5 Integration Conventions:\n"
-            "- Primary viewport canvas id is `gameCanvas` (width 960, height 600); secondary preview/minimap canvas id is `subCanvas` (width 180, height 180); HUD container id is `hudPanel`.\n"
-            "- Global configuration object `CONFIG`, global state object `STATE`, procedural Web Audio synthesizer `AudioEngine`, "
-            "input controller `Input`, world/level/grid manager `World`, player/active-entity controller `Player`, "
-            "autonomous AI/enemies/mechanics manager `Gameplay`, particle/screen-shake system `FX`, renderer `Renderer`, "
-            "and 60 FPS `requestAnimationFrame` main loop `gameLoop(timestamp)`."
+            "Shared Single-File HTML5 Integration Contract (strictly respected across all 4 sections):\n"
+            "- DOM IDs: primary canvas `#gameCanvas` (width 960, height 600), secondary preview/minimap canvas `#subCanvas` (width 180, height 180), HUD container `#hudPanel`.\n"
+            "- Global JS objects with exact method signatures:\n"
+            "  1. `CONFIG` (constants, dimensions, palettes/themes, physics parameters) and `STATE` (`mode: 'PLAYING'`, `score: 0`, `level: 1`, `lines: 0`, `theme: 0`, `time: 0`, `paused: false`).\n"
+            "  2. `AudioEngine = { ctx: null, init(), playTone(freq, type, dur, vol), playNoise(dur, vol), playSFX(name), updateMusic(dt) }`.\n"
+            "  3. `Input = { keys: {}, justPressed: {}, init(), isDown(code), consume(code) }`.\n"
+            "  4. `World = { grid: [], map: [], items: [], init(), update(dt), draw(ctx) }`.\n"
+            "  5. `Player = { x: 0, y: 0, vx: 0, vy: 0, init(), update(dt), draw(ctx) }`.\n"
+            "  6. `Gameplay = { entities: [], init(), update(dt), draw(ctx) }`.\n"
+            "  7. `FX = { particles: [], shake: 0, spawn(x, y, color, count), update(dt), draw(ctx) }`.\n"
+            "  8. `Renderer = { init(), render() }` (reads `#gameCanvas`, `#subCanvas`, `#hudPanel`, `CONFIG`, `STATE`, `World`, `Player`, `Gameplay`, `FX` directly).\n"
+            "- Formatting rule: write clean multi-line JavaScript (one statement per line, NEVER minify a whole class onto one single line, NEVER write `// TODO` or disclaimers)."
         )
 
         shared_prefix = (
@@ -482,50 +491,49 @@ class ADKParallelForgeMoA(BaseArchitecture):
             (
                 "slot1_dom_css_audio_coder",
                 "slot1_out",
-                "Section 1 (HTML5 DOM, CSS, CONFIG & Web Audio API Synthesizer)",
+                "Section 1 (HTML5 DOM, CSS, CONFIG, STATE & Web Audio API Synthesizer)",
                 (
                     "Write Part 1 of the response:\n"
                     "1. Write 3 brief one-line bullets (`<= 45 words total`) summarizing the architecture.\n"
                     "2. Open a ```html block starting with `<!DOCTYPE html><html lang=\"en\"><head>...`:\n"
-                    "   - Put each CSS rule on a SINGLE compact line (`<= 8 lines` for `<style>...</style>`) and `<body>` on `<= 6 lines` (`#gameCanvas`, `#subCanvas`, `#hudPanel`)"
+                    "   - Write compact `<style>` rules (`<= 10 lines`) and `<body>` containing `#gameCanvas`, `#subCanvas`, and `#hudPanel`"
                     + (
                         ", plus `<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"></script>` in `<head>`.\n"
                         if needs_three
-                        else ".\n"
+                        else " (strictly zero external CDN scripts or fonts).\n"
                     )
-                    + "   - Immediately open `<script>` and write `CONFIG`, palettes/themes, and `STATE` on compact single lines (`<= 6 lines`), followed by a complete 20-line `AudioEngine` object (`init()`, `playTone(f,type,d,v)`, `playNoise(d,v)`, `playSFX(name)`, `updateMusic(dt)`) using `AudioContext`."
+                    + "   - Open `<script>` and define `CONFIG` (domain constants, palettes/themes, timings), `STATE`, and a complete multi-line `AudioEngine` (`init()`, `playTone(freq,type,dur,vol)`, `playNoise(dur,vol)`, `playSFX(name)`, `updateMusic(dt)`) using procedural `AudioContext` oscillators and noise buffers."
                 ),
             ),
             (
                 "slot2_world_physics_input_coder",
                 "slot2_out",
-                "Section 2 (Procedural World/Map/Sprites, Input Controller & Player/Piece/Vehicle Physics)",
+                "Section 2 (Procedural World/Grid/Sprites, Input Controller & Player/Active-Piece/Vehicle Physics)",
                 (
-                    "Output ONLY a ```javascript code block containing Section 2 of `<script>` (NO HTML tags, NO `/* ... */` JSDoc block comments):\n"
-                    "- Put all sprite/tetromino/tile/city/vehicle data tables on compact single lines (`<= 8 lines` total for constants).\n"
-                    "- In 12-15 lines, implement `Input` (`keys: {}`, `init()`) and `World` (`init()`, `getTile(x,y)`, procedural map/grid/level generation).\n"
-                    "- In 16-20 lines, implement `Player` (`init()`, `update(dt)`, kinematics, velocity/gravity/rotation/wall-kicks/drifting, and `AABB`/grid collision)."
+                    "Output ONLY a ```javascript code block containing Section 2 of `<script>` (NO HTML tags, NO JSDoc comments):\n"
+                    "- Define `Input` (`keys`, `justPressed`, `init()`, `isDown(code)`, `consume(code)`).\n"
+                    "- Define `World` (`init()`, `update(dt)`, `draw(ctx)`) with procedural data generation required by the specification (e.g., playfield grid/tetrominoes/kick tables, tilemap/level geometry, or city districts/roads/buildings).\n"
+                    "- Define `Player` (`init()`, `update(dt)`, `draw(ctx)`) implementing the exact movement, controls, rotation/wall-kicks or velocity/gravity/drifting, and collision detection specified in the prompt."
                 ),
             ),
             (
-                "slot3_ai_mechanics_fx_coder",
+                "slot3_gameplay_rules_fx_coder",
                 "slot3_out",
-                "Section 3 (Enemies/Traffic/NPC AI, Core Gameplay Mechanics, Scoring & Particle/Shake FX)",
+                "Section 3 (Core Domain Gameplay Mechanics, Scoring/Progression, Domain Entities & Particle/Shake FX)",
                 (
-                    "Output ONLY a ```javascript code block containing Section 3 of `<script>` (NO HTML tags, NO `/* ... */` JSDoc block comments):\n"
-                    "- In 10-12 lines, implement `FX` (`particles: []`, `shake: 0`, `spawn(x,y,color,n)`, `update(dt)`, `draw(ctx)`).\n"
-                    "- In 14-18 lines, implement autonomous `Enemies` / `Traffic` / `Police` AI entities (`list: []`, `spawn()`, `update(dt)`).\n"
-                    "- In 14-18 lines, implement `Gameplay` (`update(dt)`, line-clears/T-spins/power-ups/carjacking/Wanted stars/missions, scoring, and level progression)."
+                    "Output ONLY a ```javascript code block containing Section 3 of `<script>` (NO HTML tags, NO JSDoc comments):\n"
+                    "- Define `FX` (`particles: []`, `shake: 0`, `spawn(x,y,color,count)`, `update(dt)`, `draw(ctx)`).\n"
+                    "- Define `Gameplay` (`entities: []`, `init()`, `update(dt)`, `draw(ctx)`) implementing ONLY the authentic domain mechanics required by the specification (e.g., line clears, combos, T-spin/back-to-back, game modes & level speed curve for puzzle games; OR enemies/traffic/NPC AI, power-ups/weapons, missions & progression for action/platformer/open-world games). Never invent mechanics from unrelated genres."
                 ),
             ),
             (
                 "slot4_renderer_hud_loop_coder",
                 "slot4_out",
-                "Section 4 (Canvas/2.5D/WebGL Renderer, HUD/Menu Overlays & 60 FPS requestAnimationFrame Main Loop)",
+                "Section 4 (Viewport/Preview Renderer, Live DOM HUD, Overlays & 60 FPS requestAnimationFrame Main Loop)",
                 (
-                    "Output ONLY a ```javascript code block containing Section 4 of `<script>` (NO HTML tags, NO `/* ... */` JSDoc block comments):\n"
-                    "- In 20-24 lines, implement `Renderer` (`init()`, `render(ctx)` drawing world/map/2.5D extruded buildings or Three.js 3D scene, entities, FX, `#subCanvas` preview/minimap, `#hudPanel` telemetry, and Title/Pause/GameOver overlays).\n"
-                    "- In 14-16 lines, implement `initGame()` and `gameLoop(timestamp)` using `requestAnimationFrame(gameLoop)` computing `dt`, updating `World`, `Player`, `Gameplay`, `FX`, `AudioEngine`, and calling `Renderer.render`, booted via `window.addEventListener('DOMContentLoaded', initGame)`."
+                    "Output ONLY a ```javascript code block containing Section 4 of `<script>` (NO HTML tags, NO JSDoc comments):\n"
+                    "- Define `Renderer` (`init()`, `render()`) that clears `#gameCanvas`, applies camera/screen-shake or theme styling, calls `World.draw(ctx)`, `Gameplay.draw(ctx)`, `Player.draw(ctx)`, `FX.draw(ctx)`, renders the secondary preview/hold/minimap on `#subCanvas`, updates `#hudPanel`, and draws Title/Pause/GameOver overlays.\n"
+                    "- Define `initGame()` (calling `Input.init()`, `AudioEngine.init()`, `World.init()`, `Player.init()`, `Gameplay.init()`, `Renderer.init()`) and `gameLoop(now)` using `requestAnimationFrame(gameLoop)`, booted on `DOMContentLoaded`."
                 ),
             ),
         ]
@@ -535,7 +543,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             w_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
-                max_tokens=540,
+                max_tokens=510,
                 logprobs=False,
             )
             parallel_workers.append(
@@ -545,8 +553,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     instruction=(
                         shared_prefix
                         + f"ASSIGNED SECTION: {title}.\n{duty}\n"
-                        "STRICT COMPACTNESS RULE: Do NOT write multi-line JSDoc comments. Keep your entire output between 36 and 46 lines "
-                        "so every function/object is 100% finished and closed with ``` before the token limit."
+                        "Write clean, multi-line JavaScript (1 statement per line, 40-55 lines total) and close every brace `{}` and ``` fence before reaching the token limit."
                     ),
                     output_key=out_key,
                 )
@@ -616,7 +623,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         js_sections: List[str] = []
         if s1_js.strip():
-            js_sections.append(f"// === SECTION 1: CORE CONFIG & WEB AUDIO ENGINE ===\n{s1_js}")
+            js_sections.append(f"// === SECTION 1: CORE CONFIG, STATE & WEB AUDIO ENGINE ===\n{s1_js}")
 
         for idx, (_, out_key, title, _) in enumerate(slot_specs[1:], start=2):
             raw_mod = clean_model_verbiage(str(par_state.get(out_key, "") or "")).strip()
@@ -637,18 +644,27 @@ class ADKParallelForgeMoA(BaseArchitecture):
             combined_js += (
                 "\n\n// === 60 FPS MASTER GAME LOOP ===\n"
                 "let _lastFrameTs = performance.now();\n"
+                "function initGame() {\n"
+                "  if (typeof Input !== 'undefined' && Input.init) Input.init();\n"
+                "  if (typeof AudioEngine !== 'undefined' && AudioEngine.init) AudioEngine.init();\n"
+                "  if (typeof World !== 'undefined' && World.init) World.init();\n"
+                "  if (typeof Player !== 'undefined' && Player.init) Player.init();\n"
+                "  if (typeof Gameplay !== 'undefined' && Gameplay.init) Gameplay.init();\n"
+                "  if (typeof Renderer !== 'undefined' && Renderer.init) Renderer.init();\n"
+                "  requestAnimationFrame(gameLoop);\n"
+                "}\n"
                 "function gameLoop(now) {\n"
                 "  const dt = Math.min(0.05, (now - _lastFrameTs) / 1000);\n"
                 "  _lastFrameTs = now;\n"
+                "  if (typeof World !== 'undefined' && World.update) World.update(dt);\n"
                 "  if (typeof Player !== 'undefined' && Player.update) Player.update(dt);\n"
                 "  if (typeof Gameplay !== 'undefined' && Gameplay.update) Gameplay.update(dt);\n"
                 "  if (typeof FX !== 'undefined' && FX.update) FX.update(dt);\n"
                 "  if (typeof AudioEngine !== 'undefined' && AudioEngine.updateMusic) AudioEngine.updateMusic(dt);\n"
-                "  const canvas = document.getElementById('gameCanvas');\n"
-                "  if (canvas && typeof Renderer !== 'undefined' && Renderer.render) Renderer.render(canvas.getContext('2d'));\n"
+                "  if (typeof Renderer !== 'undefined' && Renderer.render) Renderer.render();\n"
                 "  requestAnimationFrame(gameLoop);\n"
                 "}\n"
-                "window.addEventListener('DOMContentLoaded', () => requestAnimationFrame(gameLoop));\n"
+                "window.addEventListener('DOMContentLoaded', initGame);\n"
             )
 
         full_js_ok, _ = _check_js_syntax(combined_js)
@@ -676,9 +692,9 @@ class ADKParallelForgeMoA(BaseArchitecture):
         if not intro_part:
             intro_part = (
                 "## Architectural Overview\n"
-                "- **Single-File HTML5 & CSS Viewport**: Responsive arcade layout with primary viewport `#gameCanvas` (960x600), secondary telemetry/preview `#subCanvas`, and live DOM HUD `#hudPanel`.\n"
+                "- **Single-File HTML5 & CSS Viewport**: Responsive layout with primary viewport `#gameCanvas` (960x600), secondary preview/telemetry `#subCanvas`, and live DOM HUD `#hudPanel`.\n"
                 "- **Procedural Web Audio Synthesizer**: Zero-dependency `AudioContext` multi-oscillator & noise-buffer synthesizer with real-time sequencer and reactive SFX.\n"
-                "- **Physics, AI & 60 FPS Game Loop**: Deterministic kinematics, collision detection, autonomous entity state machines, particle/screen-shake FX, and `requestAnimationFrame` delta-time loop."
+                "- **Physics, Domain Gameplay & 60 FPS Loop**: Deterministic kinematics, collision detection, domain rules & entity state machines, particle/screen-shake FX, and `requestAnimationFrame` delta-time loop."
             )
 
         final_response = f"{intro_part}\n\n```html\n{html_doc}\n```"
@@ -745,25 +761,25 @@ class ADKParallelForgeMoA(BaseArchitecture):
             c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.2,
-                max_tokens=640 if is_last_five else (480 if wants_five else (500 if idx == 4 else 450)),
+                max_tokens=660 if is_last_five else (480 if wants_five else (520 if idx == 4 else 480)),
                 logprobs=False,
             )
             if idx == 1:
                 slot_assignment = (
                     "Start with the top-level document title `# <Full Title from DOC_TITLE>` on line 1, followed by "
-                    "`## Chapter 1: ...` (`SLOT_1` in the contract). Write ONLY Chapter 1 (270 to 340 words)."
+                    "`## Chapter 1: ...` (`SLOT_1` in the contract). Write ONLY Chapter 1 (250 to 310 words)."
                 )
             elif is_last_five:
                 slot_assignment = (
                     "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
-                    "first write `## Chapter 4: ...` (190 to 230 words, including a concise 12-16 line runnable code block if requested), "
-                    "and IMMEDIATELY after it write `## Chapter 5: ...` (190 to 230 words, including any requested benchmark table/code "
+                    "first write `## Chapter 4: ...` (165 to 195 words, including a concise 10-14 line runnable code block if requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (165 to 195 words, including any requested benchmark table/code "
                     "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
                 )
             else:
                 slot_assignment = (
                     f"Write ONLY Chapter/Part {idx} (`SLOT_{idx}` in the contract) of the document requested by the user, "
-                    f"starting directly with the Markdown heading `## Chapter {idx}: ...` (270 to 340 words)."
+                    f"starting directly with the Markdown heading `## Chapter {idx}: ...` (250 to 310 words)."
                 )
 
             chapter_workers.append(
@@ -774,7 +790,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                         "Shared Document Consistency Contract:\n{shared_outline}\n\n"
                         f"{slot_assignment}\n"
                         "- Deliver rigorous, substantive, publication-grade content (deep analytical prose, explicit equations/tables/metrics, "
-                        "concise runnable 12-18 line production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
+                        "concise runnable 12-16 line production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
                         "- If your chapter includes a code block, ALWAYS close the ``` fence before writing your final concluding paragraph.\n"
                         "- Finish your final paragraph with a complete, well-punctuated concluding sentence before reaching the token limit."
                     ),
@@ -855,7 +871,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         # Continuation sans couture C2 (sur frontière de ligne propre) si le bloc de code est encore ouvert
         if not self.disable_c2 and draft_text.count("```") % 2 == 1:
-            trimmed_prefix, tail_ctx = trim_prefix_for_continuation(draft_text)
+            trimmed_prefix, _, _ = trim_prefix_for_continuation(draft_text)
+            tail_ctx = trimmed_prefix[-900:]
             cont_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.1,
@@ -943,7 +960,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
         # 1. C2 : Continuation sans couture uniquement si troncature au plafond de tokens ou fence ouverte
         unclosed_fence = draft_text.count("```") % 2 == 1
         if (finish_reason == "length" or unclosed_fence) and not early_stop and not self.disable_c2:
-            trimmed_prefix, tail_ctx = trim_prefix_for_continuation(draft_text)
+            trimmed_prefix, _, _ = trim_prefix_for_continuation(draft_text)
+            tail_ctx = trimmed_prefix[-900:]
             cont_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
