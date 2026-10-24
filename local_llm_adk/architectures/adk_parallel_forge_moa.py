@@ -250,7 +250,7 @@ def _build_js_closers(stack: List[str], mode: str = "std") -> str:
 
 
 def _balance_js_delimiters(js_code: str) -> str:
-    """Ferme de manière déterministe les délimiteurs JS d'un module coupé à la fin sans jamais supprimer les objets déjà complétés."""
+    """Ferme de manière déterministe les délimiteurs JS d'un module coupé à la fin sur la dernière instruction complète (`;` ou `}`)."""
     code = (js_code or "").rstrip()
     if not code:
         return code
@@ -260,9 +260,40 @@ def _balance_js_delimiters(js_code: str) -> str:
         if ok0:
             return code
 
-    # Reculer uniquement dans les 220 derniers caractères pour ne jamais amputer un module/objet complet
+    # 1. Priorité absolue : reculer jusqu'à la dernière fin d'instruction propre (`;` ou `}`)
+    #    où aucune parenthèse `(`, crochet `[` ou chaîne/template literal n'est resté ouvert.
+    max_stmt_back = min(len(code), 650)
+    for idx in range(len(code) - 1, max(-1, len(code) - max_stmt_back - 1), -1):
+        ch = code[idx]
+        if ch not in (";", "}"):
+            continue
+        sub = code[: idx + 1].rstrip()
+        if not sub:
+            break
+        stack, in_str, in_blk = _compute_js_stack(sub)
+        if in_str is not None or in_blk:
+            continue
+        if any(c != "}" for c in stack):
+            continue
+        closers: List[str] = []
+        for depth_rem in range(len(stack) - 1, -1, -1):
+            if depth_rem == 0:
+                closers.append("};")
+            else:
+                closers.append("  " * depth_rem + "}")
+        cand = sub + ("\n" + "\n".join(closers) + "\n" if closers else "\n")
+        cand = re.sub(
+            r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
+            "",
+            cand,
+        )
+        ok_c, _ = _check_js_syntax(cand)
+        if ok_c:
+            return cand
+
+    # 2. Repli : fermeture générique des délimiteurs si aucune frontière `;`/`}` propre n'a suffi
     candidate_positions: List[int] = [len(code)]
-    max_back = min(len(code), 220)
+    max_back = min(len(code), 260)
     for idx in range(len(code) - 1, max(-1, len(code) - max_back - 1), -1):
         ch = code[idx]
         if ch in (";", "}", ",", "{", "[", "\n"):
@@ -452,9 +483,9 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
     @staticmethod
     def _extract_app_sections_and_digest(
-        prompt: str, max_digest_chars: int = 2100
+        prompt: str, max_digest_chars: int = 2650
     ) -> Tuple[str, List[str]]:
-        """Extrait un condensé proportionnel couvrant TOUTES les sections `###` + 4 tranches détaillées par slot."""
+        """Extrait un condensé proportionnel couvrant TOUTES les sections `###` (en préfixe KV partagé) + les titres de sections assignés par slot."""
         parts = re.split(r"(?m)^(?=###\s+)", prompt)
         intro = parts[0].strip()
         sections = [p.strip() for p in parts[1:] if p.strip()]
@@ -464,17 +495,17 @@ class ADKParallelForgeMoA(BaseArchitecture):
             sections = paras[1:] if len(paras) > 1 else [prompt]
 
         n_sec = len(sections)
-        intro_budget = min(400, max(200, max_digest_chars // (n_sec + 2)))
-        sec_budget = max(210, (max_digest_chars - intro_budget) // max(1, n_sec))
+        intro_budget = min(420, max(220, max_digest_chars // (n_sec + 2)))
+        sec_budget = max(320, (max_digest_chars - intro_budget) // max(1, n_sec))
         digest_chunks = [intro[:intro_budget].strip()]
         for sec in sections:
             lines = [ln.strip() for ln in sec.splitlines() if ln.strip()]
             if not lines:
                 continue
-            sec_out = [lines[0][:120]]
+            sec_out = [lines[0][:140]]
             used = len(sec_out[0])
             for ln in lines[1:]:
-                clipped = ln[:150]
+                clipped = ln[:220]
                 if used + len(clipped) + 1 > sec_budget:
                     break
                 sec_out.append(clipped)
@@ -487,38 +518,24 @@ class ADKParallelForgeMoA(BaseArchitecture):
             for s in sections
             if not re.match(r"^###\s*\d*\.?\s*Deliverable\b", s, re.I)
         ] or sections
-        m = len(domain_secs)
+        sec_titles = [s.splitlines()[0].strip()[:110] for s in domain_secs if s.strip()]
+        m = len(sec_titles)
 
-        # Slot 1 (World): Intro + Section 1 (Visuals/Viewport/Engine) + Section 2 (World/Level/Districts/Grid)
-        s1_secs = [intro[:360], domain_secs[0][:750]]
-        if m >= 2:
-            s1_secs.append(domain_secs[1][:780])
-
-        # Slot 2 (Player): Section 2 & Section 3 (Player/Piece/Protagonist/Vehicle Physics & Controls)
-        s2_secs = [domain_secs[1][:850] if m >= 2 else domain_secs[0][:850]]
-        if m >= 3:
-            s2_secs.append(domain_secs[2][:850])
-
-        # Slot 3 (Gameplay): Core Mechanics, Enemies/Traffic/Police AI, Combat, Scoring, Modes & Missions
+        s1_titles = sec_titles[: min(2, m)]
+        s2_titles = sec_titles[1 : min(3, m)] if m >= 2 else sec_titles[:1]
         if m <= 4:
-            s3_secs = [domain_secs[min(1, m - 1)][:650], domain_secs[min(2, m - 1)][:850]]
+            s3_titles = [sec_titles[min(1, m - 1)], sec_titles[min(2, m - 1)]]
         elif m == 5:
-            s3_secs = [domain_secs[1][:500], domain_secs[3][:780], domain_secs[4][:650]]
+            s3_titles = [sec_titles[1], sec_titles[3], sec_titles[4]]
         else:
-            s3_secs = [domain_secs[3][:820], domain_secs[4][:820]]
-
-        # Slot 4 (Renderer): Camera, HUD Telemetry, Preview/Minimap, Overlays & Audio Controls
-        s4_secs = [domain_secs[0][:520]]
-        if m >= 3:
-            s4_secs.append(domain_secs[-2][:650])
-        if m >= 2:
-            s4_secs.append(domain_secs[-1][:650])
+            s3_titles = [sec_titles[2], sec_titles[3], sec_titles[4]]
+        s4_titles = [sec_titles[0]] + (sec_titles[-2:] if m >= 3 else sec_titles[-1:])
 
         slot_focus = [
-            "\n\n".join(s1_secs),
-            "\n\n".join(s2_secs),
-            "\n\n".join(s3_secs),
-            "\n\n".join(s4_secs),
+            " ; ".join(s1_titles),
+            " ; ".join(s2_titles),
+            " ; ".join(s3_titles),
+            " ; ".join(s4_titles),
         ]
         return full_digest, slot_focus
 
@@ -551,7 +568,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
         app_title, app_sections = self._extract_app_title_and_sections(prompt)
-        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=2000)
+        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=2650)
         low_p = prompt.lower()
         no_three = any(
             neg in low_p
@@ -576,7 +593,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             + (
                 "- 3D WebGL (`THREE_CORE`): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
                 if needs_three
-                else "- 2D/2.5D Canvas (`SpriteForge`): `SpriteForge.bake(name,w,h,fn)`, `SpriteForge.draw(c,name,x,y,w,h,col)`, `SpriteForge.drawExtruded25D(c,x,y,w,h,zH,camX,camY,roofCol,wallCol)`.\n"
+                else "- 2D/2.5D Canvas (`SpriteForge`): `SpriteForge.draw(c,name,x,y,w,h,col)`, `SpriteForge.drawExtruded25D(c,x,y,w,h,zH,camX,camY,roofCol,wallCol)`.\n"
             )
             + "- `CONFIG={WIDTH:960,HEIGHT:600,SUB_SIZE:180,TILE_SIZE:32,GRAVITY:0.55,FPS:60,PALETTES:[{name,bg,grid,colors}]}`\n"
             "- `STATE={mode:'PLAYING',score:0,highScore:0,level:1,lines:0,combo:0,b2b:0,cash:0,multiplier:1,wanted:0,health:100,armor:100,special:100,coins:0,lives:3,time:400,theme:0,protagonist:0,district:'DOWNTOWN',weather:'CLEAR',paused:false,muted:false}`\n"
@@ -594,80 +611,80 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot1_world_coder",
                 "slot1_out",
                 "MODULE 1: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
-                490,
+                465,
                 slot_focus[0],
                 (
-                    "Start Line 1 with `const World = {`, put compact properties on Line 2 (`districts: [], roads: [], buildings: [], bgColor: '#07080d'`), and `isSolid(x, z)` on Line 3.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
-                    "1. `init()` in 9 lines creating the 3D districts, landmarks, roads, buildings, and lighting in `THREE_CORE.scene` from your assigned sections;\n"
+                    "Start Line 1 with `const World = {`, put compact properties on Line 2 (`districts: [], zones: [], structures: [], bgColor: '#07080d'`), and `isSolid(x, z)` on Line 3.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 8 lines creating the 3D world geometry, zones, structures, and lighting in `THREE_CORE.scene` from your assigned specification sections;\n"
                     "2. `draw(c)` in 4 lines syncing environment shaders/lights;\n"
-                    "3. `update(dt)` in 6 lines updating day/night cycle and weather state (`STATE.weather`). Close with `};`."
+                    "3. `update(dt)` in 6 lines updating environment cycle and weather/world state (`STATE.weather`). Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const World = {`, put compact properties on Line 2 (`grid: [], cols: 10, rows: 20, tileSize: 32, bgColor: '#07080d', palettes: [...]` tailored to your assigned sections), and `isSolid(x, y)` on Line 3.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
-                    "1. `init()` in 7 lines populating `this.grid` (playfield, level tilemap with pipes/blocks/landmarks, or 4 city districts) and baking procedural sprites via `SpriteForge.bake`;\n"
-                    "2. `draw(ctx)` in 7 lines rendering the active theme background and every visible cell/tile/building of `this.grid` on `ctx` using `SpriteForge.draw` or `SpriteForge.drawExtruded25D`;\n"
-                    "3. `update(dt)` in 6 lines handling grid/world rules (full-row line clear & shift on `this.grid`, interactive block animations, or traffic lights) and updating `STATE`. Close with `};`."
+                    else "Start Line 1 with `const World = {`, put compact properties on Line 2 (`grid: [], cols: 10, rows: 20, tileSize: 32, bgColor: '#07080d', palettes: [...]` tailored to your assigned specification sections), and `isSolid(x, y)` on Line 3.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 6 lines populating `this.grid` inline with all world/level/playfield cells, tiles, or zones specified in your assigned sections (do NOT call `SpriteForge.bake`);\n"
+                    "2. `draw(ctx)` in 7 lines rendering the active theme background and every visible cell/tile/structure of `this.grid` on `ctx` using `SpriteForge.draw` or `SpriteForge.drawExtruded25D`;\n"
+                    "3. `update(dt)` in 6 lines handling world/grid rules, interactive tile/row updates on `this.grid`, and syncing `STATE`. Close with `};`."
                 ),
             ),
             (
                 "slot2_player_coder",
                 "slot2_out",
                 "MODULE 2: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
-                490,
+                465,
                 slot_focus[1],
                 (
-                    "Start Line 1 with `const Player = {` and put compact self-contained properties on Line 2 matching the prompt's 3D protagonists (`Michael`, `Franklin`, `Trevor`), special abilities, vehicles, and weapons.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
-                    "1. `init()` in 5 lines creating the 3D protagonist and vehicle meshes in `THREE_CORE.scene`;\n"
-                    "2. `draw(c)` in 4 lines syncing 3D mesh transforms and chase/sky-cam state;\n"
-                    "3. `update(dt)` in 12 lines implementing `[1]/[2]/[3]` protagonist switching, special ability toggle, `[F]` vehicle entry/exit, 3D driving/flight physics, collision with `World.isSolid`, and `AudioEngine.playSFX`. Close with `};`."
+                    "Start Line 1 with `const Player = {` and put all self-contained properties on Line 2 matching the specification's controllable characters, abilities, vehicles, and equipment.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 5 lines creating the 3D player and controllable vehicle/entity meshes in `THREE_CORE.scene`;\n"
+                    "2. `draw(c)` in 4 lines syncing 3D mesh transforms and camera target state;\n"
+                    "3. `update(dt)` in 11 lines implementing all keyboard controls from the specification (character/mode switching, special ability, vehicle entry/exit, 3D kinematics, collision with `World.isSolid`, and `AudioEngine.playSFX`). Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const Player = {` and put ALL self-contained player/piece/vehicle properties on Line 2 (including any shape tables, 7-bag queue, hold/ghost state, sub-pixel velocity/jump/power-up state, or vehicle archetypes from your assigned sections — NEVER call undefined helper methods).\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
-                    "1. `init()` in 5 lines initializing/spawning the player, active piece & 7-bag queue, or starter vehicles inline on `this`;\n"
-                    "2. `draw(ctx)` in 6 lines rendering the player/vehicle or active & ghost piece on `ctx` via `SpriteForge.draw` or `ctx.fillRect`;\n"
-                    "3. `update(dt)` in 11 lines implementing all keyboard controls via `Input.isDown`/`consume`, movement/rotation/wall-kicks/hold/drop OR inertia/variable-jump/power-ups OR 8-dir walk/carjacking/drift physics, collision with `World.isSolid(x, y)`, and `AudioEngine.playSFX`. Close with `};`."
+                    else "Start Line 1 with `const Player = {` and put ALL self-contained player/piece/vehicle properties on Line 2 (including any shape/piece tables, queues, hold/preview state, velocity/jump/ability state, or vehicle archetypes from your assigned sections — NEVER call undefined helper methods).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 5 lines initializing/spawning the controllable entity, active piece/queue, or starter vehicles inline on `this`;\n"
+                    "2. `draw(ctx)` in 6 lines rendering the controllable entity, vehicle, or active & ghost/preview piece on `ctx` via `SpriteForge.draw` or `ctx.fillRect`;\n"
+                    "3. `update(dt)` in 10 lines implementing all keyboard controls from the specification via `Input.isDown`/`consume`, movement/rotation/physics/abilities, collision with `World.isSolid(x, y)`, and `AudioEngine.playSFX`. Close with `};`."
                 ),
             ),
             (
                 "slot3_gameplay_coder",
                 "slot3_out",
                 "MODULE 3: CORE GAMEPLAY RULES, SCORING, AI ENTITIES & PROGRESSION (`Gameplay`)",
-                490,
+                465,
                 slot_focus[2],
                 (
-                    "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], traffic: [], police: [], missions: [], wheelOpen: false, phoneOpen: false`).\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
-                    "1. `init()` in 5 lines spawning 3D AI traffic, pedestrians, police units, and mission triggers inline in `THREE_CORE.scene`;\n"
+                    "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], traffic: [], responders: [], missions: [], wheelOpen: false, deviceOpen: false`).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 5 lines spawning 3D AI agents, vehicles, pursuit units, and objective triggers inline in `THREE_CORE.scene`;\n"
                     "2. `draw(c)` in 4 lines syncing 3D entity meshes and toggling `modalWheel`/`modalDevice`;\n"
-                    "3. `update(dt)` in 12 lines implementing AI traffic/pedestrian movement, 5-star police/SWAT/helicopter pursuit when `STATE.wanted > 0`, combat/weapons, `[Tab]` wheel & `[I]` smartphone toggles, mission progression, `STATE` cash/score, and `AudioEngine.playSFX`. Close with `};`."
+                    "3. `update(dt)` in 11 lines implementing AI agent/traffic behavior, escalation/pursuit when `STATE.wanted > 0`, combat/interactions, modal UI toggles, objective progression, `STATE` score/cash, and `AudioEngine.playSFX`. Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], items: [], missions: [], modes: ['MARATHON','SPRINT','ULTRA'], tAcc: 0` tailored to your assigned sections).\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`, operating directly on `World.grid`, `Player`, `this.entities`, and `STATE` — NEVER call undefined objects):\n"
-                    "1. `init()` in 5 lines populating `this.entities`, `this.items`, and `this.missions` inline and loading `STATE.highScore` from `localStorage`;\n"
-                    "2. `draw(ctx)` in 5 lines rendering `this.entities`, `this.items`, and mission markers on `ctx` via `SpriteForge.draw`;\n"
-                    "3. `update(dt)` in 12 lines implementing your assigned sections' core rules (line-clear/T-spin/B2B/combo scoring & modes on `World.grid`; OR enemy patrol, stomp/shell physics & question blocks via `Physics.checkCollision(Player, e)`; OR traffic/pedestrian AI, 4-head police pursuit, Pay 'n' Spray & payphone missions), updating `STATE`, `FX.spawn`, and `AudioEngine.playSFX`. Close with `};`."
+                    else "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], items: [], missions: [], modes: [], tAcc: 0` tailored to your assigned specification sections).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`, operating directly on `World.grid`, `Player`, `this.entities`, and `STATE` — NEVER call undefined objects):\n"
+                    "1. `init()` in 5 lines populating `this.entities`, `this.items`, `this.missions`, and `this.modes` inline from your assigned sections and loading `STATE.highScore` from `localStorage`;\n"
+                    "2. `draw(ctx)` in 5 lines rendering `this.entities`, `this.items`, and objective markers on `ctx` via `SpriteForge.draw`;\n"
+                    "3. `update(dt)` in 11 lines implementing your assigned sections' core rules (scoring/combo/mode rules on `World.grid`, AI entity movement & collision via `Physics.checkCollision(Player, e)`, pursuit/escalation, interactive items/objectives), updating `STATE`, `FX.spawn`, and `AudioEngine.playSFX`. Close with `};`."
                 ),
             ),
             (
                 "slot4_renderer_coder",
                 "slot4_out",
                 "MODULE 4: VIEWPORT CAMERA, PREVIEW/MINIMAP & HUD TELEMETRY (`Renderer`)",
-                470,
+                445,
                 slot_focus[3],
                 (
-                    "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1, skyStage: 0},`.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1, transitionStage: 0},`.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 20 lines total`):\n"
                     "1. `init()` in 3 lines configuring `THREE_CORE.camera` and HUD;\n"
                     "2. `updateCamera(dt)` in 6 lines smoothly following `Player` and interpolating `THREE_CORE.camera.position` and `lookAt`;\n"
-                    "3. `updateHUD()` in 9 lines updating `hudPanel.innerHTML` with all telemetry (`STATE.cash`, `STATE.health`, `STATE.armor`, `STATE.special`, `STATE.wanted`, `STATE.district`, `STATE.weather`, controls) and drawing the 2D radar GPS minimap on `subCtx`. Close with `};`."
+                    "3. `updateHUD()` in 7 lines setting `hudPanel.innerHTML` on a SINGLE line with all specification telemetry (`STATE` metrics & controls) and drawing the 2D radar/minimap on `subCtx`. Close with `};`."
                     if needs_three
                     else "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 0, zoom: 1, targetZoom: 1},`.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 20 lines total`):\n"
                     "1. `init()` in 3 lines disabling `imageSmoothingEnabled` on `ctx` and `subCtx`;\n"
                     "2. `updateCamera(dt)` in 6 lines smoothly tracking `Player` (`x`, `y`) and interpolating speed-dependent `zoom`;\n"
-                    "3. `updateHUD()` in 9 lines updating `hudPanel.innerHTML` with all prompt metrics/controls and rendering the Next/Hold piece preview or radar minimap on `subCtx`. Close with `};`."
+                    "3. `updateHUD()` in 7 lines setting `hudPanel.innerHTML` on a SINGLE line with all specification metrics/controls and rendering the secondary preview/queue or 2D radar minimap on `subCtx`. Close with `};`."
                 ),
             ),
         ]
@@ -682,9 +699,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
             )
             inst_text = (
                 shared_prefix
-                + f"ASSIGNED {title}:\n{duty}\n\n"
-                + f"Assigned Sections Detail (implement these specific features/entities/rules):\n{s_focus}\n\n"
-                + "Format with normal multi-line indentation (1 statement per line, zero comments, <= 24 lines total, 100% self-contained)."
+                + f"ASSIGNED {title} (Primary Sections: {s_focus}):\n{duty}\n\n"
+                + "Format with normal multi-line indentation (1 statement per line, zero comments, <= 22 lines total, 100% self-contained)."
             )
             parallel_workers.append(
                 LlmAgent(
