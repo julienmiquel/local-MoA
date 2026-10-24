@@ -218,25 +218,28 @@ def _compute_js_stack(code: str) -> Tuple[List[str], Optional[str], bool]:
 
 
 def _balance_js_delimiters(js_code: str) -> str:
-    """Ferme de manière déterministe les délimiteurs JS d'un module coupé au niveau de la dernière instruction valide."""
+    """Ferme de manière déterministe les délimiteurs JS d'un module coupé au niveau de la dernière instruction complète (`;` ou `}`)."""
     code = (js_code or "").rstrip()
     if not code:
         return code
-    ok0, _ = _check_js_syntax(code)
-    if ok0:
-        return code
+    stack0, in_str0, in_blk0 = _compute_js_stack(code)
+    if not stack0 and in_str0 is None and not in_blk0:
+        ok0, _ = _check_js_syntax(code)
+        if ok0:
+            return code
 
-    candidate_positions: List[int] = [len(code)]
-    max_back = min(len(code), 1400)
-    for idx in range(len(code) - 1, len(code) - max_back, -1):
+    # Ne jamais fermer au point brut de coupure : reculer uniquement aux fins d'instructions complètes (`;` ou `}`)
+    candidate_positions: List[int] = []
+    max_back = min(len(code), 1600)
+    for idx in range(len(code) - 1, max(-1, len(code) - max_back - 1), -1):
         ch = code[idx]
-        if ch in (";", "}", "\n"):
-            candidate_positions.append(idx + 1 if ch in (";", "}") else idx)
+        if ch in (";", "}"):
+            candidate_positions.append(idx + 1)
 
     best_candidate = code
     tested = 0
     for pos in candidate_positions:
-        if tested >= 35:
+        if tested >= 40:
             break
         sub = code[:pos].rstrip()
         if not sub:
@@ -244,21 +247,43 @@ def _balance_js_delimiters(js_code: str) -> str:
         sub_lines = sub.splitlines()
         while sub_lines:
             last_ln = sub_lines[-1].strip()
-            if not last_ln or last_ln.startswith("//") or last_ln.startswith("/*") or last_ln.startswith("*"):
+            if (
+                not last_ln
+                or last_ln.startswith("//")
+                or last_ln.startswith("/*")
+                or last_ln.startswith("*")
+                or last_ln.endswith("{")
+                or last_ln.endswith("(")
+                or last_ln.endswith("[")
+                or last_ln.endswith(",")
+            ):
                 sub_lines.pop()
             else:
                 break
         if not sub_lines:
             continue
         sub = "\n".join(sub_lines).rstrip()
-        sub = re.sub(r"[,+\-=:|&.<>]\s*$", "", sub).rstrip()
-        if not sub:
+        if not sub or not sub.endswith((";", "}")):
             continue
         stack, in_str, in_blk = _compute_js_stack(sub)
-        if in_str is not None or in_blk or "(" in stack or "[" in stack:
+        # `stack` contient les délimiteurs fermants attendus (`}`, `)`, `]`)
+        if in_str is not None or in_blk or ")" in stack or "]" in stack:
             continue
         tested += 1
-        cand = sub + ("\n" + "\n".join(reversed(stack)) + "\n" if stack else "\n")
+        closing_lines: List[str] = []
+        rem = len(stack)
+        for ch_close in reversed(stack):
+            rem -= 1
+            indent = "  " * rem
+            suffix = ";" if (rem == 0 and ch_close == "}") else ""
+            closing_lines.append(f"{indent}{ch_close}{suffix}")
+        cand = sub + ("\n" + "\n".join(closing_lines) + "\n" if closing_lines else "\n")
+        # Supprime toute méthode vide résiduelle en fin d'objet (`foo() {\n  }\n};`)
+        cand = re.sub(
+            r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
+            "",
+            cand,
+        )
         if best_candidate == code:
             best_candidate = cand
         ok_c, _ = _check_js_syntax(cand)
@@ -403,35 +428,36 @@ class ADKParallelForgeMoA(BaseArchitecture):
     # Helpers agnostiques d'extraction de structure d'énoncé
     # ------------------------------------------------------------------
     @staticmethod
-    def _extract_app_feature_digest(prompt: str, max_chars: int = 6400) -> str:
-        """Extrait un condensé haute-couverture (début + puces complètes du milieu + fin) sans couper les exigences."""
+    def _extract_app_feature_digest(prompt: str, max_chars: int = 2800) -> str:
+        """Extrait un condensé haute-densité des exigences techniques sans surcharger le prefill KV des 4 slots."""
         if len(prompt) <= max_chars:
             return prompt
-        head = prompt[:1800].strip()
-        tail = prompt[-900:].strip()
-        mid = prompt[1800:-900]
+        head = prompt[:1050].strip()
+        tail = prompt[-550:].strip()
+        mid = prompt[1050:-550]
         kept_lines: List[str] = []
-        budget = max_chars - len(head) - len(tail) - 80
+        budget = max_chars - len(head) - len(tail) - 60
         used = 0
         for raw_ln in mid.splitlines():
             ln = raw_ln.strip()
             if not ln:
                 continue
-            clipped = ln[:380]
-            if used + len(clipped) + 1 > budget:
-                break
-            kept_lines.append(clipped)
-            used += len(clipped) + 1
+            if ln.startswith(("#", "-", "*", "1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")):
+                clipped = ln[:220]
+                if used + len(clipped) + 1 > budget:
+                    break
+                kept_lines.append(clipped)
+                used += len(clipped) + 1
         mid_digest = "\n".join(kept_lines)
-        return f"{head}\n\n{mid_digest}\n\n{tail}"
+        return f"{head}\n{mid_digest}\n{tail}"
 
     # ------------------------------------------------------------------
-    # Régime 1 : COMPLETE_APP (Deterministic HTML5 Engine Kernel + One-Object-Per-Slot ParallelAgent(4) + Statement-Level `node --check` Gate)
+    # Régime 1 : COMPLETE_APP (Deterministic HTML5 + WebAudio Kernel + 4-Slot ParallelAgent(World, Player, Gameplay, Renderer) + Statement-Level `node --check` Gate)
     # ------------------------------------------------------------------
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
-        compact_spec = self._extract_app_feature_digest(prompt, max_chars=6400)
+        compact_spec = self._extract_app_feature_digest(prompt, max_chars=2800)
         low_p = prompt.lower()
         no_three = any(
             neg in low_p
@@ -442,20 +468,19 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
 
         shared_contract = (
-            "Shared Single-File HTML5 Engine Kernel Contract (already defined before your code runs):\n"
-            "- DOM & Context Globals already initialized:\n"
-            "  `canvas` (`#gameCanvas`, 960x600), `ctx` (2D context when 2D mode), `subCanvas` (`#subCanvas`, 180x180), `subCtx` (2D context for preview/hold/minimap), `hudPanel` (`#hudPanel`), `overlayPanel` (`#overlayPanel`).\n"
+            "Shared HTML5 Engine Kernel Globals (already defined in <script> before your module):\n"
+            "- DOM: `canvas` (960x600), `ctx` (2D ctx), `subCanvas` (180x180), `subCtx` (2D ctx), `hudPanel`, `overlayPanel`.\n"
             + (
-                "- 3D WebGL Mode (`THREE_CORE` already initialized): `THREE_CORE.scene` (`THREE.Scene`), `THREE_CORE.camera` (`THREE.PerspectiveCamera`), `THREE_CORE.renderer` (`THREE.WebGLRenderer`), `THREE_CORE.sun` (`THREE.DirectionalLight`), `THREE_CORE.ambient` (`THREE.AmbientLight`). Add all 3D meshes/groups to `THREE_CORE.scene`.\n"
+                "- 3D WebGL (`THREE_CORE` initialized): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
                 if needs_three
-                else "- 2D Canvas Mode: render all world, entity, and player graphics onto `ctx` (`#gameCanvas`) and `subCtx` (`#subCanvas`) with zero external assets.\n"
+                else "- 2D Mode: draw onto `ctx` (960x600) and `subCtx` (180x180) with procedural shapes/sprites.\n"
             )
-            + "- Pre-initialized Globals:\n"
-            "  1. `CONFIG = { WIDTH: 960, HEIGHT: 600, SUB_SIZE: 180, TILE_SIZE: 32, GRAVITY: 0.55, FPS: 60 }`\n"
-            "  2. `STATE = { mode: 'PLAYING', score: 0, highScore: 0, level: 1, lines: 0, combo: 0, b2b: 0, cash: 0, multiplier: 1, wanted: 0, health: 100, armor: 100, coins: 0, lives: 3, time: 400, theme: 0, paused: false, muted: false, protagonist: 0 }`\n"
-            "  3. `Input = { keys: {}, justPressed: {}, mouse: { x: 0, y: 0, down: false }, isDown(code), consume(code) }`\n"
-            "  4. `FX = { particles: [], texts: [], shake: 0, spawn(x, y, color, count), addText(x, y, text, color), update(dt), draw(c) }`\n"
-            "- STRICT OUTPUT RULE: Output ONLY a single ```javascript code block starting on Line 1 with your assigned `const` object. Write ZERO prose, ZERO HTML tags, ZERO `// TODO` placeholders, and ZERO disclaimers."
+            + "- Globals: `CONFIG = {WIDTH:960, HEIGHT:600, SUB_SIZE:180, TILE_SIZE:32, GRAVITY:0.55, FPS:60}`, "
+            "`STATE = {mode:'PLAYING', score:0, highScore:0, level:1, lines:0, combo:0, b2b:0, cash:0, multiplier:1, wanted:0, health:100, armor:100, coins:0, lives:3, time:400, theme:0, paused:false, muted:false, protagonist:0}`, "
+            "`Input = {keys:{}, justPressed:{}, mouse:{x:0,y:0,down:false}, isDown(code), consume(code)}`, "
+            "`FX = {particles:[], texts:[], shake:0, spawn(x,y,color,count), addText(x,y,text,color), update(dt), draw(c)}`, "
+            "`AudioEngine = {ctx, muted, tempo, scale, init(), playTone(freq,type,dur,vol), playNoise(dur,vol), playSFX(name), updateMusic(dt)}`.\n"
+            "- STRICT DENSITY RULE: Output ONLY a ```javascript block (22 to 30 lines total, ZERO prose, ZERO TODOs). Put static arrays/configs on single lines so `init()`, `update(dt)`, and `draw(ctx)`/`render()` are 100% complete and closed with `};` before the token limit."
         )
 
         shared_prefix = (
@@ -465,58 +490,53 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         slot_specs = [
             (
-                "slot1_audio_synthesizer_coder",
+                "slot1_world_coder",
                 "slot1_out",
-                "MODULE 1: PROCEDURAL WEB AUDIO API SYNTHESIZER & SEQUENCER (`AudioEngine`)",
-                430,
-                (
-                    "Start Line 1 directly with `const AudioEngine = {` and implement ONLY `AudioEngine`:\n"
-                    "- Properties: `ctx: null, muted: false, step: 0, timer: 0, tempo: 125`.\n"
-                    "- `init()`: lazy-initializes `this.ctx = new (window.AudioContext || window.webkitAudioContext)()`.\n"
-                    "- `playTone(freq, type = 'square', dur = 0.12, vol = 0.12)` and `playNoise(dur = 0.15, vol = 0.15)`: procedural `OscillatorNode`, `GainNode`, `BiquadFilterNode`, and noise `AudioBuffer`.\n"
-                    "- `playSFX(name)`: synthesizes all domain sound effects required by the specification (e.g., move/rotate/drop/line-clear/tetris/gameover, jump/coin/stomp/powerup, engine/siren/gunshot/explosion/mission).\n"
-                    "- `updateMusic(dt)`: real-time procedural step sequencer playing melody + bassline notes matched to `STATE.level` / `STATE.mode`."
-                ),
-            ),
-            (
-                "slot2_world_generator_coder",
-                "slot2_out",
-                "MODULE 2: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
+                "MODULE 1: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
                 470,
                 (
-                    "Start Line 1 directly with `const World = {` and implement ONLY `World`:\n"
+                    "Start Line 1 with `const World = {` and write ONLY `World` (22-30 compact lines, closing with `};`):\n"
                     + (
-                        "- Build the procedural 3D environment in `THREE_CORE.scene` (`init()`, `update(dt)`, `draw(ctx)`): procedural city districts/roads/buildings/water/terrain using `THREE.BoxGeometry`, `THREE.PlaneGeometry`, `THREE.MeshStandardMaterial`, procedural canvas textures, and day/night lighting updates on `THREE_CORE.sun`.\n"
+                        "- Build the procedural 3D environment in `THREE_CORE.scene` (`init()`, `isSolid(x,z)`, `update(dt)`, `draw(ctx)`): procedural districts/roads/buildings/water/terrain meshes and dynamic lighting on `THREE_CORE.sun`.\n"
                         if needs_three
-                        else "- Include all domain data tables (e.g., tetromino matrices, SRS kick tables & hardware palettes; OR level tilemap & procedural pixel sprites; OR city district grid, road network & 2.5D extruded building renderer) inside `World`.\n"
+                        else "- Put domain data tables on compact single lines (e.g. piece grids/colors/rotation offsets & palettes; OR level tilemap & procedural pixel sprites; OR district grid, road network & 2.5D extruded geometry).\n"
                     )
-                    + "- Implement `init()`, `getTile(x, y)`, `isSolid(x, y)`, `update(dt)`, and `draw(ctx)`."
+                    + "- Implement complete `init()`, `getTile(x, y)`, `isSolid(x, y)`, `update(dt)`, and `draw(ctx)`."
                 ),
             ),
             (
-                "slot3_player_physics_coder",
+                "slot2_player_coder",
+                "slot2_out",
+                "MODULE 2: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
+                470,
+                (
+                    "Start Line 1 with `const Player = {` and write ONLY `Player` (22-30 compact lines, closing with `};`):\n"
+                    "- Define compact single-line state properties (`x, y, vx, vy`, plus active piece/queue/hold/ghost/timers; OR grounded/jump/facing/power state; OR heading/speed/vehicle/inventory/character state) required by the specification.\n"
+                    "- Implement complete `init()`, `reset()`, `update(dt)` (reading `Input.isDown`/`Input.consume`, authentic physics/rotation/wall-offsets/drifting/jumping, collision with `World`, calling `AudioEngine.playSFX` & `FX.spawn`), and `draw(ctx)`."
+                ),
+            ),
+            (
+                "slot3_gameplay_coder",
                 "slot3_out",
-                "MODULE 3: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
+                "MODULE 3: CORE GAMEPLAY RULES, SCORING, AI ENTITIES & MISSIONS (`Gameplay`)",
                 470,
                 (
-                    "Start Line 1 directly with `const Player = {` and implement ONLY `Player`:\n"
-                    "- Define all player / active-piece / vehicle / protagonist state properties (`x, y, vx, vy`, plus domain properties such as 7-bag queue, `piece`, `holdPiece`, `ghostY`, `dasTimer`, `lockTimer`; OR `grounded`, `coyoteTimer`, `state`, `facing`; OR `angle`, `speed`, `vehicle`, `weapons`, `protagonists`).\n"
-                    "- Implement `init()`, `reset()`, `update(dt)` (reading `Input.isDown`/`Input.consume`, applying authentic physics/SRS-rotation/wall-kicks/drifting/jumping, resolving collisions with `World`, triggering `AudioEngine.playSFX` and `FX.spawn`), and `draw(ctx)`."
+                    "Start Line 1 with `const Gameplay = {` and write ONLY `Gameplay` (22-30 compact lines, closing with `};`):\n"
+                    "- Implement `entities: [], init(), update(dt), draw(ctx)` covering all core domain rules and secondary autonomous entities required by the specification (line-clear/spin/combo/back-to-back scoring, level speed progression & play modes; OR autonomous patrolling enemies, interactive blocks, powerups & level-goal triggers; OR traffic/pedestrian/pursuit AI, vehicle entry, combat, missions & character switching)."
                 ),
             ),
             (
-                "slot4_gameplay_renderer_coder",
+                "slot4_renderer_coder",
                 "slot4_out",
-                "MODULE 4: CORE GAMEPLAY RULES, AI/ENTITIES, HUD & VIEWPORT RENDERER (`Gameplay` & `Renderer`)",
+                "MODULE 4: VIEWPORT RENDERER, CAMERA, MINIMAP/PREVIEW & HUD (`Renderer`)",
                 470,
                 (
-                    "Start Line 1 directly with `const Gameplay = {` followed by `const Renderer = {`:\n"
-                    "- In `Gameplay` (`entities: [], init(), update(dt), draw(ctx)`): implement the core domain rules and secondary entities from the specification (line-clear/T-spin/combo/B2B scoring & Marathon/Sprint/Ultra modes for grid puzzle; OR autonomous enemies/traffic/police/NPC AI, missions, Wanted stars & pickups for platformer/sandbox).\n"
-                    "- In `Renderer` (`init(), render()`): "
+                    "Start Line 1 with `const Renderer = {` and write ONLY `Renderer` (22-30 compact lines, closing with `};`):\n"
+                    "- Implement `camera: {x:0, y:0, zoom:1}, themes: [...], init(), drawSub(), updateHUD(), render()`:\n"
                     + (
-                        "update `THREE_CORE.camera` to follow `Player`, call `THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera)`, draw the 2D radar minimap on `subCtx`, and update `hudPanel.innerHTML`.\n"
+                        "- In `render()`: smoothly track `Player` with `THREE_CORE.camera` (including camera transitions), call `THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera)`, draw the 2D radar minimap on `subCtx`, and update `hudPanel.innerHTML` & `overlayPanel`.\n"
                         if needs_three
-                        else "clear `canvas`, apply `FX.shake` and camera/theme colors, call `World.draw(ctx)`, `Gameplay.draw(ctx)`, `Player.draw(ctx)`, `FX.draw(ctx)`, render the Next/Hold preview or radar minimap on `subCtx`, and update `hudPanel.innerHTML`.\n"
+                        else "- In `render()`: clear `ctx` with active theme palette (`STATE.theme`), apply `FX.shake` and camera follow/zoom, call `World.draw(ctx)`, `Gameplay.draw(ctx)`, `Player.draw(ctx)`, `FX.draw(ctx)`, render the preview queue or radar minimap on `subCtx`, and update `hudPanel.innerHTML` & `overlayPanel`.\n"
                     )
                 ),
             ),
@@ -537,7 +557,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     instruction=(
                         shared_prefix
                         + f"ASSIGNED MODULE: {title}.\n{duty}\n"
-                        "Write clean, multi-line JavaScript (1 statement per line, 38-50 lines total) and close every brace `{}` and ``` fence before reaching the token limit."
+                        "Write compact, high-density JavaScript (22-30 lines total) so EVERY method (`init`, `update`, `draw`/`render`) is 100% finished and closed with `};` before the token limit."
                     ),
                     output_key=out_key,
                 )
@@ -550,7 +570,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
         _, par_state = await self._run_adk_agent(
             parallel_forge,
-            "Generate your assigned JavaScript module now.",
+            "Output ONLY your assigned JavaScript object starting on Line 1.",
             initial_state={
                 "shared_spec": _sanitize_for_adk_state(compact_spec),
                 "shared_contract": _sanitize_for_adk_state(shared_contract),
@@ -625,7 +645,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         ctx_init_expr = "null" if needs_three else "canvas.getContext('2d')"
         kernel_js = (
-            "// === KERNEL: DOM BINDINGS, CONFIG, STATE, INPUT & PARTICLE FX ===\n"
+            "// === KERNEL: DOM BINDINGS, CONFIG, STATE, INPUT, FX & PROCEDURAL WEB AUDIO SYNTHESIZER ===\n"
             "const canvas = document.getElementById('gameCanvas');\n"
             f"const ctx = {ctx_init_expr};\n"
             "const subCanvas = document.getElementById('subCanvas');\n"
@@ -643,12 +663,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();\n"
             "      if (e.code === 'KeyP') STATE.paused = !STATE.paused;\n"
             "      if (e.code === 'KeyT') STATE.theme = (STATE.theme + 1) % 3;\n"
-            "      if (e.code === 'KeyM') { STATE.muted = !STATE.muted; if (typeof AudioEngine !== 'undefined') AudioEngine.muted = STATE.muted; }\n"
-            "      if (typeof AudioEngine !== 'undefined' && AudioEngine.init && !AudioEngine.ctx) AudioEngine.init();\n"
+            "      if (e.code === 'KeyM') { STATE.muted = !STATE.muted; AudioEngine.muted = STATE.muted; }\n"
+            "      if (!AudioEngine.ctx) AudioEngine.init();\n"
             "    });\n"
             "    window.addEventListener('keyup', e => { this.keys[e.code] = false; });\n"
             "    canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); this.mouse.x = e.clientX - r.left; this.mouse.y = e.clientY - r.top; });\n"
-            "    canvas.addEventListener('mousedown', () => { this.mouse.down = true; if (typeof AudioEngine !== 'undefined' && AudioEngine.init && !AudioEngine.ctx) AudioEngine.init(); });\n"
+            "    canvas.addEventListener('mousedown', () => { this.mouse.down = true; if (!AudioEngine.ctx) AudioEngine.init(); });\n"
             "    window.addEventListener('mouseup', () => { this.mouse.down = false; });\n"
             "  },\n"
             "  isDown(code) { return !!this.keys[code]; },\n"
@@ -682,6 +702,61 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "    c.globalAlpha = 1.0;\n"
             "  }\n"
             "};\n"
+            "const AudioEngine = {\n"
+            "  ctx: null, muted: false, step: 0, timer: 0, tempo: 128,\n"
+            "  scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],\n"
+            "  init() {\n"
+            "    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();\n"
+            "    if (this.ctx.state === 'suspended') this.ctx.resume();\n"
+            "  },\n"
+            "  playTone(freq = 440, type = 'square', dur = 0.12, vol = 0.10, slide = 0) {\n"
+            "    if (this.muted || !this.ctx) return;\n"
+            "    const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();\n"
+            "    osc.type = type; osc.frequency.setValueAtTime(freq, t);\n"
+            "    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);\n"
+            "    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);\n"
+            "    osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + dur);\n"
+            "  },\n"
+            "  playNoise(dur = 0.12, vol = 0.14, freq = 900) {\n"
+            "    if (this.muted || !this.ctx) return;\n"
+            "    const t = this.ctx.currentTime, len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));\n"
+            "    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);\n"
+            "    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;\n"
+            "    const src = this.ctx.createBufferSource(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();\n"
+            "    src.buffer = buf; flt.type = 'bandpass'; flt.frequency.value = freq;\n"
+            "    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);\n"
+            "    src.connect(flt); flt.connect(g); g.connect(this.ctx.destination); src.start(t);\n"
+            "  },\n"
+            "  playSFX(name) {\n"
+            "    this.init();\n"
+            "    const sfx = {\n"
+            "      move: () => this.playTone(330, 'triangle', 0.05, 0.06),\n"
+            "      rotate: () => this.playTone(523.25, 'square', 0.08, 0.09, 140),\n"
+            "      drop: () => this.playNoise(0.10, 0.16, 420),\n"
+            "      clear: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'square', 0.11, 0.11), i * 55)); },\n"
+            "      jump: () => this.playTone(320, 'square', 0.16, 0.10, 360),\n"
+            "      coin: () => { this.playTone(987.77, 'square', 0.07, 0.10); setTimeout(() => this.playTone(1318.5, 'square', 0.18, 0.10), 65); },\n"
+            "      stomp: () => this.playNoise(0.09, 0.18, 600),\n"
+            "      shoot: () => this.playNoise(0.08, 0.20, 1400),\n"
+            "      explosion: () => this.playNoise(0.38, 0.26, 240),\n"
+            "      siren: () => this.playTone(660, 'sawtooth', 0.22, 0.08, 220),\n"
+            "      gameover: () => { [440, 392, 349, 261].forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', 0.22, 0.12), i * 140)); }\n"
+            "    };\n"
+            "    (sfx[name] || sfx.move)();\n"
+            "  },\n"
+            "  updateMusic(dt) {\n"
+            "    if (this.muted || !this.ctx || STATE.paused) return;\n"
+            "    const stepDur = 60 / Math.max(80, this.tempo + (STATE.level - 1) * 6 + STATE.wanted * 8) / 2;\n"
+            "    this.timer += dt;\n"
+            "    if (this.timer >= stepDur) {\n"
+            "      this.timer -= stepDur; this.step = (this.step + 1) % 16;\n"
+            "      const lead = this.scale[(this.step * 3 + STATE.level) % this.scale.length];\n"
+            "      this.playTone(lead, 'square', stepDur * 0.75, 0.035);\n"
+            "      if (this.step % 2 === 0) this.playTone(lead / 2, 'triangle', stepDur * 0.9, 0.045);\n"
+            "      if (this.step % 4 === 2) this.playNoise(0.04, 0.03, 1800);\n"
+            "    }\n"
+            "  }\n"
+            "};\n"
             + three_kernel_js
         )
 
@@ -693,77 +768,103 @@ class ADKParallelForgeMoA(BaseArchitecture):
             js_mod = _extract_js_module_code(raw_mod)
             if not js_mod:
                 continue
-            for k_sym in ("canvas", "ctx", "subCanvas", "subCtx", "hudPanel", "overlayPanel", "CONFIG", "STATE", "Input", "FX", "THREE_CORE"):
+            for k_sym in ("canvas", "ctx", "subCanvas", "subCtx", "hudPanel", "overlayPanel", "CONFIG", "STATE", "Input", "FX", "AudioEngine", "THREE_CORE"):
                 js_mod = re.sub(rf"^\s*(?:const|let|var)\s+{k_sym}\s*=", f"// {k_sym} =", js_mod, flags=re.MULTILINE)
-            ok, _ = _check_js_syntax(js_mod)
-            if not ok:
-                balanced = _balance_js_delimiters(js_mod)
-                ok2, _ = _check_js_syntax(balanced)
-                js_mod = balanced
-                if ok2:
-                    js_repairs += 1
+            balanced = _balance_js_delimiters(js_mod)
+            if balanced != js_mod:
+                js_repairs += 1
+            js_mod = balanced
             js_sections.append(f"// === {title} ===\n{js_mod}")
 
         combined_js = "\n\n".join(js_sections)
 
         fallback_guards = (
-            "\n\n// === DETERMINISTIC ENGINE FALLBACK GUARDS & 60 FPS MASTER LOOP ===\n"
-            "if (typeof AudioEngine === 'undefined') {\n"
-            "  window.AudioEngine = { ctx: null, muted: false, init() {}, playTone() {}, playNoise() {}, playSFX() {}, updateMusic() {} };\n"
-            "}\n"
-            "if (typeof World === 'undefined') {\n"
-            "  window.World = { grid: [], init() {}, getTile() { return 0; }, isSolid() { return false; }, update() {}, draw() {} };\n"
-            "}\n"
-            "if (typeof Player === 'undefined') {\n"
-            "  window.Player = { x: 120, y: 120, vx: 0, vy: 0, init() {}, reset() {}, update() {}, draw() {} };\n"
-            "}\n"
-            "if (typeof Gameplay === 'undefined') {\n"
-            "  window.Gameplay = { entities: [], init() {}, update() {}, draw() {} };\n"
-            "}\n"
-            "if (typeof Renderer === 'undefined') {\n"
-            "  window.Renderer = {\n"
-            "    init() {},\n"
-            "    render() {\n"
-            + (
-                "      if (typeof THREE_CORE !== 'undefined' && THREE_CORE.renderer && THREE_CORE.scene && THREE_CORE.camera) {\n"
-                "        THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera);\n"
-                "      }\n"
-                if needs_three
-                else "      if (ctx) {\n"
-                "        ctx.fillStyle = '#07080d'; ctx.fillRect(0, 0, canvas.width, canvas.height);\n"
-                "        if (World.draw) World.draw(ctx);\n"
-                "        if (Gameplay.draw) Gameplay.draw(ctx);\n"
-                "        if (Player.draw) Player.draw(ctx);\n"
-                "        FX.draw(ctx);\n"
-                "      }\n"
-            )
-            + "      if (hudPanel) {\n"
-            "        hudPanel.textContent = `SCORE: ${STATE.score}\\nLEVEL: ${STATE.level}\\nLINES: ${STATE.lines}\\nCASH: $${STATE.cash}\\nHEALTH: ${STATE.health}%\\nMODE: ${STATE.mode}`;\n"
+            "\n\n// === DETERMINISTIC ENGINE METHOD WIRING & 60 FPS MASTER LOOP ===\n"
+            "if (typeof World === 'undefined') window.World = {};\n"
+            "if (!World.init) World.init = function() { this.grid = Array.from({length: 22}, () => Array(10).fill(0)); };\n"
+            "if (!World.getTile) World.getTile = function(x, y) { return (this.grid && this.grid[y] && this.grid[y][x]) || 0; };\n"
+            "if (!World.isSolid) World.isSolid = function(x, y) { return y >= 20 || x < 0 || (this.grid && this.grid[y] && !!this.grid[y][x]); };\n"
+            "if (!World.update) World.update = function(dt) {};\n"
+            "if (!World.draw) World.draw = function(c) {\n"
+            "  if (!c) return;\n"
+            "  c.strokeStyle = '#1d2436';\n"
+            "  for (let x = 0; x < 960; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 600); c.stroke(); }\n"
+            "  for (let y = 0; y < 600; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(960, y); c.stroke(); }\n"
+            "  if (Array.isArray(this.grid)) {\n"
+            "    for (let r = 0; r < this.grid.length; r++) {\n"
+            "      for (let col = 0; col < (this.grid[r] || []).length; col++) {\n"
+            "        const cell = this.grid[r][col];\n"
+            "        if (cell) { c.fillStyle = typeof cell === 'string' ? cell : '#38bdf8'; c.fillRect(col * 28 + 200, r * 26 + 20, 26, 24); }\n"
             "      }\n"
             "    }\n"
-            "  };\n"
-            "}\n"
+            "  }\n"
+            "};\n"
+            "if (typeof Player === 'undefined') window.Player = {};\n"
+            "if (!Player.init) Player.init = function() { this.x = 160; this.y = 300; this.vx = 0; this.vy = 0; };\n"
+            "if (!Player.reset) Player.reset = function() { this.init(); };\n"
+            "if (!Player.update) Player.update = function(dt) {\n"
+            "  const spd = 220;\n"
+            "  if (Input.isDown('ArrowLeft') || Input.isDown('KeyA')) this.x -= spd * dt;\n"
+            "  if (Input.isDown('ArrowRight') || Input.isDown('KeyD')) this.x += spd * dt;\n"
+            "  if (Input.isDown('ArrowUp') || Input.isDown('KeyW')) this.y -= spd * dt;\n"
+            "  if (Input.isDown('ArrowDown') || Input.isDown('KeyS')) this.y += spd * dt;\n"
+            "};\n"
+            "if (!Player.draw) Player.draw = function(c) {\n"
+            "  if (!c) return;\n"
+            "  c.fillStyle = '#facc15'; c.fillRect(this.x || 160, this.y || 300, 28, 28);\n"
+            "};\n"
+            "if (typeof Gameplay === 'undefined') window.Gameplay = {};\n"
+            "if (!Gameplay.init) Gameplay.init = function() { this.entities = []; };\n"
+            "if (!Gameplay.update) Gameplay.update = function(dt) {};\n"
+            "if (!Gameplay.draw) Gameplay.draw = function(c) {};\n"
+            "if (typeof Renderer === 'undefined') window.Renderer = {};\n"
+            "if (!Renderer.init) Renderer.init = function() {};\n"
+            "if (!Renderer.render) Renderer.render = function() {\n"
+            + (
+                "  if (typeof THREE_CORE !== 'undefined' && THREE_CORE.renderer && THREE_CORE.scene && THREE_CORE.camera) {\n"
+                "    THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera);\n"
+                "  }\n"
+                if needs_three
+                else "  if (ctx) {\n"
+                "    ctx.save();\n"
+                "    ctx.fillStyle = STATE.theme === 1 ? '#8bac0f' : (STATE.theme === 2 ? '#101426' : '#07080d');\n"
+                "    ctx.fillRect(0, 0, canvas.width, canvas.height);\n"
+                "    if (FX.shake > 0) ctx.translate((Math.random() - 0.5) * FX.shake, (Math.random() - 0.5) * FX.shake);\n"
+                "    World.draw(ctx); Gameplay.draw(ctx); Player.draw(ctx); FX.draw(ctx);\n"
+                "    ctx.restore();\n"
+                "  }\n"
+            )
+            + "  if (subCtx) {\n"
+            "    subCtx.fillStyle = '#05060a'; subCtx.fillRect(0, 0, 180, 180);\n"
+            "    subCtx.strokeStyle = '#38bdf8'; subCtx.strokeRect(8, 8, 164, 164);\n"
+            "    subCtx.fillStyle = '#e2e8f0'; subCtx.font = 'bold 12px monospace';\n"
+            "    subCtx.fillText('RADAR / NEXT', 42, 26);\n"
+            "  }\n"
+            "  if (hudPanel) {\n"
+            "    hudPanel.textContent = `SCORE: ${STATE.score}\\nHIGH: ${STATE.highScore}\\nLEVEL: ${STATE.level}\\nLINES: ${STATE.lines}\\nCOMBO: ${STATE.combo}\\nCASH: $${STATE.cash}\\nWANTED: ${'*'.repeat(STATE.wanted || 0)}\\nHEALTH: ${STATE.health}%\\nMODE: ${STATE.mode}\\nTHEME: ${CONFIG.THEMES[STATE.theme]}`;\n"
+            "  }\n"
+            "};\n"
             "let _lastFrameTs = performance.now();\n"
             "function initGame() {\n"
             "  try { Input.init(); } catch (e) {}\n"
             + ("  try { THREE_CORE.init(); } catch (e) {}\n" if needs_three else "")
-            + "  try { if (World.init) World.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
-            "  try { if (Player.init) Player.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
-            "  try { if (Gameplay.init) Gameplay.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
-            "  try { if (Renderer.init) Renderer.init(); } catch (e) {}\n"
+            + "  try { World.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
+            "  try { Player.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
+            "  try { Gameplay.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined); } catch (e) {}\n"
+            "  try { Renderer.init(); } catch (e) {}\n"
             "  requestAnimationFrame(gameLoop);\n"
             "}\n"
             "function gameLoop(now) {\n"
             "  const dt = Math.min(0.05, Math.max(0.001, (now - _lastFrameTs) / 1000));\n"
             "  _lastFrameTs = now;\n"
             "  if (!STATE.paused && STATE.mode !== 'GAMEOVER') {\n"
-            "    try { if (World.update) World.update(dt); } catch (e) {}\n"
-            "    try { if (Player.update) Player.update(dt); } catch (e) {}\n"
-            "    try { if (Gameplay.update) Gameplay.update(dt); } catch (e) {}\n"
+            "    try { World.update(dt); } catch (e) {}\n"
+            "    try { Player.update(dt); } catch (e) {}\n"
+            "    try { Gameplay.update(dt); } catch (e) {}\n"
             "    try { FX.update(dt); } catch (e) {}\n"
-            "    try { if (AudioEngine.updateMusic) AudioEngine.updateMusic(dt); } catch (e) {}\n"
+            "    try { AudioEngine.updateMusic(dt); } catch (e) {}\n"
             "  }\n"
-            "  try { if (Renderer.render) Renderer.render(); } catch (e) {}\n"
+            "  try { Renderer.render(); } catch (e) {}\n"
             "  requestAnimationFrame(gameLoop);\n"
             "}\n"
             "window.addEventListener('DOMContentLoaded', initGame);\n"
@@ -794,7 +895,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         intro_part = (
             "## Architectural Overview\n"
             "- **Single-File HTML5 & CSS Viewport Kernel**: Responsive layout with primary viewport `#gameCanvas` (960x600), secondary preview/minimap `#subCanvas` (180x180), CRT scanline layer, and live DOM HUD `#hudPanel`.\n"
-            "- **Procedural Web Audio Synthesizer (`AudioEngine`)**: Zero-dependency `AudioContext` multi-oscillator & noise-buffer synthesizer with real-time sequencer and reactive SFX.\n"
+            "- **Procedural Web Audio Synthesizer (`AudioEngine`)**: Zero-dependency `AudioContext` multi-oscillator & noise-buffer synthesizer with real-time step sequencer and reactive SFX bank.\n"
             "- **Modular Physics, Domain Gameplay & 60 FPS Loop (`World`, `Player`, `Gameplay`, `FX`, `Renderer`)**: Deterministic kinematics, collision detection, domain rules & autonomous entities, particle/screen-shake FX, and `requestAnimationFrame` delta-time loop."
         )
 
@@ -834,8 +935,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         llm_outline = LlamaServerLlm(
             model=self.anchor_model,
-            temperature=0.1,
-            max_tokens=135,
+            temperature=0.0,
+            max_tokens=195,
             logprobs=False,
         )
         outline_agent = LlmAgent(
@@ -843,13 +944,14 @@ class ADKParallelForgeMoA(BaseArchitecture):
             model=llm_outline,
             instruction=(
                 "You are a Chief Editorial & Research Architect. Read the user prompt and output ONLY a compact "
-                "5-line shared consistency contract (NEVER use curly braces) specifying:\n"
+                "5-line shared consistency contract (NEVER use curly braces). Preserve EVERY explicit chapter topic, "
+                "algorithm name, mathematical equation, character name, and code/table requirement from the user prompt verbatim:\n"
                 "1. DOC_TITLE: Exact complete document title, domain terminology, and analytical or narrative tone.\n"
-                "2. SLOT_1: Exact heading, scope, and key entities/equations/characters for Chapter 1.\n"
-                "3. SLOT_2: Exact heading, scope, and key entities/equations/characters for Chapter 2.\n"
-                "4. SLOT_3: Exact heading, scope, and key entities/equations/characters for Chapter 3.\n"
-                "5. SLOT_4: Exact heading(s), scope, and key entities/equations/characters for "
-                + ("Chapter 4 AND Chapter 5 (two distinct headings)." if wants_five else "Chapter 4 (including final synthesis/conclusion).")
+                "2. SLOT_1: Exact heading, required topics/equations/characters, and code/table deliverables for Chapter 1.\n"
+                "3. SLOT_2: Exact heading, required topics/equations/characters, and code/table deliverables for Chapter 2.\n"
+                "4. SLOT_3: Exact heading, required topics/equations/characters, and code/table deliverables for Chapter 3.\n"
+                "5. SLOT_4: Exact heading(s), required topics/equations/characters, and code/table deliverables for "
+                + ("Chapter 4 AND Chapter 5 (two distinct headings)." if wants_five else "Chapter 4 (including final synthesis/recommendations).")
             ),
             output_key="raw_outline_contract",
         )
@@ -862,25 +964,25 @@ class ADKParallelForgeMoA(BaseArchitecture):
             c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.2,
-                max_tokens=660 if is_last_five else (480 if wants_five else (520 if idx == 4 else 480)),
+                max_tokens=680 if is_last_five else (500 if wants_five else (520 if idx == 4 else 480)),
                 logprobs=False,
             )
             if idx == 1:
                 slot_assignment = (
                     "Start with the top-level document title `# <Full Title from DOC_TITLE>` on line 1, followed by "
-                    "`## Chapter 1: ...` (`SLOT_1` in the contract). Write ONLY Chapter 1 (250 to 310 words)."
+                    "`## Chapter 1: ...` (`SLOT_1` in the contract). Write ONLY Chapter 1 (240 to 300 words)."
                 )
             elif is_last_five:
                 slot_assignment = (
                     "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
-                    "first write `## Chapter 4: ...` (165 to 195 words, including a concise 10-14 line runnable code block if requested), "
-                    "and IMMEDIATELY after it write `## Chapter 5: ...` (165 to 195 words, including any requested benchmark table/code "
-                    "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
+                    "first write `## Chapter 4: ...` (150 to 185 words, including a complete 12-16 line production code block with error handling if code is requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (150 to 185 words, including any requested code/observability pattern, Markdown benchmark table, "
+                    "and final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
                 )
             else:
                 slot_assignment = (
                     f"Write ONLY Chapter/Part {idx} (`SLOT_{idx}` in the contract) of the document requested by the user, "
-                    f"starting directly with the Markdown heading `## Chapter {idx}: ...` (250 to 310 words)."
+                    f"starting directly with the Markdown heading `## Chapter {idx}: ...` (240 to 300 words)."
                 )
 
             chapter_workers.append(
@@ -890,9 +992,10 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     instruction=(
                         "Shared Document Consistency Contract:\n{shared_outline}\n\n"
                         f"{slot_assignment}\n"
-                        "- Deliver rigorous, substantive, publication-grade content (deep analytical prose, explicit equations/tables/metrics, "
-                        "concise runnable 12-16 line production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
-                        "- If your chapter includes a code block, ALWAYS close the ``` fence before writing your final concluding paragraph.\n"
+                        "- Deliver rigorous, substantive, publication-grade content: if the user prompt requests code implementations or architectures, "
+                        "you MUST include a complete, self-contained 12-16 line production code block (with types & error handling) in your chapter; "
+                        "if macroeconomic/scientific, include explicit mathematical identities, quantitative mechanisms, and bulleted policy/benchmark synthesis.\n"
+                        "- ALWAYS close any ``` code fence BEFORE writing your final concluding sentence.\n"
                         "- Finish your final paragraph with a complete, well-punctuated concluding sentence before reaching the token limit."
                     ),
                     output_key=f"chapter_{idx}",
@@ -916,7 +1019,21 @@ class ADKParallelForgeMoA(BaseArchitecture):
             if not ch_txt:
                 continue
             if ch_txt.count("```") % 2 == 1:
-                ch_txt = ch_txt.rstrip() + "\n```\n"
+                c_lines = ch_txt.splitlines()
+                while len(c_lines) > 2:
+                    last_c = c_lines[-1].strip()
+                    if (
+                        not last_c
+                        or last_c.startswith("#")
+                        or last_c.endswith((":", ",", "=", "(", "[", "{", "\\"))
+                        or last_c.count("(") > last_c.count(")")
+                        or last_c.count("[") > last_c.count("]")
+                        or (re.match(r"^[a-zA-Z_][a-zA-Z0-9_.]*$", last_c) and last_c not in ("pass", "break", "continue", "return"))
+                    ):
+                        c_lines.pop()
+                    else:
+                        break
+                ch_txt = "\n".join(c_lines).rstrip() + "\n```\n"
             elif ch_txt and ch_txt[-1] not in ".!?`\"')|]>":
                 last_dot = max(ch_txt.rfind(". "), ch_txt.rfind(".\n"), ch_txt.rfind("!\n"), ch_txt.rfind("?\n"))
                 if last_dot > len(ch_txt) // 2:
@@ -972,7 +1089,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         # Continuation sans couture C2 (sur frontière de ligne propre) si le bloc de code est encore ouvert
         if not self.disable_c2 and draft_text.count("```") % 2 == 1:
-            trimmed_prefix, _, _ = trim_prefix_for_continuation(draft_text)
+            trimmed_prefix, dropped_indent, in_open_code = trim_prefix_for_continuation(draft_text)
             tail_ctx = trimmed_prefix[-900:]
             cont_llm = LlamaServerLlm(
                 model=self.anchor_model,
@@ -992,9 +1109,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "Continue seamlessly from the exact cut-off point to complete the code and close the ``` fence:"
             )
             tail_raw, _ = await self._run_adk_agent(cont_agent, cont_prompt)
-            tail_clean = sanitize_completed_tail(trimmed_prefix, tail_raw)
-            if tail_clean:
-                draft_text = stitch_prefix_and_continuation(trimmed_prefix, tail_clean)
+            if tail_raw and tail_raw.strip():
+                stitched = stitch_prefix_and_continuation(
+                    trimmed_prefix, tail_raw, dropped_indent, in_open_code
+                )
+                draft_text = sanitize_completed_tail(stitched)
                 repairs += 1
 
         if draft_text.count("```") % 2 == 1:
@@ -1061,7 +1180,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         # 1. C2 : Continuation sans couture uniquement si troncature au plafond de tokens ou fence ouverte
         unclosed_fence = draft_text.count("```") % 2 == 1
         if (finish_reason == "length" or unclosed_fence) and not early_stop and not self.disable_c2:
-            trimmed_prefix, _, _ = trim_prefix_for_continuation(draft_text)
+            trimmed_prefix, dropped_indent, in_open_code = trim_prefix_for_continuation(draft_text)
             tail_ctx = trimmed_prefix[-900:]
             cont_llm = LlamaServerLlm(
                 model=self.anchor_model,
@@ -1082,9 +1201,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "Continue seamlessly from the exact cut-off point to complete the response:"
             )
             tail_raw, _ = await self._run_adk_agent(cont_agent, cont_prompt)
-            tail_clean = sanitize_completed_tail(trimmed_prefix, tail_raw)
-            if tail_clean:
-                stitched = stitch_prefix_and_continuation(trimmed_prefix, tail_clean)
+            if tail_raw and tail_raw.strip():
+                stitched = sanitize_completed_tail(
+                    stitch_prefix_and_continuation(
+                        trimmed_prefix, tail_raw, dropped_indent, in_open_code
+                    )
+                )
                 record_intervention(
                     stage="C2",
                     prompt=prompt,
