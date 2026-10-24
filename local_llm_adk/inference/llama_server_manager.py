@@ -347,13 +347,52 @@ class LlamaServerManager:
         except Exception:
             return False
 
+    _parallel_verified_ports: Set[Tuple[int, int]] = set()
+
+    @classmethod
+    def ensure_parallel_capacity(
+        cls,
+        min_parallel: int = 4,
+        min_ctx_size: int = 24576,
+        host: str = DEFAULT_HOST,
+        port: int = DEFAULT_PORT,
+    ) -> bool:
+        """Ensures active llama-server runs with at least `min_parallel` continuous-batching slots."""
+        os.environ.setdefault("LLAMA_PARALLEL", str(min_parallel))
+        os.environ.setdefault("LLAMA_CTX_SIZE", str(min_ctx_size))
+        cache_key = (port, min_parallel)
+        if cache_key in cls._parallel_verified_ports and cls.check_health(host, port):
+            return True
+        if cls.check_health(host, port):
+            try:
+                ps_out = subprocess.check_output(["ps", "-Ao", "command"], text=True, timeout=2.0)
+                for line in ps_out.splitlines():
+                    if "llama-server" in line and f"--port {port}" in line:
+                        if f"-np {min_parallel}" not in line and f"--parallel {min_parallel}" not in line:
+                            logger.info(
+                                f"Restarting llama-server on port {port} to enable -np {min_parallel} continuous batching."
+                            )
+                            ok = cls.restart_server(host=host, port=port, ctx_size=min_ctx_size)
+                            if ok:
+                                cls._parallel_verified_ports.add(cache_key)
+                            return ok
+                        cls._parallel_verified_ports.add(cache_key)
+                        return True
+            except Exception:
+                pass
+            return True
+        ok = cls.ensure_server_running(host=host, port=port, ctx_size=min_ctx_size)
+        if ok:
+            cls._parallel_verified_ports.add(cache_key)
+        return ok
+
     @classmethod
     def ensure_server_running(
         cls,
         host: str = DEFAULT_HOST,
         port: int = DEFAULT_PORT,
         max_models: int = int(os.environ.get("LLAMA_MODELS_MAX", "8")),
-        ctx_size: int = 8192,
+        ctx_size: int = 24576,
         default_model: Optional[str] = None,
     ) -> bool:
         """Ensures that native llama-server is active and healthy on the target port."""
@@ -379,8 +418,8 @@ class LlamaServerManager:
         # Leave 2 P-cores of headroom on Apple M4 Pro (8 threads out of 10 P-cores) so background
         # processes (CrowdStrike, transcriber, kernel) never push a llama-server thread onto an E-core.
         n_threads = str(int(os.environ.get("LLAMA_THREADS", "8")))
-        # Slots par modèle (batching continu des requêtes simultanées) ; 1 par défaut (comportement historique).
-        n_parallel = str(max(1, int(os.environ.get("LLAMA_PARALLEL", "1"))))
+        # Slots par modèle (batching continu des requêtes simultanées ADK ParallelAgent) ; 4 par défaut.
+        n_parallel = str(max(1, int(os.environ.get("LLAMA_PARALLEL", "4"))))
         eff_ctx_size = int(os.environ.get("LLAMA_CTX_SIZE", str(ctx_size)))
         cmd = [
             active_bin,

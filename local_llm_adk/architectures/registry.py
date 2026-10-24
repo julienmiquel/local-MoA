@@ -108,12 +108,16 @@ from local_llm_adk.architectures.fast_3b_cascade_moa import Fast3bCascadeMoA
 from local_llm_adk.architectures.uspace_weighted_swarm_moa import USpaceWeightedSwarmMoA
 from local_llm_adk.architectures.uspace_combinatorial_hybrid_moa import USpaceCombinatorialHybridMoA
 from local_llm_adk.architectures.uspace_toolforge_hybrid_moa import USpaceToolForgeHybridMoA
+from local_llm_adk.architectures.adk_parallel_forge_moa import ADKParallelForgeMoA
 from local_llm_adk.architectures.adk_reference_moa import AdkReferenceMoA
 from local_llm_adk.architectures.adk_family_agent import AdkFamilyAgentMoA
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # Google ADK 4-Slot Parallel Forge & Sandbox MoA (H-20261024-03)
+    "topo_adk_parallel_forge_moa": ADKParallelForgeMoA,
+    "adk_parallel_forge_moa": ADKParallelForgeMoA,
     # U-Space Combinatorial Hybrid + On-the-Fly ToolForge Registry (H-20261021-03 / ADK)
     "topo_uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
     "topo_adk_uspace_toolforge_hybrid": USpaceToolForgeHybridMoA,
@@ -291,6 +295,8 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
 # Sans cette table, les alias sans JSON tombaient dans le fuzzy match de get_architecture() :
 # échec (« not found » / ambiguïté) ou, pire, mauvaise architecture (`supreme_hybrid` chargeait cosci_13).
 ARCHITECTURE_ALIASES: Dict[str, str] = {
+    "adk_parallel_forge_moa": "topo_adk_parallel_forge_moa",
+    "adk_family_agent": "topo_adk_family_agent",
     "uspace_toolforge_hybrid": "topo_uspace_toolforge_hybrid",
     "adk_uspace_toolforge_hybrid": "topo_adk_uspace_toolforge_hybrid",
     "uspace_combinatorial_hybrid": "topo_uspace_combinatorial_hybrid",

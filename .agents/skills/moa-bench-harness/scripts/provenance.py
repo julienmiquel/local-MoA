@@ -62,6 +62,7 @@ NEUTRAL_GLOBS: Tuple[str, ...] = (
     "output/*.log",
     "output/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_*.json",
     "output/tool_registry/*_forge_build_log.json",
+    "output/generated_apps/**",
     "local_llm_adk/configs/ollama_models_registry.json",
     "_rapport_index.md",
 )

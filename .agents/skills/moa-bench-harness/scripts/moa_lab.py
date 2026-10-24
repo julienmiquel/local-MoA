@@ -194,6 +194,9 @@ def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:
     if name in SWEBENCH_SUITES:
         from local_llm_adk.benchmarks.swebench_dataset import load_swebench_suite_items
         return load_swebench_suite_items(name, seed=seed)
+    if name in COMPLEX_SUITES:
+        from local_llm_adk.benchmarks.complex_suites_dataset import load_complex_suite
+        return load_complex_suite(name)
     # Partitions figées dev / holdout (skill moa-scientific-rigor) : jamais de canoniques (contaminés).
     if name == "holdout_fresh":
         pool = [x for x in alpaca if partition_of(x["id"]) == "holdout"]
@@ -243,6 +246,16 @@ SWEBENCH_HOLDOUT_SUITES = (
     "swebench_holdout60",
     "swebench_holdout_all",
 )
+COMPLEX_SUITES = (
+    "app_dev4",
+    "longdoc_dev8",
+    "code_dev8",
+    "complex_dev12",
+    "complex_holdout10",
+)
+COMPLEX_HOLDOUT_SUITES = (
+    "complex_holdout10",
+)
 
 HOLDOUT_V2_SLICE_SUITES: Dict[str, str] = {
     "pholdout_v2_numeric": "work/slices/holdout_v2_numeric.ids",
@@ -262,7 +275,7 @@ HOLDOUT_V3_SLICE_SUITES: Dict[str, str] = {
 }
 HOLDOUT_V3_MAIN_SUITES = ("pholdout_v3", "pholdout_v3_60", "pholdout_v3_all")
 HOLDOUT_V4_MAIN_SUITES = ("pholdout_v4_60", "pholdout_v4_all")
-SEALED_HOLDOUT_SUITES = frozenset(HOLDOUT_V4_MAIN_SUITES)
+SEALED_HOLDOUT_SUITES = frozenset(HOLDOUT_V4_MAIN_SUITES + COMPLEX_HOLDOUT_SUITES)
 
 # Holdouts CONTAMINÉS (revue critique du 2026-10-24 §3.2) : le 21/10, pholdout_v2_60 a été ouvert 16 fois et
 # pholdout_v3_60 3 fois par trois hypothèses, et H-20261021-02 a été conçue à partir d'échecs sur pholdout_v2_60.
@@ -295,6 +308,7 @@ def is_perturbed_suite(name: str) -> bool:
         or name in HOLDOUT_V3_MAIN_SUITES
         or name in HOLDOUT_V3_SLICE_SUITES
         or name in HOLDOUT_V4_MAIN_SUITES
+        or name in COMPLEX_HOLDOUT_SUITES
     ):
         return True
     return name.startswith(PERTURBED_PREFIX) and (name[1:] in HOLDOUT_SUITES or name[1:] == "holdout_fresh")
@@ -310,6 +324,7 @@ def is_holdout_suite(name: str) -> bool:
         or name in HOLDOUT_V3_SLICE_SUITES
         or name in HOLDOUT_V4_MAIN_SUITES
         or name in SWEBENCH_HOLDOUT_SUITES
+        or name in COMPLEX_HOLDOUT_SUITES
         or name.startswith(("pids2:", "pids3:"))
     ):
         return True
@@ -443,6 +458,8 @@ def _load_holdout_v4(name: str, seed: int) -> List[Dict[str, Any]]:
 
 
 def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:  # noqa: F811 — enveloppe la version d'origine
+    if name in COMPLEX_SUITES:
+        return _load_suite_original(name, seed)
     if name in HOLDOUT_V4_MAIN_SUITES:
         return _load_holdout_v4(name, seed)
     if name.startswith("pids3:"):
@@ -499,6 +516,11 @@ SUITES_HELP.update({
     "holdout_all": "Toute la partition HOLDOUT (~30 % d'Alpaca, ~240 prompts)",
     "holdout_fresh": "Partition HOLDOUT vierge : holdout_all \\ holdout60 (179 prompts jamais consultés sur holdout60)",
     "deepswe16": "16 tâches logicielles calibrées DeepSWE v1.1 (LocalLLaMA/deepswe-mini, énoncé pur sans fuite)",
+    "app_dev4": "4 applications complètes HTML5/Canvas/WebGL/WebAudio (prompts/05, 07, 11, 12 — DEV)",
+    "longdoc_dev8": "8 documents longs multi-chapitres (5 longform5 + nouvelle SF, rapport macro zone euro, traité compilateur — DEV)",
+    "code_dev8": "8 tâches d'ingénierie logicielle multi-fonctions (DeepSWE v1.1 tranche DEV)",
+    "complex_dev12": "Suite DEV unifiée haute-marge : 4 applications complètes + 4 documents longs + 4 tâches code",
+    "complex_holdout10": "Holdout SCELLÉ haute-marge (4 apps inédites + 3 docs longs inédits + 3 tâches code, sceau sha256)",
     "swebench_smoke5": "5 issues SWE-bench Verified (DEV, 5 dépôts distincts) — sanity check rapide (< 2 min)",
     "swebench_dev24": "24 issues SWE-bench Verified stratifiées (DEV, 12 dépôts × 4 difficultés, énoncé GitHub pur G1)",
     "swebench_dev48": "48 issues SWE-bench Verified stratifiées (DEV, 12 dépôts × 4 difficultés, confirmation dev)",
