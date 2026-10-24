@@ -490,7 +490,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
 
         shared_contract = (
-            "Pre-loaded Engine Globals in <script> (ONLY reference these globals — NEVER reference undefined classes/objects like Tetromino, TetrisEngine, Mario, City, Camera; store all shapes/bags/tiles/entities/missions on `World`, `Player`, `Gameplay`, `Renderer`):\n"
+            "Pre-loaded Engine Globals in <script> (ONLY reference these globals — NEVER call undefined classes/methods like TetrisEngine, Tetromino, this.spawnLevel, Renderer.drawEntity; write all logic inline on `World`, `Player`, `Gameplay`, `Renderer`):\n"
             "- DOM: `canvas`(960x600), `ctx`, `subCanvas`(180x180), `subCtx`, `hudPanel`, `overlayPanel`.\n"
             + (
                 "- 3D WebGL (`THREE_CORE`): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
@@ -499,7 +499,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             )
             + "- `CONFIG={WIDTH:960,HEIGHT:600,SUB_SIZE:180,TILE_SIZE:32,GRAVITY:0.55,FPS:60}`\n"
             "- `STATE={mode:'PLAYING',score:0,highScore:0,level:1,lines:0,combo:0,cash:0,multiplier:1,wanted:0,health:100,coins:0,lives:3,time:400,theme:0,paused:false,muted:false}`\n"
-            "- `Input={keys:{},justPressed:{},mouse:{x,y,down},isDown(code),consume(code)}`, `FX={spawn(x,y,col,n),addText(x,y,txt,col),update(dt),draw(c)}`, `AudioEngine={playTone(f,type,dur,vol,slide),playNoise(dur,vol,f),playSFX(name),updateMusic(dt)}`."
+            "- `Input={keys:{},justPressed:{},mouse:{x,y,down},isDown(code),consume(code)}`, `Physics={checkCollision(a,b),dist(a,b)}`, `FX={spawn(x,y,col,n),addText(x,y,txt,col),update(dt),draw(c)}`, `AudioEngine={playTone(f,type,dur,vol,slide),playNoise(dur,vol,f),playSFX(name),updateMusic(dt)}`."
         )
 
         shared_prefix = (
@@ -512,76 +512,74 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot1_world_coder",
                 "slot1_out",
                 "MODULE 1: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
-                490,
+                475,
                 (
                     "Start Line 1 with `const World = {`, put compact properties on Line 2 (`districts: [], roads: [], buildings: [], bgColor: '#07080d'`), and `isSolid(x, z)` on Line 3.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 8 lines creating the 3D world geometry, districts, roads, and buildings in `THREE_CORE.scene` as requested by the prompt;\n"
-                    "2. `update(dt)` in 6 lines updating day/night lighting and world state;\n"
-                    "3. `draw(c)` in 3 lines. Close with `};`."
+                    "Implement ONLY 2 compact multi-line methods in THIS exact order:\n"
+                    "1. `init()` in 9 lines creating the 3D world geometry, districts, roads, and buildings in `THREE_CORE.scene` as requested by the prompt;\n"
+                    "2. `draw(c)` in 4 lines updating day/night lighting. Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const World = {`, put compact properties on Line 2 (`grid: [], cols: 10, rows: 20, tileSize: 32, bgColor: '#07080d', palettes: [...]` tailored to the prompt), and `isSolid(x, y)` on Line 3.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 7 lines populating `this.grid` / level tilemap / city blocks and baking procedural sprites via `SpriteForge.bake` for the prompt;\n"
-                    "2. `update(dt)` in 8 lines handling board/grid rules (e.g., full-row line clearing & shifting, or animated level blocks/hazards) and updating `STATE`;\n"
-                    "3. `draw(ctx)` in 9 lines rendering `this.grid` / tiles / extruded 2.5D buildings on `ctx`. Close with `};`."
+                    else "Start Line 1 with `const World = {`, put compact properties on Line 2 (`grid: [], cols: 10, rows: 20, tileSize: 32, bgColor: '#07080d'` tailored to the prompt — NO long hex arrays on Line 2), and `isSolid(x, y)` on Line 3.\n"
+                    "Implement ONLY 2 compact multi-line methods in THIS exact order:\n"
+                    "1. `init()` in 7 lines populating `this.grid` / level tilemap / city blocks and baking procedural sprites via `SpriteForge.bake`;\n"
+                    "2. `draw(ctx)` in 9 lines rendering every cell/tile/building of `this.grid` on `ctx` using `SpriteForge.draw` or `SpriteForge.drawExtruded25D`. Close with `};`."
                 ),
             ),
             (
                 "slot2_player_coder",
                 "slot2_out",
                 "MODULE 2: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
-                490,
+                475,
                 (
                     "Start Line 1 with `const Player = {` and put compact self-contained properties on Line 2 matching the prompt's 3D player/character/vehicle state.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 6 lines creating the 3D player and vehicle meshes in `THREE_CORE.scene`;\n"
-                    "2. `update(dt)` in 14 lines implementing the prompt's complete keyboard/mouse controls via `Input.isDown`/`consume`, movement/driving physics, collision with `World.isSolid`, character/vehicle switching, and `AudioEngine.playSFX`;\n"
+                    "Implement ONLY 3 compact multi-line methods (`<= 22 lines total`) in THIS exact order:\n"
+                    "1. `init()` in 5 lines creating the 3D player and vehicle meshes in `THREE_CORE.scene`;\n"
+                    "2. `update(dt)` in 11 lines implementing keyboard/mouse controls via `Input.isDown`/`consume`, movement/driving physics, collision with `World.isSolid`, and `AudioEngine.playSFX`;\n"
                     "3. `draw(c)` in 4 lines syncing 3D mesh transforms. Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const Player = {` and put ALL self-contained player/active-piece properties on Line 2 (including any shape matrices/7-bag queue or velocity/jump/vehicle state needed by this prompt — NEVER call external helper classes).\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 6 lines initializing/spawning the player or active piece & 7-bag queue on `this`;\n"
-                    "2. `update(dt)` in 14 lines implementing the prompt's complete controls via `Input.isDown`/`consume`, movement/rotation/gravity/jump/drifting physics, collision with `World.isSolid(x, y)`, locking into `World.grid`, and `AudioEngine.playSFX`;\n"
-                    "3. `draw(ctx)` in 7 lines rendering the player/vehicle or active & ghost piece on `ctx`. Close with `};`."
+                    else "Start Line 1 with `const Player = {` and put compact self-contained properties on Line 2 (`x: 4, y: 0, vx: 0, vy: 0, w: 28, h: 28, dir: 1, grounded: false, shapes: [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]]], piece: [[1,1],[1,1]], color: '#00f0ff'` tailored to the prompt).\n"
+                    "Implement ONLY 3 compact multi-line methods (`<= 22 lines total`) in THIS exact order:\n"
+                    "1. `init()` in 5 lines initializing player/active-piece position and state on `this`;\n"
+                    "2. `update(dt)` in 11 lines implementing keyboard controls via `Input.isDown`/`consume`, movement/rotation/gravity/jump/drifting physics, collision with `World.isSolid(x, y)`, locking into `World.grid`, and `AudioEngine.playSFX`;\n"
+                    "3. `draw(ctx)` in 6 lines rendering the player/vehicle or active & ghost piece on `ctx` via `SpriteForge.draw`. Close with `};`."
                 ),
             ),
             (
                 "slot3_gameplay_coder",
                 "slot3_out",
                 "MODULE 3: CORE GAMEPLAY RULES, SCORING, AI ENTITIES & PROGRESSION (`Gameplay`)",
-                490,
+                475,
                 (
                     "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 matching the prompt's 3D AI traffic, NPCs, Police, and missions.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 6 lines spawning 3D AI vehicles, NPCs, and mission markers in `THREE_CORE.scene`;\n"
-                    "2. `update(dt)` in 14 lines implementing the prompt's AI traffic/police pursuit behavior, combat/wanted level rules, mission progression, `STATE` scoring, `FX.spawn`, and `AudioEngine.playSFX`;\n"
+                    "Implement ONLY 3 compact multi-line methods (`<= 22 lines total`) in THIS exact order:\n"
+                    "1. `init()` in 5 lines spawning 3D AI vehicles, NPCs, and mission markers inline in `THREE_CORE.scene`;\n"
+                    "2. `update(dt)` in 11 lines implementing AI traffic/police pursuit behavior, combat/wanted level rules, mission progression, `STATE` scoring, `FX.spawn`, and `AudioEngine.playSFX`;\n"
                     "3. `draw(c)` in 4 lines syncing entity meshes. Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], items: [], missions: [], timer: 0,` tailored to the prompt).\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 6 lines initializing domain entities, enemies/traffic/items, and mission/mode state;\n"
-                    "2. `update(dt)` in 14 lines implementing the prompt's core gameplay progression, scoring/combo formulas, AI/enemy movement & collisions with `Player`, `STATE` updates, `FX.spawn`, and `AudioEngine.playSFX`;\n"
-                    "3. `draw(ctx)` in 6 lines rendering active entities and items on `ctx`. Close with `};`."
+                    else "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], items: [], timer: 0` tailored to the prompt).\n"
+                    "Implement ONLY 3 compact multi-line methods (`<= 22 lines total`) in THIS exact order:\n"
+                    "1. `init()` in 5 lines populating `this.entities` and `this.items` inline (never call `this.spawnLevel()`) and resetting `STATE`;\n"
+                    "2. `update(dt)` in 11 lines operating directly on `World.grid`, `Player`, and `this.entities` (handling full-row line clears on `World.grid` + enemy/traffic AI movement + `Physics.checkCollision(Player, e)` + `STATE` score/level/lines/cash updates + `FX.spawn` + `AudioEngine.playSFX`);\n"
+                    "3. `draw(ctx)` in 5 lines drawing `this.entities` and `this.items` via `SpriteForge.draw(ctx, ...)`. Close with `};`."
                 ),
             ),
             (
                 "slot4_renderer_coder",
                 "slot4_out",
                 "MODULE 4: VIEWPORT CAMERA, PREVIEW/MINIMAP & HUD TELEMETRY (`Renderer`)",
-                490,
+                450,
                 (
                     "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1},`.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
+                    "Implement ONLY 3 compact multi-line methods (`<= 20 lines total`) in THIS exact order:\n"
                     "1. `init()` in 4 lines configuring `THREE_CORE.camera` and HUD;\n"
-                    "2. `updateCamera(dt)` in 7 lines smoothly following `Player` and updating `THREE_CORE.camera.position` and `lookAt`;\n"
-                    "3. `updateHUD()` in 10 lines updating `hudPanel.innerHTML` with all prompt telemetry and drawing the 2D radar/minimap on `subCtx`. Close with `};`."
+                    "2. `updateCamera(dt)` in 6 lines smoothly following `Player` and updating `THREE_CORE.camera.position` and `lookAt`;\n"
+                    "3. `updateHUD()` in 8 lines updating `hudPanel.innerHTML` with all prompt telemetry and drawing the 2D radar/minimap on `subCtx`. Close with `};`."
                     if needs_three
                     else "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 0, zoom: 1, targetZoom: 1},`.\n"
-                    "Implement ONLY 3 compact multi-line methods in THIS exact order:\n"
-                    "1. `init()` in 4 lines disabling imageSmoothing on `ctx` and `subCtx`;\n"
-                    "2. `updateCamera(dt)` in 7 lines smoothly tracking `Player` (`x`, `y`) and interpolating dynamic `zoom`;\n"
-                    "3. `updateHUD()` in 10 lines updating `hudPanel.innerHTML` with all prompt metrics/controls and rendering the secondary preview/minimap on `subCtx`. Close with `};`."
+                    "Implement ONLY 3 compact multi-line methods (`<= 20 lines total`) in THIS exact order:\n"
+                    "1. `init()` in 3 lines disabling imageSmoothing on `ctx` and `subCtx`;\n"
+                    "2. `updateCamera(dt)` in 6 lines smoothly tracking `Player` (`x`, `y`) and interpolating dynamic `zoom`;\n"
+                    "3. `updateHUD()` in 9 lines updating `hudPanel.innerHTML` with all prompt metrics/controls and rendering the secondary preview/minimap on `subCtx`. Close with `};`."
                 ),
             ),
         ]
@@ -601,7 +599,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     instruction=(
                         shared_prefix
                         + f"ASSIGNED {title}:\n{duty}\n"
-                        "Format with normal multi-line indentation (1 statement per line, zero comments, <= 30 lines total, 100% self-contained and tailored to the prompt)."
+                        "Format with normal multi-line indentation (1 statement per line, zero comments, <= 24 lines total, 100% self-contained and tailored to the prompt)."
                     ),
                     output_key=out_key,
                 )
@@ -741,6 +739,15 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "    c.strokeStyle = '#64748b'; c.strokeRect(x + dx, y + dy, w, h);\n"
             "  }\n"
             "};\n"
+            "const Physics = {\n"
+            "  checkCollision(a, b) {\n"
+            "    if (!a || !b) return false;\n"
+            "    const aw = a.w || a.width || 24, ah = a.h || a.height || 24;\n"
+            "    const bw = b.w || b.width || 24, bh = b.h || b.height || 24;\n"
+            "    return Math.abs((a.x || 0) - (b.x || 0)) < (aw + bw) / 2 && Math.abs((a.y || 0) - (b.y || 0)) < (ah + bh) / 2;\n"
+            "  },\n"
+            "  dist(a, b) { return Math.hypot(((a && a.x) || 0) - ((b && b.x) || 0), ((a && a.y) || 0) - ((b && b.y) || 0)); }\n"
+            "};\n"
             "const FX = {\n"
             "  particles: [], texts: [], shake: 0,\n"
             "  spawn(x, y, color = '#ffcc00', count = 12) {\n"
@@ -835,7 +842,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             js_mod = _extract_js_module_code(raw_mod)
             if not js_mod:
                 continue
-            for k_sym in ("canvas", "ctx", "subCanvas", "subCtx", "hudPanel", "overlayPanel", "CONFIG", "STATE", "Input", "SpriteForge", "FX", "AudioEngine", "THREE_CORE"):
+            for k_sym in ("canvas", "ctx", "subCanvas", "subCtx", "hudPanel", "overlayPanel", "CONFIG", "STATE", "Input", "Physics", "SpriteForge", "FX", "AudioEngine", "THREE_CORE"):
                 js_mod = re.sub(rf"^\s*(?:const|let|var)\s+{k_sym}\s*=", f"// {k_sym} =", js_mod, flags=re.MULTILINE)
             js_mod = js_mod.replace("THREE.CORE", "THREE_CORE")
             js_mod = re.sub(r"\bCamera\.", "Renderer.camera.", js_mod)
@@ -1095,8 +1102,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
     async def _execute_code_module(self, prompt: str, t0: float) -> ArchitectureOutput:
         specialist_llm = LlamaServerLlm(
             model=self.anchor_model,
-            temperature=0.05,
-            max_tokens=1540,
+            temperature=0.1,
+            max_tokens=1680,
             logprobs=False,
         )
         specialist_agent = LlmAgent(
@@ -1104,9 +1111,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
             model=specialist_llm,
             instruction=(
                 f"{self.system_prompt}\n"
-                "Keep any preliminary architectural overview concise (<= 160 words) so the code implementation and "
-                "verification suite receive full token room. Implement 100% of requested classes, AST/DOM/schema "
-                "traversal, deterministic mutation methods, and unit tests covering every diff/mutation/error category."
+                "Keep introductory prose brief (<= 140 words) so the complete Python implementation and runnable "
+                "unit tests finish cleanly in a single pass within 1,350 tokens."
             ),
             output_key="code_draft",
         )
