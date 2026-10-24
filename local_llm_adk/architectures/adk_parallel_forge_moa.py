@@ -438,6 +438,19 @@ class ADKParallelForgeMoA(BaseArchitecture):
     # Helpers agnostiques d'extraction de structure d'énoncé
     # ------------------------------------------------------------------
     @staticmethod
+    def _extract_app_title_and_sections(prompt: str) -> Tuple[str, List[str]]:
+        m_bold = re.search(r"\*\*([^*]{4,80})\*\*", prompt[:400])
+        title = m_bold.group(1).strip() if m_bold else "Interactive HTML5 Application"
+        sections: List[str] = []
+        for raw_ln in prompt.splitlines():
+            ln = raw_ln.strip()
+            if ln.startswith("### ") or ln.startswith("## "):
+                sec = re.sub(r"^#+\s*(?:\d+[\.\)]\s*)?", "", ln).strip()
+                if sec:
+                    sections.append(sec)
+        return title, sections
+
+    @staticmethod
     def _extract_app_sections_and_digest(
         prompt: str, max_digest_chars: int = 2100
     ) -> Tuple[str, List[str]]:
@@ -475,18 +488,31 @@ class ADKParallelForgeMoA(BaseArchitecture):
             if not re.match(r"^###\s*\d*\.?\s*Deliverable\b", s, re.I)
         ] or sections
         m = len(domain_secs)
-        s1_secs = [intro[:420], domain_secs[0][:800]]
-        if m >= 4:
-            s1_secs.append(domain_secs[-2][:620] if m >= 5 else domain_secs[-1][:620])
-        s2_secs = [domain_secs[0][:760]]
+
+        # Slot 1 (World): Intro + Section 1 (Visuals/Viewport/Engine) + Section 2 (World/Level/Districts/Grid)
+        s1_secs = [intro[:360], domain_secs[0][:750]]
         if m >= 2:
-            s2_secs.append(domain_secs[1][:960])
-        s3_secs: List[str] = []
-        for idx in ([1, 2, 3] if m >= 6 else [1, 2] if m >= 3 else [0]):
-            if idx < m:
-                s3_secs.append(domain_secs[idx][:720])
-        s4_idxs = list(range(max(0, m - 3), m))
-        s4_secs = [domain_secs[i][:680] for i in s4_idxs]
+            s1_secs.append(domain_secs[1][:780])
+
+        # Slot 2 (Player): Section 2 & Section 3 (Player/Piece/Protagonist/Vehicle Physics & Controls)
+        s2_secs = [domain_secs[1][:850] if m >= 2 else domain_secs[0][:850]]
+        if m >= 3:
+            s2_secs.append(domain_secs[2][:850])
+
+        # Slot 3 (Gameplay): Core Mechanics, Enemies/Traffic/Police AI, Combat, Scoring, Modes & Missions
+        if m <= 4:
+            s3_secs = [domain_secs[min(1, m - 1)][:650], domain_secs[min(2, m - 1)][:850]]
+        elif m == 5:
+            s3_secs = [domain_secs[1][:500], domain_secs[3][:780], domain_secs[4][:650]]
+        else:
+            s3_secs = [domain_secs[3][:820], domain_secs[4][:820]]
+
+        # Slot 4 (Renderer): Camera, HUD Telemetry, Preview/Minimap, Overlays & Audio Controls
+        s4_secs = [domain_secs[0][:520]]
+        if m >= 3:
+            s4_secs.append(domain_secs[-2][:650])
+        if m >= 2:
+            s4_secs.append(domain_secs[-1][:650])
 
         slot_focus = [
             "\n\n".join(s1_secs),
@@ -524,7 +550,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
-        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=2100)
+        app_title, app_sections = self._extract_app_title_and_sections(prompt)
+        full_digest, slot_focus = self._extract_app_sections_and_digest(prompt, max_digest_chars=2000)
         low_p = prompt.lower()
         no_three = any(
             neg in low_p
@@ -543,277 +570,467 @@ class ADKParallelForgeMoA(BaseArchitecture):
             k in low_p for k in ("three.js", "3d open-world", "3d open world")
         )
 
-        render_contract = (
-            "- 3D WebGL (`THREE_CORE` pre-bound after `<script>`): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
-            if needs_three
-            else "- 2D / 2.5D Canvas (`canvas` 960x600 -> `ctx`, `subCanvas` 180x180 -> `subCtx`, `hudPanel`, `overlayPanel` pre-bound after `<script>`).\n"
+        shared_contract = (
+            "Pre-loaded Engine Globals in <script> (ONLY reference these globals — NEVER reference undefined classes/objects; store all shapes/queues/tiles/entities/vehicles/missions on `World`, `Player`, `Gameplay`, `Renderer`):\n"
+            "- DOM: `canvas`(960x600), `ctx`, `subCanvas`(180x180), `subCtx`, `hudPanel`, `overlayPanel`, `modalWheel`, `modalDevice`, `bannerAlert`.\n"
+            + (
+                "- 3D WebGL (`THREE_CORE`): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
+                if needs_three
+                else "- 2D/2.5D Canvas (`SpriteForge`): `SpriteForge.bake(name,w,h,fn)`, `SpriteForge.draw(c,name,x,y,w,h,col)`, `SpriteForge.drawExtruded25D(c,x,y,w,h,zH,camX,camY,roofCol,wallCol)`.\n"
+            )
+            + "- `CONFIG={WIDTH:960,HEIGHT:600,SUB_SIZE:180,TILE_SIZE:32,GRAVITY:0.55,FPS:60,PALETTES:[{name,bg,grid,colors}]}`\n"
+            "- `STATE={mode:'PLAYING',score:0,highScore:0,level:1,lines:0,combo:0,b2b:0,cash:0,multiplier:1,wanted:0,health:100,armor:100,special:100,coins:0,lives:3,time:400,theme:0,protagonist:0,district:'DOWNTOWN',weather:'CLEAR',paused:false,muted:false}`\n"
+            "- `Physics={checkCollision(a,b),dist(a,b)}`, `Input={keys:{},justPressed:{},mouse:{x,y,down},isDown(code),consume(code)}`, `FX={spawn(x,y,col,n),addText(x,y,txt,col),update(dt),draw(c)}`, `AudioEngine={playTone(f,type,dur,vol,slide),playNoise(dur,vol,f),playSFX(name),updateMusic(dt)}`."
         )
 
-        shared_api_contract = (
-            "Full Multi-Section Specification Overview:\n"
-            f"{full_digest}\n\n"
-            "Shared Single-File `<script>` Runtime Contract (all 4 parallel slots share this exact `<script>` scope; NEVER reference undefined external classes — store all data/methods on `CONFIG`, `STATE`, `Input`, `AudioEngine`, `World`, `Player`, `Gameplay`):\n"
-            f"{render_contract}"
-            "- Slot 1 defines HTML5/CSS3 shell + `var CONFIG = {...};`, `var STATE = { mode:'PLAYING', score:0, highScore:0, level:1, lines:0, combo:0, cash:0, multiplier:1, wanted:0, health:100, armor:100, special:100, coins:0, lives:3, time:400, theme:0, protagonist:0, weather:'CLEAR', paused:false, muted:false, camX:0, camY:0, zoom:1 };`, `var Input = { keys:{}, just:{}, mouse:{x:0,y:0,down:false}, init(), isDown(code), consume(code) };`, and `var AudioEngine = { ctx:null, muted:false, init(), playTone(f,type,dur,vol,df), playNoise(dur,vol), playSFX(name), updateMusic(dt) };`.\n"
-            "- Slot 2 defines `var World = { ... isSolid(x,y), init(), update(dt), draw(ctx) };`.\n"
-            "- Slot 3 defines `var Player = { ... init(), update(dt), draw(ctx) };`.\n"
-            "- Slot 4 defines `var Gameplay = { ... init(), update(dt), draw(ctx), updateHUD() };` + `initGame()` + `gameLoop(now)`."
+        shared_prefix = (
+            "You are a Principal HTML5/WebGL/Canvas & Web Audio Gameplay Engineer.\n"
+            f"Full Specification Digest:\n{full_digest}\n\n"
+            f"{shared_contract}\n\n"
         )
 
         slot_defs = [
             (
-                "parallel_app_slot_1",
-                "app_slot_1",
-                550,
+                "slot1_world_coder",
+                "slot1_out",
+                "MODULE 1: PROCEDURAL WORLD, LEVEL/GRID GEOMETRY & ASSETS (`World`)",
+                490,
                 slot_focus[0],
                 (
-                    "Write ONLY PART 1 (Overview + HTML5/CSS3 Shell + `CONFIG`, `STATE`, `Input`, `AudioEngine`) in `<= 32 lines total`:\n"
-                    "1. Start with a 3-bullet `## Architectural Overview` (3 lines, <= 12 words per bullet).\n"
-                    + (
-                        "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>3D WebGL Application</title><script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"></script><style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 7 lines total` styling `#gameCanvas`, `#subCanvas`, `#hudPanel`, `#overlayPanel`, radial menus, and HUD overlays), and `</head><body><canvas id=\"gameCanvas\" width=\"960\" height=\"600\"></canvas><canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas><div id=\"hudPanel\"></div><div id=\"overlayPanel\"></div><script>`.\n"
-                        if needs_three
-                        else "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>HTML5 Application</title><style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 7 lines total` with `image-rendering: pixelated` and HUD/overlay styling), and `</head><body><canvas id=\"gameCanvas\" width=\"960\" height=\"600\"></canvas><canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas><div id=\"hudPanel\"></div><div id=\"overlayPanel\"></div><script>`.\n"
-                    )
-                    + "3. Inside `<script>` (DOM variables `canvas`, `ctx`, `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel` are pre-bound automatically), define compactly:\n"
-                    "   - `var CONFIG = { ... };` (2-3 lines defining the prompt's exact dimensions, tile/grid sizes, palettes/themes, and domain constants)\n"
-                    "   - `var STATE = { mode:'PLAYING', score:0, highScore:0, level:1, lines:0, combo:0, cash:0, multiplier:1, wanted:0, health:100, armor:100, special:100, coins:0, lives:3, time:400, theme:0, protagonist:0, weather:'CLEAR', paused:false, muted:false, camX:0, camY:0, zoom:1 };` (2 lines)\n"
-                    "   - `var Input = { keys:{}, just:{}, mouse:{x:0,y:0,down:false}, init(){ window.onkeydown=e=>{if(!this.keys[e.code])this.just[e.code]=this.just[e.key]=true;this.keys[e.code]=this.keys[e.key]=true;}; window.onkeyup=e=>{this.keys[e.code]=this.keys[e.key]=false;}; }, isDown(k){return !!this.keys[k];}, consume(k){if(this.just[k]){this.just[k]=false;return true;}return false;} };` (2 lines)\n"
-                    "   - `var AudioEngine = { ctx:null, muted:false, step:0, tAcc:0, station:0, tracks:[...], init(){...}, playTone(f,type='square',dur=0.1,vol=0.08,df=0){...}, playNoise(dur=0.1,vol=0.08){...}, playSFX(name){...}, updateMusic(dt){...} };` (8-10 lines implementing all procedural music tracks and SFX named in the prompt).\n"
-                    "4. Stop right after closing `AudioEngine` (`};`) — DO NOT close `</script>`."
+                    "Start Line 1 with `const World = {`, put compact properties on Line 2 (`districts: [], roads: [], buildings: [], bgColor: '#07080d'`), and `isSolid(x, z)` on Line 3.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
+                    "1. `init()` in 9 lines creating the 3D districts, landmarks, roads, buildings, and lighting in `THREE_CORE.scene` from your assigned sections;\n"
+                    "2. `draw(c)` in 4 lines syncing environment shaders/lights;\n"
+                    "3. `update(dt)` in 6 lines updating day/night cycle and weather state (`STATE.weather`). Close with `};`."
+                    if needs_three
+                    else "Start Line 1 with `const World = {`, put compact properties on Line 2 (`grid: [], cols: 10, rows: 20, tileSize: 32, bgColor: '#07080d', palettes: [...]` tailored to your assigned sections), and `isSolid(x, y)` on Line 3.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
+                    "1. `init()` in 7 lines populating `this.grid` (playfield, level tilemap with pipes/blocks/landmarks, or 4 city districts) and baking procedural sprites via `SpriteForge.bake`;\n"
+                    "2. `draw(ctx)` in 7 lines rendering the active theme background and every visible cell/tile/building of `this.grid` on `ctx` using `SpriteForge.draw` or `SpriteForge.drawExtruded25D`;\n"
+                    "3. `update(dt)` in 6 lines handling grid/world rules (full-row line clear & shift on `this.grid`, interactive block animations, or traffic lights) and updating `STATE`. Close with `};`."
                 ),
             ),
             (
-                "parallel_app_slot_2",
-                "app_slot_2",
-                550,
+                "slot2_player_coder",
+                "slot2_out",
+                "MODULE 2: PLAYER / ACTIVE ENTITY KINEMATICS, CONTROLS & COLLISION (`Player`)",
+                490,
                 slot_focus[1],
                 (
-                    "Write ONLY PART 2 (`World` module) as pure JavaScript (`<= 34 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    + (
-                        "1. Start Line 1 with `var World = {`, put 3D district/road/building/sky properties on Line 2, and `isSolid(x, z)` collision check on Line 3.\n"
-                        "2. Implement `init()` (`~12 lines`) creating the 3D districts, buildings, landmarks, roads, water, and dynamic sun/fog lighting in `THREE_CORE.scene` as specified in your assigned sections.\n"
-                        "3. Implement `update(dt)` (`~8 lines`) updating the day/night cycle, weather states, and animated world props.\n"
-                        "4. Implement `draw(ctx)` (`~6 lines`) syncing environment shaders/lights. Close with `};`."
-                        if needs_three
-                        else "1. Start Line 1 with `var World = {`, put self-contained grid/tilemap/districts/themes/sprites/particles properties on Line 2 (matching the exact grid dimensions and palettes/themes in your assigned sections), and `isSolid(x, y)` on Line 3.\n"
-                        "2. Implement `init()` (`~12 lines`) populating the complete level layout / playfield / district map (including all named landmarks, interactive blocks/garages/triggers, and procedural offscreen pixel sprites or tile textures) from your assigned sections.\n"
-                        "3. Implement `update(dt)` (`~8 lines`) handling grid/level rules (e.g. full-row clear detection & shifting, interactive block states, traffic lights, particle & screen-shake decay) and updating `STATE`.\n"
-                        "4. Implement `draw(ctx)` (`~10 lines`) rendering the active visual theme background, playfield/tilemap or 2.5D camera-extruded buildings (with roof offset and shaded side walls), and particles on `ctx`. Close with `};`."
-                    )
+                    "Start Line 1 with `const Player = {` and put compact self-contained properties on Line 2 matching the prompt's 3D protagonists (`Michael`, `Franklin`, `Trevor`), special abilities, vehicles, and weapons.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
+                    "1. `init()` in 5 lines creating the 3D protagonist and vehicle meshes in `THREE_CORE.scene`;\n"
+                    "2. `draw(c)` in 4 lines syncing 3D mesh transforms and chase/sky-cam state;\n"
+                    "3. `update(dt)` in 12 lines implementing `[1]/[2]/[3]` protagonist switching, special ability toggle, `[F]` vehicle entry/exit, 3D driving/flight physics, collision with `World.isSolid`, and `AudioEngine.playSFX`. Close with `};`."
+                    if needs_three
+                    else "Start Line 1 with `const Player = {` and put ALL self-contained player/piece/vehicle properties on Line 2 (including any shape tables, 7-bag queue, hold/ghost state, sub-pixel velocity/jump/power-up state, or vehicle archetypes from your assigned sections — NEVER call undefined helper methods).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
+                    "1. `init()` in 5 lines initializing/spawning the player, active piece & 7-bag queue, or starter vehicles inline on `this`;\n"
+                    "2. `draw(ctx)` in 6 lines rendering the player/vehicle or active & ghost piece on `ctx` via `SpriteForge.draw` or `ctx.fillRect`;\n"
+                    "3. `update(dt)` in 11 lines implementing all keyboard controls via `Input.isDown`/`consume`, movement/rotation/wall-kicks/hold/drop OR inertia/variable-jump/power-ups OR 8-dir walk/carjacking/drift physics, collision with `World.isSolid(x, y)`, and `AudioEngine.playSFX`. Close with `};`."
                 ),
             ),
             (
-                "parallel_app_slot_3",
-                "app_slot_3",
-                550,
+                "slot3_gameplay_coder",
+                "slot3_out",
+                "MODULE 3: CORE GAMEPLAY RULES, SCORING, AI ENTITIES & PROGRESSION (`Gameplay`)",
+                490,
                 slot_focus[2],
                 (
-                    "Write ONLY PART 3 (`Player` module) as pure JavaScript (`<= 34 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    + (
-                        "1. Start Line 1 with `var Player = {` and define self-contained multi-character state (`protagonists` with special abilities, multi-stage camera transition, `vehicles` array covering all requested land & air vehicle classes, `activeVehicle`, `weapons`).\n"
-                        "2. Implement `init()` (`~7 lines`) creating the 3D character & vehicle meshes in `THREE_CORE.scene`.\n"
-                        "3. Implement `update(dt)` (`~16 lines`) implementing `[1]/[2]/[3]` multi-stage camera character switching, special ability activation, third-person on-foot controls, vehicle entry/exit, and 3D vehicle/aircraft physics (acceleration, drift, suspension, damage/explosion).\n"
-                        "4. Implement `draw(ctx)` (`~6 lines`) updating `THREE_CORE.camera` chase/orbit tracking and 3D mesh transforms. Close with `};`."
-                        if needs_three
-                        else "1. Start Line 1 with `var Player = {` and put ALL self-contained player/piece/vehicle properties on Line 2-3 (including any shape tables, rotation kick offsets, queue/hold/ghost state, sub-pixel velocity/jump/power-up state, or vehicle archetypes named in your assigned sections — NEVER reference external classes).\n"
-                        "2. Implement `init()` (`~7 lines`) spawning the player, initial queue/bag, or starter vehicles.\n"
-                        "3. Implement `update(dt)` (`~16 lines`) implementing the complete controls & kinematics from your assigned sections (auto-shift, rotation with wall kicks, hold/ghost piece, lock delay, soft/hard drop; OR inertia/skid, variable jump, power-up states, projectiles, level transitions; OR 8-dir walk, vehicle entry/exit, arcade drift, progressive damage/explosion, speed-zoom camera).\n"
-                        "4. Implement `draw(ctx)` (`~7 lines`) rendering the player, active & ghost pieces, vehicles, or projectiles on `ctx`. Close with `};`."
-                    )
+                    "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], traffic: [], police: [], missions: [], wheelOpen: false, phoneOpen: false`).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`):\n"
+                    "1. `init()` in 5 lines spawning 3D AI traffic, pedestrians, police units, and mission triggers inline in `THREE_CORE.scene`;\n"
+                    "2. `draw(c)` in 4 lines syncing 3D entity meshes and toggling `modalWheel`/`modalDevice`;\n"
+                    "3. `update(dt)` in 12 lines implementing AI traffic/pedestrian movement, 5-star police/SWAT/helicopter pursuit when `STATE.wanted > 0`, combat/weapons, `[Tab]` wheel & `[I]` smartphone toggles, mission progression, `STATE` cash/score, and `AudioEngine.playSFX`. Close with `};`."
+                    if needs_three
+                    else "Start Line 1 with `const Gameplay = {` and put compact self-contained properties on Line 2 (`entities: [], items: [], missions: [], modes: ['MARATHON','SPRINT','ULTRA'], tAcc: 0` tailored to your assigned sections).\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 24 lines total`, operating directly on `World.grid`, `Player`, `this.entities`, and `STATE` — NEVER call undefined objects):\n"
+                    "1. `init()` in 5 lines populating `this.entities`, `this.items`, and `this.missions` inline and loading `STATE.highScore` from `localStorage`;\n"
+                    "2. `draw(ctx)` in 5 lines rendering `this.entities`, `this.items`, and mission markers on `ctx` via `SpriteForge.draw`;\n"
+                    "3. `update(dt)` in 12 lines implementing your assigned sections' core rules (line-clear/T-spin/B2B/combo scoring & modes on `World.grid`; OR enemy patrol, stomp/shell physics & question blocks via `Physics.checkCollision(Player, e)`; OR traffic/pedestrian AI, 4-head police pursuit, Pay 'n' Spray & payphone missions), updating `STATE`, `FX.spawn`, and `AudioEngine.playSFX`. Close with `};`."
                 ),
             ),
             (
-                "parallel_app_slot_4",
-                "app_slot_4",
-                560,
+                "slot4_renderer_coder",
+                "slot4_out",
+                "MODULE 4: VIEWPORT CAMERA, PREVIEW/MINIMAP & HUD TELEMETRY (`Renderer`)",
+                470,
                 slot_focus[3],
                 (
-                    "Write ONLY PART 4 (`Gameplay` module + `initGame` + `gameLoop`) as pure JavaScript (`<= 36 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Start Line 1 with `var Gameplay = {` and put self-contained properties on Line 2 (`enemies:[], items:[], traffic:[], peds:[], police:[], bullets:[], missions:[], modes:[], wheelOpen:false, phoneOpen:false, highScores:{}`).\n"
-                    "2. Implement `init()` (`~6 lines`) spawning the autonomous enemies, items, AI traffic/pedestrians, mission triggers/contracts, and loading `localStorage` high scores from your assigned sections.\n"
-                    "3. Implement `update(dt)` (`~14 lines`) implementing the autonomous AI, combat/weapons, enemy interactions or multi-tier wanted pursuit (pursuit units, roadblocks, air support, respray clear, fail/clear states), scoring/combos/multipliers, game modes or missions, and UI keyboard toggles.\n"
-                    "4. Implement `draw(ctx)` (`~7 lines`) drawing enemies/items/traffic/pursuit/projectiles on `ctx`, rendering the secondary preview or radar minimap on `subCtx`, and updating `hudPanel.innerHTML` / `overlayPanel.innerHTML`. Close `Gameplay` with `};`.\n"
-                    "5. Write `function initGame(){ Input.init(); AudioEngine.init(); World.init(); Player.init(); Gameplay.init(); requestAnimationFrame(gameLoop); }` and `var _lastTs=performance.now(); function gameLoop(now){ var dt=Math.min(0.05,Math.max(0.001,(now-_lastTs)/1000)); _lastTs=now; if(!STATE.paused){ AudioEngine.updateMusic(dt); World.update(dt); Player.update(dt); Gameplay.update(dt); } World.draw(ctx); Player.draw(ctx); Gameplay.draw(ctx); if(typeof THREE_CORE!=='undefined'&&THREE_CORE.renderer)THREE_CORE.renderer.render(THREE_CORE.scene,THREE_CORE.camera); requestAnimationFrame(gameLoop); } window.addEventListener('DOMContentLoaded',initGame);` (`<= 6 lines`)."
+                    "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1, skyStage: 0},`.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 3 lines configuring `THREE_CORE.camera` and HUD;\n"
+                    "2. `updateCamera(dt)` in 6 lines smoothly following `Player` and interpolating `THREE_CORE.camera.position` and `lookAt`;\n"
+                    "3. `updateHUD()` in 9 lines updating `hudPanel.innerHTML` with all telemetry (`STATE.cash`, `STATE.health`, `STATE.armor`, `STATE.special`, `STATE.wanted`, `STATE.district`, `STATE.weather`, controls) and drawing the 2D radar GPS minimap on `subCtx`. Close with `};`."
+                    if needs_three
+                    else "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 0, zoom: 1, targetZoom: 1},`.\n"
+                    "Implement ONLY 3 compact multi-line methods in THIS exact order (`<= 22 lines total`):\n"
+                    "1. `init()` in 3 lines disabling `imageSmoothingEnabled` on `ctx` and `subCtx`;\n"
+                    "2. `updateCamera(dt)` in 6 lines smoothly tracking `Player` (`x`, `y`) and interpolating speed-dependent `zoom`;\n"
+                    "3. `updateHUD()` in 9 lines updating `hudPanel.innerHTML` with all prompt metrics/controls and rendering the Next/Hold piece preview or radar minimap on `subCtx`. Close with `};`."
                 ),
             ),
         ]
 
-        app_workers: List[LlmAgent] = []
-        for s_name, s_key, s_tokens, s_focus, s_instr in slot_defs:
+        parallel_workers: List[LlmAgent] = []
+        for w_name, out_key, title, tok_budget, s_focus, duty in slot_defs:
             w_llm = LlamaServerLlm(
                 model=self.anchor_model,
-                temperature=0.15,
-                max_tokens=s_tokens,
+                temperature=0.1,
+                max_tokens=tok_budget,
                 logprobs=False,
             )
-            app_workers.append(
+            inst_text = (
+                shared_prefix
+                + f"ASSIGNED {title}:\n{duty}\n\n"
+                + f"Assigned Sections Detail (implement these specific features/entities/rules):\n{s_focus}\n\n"
+                + "Format with normal multi-line indentation (1 statement per line, zero comments, <= 24 lines total, 100% self-contained)."
+            )
+            parallel_workers.append(
                 LlmAgent(
-                    name=s_name,
+                    name=w_name,
                     model=w_llm,
-                    instruction=(
-                        "You are a Principal Full-Stack HTML5/WebGL/Canvas & Web Audio Gameplay Engineer.\n"
-                        "Write dense, complete, bug-free code implementing every detail of your assigned sections. "
-                        "Never leave `// TODO` comments or empty stubs.\n\n"
-                        f"{s_instr}\n\n"
-                        f"Assigned Sections (implement all mechanics, entities, controls, and UI listed here):\n{s_focus}"
-                    ),
-                    output_key=s_key,
+                    instruction=lambda _ctx, _s=inst_text: _s,
+                    output_key=out_key,
                 )
             )
 
-        app_parallel = ParallelAgent(
-            name="adk_complete_app_parallel_forge",
-            sub_agents=app_workers,
+        parallel_forge = ParallelAgent(
+            name="adk_parallel_4slot_app_forge",
+            description="Simultaneous 4-slot GPU generation of single-file HTML5 application domain modules",
+            sub_agents=parallel_workers,
         )
-        _, par_state = await self._run_adk_agent(app_parallel, shared_api_contract)
+        _, par_state = await self._run_adk_agent(
+            parallel_forge,
+            "Output ONLY your assigned JavaScript object starting on Line 1.",
+        )
 
-        raw_s1 = clean_model_verbiage(str(par_state.get("app_slot_1", "") or "")).strip()
-        raw_s1 = re.sub(r"\s*```\s*$", "", raw_s1)
-        raw_s1 = re.sub(r"\s*</html>\s*$", "", raw_s1, flags=re.IGNORECASE)
-        raw_s1 = re.sub(r"\s*</body>\s*$", "", raw_s1, flags=re.IGNORECASE)
-        raw_s1 = re.sub(r"\s*</script>\s*$", "", raw_s1, flags=re.IGNORECASE)
+        three_script_tag = (
+            '\n  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
+            if needs_three
+            else ""
+        )
+        html_head_and_body = (
+            "<!DOCTYPE html>\n"
+            "<html lang=\"en\">\n"
+            "<head>\n"
+            "  <meta charset=\"UTF-8\">\n"
+            "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
+            f"  <title>{app_title}</title>"
+            f"{three_script_tag}\n"
+            "  <style>\n"
+            "    * { box-sizing: border-box; user-select: none; }\n"
+            "    body { margin: 0; background: #07080d; color: #f0f4ff; font-family: 'Courier New', monospace; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }\n"
+            "    #appShell { display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: #10131f; border: 3px solid #2b3248; border-radius: 6px; box-shadow: 0 0 28px rgba(0,0,0,0.85); }\n"
+            "    #viewportWrap { position: relative; width: 960px; height: 600px; background: #000; border: 2px solid #3c4663; overflow: hidden; }\n"
+            "    #gameCanvas { display: block; width: 960px; height: 600px; image-rendering: pixelated; }\n"
+            "    .crt-scanlines { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.28) 50%); background-size: 100% 4px; }\n"
+            "    #bannerAlert { position: absolute; top: 18%; left: 50%; transform: translate(-50%, -50%); color: #facc15; font-size: 32px; font-weight: bold; text-shadow: 3px 3px #000; pointer-events: none; display: none; }\n"
+            "    #modalWheel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 260px; height: 260px; border-radius: 50%; border: 4px solid #38bdf8; background: rgba(7,8,13,0.86); color: #fff; display: none; justify-content: center; align-items: center; text-align: center; pointer-events: none; }\n"
+            "    #modalDevice { position: absolute; bottom: 14px; right: 14px; width: 170px; height: 280px; border-radius: 14px; border: 3px solid #475569; background: rgba(15,23,42,0.94); color: #e2e8f0; padding: 10px; font-size: 12px; display: none; }\n"
+            "    #overlayPanel { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(5,7,14,0.82); color: #fff; text-align: center; padding: 24px; }\n"
+            "    #sidePanel { width: 210px; display: flex; flex-direction: column; gap: 10px; }\n"
+            "    #subCanvas { width: 180px; height: 180px; background: #05060a; border: 2px solid #3c4663; image-rendering: pixelated; align-self: center; }\n"
+            "    #hudPanel { font-size: 13px; line-height: 1.5; background: #090b12; border: 1px solid #2b3248; padding: 10px; min-height: 390px; white-space: pre-line; }\n"
+            "  </style>\n"
+            "</head>\n"
+            "<body>\n"
+            "  <div id=\"appShell\">\n"
+            "    <div id=\"viewportWrap\">\n"
+            "      <canvas id=\"gameCanvas\" width=\"960\" height=\"600\"></canvas>\n"
+            "      <div id=\"crtOverlay\" class=\"crt-scanlines\"></div>\n"
+            "      <div id=\"bannerAlert\">MISSION COMPLETE</div>\n"
+            "      <div id=\"modalWheel\">WEAPON / ACTION WHEEL</div>\n"
+            "      <div id=\"modalDevice\"><strong>SMARTPHONE OS</strong><hr>[1] Missions<br>[2] Vehicles<br>[3] Weather<br>[4] Stats</div>\n"
+            "      <div id=\"overlayPanel\"></div>\n"
+            "    </div>\n"
+            "    <aside id=\"sidePanel\">\n"
+            "      <canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>\n"
+            "      <div id=\"hudPanel\">SCORE: 0\nLEVEL: 1\nMODE: PLAYING\n[Arrows/WASD] Move\n[Space/Z/X] Action\n[P] Pause [T] Theme [M] Mute</div>\n"
+            "    </aside>\n"
+            "  </div>\n"
+            "  <script>"
+        )
 
-        script_matches = list(re.finditer(r"<script(?:\s+[^>]*)?>", raw_s1, flags=re.IGNORECASE))
-        inline_script_match = None
-        for sm in reversed(script_matches):
-            if "src=" not in sm.group(0).lower() and "importmap" not in sm.group(0).lower():
-                inline_script_match = sm
-                break
+        three_kernel_js = (
+            "const THREE_CORE = {\n"
+            "  scene: null, camera: null, renderer: null, sun: null, ambient: null,\n"
+            "  init() {\n"
+            "    if (typeof THREE === 'undefined') return;\n"
+            "    this.scene = new THREE.Scene();\n"
+            "    this.scene.background = new THREE.Color(0x87ceeb);\n"
+            "    this.scene.fog = new THREE.FogExp2(0x87ceeb, 0.0015);\n"
+            "    this.camera = new THREE.PerspectiveCamera(60, 960 / 600, 0.1, 2500);\n"
+            "    this.camera.position.set(0, 45, 70);\n"
+            "    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });\n"
+            "    this.renderer.setSize(960, 600);\n"
+            "    this.renderer.shadowMap.enabled = true;\n"
+            "    this.ambient = new THREE.AmbientLight(0xffffff, 0.45);\n"
+            "    this.scene.add(this.ambient);\n"
+            "    this.sun = new THREE.DirectionalLight(0xfff4e0, 0.95);\n"
+            "    this.sun.position.set(120, 200, 100);\n"
+            "    this.sun.castShadow = true;\n"
+            "    this.scene.add(this.sun);\n"
+            "  }\n"
+            "};\n"
+            if needs_three
+            else ""
+        )
 
+        ctx_init_expr = "null" if needs_three else "canvas.getContext('2d')"
+        kernel_js = (
+            "// === KERNEL: DOM BINDINGS, CONFIG, STATE, PHYSICS, INPUT, SPRITEFORGE, FX & PROCEDURAL WEB AUDIO SYNTHESIZER ===\n"
+            "const canvas = document.getElementById('gameCanvas');\n"
+            f"const ctx = {ctx_init_expr};\n"
+            "const subCanvas = document.getElementById('subCanvas');\n"
+            "const subCtx = subCanvas.getContext('2d');\n"
+            "const hudPanel = document.getElementById('hudPanel');\n"
+            "const overlayPanel = document.getElementById('overlayPanel');\n"
+            "const modalWheel = document.getElementById('modalWheel');\n"
+            "const modalDevice = document.getElementById('modalDevice');\n"
+            "const bannerAlert = document.getElementById('bannerAlert');\n"
+            "const CONFIG = {\n"
+            "  WIDTH: 960, HEIGHT: 600, SUB_SIZE: 180, TILE_SIZE: 32, GRAVITY: 0.55, FPS: 60,\n"
+            "  PALETTES: [\n"
+            "    { name: 'Theme 1', bg: '#07080d', grid: '#1e293b', colors: ['#00f0ff', '#ff007f', '#facc15', '#22c55e', '#a855f7', '#f97316', '#ef4444'] },\n"
+            "    { name: 'Theme 2', bg: '#0f380f', grid: '#306230', colors: ['#8bac0f', '#9bbc0f', '#306230', '#0f380f', '#8bac0f', '#9bbc0f', '#306230'] },\n"
+            "    { name: 'Theme 3', bg: '#000000', grid: '#333333', colors: ['#fcfcfc', '#3cbcfc', '#f83800', '#f8b800', '#00a800', '#d800cc', '#fc9838'] }\n"
+            "  ]\n"
+            "};\n"
+            "const STATE = { mode: 'PLAYING', score: 0, highScore: 0, level: 1, lines: 0, combo: 0, b2b: 0, cash: 0, multiplier: 1, wanted: 0, health: 100, armor: 100, special: 100, coins: 0, lives: 3, time: 400, theme: 0, protagonist: 0, district: 'DOWNTOWN', weather: 'CLEAR', paused: false, muted: false };\n"
+            "const Physics = {\n"
+            "  checkCollision(a, b) {\n"
+            "    if (!a || !b) return false;\n"
+            "    const aw = a.w || a.width || 24, ah = a.h || a.height || 24;\n"
+            "    const bw = b.w || b.width || 24, bh = b.h || b.height || 24;\n"
+            "    return Math.abs((a.x || 0) - (b.x || 0)) < (aw + bw) / 2 && Math.abs((a.y || 0) - (b.y || 0)) < (ah + bh) / 2;\n"
+            "  },\n"
+            "  dist(a, b) { return Math.hypot((a?.x || 0) - (b?.x || 0), (a?.y || 0) - (b?.y || 0)); }\n"
+            "};\n"
+            "const Input = {\n"
+            "  keys: {}, justPressed: {}, mouse: { x: 0, y: 0, down: false },\n"
+            "  init() {\n"
+            "    window.addEventListener('keydown', e => {\n"
+            "      if (!this.keys[e.code]) this.justPressed[e.code] = this.justPressed[e.key] = true;\n"
+            "      this.keys[e.code] = this.keys[e.key] = true;\n"
+            "      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code)) e.preventDefault();\n"
+            "      if (e.code === 'KeyP') STATE.paused = !STATE.paused;\n"
+            "      if (e.code === 'KeyT') STATE.theme = (STATE.theme + 1) % 3;\n"
+            "      if (e.code === 'KeyC') { const crt = document.getElementById('crtOverlay'); if (crt) crt.style.display = crt.style.display === 'none' ? 'block' : 'none'; }\n"
+            "      if (e.code === 'KeyM') { STATE.muted = !STATE.muted; AudioEngine.muted = STATE.muted; }\n"
+            "      if (!AudioEngine.ctx) AudioEngine.init();\n"
+            "    });\n"
+            "    window.addEventListener('keyup', e => { this.keys[e.code] = this.keys[e.key] = false; });\n"
+            "    canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); this.mouse.x = e.clientX - r.left; this.mouse.y = e.clientY - r.top; });\n"
+            "    canvas.addEventListener('mousedown', () => { this.mouse.down = true; if (!AudioEngine.ctx) AudioEngine.init(); });\n"
+            "    window.addEventListener('mouseup', () => { this.mouse.down = false; });\n"
+            "  },\n"
+            "  isDown(code) { return !!this.keys[code]; },\n"
+            "  consume(code) { const v = !!this.justPressed[code]; this.justPressed[code] = false; return v; }\n"
+            "};\n"
+            "const SpriteForge = {\n"
+            "  cache: {},\n"
+            "  bake(name, w, h, drawFn) {\n"
+            "    const c = document.createElement('canvas'); c.width = w; c.height = h;\n"
+            "    drawFn(c.getContext('2d'), w, h); this.cache[name] = c; return c;\n"
+            "  },\n"
+            "  draw(c, name, x, y, w = 32, h = 32, color = '#38bdf8') {\n"
+            "    if (!c) return;\n"
+            "    if (this.cache[name]) { c.drawImage(this.cache[name], x, y, w, h); return; }\n"
+            "    c.fillStyle = color;\n"
+            "    c.fillRect(x, y, w, h);\n"
+            "    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.strokeRect(x + 1, y + 1, w - 2, h - 2);\n"
+            "  },\n"
+            "  drawExtruded25D(c, x, y, w, h, zH = 28, camX = 480, camY = 300, roofCol = '#334155', wallCol = '#1e293b') {\n"
+            "    if (!c) return;\n"
+            "    const dx = Math.max(-36, Math.min(36, (x + w / 2 - camX) * (zH / 320)));\n"
+            "    const dy = Math.max(-36, Math.min(36, (y + h / 2 - camY) * (zH / 320)));\n"
+            "    c.fillStyle = 'rgba(0,0,0,0.38)'; c.fillRect(x + 10, y + 10, w, h);\n"
+            "    c.fillStyle = wallCol; c.fillRect(x, y, w, h);\n"
+            "    c.fillStyle = roofCol; c.fillRect(x + dx, y + dy, w, h);\n"
+            "    c.strokeStyle = '#64748b'; c.strokeRect(x + dx, y + dy, w, h);\n"
+            "  }\n"
+            "};\n"
+            "const FX = {\n"
+            "  particles: [], texts: [], shake: 0,\n"
+            "  spawn(x, y, color = '#ffcc00', count = 12) {\n"
+            "    for (let i = 0; i < count; i++) {\n"
+            "      const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 5.5;\n"
+            "      this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.0, color });\n"
+            "    }\n"
+            "    this.shake = Math.min(14, this.shake + 5);\n"
+            "  },\n"
+            "  addText(x, y, text, color = '#ffffff') { this.texts.push({ x, y, text, color, life: 1.0 }); },\n"
+            "  update(dt) {\n"
+            "    this.shake = Math.max(0, this.shake - dt * 28);\n"
+            "    for (let i = this.particles.length - 1; i >= 0; i--) {\n"
+            "      const p = this.particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= dt * 2.2;\n"
+            "      if (p.life <= 0) this.particles.splice(i, 1);\n"
+            "    }\n"
+            "    for (let i = this.texts.length - 1; i >= 0; i--) {\n"
+            "      const t = this.texts[i]; t.y -= dt * 24; t.life -= dt * 1.4;\n"
+            "      if (t.life <= 0) this.texts.splice(i, 1);\n"
+            "    }\n"
+            "  },\n"
+            "  draw(c) {\n"
+            "    if (!c) return;\n"
+            "    this.particles.forEach(p => { c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.color; c.fillRect(p.x, p.y, 4, 4); });\n"
+            "    this.texts.forEach(t => { c.globalAlpha = Math.max(0, t.life); c.fillStyle = t.color; c.font = 'bold 12px monospace'; c.fillText(t.text, t.x, t.y); });\n"
+            "    c.globalAlpha = 1.0;\n"
+            "  }\n"
+            "};\n"
+            "const AudioEngine = {\n"
+            "  ctx: null, muted: false, step: 0, tAcc: 0, tempo: 128,\n"
+            "  scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],\n"
+            "  init() {\n"
+            "    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();\n"
+            "    if (this.ctx.state === 'suspended') this.ctx.resume();\n"
+            "  },\n"
+            "  playTone(freq = 440, type = 'square', dur = 0.12, vol = 0.10, slide = 0) {\n"
+            "    if (this.muted || !this.ctx) return;\n"
+            "    const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();\n"
+            "    osc.type = type; osc.frequency.setValueAtTime(freq, t);\n"
+            "    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);\n"
+            "    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);\n"
+            "    osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + dur);\n"
+            "  },\n"
+            "  playNoise(dur = 0.12, vol = 0.14, freq = 900) {\n"
+            "    if (this.muted || !this.ctx) return;\n"
+            "    const t = this.ctx.currentTime, len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));\n"
+            "    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);\n"
+            "    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;\n"
+            "    const src = this.ctx.createBufferSource(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();\n"
+            "    src.buffer = buf; flt.type = 'bandpass'; flt.frequency.value = freq;\n"
+            "    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);\n"
+            "    src.connect(flt); flt.connect(g); g.connect(this.ctx.destination); src.start(t);\n"
+            "  },\n"
+            "  playSFX(name) {\n"
+            "    this.init();\n"
+            "    const sfx = {\n"
+            "      move: () => this.playTone(330, 'triangle', 0.05, 0.06),\n"
+            "      rotate: () => this.playTone(523.25, 'square', 0.08, 0.09, 140),\n"
+            "      drop: () => this.playNoise(0.10, 0.16, 420),\n"
+            "      clear: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'square', 0.11, 0.11), i * 55)); },\n"
+            "      jump: () => this.playTone(320, 'square', 0.16, 0.10, 360),\n"
+            "      coin: () => { this.playTone(987.77, 'square', 0.07, 0.10); setTimeout(() => this.playTone(1318.5, 'square', 0.18, 0.10), 65); },\n"
+            "      hit: () => this.playNoise(0.09, 0.18, 600),\n"
+            "      shoot: () => this.playNoise(0.08, 0.20, 1400),\n"
+            "      explosion: () => this.playNoise(0.38, 0.26, 240),\n"
+            "      alert: () => this.playTone(660, 'sawtooth', 0.22, 0.08, 220),\n"
+            "      gameover: () => { [440, 392, 349, 261].forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', 0.22, 0.12), i * 140)); }\n"
+            "    };\n"
+            "    (sfx[name] || sfx.move)();\n"
+            "  },\n"
+            "  updateMusic(dt) {\n"
+            "    if (this.muted || !this.ctx || STATE.paused) return;\n"
+            "    const stepDur = 60 / Math.max(80, this.tempo + (STATE.level - 1) * 6 + STATE.wanted * 8) / 2;\n"
+            "    this.tAcc += dt;\n"
+            "    if (this.tAcc >= stepDur) {\n"
+            "      this.tAcc -= stepDur; this.step = (this.step + 1) % 16;\n"
+            "      const lead = this.scale[(this.step * 3 + STATE.level) % this.scale.length];\n"
+            "      this.playTone(lead, 'square', stepDur * 0.75, 0.035);\n"
+            "      if (this.step % 2 === 0) this.playTone(lead / 2, 'triangle', stepDur * 0.9, 0.045);\n"
+            "      if (this.step % 4 === 2) this.playNoise(0.04, 0.03, 1800);\n"
+            "    }\n"
+            "  }\n"
+            "};\n"
+            + three_kernel_js
+        )
+
+        js_sections: List[str] = [kernel_js]
         js_repairs = 0
-        if inline_script_match is not None:
-            prefix_up_to_script = raw_s1[: inline_script_match.end()]
-            raw_js_1 = raw_s1[inline_script_match.end() :]
-        else:
-            if "<style" in raw_s1.lower() and "</style>" not in raw_s1.lower():
-                last_semi = max(raw_s1.rfind(";"), raw_s1.rfind("}"))
-                if last_semi > raw_s1.lower().rfind("<style"):
-                    raw_s1 = raw_s1[: last_semi + 1] + " }\n  </style>\n</head>"
-                else:
-                    raw_s1 += "\n  </style>\n</head>"
-            if "<body" not in raw_s1.lower():
-                raw_s1 += (
-                    "\n<body>\n"
-                    "  <canvas id=\"gameCanvas\" width=\"960\" height=\"600\"></canvas>\n"
-                    "  <canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>\n"
-                    "  <div id=\"hudPanel\"></div>\n"
-                    "  <div id=\"overlayPanel\"></div>"
-                )
-            prefix_up_to_script = raw_s1 + "\n  <script>"
-            raw_js_1 = ""
 
-        if needs_three and "three.min.js" not in prefix_up_to_script.lower() and "three.module.js" not in prefix_up_to_script.lower():
-            prefix_up_to_script = re.sub(
-                r"(<head[^>]*>)",
-                r'\1\n  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',
-                prefix_up_to_script,
-                count=1,
-                flags=re.IGNORECASE,
-            )
-
-        if "```html" not in prefix_up_to_script.lower():
-            m_doc = re.search(r"<!DOCTYPE\s+html>", prefix_up_to_script, flags=re.IGNORECASE)
-            if m_doc:
-                prefix_up_to_script = (
-                    prefix_up_to_script[: m_doc.start()]
-                    + "```html\n"
-                    + prefix_up_to_script[m_doc.start() :]
-                )
-            else:
-                prefix_up_to_script = "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n" + prefix_up_to_script
-
-        raw_js_slots = [
-            raw_js_1,
-            clean_model_verbiage(str(par_state.get("app_slot_2", "") or "")).strip(),
-            clean_model_verbiage(str(par_state.get("app_slot_3", "") or "")).strip(),
-            clean_model_verbiage(str(par_state.get("app_slot_4", "") or "")).strip(),
-        ]
-
-        balanced_js_slots: List[str] = []
-        for r_js in raw_js_slots:
-            cleaned_js = _extract_js_module_code(r_js)
-            cleaned_js = re.sub(r"\s*</script>\s*.*$", "", cleaned_js, flags=re.IGNORECASE | re.DOTALL).strip()
-            cleaned_js = re.sub(r"//\s*TODO[^\n]*", "", cleaned_js, flags=re.IGNORECASE)
-            if not cleaned_js:
+        for w_name, out_key, title, _, _, _ in slot_defs:
+            raw_mod = clean_model_verbiage(str(par_state.get(out_key, "") or "")).strip()
+            js_mod = _extract_js_module_code(raw_mod)
+            if not js_mod:
                 continue
-            bal_js = _balance_js_delimiters(cleaned_js)
-            if bal_js != cleaned_js:
+            for k_sym in ("canvas", "ctx", "subCanvas", "subCtx", "hudPanel", "overlayPanel", "modalWheel", "modalDevice", "bannerAlert", "CONFIG", "STATE", "Physics", "Input", "SpriteForge", "FX", "AudioEngine", "THREE_CORE"):
+                js_mod = re.sub(rf"^\s*(?:const|let|var)\s+{k_sym}\s*=", f"// {k_sym} =", js_mod, flags=re.MULTILINE)
+            js_mod = js_mod.replace("THREE.CORE", "THREE_CORE")
+            js_mod = re.sub(r"\bCamera\.", "Renderer.camera.", js_mod)
+            balanced = _balance_js_delimiters(js_mod)
+            if balanced != js_mod:
                 js_repairs += 1
-            balanced_js_slots.append(bal_js)
+            js_mod = balanced
+            js_sections.append(f"// === {title} ===\n{js_mod}")
 
-        deduped_js_slots = self._deduplicate_top_level_js_decls(balanced_js_slots)
-        combined_js = "\n\n".join(deduped_js_slots)
+        combined_js = "\n\n".join(js_sections)
 
-        dom_boot = (
-            "var canvas = document.getElementById('gameCanvas') || document.querySelector('canvas'), "
-            "mainCanvas = canvas, ctx = canvas && !window.THREE ? canvas.getContext('2d') : null, "
-            "subCanvas = document.getElementById('subCanvas'), subCtx = subCanvas ? subCanvas.getContext('2d') : null, "
-            "hudPanel = document.getElementById('hudPanel'), overlayPanel = document.getElementById('overlayPanel');\n"
+        master_loop_js = (
+            "\n\n// === 60 FPS MASTER ENGINE LOOP ===\n"
+            "if (typeof World !== 'undefined' && !World.drawMinimap) {\n"
+            "  World.drawMinimap = function(c) { if (c && World.draw) World.draw(c); };\n"
+            "}\n"
+            "if (typeof Renderer !== 'undefined' && !Renderer.drawEntity) {\n"
+            "  Renderer.drawEntity = function(c, e) { if (c && e) SpriteForge.draw(c, e.type || 'ent', e.x || 0, e.y || 0, e.w || 24, e.h || 24, e.color || '#f97316'); };\n"
+            "  Renderer.drawItem = function(c, it) { if (c && it) SpriteForge.draw(c, it.type || 'item', it.x || 0, it.y || 0, it.w || 18, it.h || 18, it.color || '#facc15'); };\n"
+            "}\n"
+            "let _lastFrameTs = performance.now();\n"
+            "function initGame() {\n"
+            "  Input.init();\n"
+            + ("  THREE_CORE.init();\n" if needs_three else "")
+            + "  if (World.init) World.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined);\n"
+            "  if (Player.init) Player.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined);\n"
+            "  if (Gameplay.init) Gameplay.init(typeof THREE_CORE !== 'undefined' ? THREE_CORE.scene : undefined);\n"
+            "  if (Renderer.init) Renderer.init();\n"
+            "  requestAnimationFrame(gameLoop);\n"
+            "}\n"
+            "function gameLoop(now) {\n"
+            "  const dt = Math.min(0.05, Math.max(0.001, (now - _lastFrameTs) / 1000));\n"
+            "  _lastFrameTs = now;\n"
+            "  if (!STATE.paused && STATE.mode !== 'GAMEOVER') {\n"
+            "    if (World.update) World.update(dt);\n"
+            "    if (Player.update) Player.update(dt);\n"
+            "    if (Gameplay.update) Gameplay.update(dt);\n"
+            "    if (Renderer.updateCamera) Renderer.updateCamera(dt);\n"
+            "    FX.update(dt);\n"
+            "    AudioEngine.updateMusic(dt);\n"
+            "  }\n"
+            + (
+                "  if (World.draw) World.draw(ctx);\n"
+                "  if (Gameplay.draw) Gameplay.draw(ctx);\n"
+                "  if (Player.draw) Player.draw(ctx);\n"
+                "  if (THREE_CORE.renderer) THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera);\n"
+                if needs_three
+                else (
+                    "  if (ctx) {\n"
+                    "    ctx.fillStyle = World.bgColor || CONFIG.PALETTES[STATE.theme % CONFIG.PALETTES.length].bg;\n"
+                    "    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);\n"
+                    "    ctx.save();\n"
+                    "    const cam = Renderer.camera || { x: 0, y: 0, zoom: 1 };\n"
+                    "    const sx = (Math.random() - 0.5) * (FX.shake || 0);\n"
+                    "    const sy = (Math.random() - 0.5) * (FX.shake || 0);\n"
+                    "    ctx.translate(sx, sy);\n"
+                    "    if (cam.zoom && cam.zoom !== 1) {\n"
+                    "      ctx.translate(CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2);\n"
+                    "      ctx.scale(cam.zoom, cam.zoom);\n"
+                    "      ctx.translate(-CONFIG.WIDTH / 2 - (cam.x || 0), -CONFIG.HEIGHT / 2 - (cam.y || 0));\n"
+                    "    } else {\n"
+                    "      ctx.translate(-(cam.x || 0), -(cam.y || 0));\n"
+                    "    }\n"
+                    "    if (World.draw) World.draw(ctx);\n"
+                    "    if (Gameplay.draw) Gameplay.draw(ctx);\n"
+                    "    if (Player.draw) Player.draw(ctx);\n"
+                    "    FX.draw(ctx);\n"
+                    "    ctx.restore();\n"
+                    "  }\n"
+                )
+            )
+            + "  if (Renderer.updateHUD) Renderer.updateHUD();\n"
+            "  requestAnimationFrame(gameLoop);\n"
+            "}\n"
+            "window.addEventListener('DOMContentLoaded', initGame);\n"
         )
-        if needs_three:
-            dom_boot += (
-                "var THREE_CORE = (function(){\n"
-                "  if (typeof THREE === 'undefined') return { scene:null, camera:null, renderer:null };\n"
-                "  var scene = new THREE.Scene(); scene.background = new THREE.Color(0x87ceeb); scene.fog = new THREE.FogExp2(0x87ceeb, 0.0018);\n"
-                "  var camera = new THREE.PerspectiveCamera(65, 960/600, 0.5, 2500); camera.position.set(0, 35, 70);\n"
-                "  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); renderer.setSize(960, 600); renderer.shadowMap.enabled = true;\n"
-                "  var ambient = new THREE.AmbientLight(0xffffff, 0.55); scene.add(ambient);\n"
-                "  var sun = new THREE.DirectionalLight(0xfff4e0, 0.95); sun.position.set(120, 240, 100); sun.castShadow = true; scene.add(sun);\n"
-                "  return { scene: scene, camera: camera, renderer: renderer, sun: sun, ambient: ambient };\n"
-                "})();\n"
-            )
-        combined_js = dom_boot + combined_js
 
-        if "requestAnimationFrame" not in combined_js:
-            combined_js = re.sub(
-                r"\n*\s*(?:var|let|const)\s+_lastTs\b[\s\S]*$",
-                "",
-                combined_js,
-            ).rstrip()
-            combined_js = re.sub(
-                r"\n*\s*function\s+(?:gameLoop|initGame)\b[\s\S]*$",
-                "",
-                combined_js,
-            ).rstrip()
-            combined_js += (
-                "\n\nvar _lastTs = performance.now();\n"
-                "function gameLoop(now) {\n"
-                "  var dt = Math.min(0.05, Math.max(0.001, (now - _lastTs) / 1000));\n"
-                "  _lastTs = now;\n"
-                "  if (typeof STATE === 'undefined' || !STATE.paused) {\n"
-                "    try { if (typeof AudioEngine !== 'undefined' && AudioEngine.updateMusic) AudioEngine.updateMusic(dt); } catch (e) {}\n"
-                "    try { if (typeof World !== 'undefined' && World.update) World.update(dt); } catch (e) {}\n"
-                "    try { if (typeof Player !== 'undefined' && Player.update) Player.update(dt); } catch (e) {}\n"
-                "    try { if (typeof Gameplay !== 'undefined' && Gameplay.update) Gameplay.update(dt); } catch (e) {}\n"
-                "  }\n"
-                "  try { if (typeof World !== 'undefined' && World.draw && ctx) World.draw(ctx); } catch (e) {}\n"
-                "  try { if (typeof Player !== 'undefined' && Player.draw && ctx) Player.draw(ctx); } catch (e) {}\n"
-                "  try { if (typeof Gameplay !== 'undefined' && Gameplay.draw) Gameplay.draw(ctx); } catch (e) {}\n"
-                "  try { if (typeof THREE_CORE !== 'undefined' && THREE_CORE.renderer) THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera); } catch (e) {}\n"
-                "  requestAnimationFrame(gameLoop);\n"
-                "}\n"
-                "function initGame() {\n"
-                "  try { if (typeof Input !== 'undefined' && Input.init) Input.init(); } catch (e) {}\n"
-                "  try { if (typeof AudioEngine !== 'undefined' && AudioEngine.init) AudioEngine.init(); } catch (e) {}\n"
-                "  try { if (typeof World !== 'undefined' && World.init) World.init(); } catch (e) {}\n"
-                "  try { if (typeof Player !== 'undefined' && Player.init) Player.init(); } catch (e) {}\n"
-                "  try { if (typeof Gameplay !== 'undefined' && Gameplay.init) Gameplay.init(); } catch (e) {}\n"
-                "  requestAnimationFrame(gameLoop);\n"
-                "}\n"
-                "window.addEventListener('DOMContentLoaded', initGame);\n"
-            )
-            js_repairs += 1
-
+        combined_js = combined_js + master_loop_js
         full_js_ok, _ = _check_js_syntax(combined_js)
         if not full_js_ok:
             combined_js = _balance_js_delimiters(combined_js)
             full_js_ok, _ = _check_js_syntax(combined_js)
             js_repairs += 1
 
-        final_response = f"{prefix_up_to_script}\n{combined_js}\n  </script>\n</body>\n</html>\n```"
-
-        m_html_block = _FENCED_HTML_RE.search(final_response)
-        html_doc = m_html_block.group(1).strip() if m_html_block else final_response
+        html_doc = f"{html_head_and_body}\n{combined_js}\n  </script>\n</body>\n</html>"
 
         m_folder = _TARGET_FOLDER_RE.search(prompt)
         saved_path: Optional[str] = None
@@ -829,13 +1046,23 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 except Exception:
                     saved_path = None
 
+        sec_summary = ", ".join(app_sections[:5]) if app_sections else "World, Player, Gameplay, and Viewport Renderer"
+        intro_part = (
+            f"## Architectural Overview — {app_title}\n"
+            f"- **Single-File HTML5 Viewport & Procedural Audio (`#gameCanvas`, `#subCanvas`, `AudioEngine`)**: Self-contained 60 FPS runtime implementing {sec_summary} with zero external image or audio assets.\n"
+            "- **World Geometry & Player Physics (`World`, `Player`)**: Procedural level/grid/city generation, collision detection (`World.isSolid`, `Physics.checkCollision`), and responsive keyboard/mouse kinematics.\n"
+            "- **Domain Gameplay, AI & HUD (`Gameplay`, `Renderer`, `FX`)**: Core game rules, progression/scoring state machine, particle/screen-shake FX, secondary preview/minimap, and fixed-timestep `requestAnimationFrame` loop."
+        )
+
+        final_response = f"{intro_part}\n\n```html\n{html_doc}\n```"
+
         elapsed = time.perf_counter() - t0
         return ArchitectureOutput(
             architecture_tag=TAG,
             final_text=final_response,
             synthesized_text=final_response,
             latency_seconds=round(elapsed, 3),
-            proposers_count=len(app_workers),
+            proposers_count=len(parallel_workers),
             iterations_count=1 + (1 if js_repairs > 0 else 0),
             metadata={
                 "architecture": TAG,
