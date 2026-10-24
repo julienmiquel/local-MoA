@@ -218,8 +218,34 @@ def _compute_js_stack(code: str) -> Tuple[List[str], Optional[str], bool]:
     return stack, in_str, in_block_comment
 
 
+def _build_js_closers(stack: List[str], iife_call: bool = False) -> str:
+    rev = list(reversed(stack))
+    out: List[str] = []
+    for i, ch_close in enumerate(rev):
+        nxt = rev[i + 1] if i + 1 < len(rev) else None
+        prev = rev[i - 1] if i > 0 else None
+        if ch_close == ")":
+            if prev == "}" and iife_call and nxt in ("}", None):
+                out.append(")();")
+            elif nxt in ("}", None):
+                out.append(");")
+            else:
+                out.append(")")
+        elif ch_close == "]":
+            if nxt in ("}", None):
+                out.append("];")
+            else:
+                out.append("]")
+        elif ch_close == "}":
+            if nxt is None:
+                out.append("};")
+            else:
+                out.append("}")
+    return "\n" + "\n".join(out) + "\n" if out else "\n"
+
+
 def _balance_js_delimiters(js_code: str) -> str:
-    """Ferme de manière déterministe les délimiteurs JS d'un module coupé au niveau de la dernière instruction complète (`;` ou `}`)."""
+    """Ferme de manière déterministe les délimiteurs JS d'un module coupé à la fin sans jamais supprimer les objets déjà complétés."""
     code = (js_code or "").rstrip()
     if not code:
         return code
@@ -229,69 +255,45 @@ def _balance_js_delimiters(js_code: str) -> str:
         if ok0:
             return code
 
-    # Ne jamais fermer au point brut de coupure : reculer uniquement aux fins d'instructions complètes (`;` ou `}`)
-    candidate_positions: List[int] = []
-    max_back = min(len(code), 1600)
+    # Reculer uniquement dans les 280 derniers caractères pour ne jamais amputer un module/objet complet
+    candidate_positions: List[int] = [len(code)]
+    max_back = min(len(code), 280)
     for idx in range(len(code) - 1, max(-1, len(code) - max_back - 1), -1):
         ch = code[idx]
-        if ch in (";", "}"):
+        if ch in (";", "}", ",", "{", "["):
             candidate_positions.append(idx + 1)
 
     best_candidate = code
     tested = 0
     for pos in candidate_positions:
-        if tested >= 40:
+        if tested >= 45:
             break
         sub = code[:pos].rstrip()
         if not sub:
             break
-        sub_lines = sub.splitlines()
-        while sub_lines:
-            last_ln = sub_lines[-1].strip()
-            if (
-                not last_ln
-                or last_ln.startswith("//")
-                or last_ln.startswith("/*")
-                or last_ln.startswith("*")
-                or last_ln.endswith("{")
-                or last_ln.endswith("(")
-                or last_ln.endswith("[")
-                or last_ln.endswith(",")
-            ):
-                sub_lines.pop()
-            else:
-                break
-        if not sub_lines:
-            continue
-        sub = "\n".join(sub_lines).rstrip()
-        if not sub or not sub.endswith((";", "}")):
+        while sub and sub[-1] in (",", ":"):
+            sub = sub[:-1].rstrip()
+        if not sub:
             continue
         stack, in_str, in_blk = _compute_js_stack(sub)
-        # `stack` contient les délimiteurs fermants attendus (`}`, `)`, `]`)
-        if in_str is not None or in_blk or ")" in stack or "]" in stack:
+        if in_str is not None or in_blk:
             continue
         tested += 1
-        closing_lines: List[str] = []
-        rem = len(stack)
-        for ch_close in reversed(stack):
-            rem -= 1
-            indent = "  " * rem
-            suffix = ";" if (rem == 0 and ch_close == "}") else ""
-            closing_lines.append(f"{indent}{ch_close}{suffix}")
-        cand = sub + ("\n" + "\n".join(closing_lines) + "\n" if closing_lines else "\n")
-        # Supprime toute méthode vide résiduelle en fin d'objet (`foo() {\n  }\n};`)
-        cand = re.sub(
-            r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
-            "",
-            cand,
-        )
-        if best_candidate == code:
-            best_candidate = cand
-        ok_c, _ = _check_js_syntax(cand)
-        if ok_c:
-            return cand
+        for iife_flag in (False, True):
+            cand = sub + _build_js_closers(stack, iife_call=iife_flag)
+            cand = re.sub(
+                r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
+                "",
+                cand,
+            )
+            if best_candidate == code:
+                best_candidate = cand
+            ok_c, _ = _check_js_syntax(cand)
+            if ok_c:
+                return cand
 
     return best_candidate
+
 
 
 
@@ -378,7 +380,10 @@ class ADKParallelForgeMoA(BaseArchitecture):
     """
 
     def __init__(self, config_path: Optional[str] = None) -> None:
-        super().__init__(config_path)
+        if config_path and os.path.exists(config_path):
+            super().__init__(config_path)
+        else:
+            self.config = {}
         cfg = self.config or {}
         self.anchor_model: str = str(cfg.get("anchor_model", "gemma4:26b-a4b"))
         self.peer_models: List[str] = list(
@@ -482,7 +487,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         llm_contract = LlamaServerLlm(
             model=self.anchor_model,
             temperature=0.0,
-            max_tokens=185,
+            max_tokens=140,
             logprobs=False,
         )
         contract_agent = LlmAgent(
@@ -507,11 +512,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
             (
                 "parallel_app_slot_1",
                 "app_slot_1",
-                520,
+                485,
                 (
-                    "Write ONLY PART 1 (`APP_DOM_AND_STACK` + `SLOT_1_STATE_SCHEMA` in the contract) in `<= 34 lines total` so you finish 100% before the token limit:\n"
+                    "Write ONLY PART 1 (`APP_DOM_AND_STACK` + `SLOT_1_STATE_SCHEMA` in the contract) in `<= 30 lines total` so you finish 100% before the token limit:\n"
                     "1. Start with a 3-bullet `## Architectural Overview` (3 lines).\n"
-                    "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>...</title>`, any library `<script>` explicitly requested by the prompt, compact `<style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 8 lines total`), and `</head><body>` with `<canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas>`, `<canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>`, `<div id=\"hudPanel\"></div>`, `<div id=\"overlayPanel\"></div>` (`<= 6 lines`).\n"
+                    "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>...</title>`, any library `<script>` explicitly requested by the prompt, compact `<style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 7 lines total`), and `</head><body>` with `<canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas>`, `<canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>`, `<div id=\"hudPanel\"></div>`, `<div id=\"overlayPanel\"></div>` (`<= 5 lines`).\n"
                     "3. Open `<script>` and define: DOM bindings (`mainCanvas`, `ctx`, `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel`), `var CONFIG = {...};` (2 lines), `var STATE = {...};` (2 lines), and `var Input = { keys:{}, justPressed:{}, mouse:{x:0,y:0,down:false}, init(){...}, isDown(k){...}, consume(k){...} };` (`<= 8 lines`).\n"
                     "4. Stop right after closing `Input` inside `<script>` — DO NOT write `AudioEngine` and DO NOT close `</script>`, `</body>`, `</html>`, or ```."
                 ),
@@ -519,34 +524,34 @@ class ADKParallelForgeMoA(BaseArchitecture):
             (
                 "parallel_app_slot_2",
                 "app_slot_2",
-                540,
+                500,
                 (
-                    "Write ONLY PART 2 (`SLOT_2_AUDIO_AND_WORLD` in the contract) as pure JavaScript (`<= 36 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var AudioEngine = { ctx:null, muted:false, step:0, timer:0, init(){...}, playTone(f,type,dur,vol,slide){...}, playNoise(dur,vol,freq){...}, playSFX(name){...}, updateMusic(dt){...} };` (`<= 14 lines`) using the Web Audio API.\n"
-                    "2. Define `var World = { ... , init() { ... }, isSolid(x, y) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 22 lines`, keeping color palettes and shape/tile arrays on single lines) implementing the prompt's procedural sprites/textures/3D geometry, level/grid/board/city data structures, collision queries, and rendering.\n"
+                    "Write ONLY PART 2 (`SLOT_2_AUDIO_AND_WORLD` in the contract) as pure JavaScript (`<= 32 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var AudioEngine = { ctx:null, muted:false, step:0, timer:0, init(){...}, playTone(f,type,dur,vol,slide){...}, playNoise(dur,vol,freq){...}, playSFX(name){...}, updateMusic(dt){...} };` (`<= 12 lines`) using the Web Audio API.\n"
+                    "2. Define `var World = { ... , init() { ... }, isSolid(x, y) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 20 lines`, keeping color palettes and shape/tile arrays on single lines) implementing the prompt's procedural sprites/textures/3D geometry, level/grid/board/city data structures, collision queries, and rendering.\n"
                     "3. Budget your lines strictly so `World.draw()` and `};` finish 100% before the token limit."
                 ),
             ),
             (
                 "parallel_app_slot_3",
                 "app_slot_3",
-                540,
+                500,
                 (
-                    "Write ONLY PART 3 (`SLOT_3_PLAYER_AND_ENTITIES` in the contract) as pure JavaScript (`<= 36 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var Player = { ... , init() { ... }, update(dt) { ... }, draw() { ... } };` (`<= 20 lines`, keeping piece/sprite matrices on single lines) implementing the prompt's active player/piece/character/vehicle state, keyboard/mouse controls via `Input.isDown`/`consume`, physics/rotation/jumping/drifting, collision with `World.isSolid`, and `AudioEngine.playSFX`.\n"
-                    "2. Define `var Entities = { list: [], particles: [], shake: 0, init() { ... }, spawnFX(x, y, col) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 16 lines`) implementing AI enemies/traffic/items and particle/screen-shake FX.\n"
+                    "Write ONLY PART 3 (`SLOT_3_PLAYER_AND_ENTITIES` in the contract) as pure JavaScript (`<= 32 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var Player = { ... , init() { ... }, update(dt) { ... }, draw() { ... } };` (`<= 18 lines`, keeping piece/sprite matrices on single lines) implementing the prompt's active player/piece/character/vehicle state, keyboard/mouse controls via `Input.isDown`/`consume`, physics/rotation/jumping/drifting, collision with `World.isSolid`, and `AudioEngine.playSFX`.\n"
+                    "2. Define `var Entities = { list: [], particles: [], shake: 0, init() { ... }, spawnFX(x, y, col) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 14 lines`) implementing AI enemies/traffic/items and particle/screen-shake FX.\n"
                     "3. Budget your lines strictly so `Entities.draw()` and `};` finish 100% before the token limit."
                 ),
             ),
             (
                 "parallel_app_slot_4",
                 "app_slot_4",
-                500,
+                470,
                 (
-                    "Write ONLY PART 4 (`SLOT_4_GAMEPLAY_UI_LOOP` in the contract) as pure JavaScript (`<= 34 lines total`, NO markdown fences, NO `<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var Gameplay = { init() { ... }, update(dt) { ... } };` (`<= 14 lines`) implementing the prompt's core scoring, line-clear/powerup/mission/wanted rules, and state progression operating on `STATE`, `World`, `Player`, and `Entities`.\n"
-                    "2. Define `var UI = { updateHUD() { ... }, drawSubCanvas() { ... } };` (`<= 10 lines`) updating `hudPanel.innerHTML` with all prompt metrics and drawing the preview/minimap on `subCtx`.\n"
-                    "3. Define `var _lastTs = performance.now(); function appLoop(now) { ... requestAnimationFrame(appLoop); } function initApp() { Input.init(); AudioEngine.init(); World.init(); Player.init(); Entities.init(); Gameplay.init(); requestAnimationFrame(appLoop); } window.addEventListener('DOMContentLoaded', initApp);` (`<= 10 lines`)."
+                    "Write ONLY PART 4 (`SLOT_4_GAMEPLAY_UI_LOOP` in the contract) as pure JavaScript (`<= 30 lines total`, NO markdown fences, NO `<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var Gameplay = { init() { ... }, update(dt) { ... } };` (`<= 12 lines`) implementing the prompt's core scoring, line-clear/powerup/mission/wanted rules, and state progression operating on `STATE`, `World`, `Player`, and `Entities`.\n"
+                    "2. Define `var UI = { updateHUD() { ... }, drawSubCanvas() { ... } };` (`<= 9 lines`) updating `hudPanel.innerHTML` with all prompt metrics and drawing the preview/minimap on `subCtx`.\n"
+                    "3. Define `var _lastTs = performance.now(); function appLoop(now) { ... requestAnimationFrame(appLoop); } function initApp() { Input.init(); AudioEngine.init(); World.init(); Player.init(); Entities.init(); Gameplay.init(); requestAnimationFrame(appLoop); } window.addEventListener('DOMContentLoaded', initApp);` (`<= 9 lines`)."
                 ),
             ),
         ]
@@ -740,7 +745,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         llm_outline = LlamaServerLlm(
             model=self.anchor_model,
             temperature=0.0,
-            max_tokens=150,
+            max_tokens=140,
             logprobs=False,
         )
         outline_agent = LlmAgent(
@@ -767,7 +772,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
-                max_tokens=740 if is_last_five else (480 if wants_five else (520 if idx == 4 else 480)),
+                max_tokens=755 if is_last_five else (490 if wants_five else (520 if idx == 4 else 480)),
                 logprobs=False,
             )
             if idx == 1:
@@ -778,8 +783,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
             elif is_last_five:
                 slot_assignment = (
                     "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
-                    "first write `## Chapter 4: ...` (165 to 195 words, including a concise 10-14 line runnable code block if requested), "
-                    "and IMMEDIATELY after it write `## Chapter 5: ...` (165 to 195 words, including any requested benchmark table/code "
+                    "first write `## Chapter 4: ...` (180 to 210 words, including a concise 10-14 line runnable code block if requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (180 to 210 words, including any requested benchmark table/code "
                     "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
                 )
             else:
