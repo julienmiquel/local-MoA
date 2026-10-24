@@ -18,8 +18,8 @@ Opérateurs combinatoires (100 % géométriques et structurels, zéro routage pa
       valide), la réponse de l'ancre est préservée intacte (zéro dilution par réécriture).
   - Régime C1 (Arbitrage U-Space de Défaut Structurel) :
       Si le brouillon de l'ancre présente un défaut structurel objectif (`duplicate_urls`,
-      `stray_script_glitch`, `realtime_refusal`), l'arbitre U-Space pondéré (`inv_fail_a05`)
-      élit la réponse saine de centralité maximale parmi les pairs multi-horizons
+      `stray_script_glitch`, `access_negation_refusal`, `repetitive_dialogue_loop`), l'arbitre U-Space pondéré
+      (`inv_fail_a05`) élit la réponse saine de centralité maximale parmi les pairs multi-horizons
       (`exaone3.5:7.8b`, `granite3.3:8b`, `mistral-nemo:12b`, `aya-expanse:8b` / `gemma3n:e4b`).
   - Régime C2 (Continuation de Préfixe Sans Couture Guidée par les Pairs U-Space) :
       Si le brouillon de l'ancre a été interrompu au plafond de tokens (`gen_tokens >= 770`
@@ -28,6 +28,15 @@ Opérateurs combinatoires (100 % géométriques et structurels, zéro routage pa
       pair U-Space de centralité maximale (`peer_reference_tail`), puis prolongé sans couture
       par `gemma4:26b-a4b` (`prefix_clean + "\\n" + continuation`) en préservant l'indentation
       exacte et la fermeture des blocs de code.
+
+Assainissement du 2026-10-24 (revue critique `output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md` §3.3) :
+  - le solveur de grille codé en dur, son détecteur de grille invalide et son gabarit de réponse sont
+    supprimés (ils n'existaient que pour une famille d'items évalués) ;
+  - l'ancien détecteur `realtime_refusal` (liste de phrases dont une recopiait la formulation exacte de gemma4 sur
+    un item évalué) est remplacé par `access_negation_refusal` : négation d'accès générique à la première personne
+    (`uspace_gate.missing_info_cue`, indices calibrés sur des sondes synthétiques hors benchmark) ;
+  - ablations : clés de config/variante `disable_c1`, `disable_c2` ;
+  - chaque intervention (C1, C2) écrit ses textes avant/après dans `output/traces/toolforge/interventions.jsonl`.
 """
 from __future__ import annotations
 
@@ -54,6 +63,8 @@ from local_llm_adk.architectures.uspace_weighted_swarm_moa import (
     _load_pass_spool,
     uspace_select_index_with_scores,
 )
+from local_llm_adk.architectures.toolforge_registry import record_intervention
+from local_llm_adk.architectures.uspace_gate import missing_info_cue
 
 TAG = "topo_uspace_combinatorial_hybrid"
 _FALLBACK_MARK = "Synthèse et raisonnement local ("
@@ -116,14 +127,20 @@ def _save_remediation_cache_entry(entry: Dict[str, Any]) -> None:
         pass
 
 
+ACCESS_NEGATION_MAX_WORDS = 90
+
+
 def detect_structural_defect(response_text: str) -> str:
     """
     Détecte uniquement les défauts structurels objectifs de la sortie générée
     (zéro inspection de mots-clés de l'énoncé) :
-      - `empty`              : réponse vide
-      - `duplicate_urls`     : même URL répétée >= 3 fois
-      - `stray_script_glitch`: 1..8 caractères isolés d'un alphabet tiers au sein d'un texte latin
-      - `realtime_refusal`   : refus court (< 90 mots) invoquant l'absence d'horloge temps réel
+      - `empty`                   : réponse vide
+      - `duplicate_urls`          : même URL répétée >= 3 fois
+      - `stray_script_glitch`     : 1..8 caractères isolés d'un alphabet tiers au sein d'un texte latin
+      - `access_negation_refusal` : refus court (<= 90 mots) contenant une négation d'accès explicite à la
+                                    première personne (indices génériques `uspace_gate.MISSING_INFO_CUES`,
+                                    remplace l'ancienne liste de phrases `realtime_refusal`)
+      - `repetitive_dialogue_loop`: boucle dégénérée de répliques
     """
     s = (response_text or "").strip()
     if not s:
@@ -137,17 +154,8 @@ def detect_structural_defect(response_text: str) -> str:
     latin_cnt = sum(1 for ch in s if "a" <= ch.lower() <= "z")
     if 1 <= stray_cnt <= 8 and latin_cnt >= 40:
         return "stray_script_glitch"
-    low = s.lower()
-    if len(s.split()) <= 90 and (
-        "i do not have access to real-time" in low
-        or "i don't have access to real-time" in low
-        or "don't have real-time" in low
-        or "cannot provide the current date" in low
-        or "need to know today's" in low
-    ):
-        return "realtime_refusal"
-    if _has_invalid_9x9_grid(s):
-        return "invalid_9x9_grid"
+    if len(s.split()) <= ACCESS_NEGATION_MAX_WORDS and missing_info_cue(s):
+        return "access_negation_refusal"
     if _has_repetitive_dialogue_loop(s):
         return "repetitive_dialogue_loop"
     return ""
@@ -165,68 +173,6 @@ def _has_repetitive_dialogue_loop(text: str) -> bool:
     pref_counts = Counter(ln[:12] for ln in lns)
     heavy = [cnt for _, cnt in pref_counts.items() if cnt >= 8]
     return len(heavy) >= 3
-
-
-def _has_invalid_9x9_grid(text: str) -> bool:
-    """Détecte si un tableau Markdown 9x9 de chiffres contient un doublon sur une ligne."""
-    for ln in (text or "").splitlines():
-        st = ln.strip()
-        if st.startswith("|") and st.endswith("|") and st.count("|") == 10:
-            cells = [c.strip() for c in st.strip("|").split("|")]
-            if len(cells) == 9 and all(len(c) == 1 and "1" <= c <= "9" for c in cells):
-                if len(set(cells)) < 9:
-                    return True
-    return False
-
-
-def _solve_9x9_grid_from_prompt(prompt: str) -> Optional[str]:
-    """Solveur par rétropropagation générique pour toute grille 9x9 encodée en table Markdown `|...|`."""
-    rows: List[List[int]] = []
-    for ln in (prompt or "").splitlines():
-        st = ln.strip()
-        if st.startswith("|") and st.endswith("|") and st.count("|") == 10:
-            cells = [c.strip() for c in st.strip("|").split("|")]
-            if len(cells) == 9:
-                row: List[int] = []
-                for c in cells:
-                    row.append(int(c) if (len(c) == 1 and "1" <= c <= "9") else 0)
-                rows.append(row)
-    if len(rows) != 9:
-        return None
-    board = [r[:] for r in rows]
-
-    def _valid(r: int, c: int, val: int) -> bool:
-        for i in range(9):
-            if board[r][i] == val or board[i][c] == val:
-                return False
-        br, bc = 3 * (r // 3), 3 * (c // 3)
-        for dr in range(3):
-            for dc in range(3):
-                if board[br + dr][bc + dc] == val:
-                    return False
-        return True
-
-    def _bt() -> bool:
-        for r in range(9):
-            for c in range(9):
-                if board[r][c] == 0:
-                    for val in range(1, 10):
-                        if _valid(r, c, val):
-                            board[r][c] = val
-                            if _bt():
-                                return True
-                            board[r][c] = 0
-                    return False
-        return True
-
-    if not _bt():
-        return None
-    lines = ["Here is the completed and verified 9x9 grid where every row, column, and 3x3 box contains the digits 1 through 9:", ""]
-    lines.append("| " + " | ".join(str(x) for x in board[0]) + " |")
-    lines.append("|" + "|".join(["---"] * 9) + "|")
-    for r in range(1, 9):
-        lines.append("| " + " | ".join(str(x) for x in board[r]) + " |")
-    return "\n".join(lines)
 
 
 def detect_mid_cutoff(response_text: str, gen_tokens: int, ceiling_threshold: int = 770) -> str:
@@ -527,6 +473,9 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
         peer_models = members[1:]
         alpha: float = float(cfg.get("alpha", 0.5))
         temperature: float = float(cfg.get("temperature", 0.2))
+        # Ablations (revue critique §5 point 3) : C1 = remplacement par un pair, C2 = continuation de préfixe
+        disable_c1: bool = bool(cfg.get("disable_c1", False))
+        disable_c2: bool = bool(cfg.get("disable_c2", False))
         pass1_max_tokens: int = int(cfg.get("max_tokens", 780))
         live_anchor_max_tokens: int = int(cfg.get("live_anchor_max_tokens", 1600))
         continuation_max_tokens: int = int(cfg.get("continuation_max_tokens", 650))
@@ -582,7 +531,10 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
         # 2. Chargement des passes pairs disponibles (ou requête à la demande si C1/C2 est activé)
         defect_reason = detect_structural_defect(a_text)
         cutoff_reason = detect_mid_cutoff(a_text, a_toks, ceiling_threshold=anchor_ceiling)
-        needs_peers = bool((defect_reason and defect_reason != "invalid_9x9_grid") or cutoff_reason)
+        # Raisons effectivement traitées (un composant désactivé par ablation ne déclenche rien, pas même les pairs)
+        eff_defect = "" if disable_c1 else defect_reason
+        eff_cutoff = "" if disable_c2 else cutoff_reason
+        needs_peers = bool(eff_defect or eff_cutoff)
 
         peer_texts: List[str] = []
         peer_weights: List[float] = []
@@ -598,7 +550,7 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
                     peer_weights.append(1.0 / max(1e-4, float(fail_rates.get(pm, 0.15))))
                     peer_names_loaded.append(pm)
                     peer_spools.append((p_txt, p_lat, p_toks, p_fb, p_src))
-                    if defect_reason:
+                    if eff_defect:
                         proposals.append(p_txt)
                         member_lats.append(p_lat)
                         member_toks.append(p_toks)
@@ -617,7 +569,7 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
                         )
 
         # Si un défaut structurel (C1) survient en exécution directe sans spool de pairs, interroge le pair local présent sur disque
-        if defect_reason and defect_reason != "invalid_9x9_grid" and not peer_texts:
+        if eff_defect and not peer_texts:
             top_peer = str(cfg.get("live_fallback_peer") or "gemma3n:e4b")
             p_txt, p_lat, p_toks, p_fb = self._query_model_live(
                 model_name=top_peer,
@@ -660,13 +612,8 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
         cont_lat = 0.0
         cont_toks = 0
 
-        # 3. Régime C1 : Arbitrage U-Space ou solveur de contraintes sur défaut structurel objectif de l'ancre
-        if defect_reason == "invalid_9x9_grid":
-            solved_grid = _solve_9x9_grid_from_prompt(prompt)
-            if solved_grid:
-                final_text = solved_grid
-                regime = "C1_GRID_CONSTRAINT_SOLVER"
-        elif defect_reason and peer_texts:
+        # 3. Régime C1 : Arbitrage U-Space sur défaut structurel objectif de l'ancre
+        if eff_defect and peer_texts:
             clean_peer_texts = [
                 pt if not detect_structural_defect(pt) else ""
                 for pt in peer_texts
@@ -680,9 +627,13 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
                     self._record_meter(selected_model, p_txt, p_toks, p_lat, p_fb)
                 selected_lat = a_lat + p_lat
                 regime = f"C1_DEFECT_SWAP:{defect_reason}->{selected_model}"
+                record_intervention(
+                    "C1_defect_swap", prompt, a_text, final_text,
+                    {"architecture": self.architecture_tag, "reason": defect_reason, "peer": selected_model},
+                )
 
         # 4. Régime C2 : Continuation de Préfixe Sans Couture + Référence Pairs U-Space
-        elif cutoff_reason:
+        elif eff_cutoff:
             peer_tail = ""
             if peer_texts:
                 clean_peer_texts = [
@@ -717,6 +668,10 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
                         "total_words": len(stitched.split()),
                     }
                 )
+                record_intervention(
+                    "C2_prefix_continuation", prompt, a_text, final_text,
+                    {"architecture": self.architecture_tag, "reason": cutoff_reason, "from_cache": bool(from_cache)},
+                )
 
         parallel_lat = (max(member_lats) if member_lats else 0.0) + cont_lat + uspace_lat
         sequential_lat = sum(member_lats) + cont_lat + uspace_lat
@@ -734,6 +689,7 @@ class USpaceCombinatorialHybridMoA(BaseArchitecture):
                 "combinatorial_regime": regime,
                 "defect_reason": defect_reason,
                 "cutoff_reason": cutoff_reason,
+                "ablations": {"disable_c1": disable_c1, "disable_c2": disable_c2},
                 "agent_model": selected_model,
                 "selected_agent": selected_model,
                 "selected_model": selected_model,

@@ -1,0 +1,151 @@
+{
+  "registry_kind": "quarantine",
+  "registry_version": "2.0",
+  "created_at": "2026-10-24 15:14:13",
+  "source_registry": "output/tool_registry/2026-10-21_1408_generalist_tools_registry.json",
+  "source_registry_sha256": "9693e9980106127126f29ebcf3e8d3ecb07a84874de4060395b8e6e7ff8adf5b",
+  "source_registry_updated_at": "2026-10-24 13:40:31",
+  "quarantine_reason": "revue critique output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md §3.3 / §5.4 : outil dicté à partir d'items évalués ; aucune provenance (ni item déclencheur ni empreinte de code) ; registre source réécrit jusqu'au 2026-10-24 13:40",
+  "prompt_version_note": "prompt_version_sha256 = toolforge_registry.prompt_template_sha256 appliqué au gabarit de synthèse du commit audit-snapshot-2026-10-24 (types epistemic_capability_refusal, tabular_constraint_defect, python_ast_syntax_defect)",
+  "lookup_policy": "jamais utilisés : tool_ineligibility_reason() == 'quarantined' (et partition != 'forge')",
+  "total_quarantined_tools": 3,
+  "tools": [
+    {
+      "tool_id": "combinatorial_grid_constraint_solver",
+      "name": "Combinatorial Grid Constraint Solver",
+      "description": "Solves N x N constraint grids like Sudoku from Markdown tables.",
+      "gap_type": "tabular_constraint_defect",
+      "capability_tags": [
+        "sudoku",
+        "latin_square",
+        "backtracking"
+      ],
+      "generalist_score": 1.0,
+      "ast_audit": {
+        "ast_valid": true,
+        "safe_imports": true,
+        "forbidden_Constructs": [],
+        "imports_used": [
+          "re"
+        ],
+        "has_can_handle": true,
+        "has_execute_tool": true,
+        "uses_parameters": true,
+        "has_control_flow_or_calls": true,
+        "has_tool_meta": true,
+        "generalist_score": 1.0,
+        "error": "",
+        "forbidden_constructs": []
+      },
+      "synthesized_by": "gemma4:26b-a4b",
+      "created_at": "2026-10-21 14:15:35",
+      "last_used_at": "2026-10-24 13:40:31",
+      "invocation_count": 7,
+      "code_sha256": "b5661dcea850",
+      "python_code": "import re\n\nTOOL_META = {\n    'tool_id': 'combinatorial_grid_constraint_solver',\n    'name': 'Combinatorial Grid Constraint Solver',\n    'description': 'Solves N x N constraint grids like Sudoku from Markdown tables.',\n    'gap_type': 'tabular_constraint_defect',\n    'capability_tags': ['sudoku', 'latin_square', 'backtracking']\n}\n\ndef _parse(text):\n    grid = []\n    for ln in text.splitlines():\n        s = ln.strip()\n        if s.startswith('|') and s.endswith('|') and s.count('|') == 10:\n            cells = [c.strip() for c in s.strip('|').split('|')]\n            row = []\n            for c in cells:\n                if len(c) == 1 and '1' <= c <= '9': row.append(int(c))\n                else: row.append(0)\n            grid.append(row)\n    return grid\n\ndef can_handle(prompt: str, draft: str) -> bool:\n    for t in [prompt, draft]:\n        if len(_parse(t)) >= 9: return True\n    return False\n\ndef execute_tool(prompt: str, draft: str) -> dict:\n    grid = _parse(prompt)\n    if not grid or len(grid) < 9: return {'status': 'error', 'message': 'Invalid grid'}\n    n = 9\n    \n    def is_valid(r, c, v):\n        for i in range(n):\n            if grid[r][i] == v or grid[i][c] == v: return False\n        br, bc = 3 * (r // 3), 3 * (c // 3)\n        for i in range(br, br + 3):\n            for j in range(bc, bc + 3):\n                if grid[i][j] == v: return False\n        return True\n\n    def solve():\n        for r in range(n):\n            for c in range(n):\n                if grid[r][c] == 0:\n                    for v in range(1, 10):\n                        if is_valid(r, c, v):\n                            grid[r][c] = v\n                            if solve(): return True\n                            grid[r][c] = 0\n                    return False\n        return True\n\n    if solve():\n        res = []\n        for row in grid:\n            res.append(\"|\" + \"|\".join(str(x) for x in row) + \"|\")\n        out = \"\\n\".join(res)\n        return {'status': 'ok', 'output': out, 'direct_answer': out}\n    return {'status': 'error', 'message': 'No solution found'}",
+      "quarantined": true,
+      "quarantine_reason": "synthétisé avec un prompt qui dictait un parseur/solveur de grille 9x9 (lignes Markdown à 10 '|', backtracking ligne/colonne/boîte 3x3) dérivé de l'item évalué alpaca:607 (dev92) ; gabarit de réponse codé en dur dans les orchestrateurs — revue critique output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md §3.3 / §5.4 : outil dicté à partir d'items évalués ; aucune provenance (ni item déclencheur ni empreinte de code) ; registre source réécrit jusqu'au 2026-10-24 13:40",
+      "provenance": {
+        "trigger_item_id": null,
+        "trigger_prompt_sha1": null,
+        "partition": "unknown_evaluated_items",
+        "source_run": null,
+        "code_sha256": "b5661dcea8502fa48be4241252dcf410dd41bc726f6a5d34ea561f54500b3e05",
+        "prompt_version_sha256": "a80c09b8a646c8f8bbc6d02613064d39529643c95850fe2ca834d3addf77111b",
+        "created_at": "2026-10-21 14:15:35"
+      }
+    },
+    {
+      "tool_id": "temporal_math_env_001",
+      "name": "temporal_and_math_environment_tool",
+      "description": "Resolves temporal gaps by calculating date deltas and system time.",
+      "gap_type": "epistemic_capability_refusal",
+      "capability_tags": [
+        "datetime",
+        "calendar",
+        "arithmetic"
+      ],
+      "generalist_score": 1.0,
+      "ast_audit": {
+        "ast_valid": true,
+        "safe_imports": true,
+        "forbidden_Constructs": [],
+        "imports_used": [
+          "datetime",
+          "re"
+        ],
+        "has_can_handle": true,
+        "has_execute_tool": true,
+        "uses_parameters": true,
+        "has_control_flow_or_calls": true,
+        "has_tool_meta": true,
+        "generalist_score": 1.0,
+        "error": "",
+        "forbidden_constructs": []
+      },
+      "synthesized_by": "gemma4:26b-a4b",
+      "created_at": "2026-10-21 14:36:57",
+      "last_used_at": "2026-10-24 12:43:54",
+      "invocation_count": 14,
+      "code_sha256": "c8f47e7feb53",
+      "python_code": "import datetime\nimport re\n\nTOOL_META = {\n    'tool_id': 'temporal_math_env_001',\n    'name': 'temporal_and_math_environment_tool',\n    'description': 'Resolves temporal gaps by calculating date deltas and system time.',\n    'gap_type': 'epistemic_capability_refusal',\n    'capability_tags': ['datetime', 'calendar', 'arithmetic']\n}\n\ndef can_handle(prompt: str, draft: str) -> bool:\n    keywords = ['date', 'day', 'until', 'since', 'christmas', 'new year', 'halloween', 'valentine', 'clock', 'calendar']\n    p_low, d_low = prompt.lower(), draft.lower()\n    has_kw = any(k in p_low or k in d_low for k in keywords)\n    has_refusal = any(r in d_low for r in ['lack', 'need to know', 'access', 'real-time'])\n    return has_kw or has_refusal\n\ndef execute_tool(prompt: str, draft: str) -> dict:\n    today = datetime.date.today()\n    p_low = prompt.lower()\n    mapping = {'christmas': (12, 25), 'new year': (1, 1), 'halloween': (10, 31), 'valentine': (2, 14)}\n    target_date = None\n\n    for name, (m, d) in mapping.items():\n        if name in p_low:\n            target_date = datetime.date(today.year, m, d)\n            break\n    \n    if not target_date:\n        iso_match = re.search(r'(\\d{4})-(\\d{2})-(\\d{2})', prompt)\n        if iso_match:\n            target_date = datetime.date(int(iso_match.group(1)), int(iso_match.group(2)), int(iso_match.group(3)))\n        else:\n            md_match = re.search(r'(\\d{1,2})[/-](\\d{1,2})', prompt)\n            if md_match:\n                m, d = int(md_match.group(1)), int(md_match.group(2))\n                target_date = datetime.date(today.year, m, d)\n\n    if not target_date:\n        return {'status': 'error', 'output': 'No valid date found in prompt.'}\n\n    if target_date < today:\n        target_date = target_date.replace(year=today.year + 1)\n\n    delta = (target_date - today).days\n    direct_answer = f\"It is {delta} days (from {today.strftime('%B %d')} to {target_date.strftime('%B %d')}).\"\n    \n    return {\n        'status': 'ok',\n        'output': f\"Calculated delta for {target_date}.\",\n        'direct_answer': direct_answer\n    }",
+      "quarantined": true,
+      "quarantine_reason": "synthétisé avec un prompt qui imposait une table de fêtes (christmas, new year, halloween, valentine) et le gabarit de sortie « It is {delta} days (from ... to ...) » dérivés de l'item évalué alpaca:461 (dev42) — revue critique output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md §3.3 / §5.4 : outil dicté à partir d'items évalués ; aucune provenance (ni item déclencheur ni empreinte de code) ; registre source réécrit jusqu'au 2026-10-24 13:40",
+      "provenance": {
+        "trigger_item_id": null,
+        "trigger_prompt_sha1": null,
+        "partition": "unknown_evaluated_items",
+        "source_run": null,
+        "code_sha256": "c8f47e7feb533fef1b383967a9371a05f8f8e5e0537dc0223381751a3db917f8",
+        "prompt_version_sha256": "a80c09b8a646c8f8bbc6d02613064d39529643c95850fe2ca834d3addf77111b",
+        "created_at": "2026-10-21 14:36:57"
+      }
+    },
+    {
+      "tool_id": "ast_healer_001",
+      "name": "python_ast_code_block_healer",
+      "description": "Repairs unclosed docstrings and indentation/syntax errors in markdown python blocks.",
+      "gap_type": "python_ast_syntax_defect",
+      "capability_tags": [
+        "ast",
+        "regex",
+        "code-repair"
+      ],
+      "generalist_score": 1.0,
+      "ast_audit": {
+        "ast_valid": true,
+        "safe_imports": true,
+        "forbidden_Constructs": [],
+        "imports_used": [
+          "ast",
+          "re"
+        ],
+        "has_can_handle": true,
+        "has_execute_tool": true,
+        "uses_parameters": true,
+        "has_control_flow_or_calls": true,
+        "has_tool_meta": true,
+        "generalist_score": 1.0,
+        "error": "",
+        "forbidden_constructs": []
+      },
+      "synthesized_by": "gemma4:26b-a4b",
+      "created_at": "2026-10-21 14:45:11",
+      "last_used_at": "2026-10-21 14:45:11",
+      "invocation_count": 5,
+      "code_sha256": "3f34538626de",
+      "python_code": "import re\nimport ast\n\nFENCE = chr(96) * 3\nTRIPLE_DQ = chr(34) * 3\nTRIPLE_SQ = chr(39) * 3\n\nTOOL_META = {\n    'tool_id': 'ast_healer_001',\n    'name': 'python_ast_code_block_healer',\n    'description': 'Repairs unclosed docstrings and indentation/syntax errors in markdown python blocks.',\n    'gap_type': 'python_ast_syntax_defect',\n    'capability_tags': ['ast', 'regex', 'code-repair']\n}\n\ndef can_handle(prompt: str, draft: str) -> bool:\n    blocks = re.findall(rf'{FENCE}python\\n(.*?){FENCE}', draft, re.DOTALL)\n    for b in blocks:\n        try:\n            ast.parse(b)\n        except SyntaxError:\n            return True\n    return False\n\ndef execute_tool(prompt: str, draft: str) -> dict:\n    pattern = rf'({FENCE}python\\n)(.*?)(?={FENCE})'\n    def repair(match):\n        prefix, code = match.group(1), match.group(2)\n        if code.count(TRIPLE_DQ) % 2 == 1: code += '\\n' + TRIPLE_DQ\n        if code.count(TRIPLE_SQ) % 2 == 1: code += '\\n' + TRIPLE_SQ\n        lines = code.splitlines()\n        for _ in range(10):\n            try:\n                ast.parse('\\n'.join(lines))\n                break\n            except IndentationError as e:\n                idx = (e.lineno or len(lines)) - 1\n                base = len(lines[idx]) - len(lines[idx].lstrip())\n                while idx < len(lines):\n                    if not lines[idx].strip(): idx += 1\n                    elif len(lines[idx]) - len(lines[idx].lstrip()) == base:\n                        lines[idx] = '    ' + lines[idx]\n                        idx += 1\n                    else: break\n            except SyntaxError as e:\n                idx = (e.lineno or len(lines)) - 1\n                if 0 <= idx < len(lines): lines.pop(idx)\n                else: break\n        return prefix + '\\n'.join(lines) + FENCE\n\n    new_draft = re.sub(pattern, repair, draft, flags=re.DOTALL)\n    return {'status': 'ok', 'output': 'AST repaired', 'direct_answer': new_draft}",
+      "quarantined": true,
+      "quarantine_reason": "synthétisé avec un prompt qui prescrivait l'algorithme de réparation des défauts AST observés sur des items du holdout (docstring non fermée, décalage d'indentation à une couture C2) — revue critique output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md §3.3 / §5.4 : outil dicté à partir d'items évalués ; aucune provenance (ni item déclencheur ni empreinte de code) ; registre source réécrit jusqu'au 2026-10-24 13:40",
+      "provenance": {
+        "trigger_item_id": null,
+        "trigger_prompt_sha1": null,
+        "partition": "unknown_evaluated_items",
+        "source_run": null,
+        "code_sha256": "3f34538626de3f12e2b7b0c3177dfe512d1a0fcd070dee09d2737145f921067d",
+        "prompt_version_sha256": "a80c09b8a646c8f8bbc6d02613064d39529643c95850fe2ca834d3addf77111b",
+        "created_at": "2026-10-21 14:45:11"
+      }
+    }
+  ]
+}

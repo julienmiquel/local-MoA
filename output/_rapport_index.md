@@ -1,6 +1,6 @@
 # 📚 Index Chronologique des Rapports de Recherche & Benchmarks
 
-> **Dernière mise à jour automatique** : 2026-10-24 14:54:38  
+> **Dernière mise à jour automatique** : 2026-10-24 16:36:32  
 > **Total des rapports indexés** : 256 documents  
 
 Ce document répertorie, résume et classe chronologiquement l'ensemble des rapports d'expérimentations, d'analyses comparatives et de benchmarks de Mixture of Agents (MoA) réalisés dans le projet.

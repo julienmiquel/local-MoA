@@ -3,11 +3,12 @@ topo_uspace_toolforge_hybrid — U-Space Combinatorial Hybrid + On-the-Fly ToolF
 ===========================================================================================
 
 Architecture hybride combinatoire multi-horizons augmentée par la génération d'outils Python
-généralistes à la volée (`ToolForge`) et leur inscription automatique dans un registre
-persistant (`output/tool_registry/generalist_tools_registry.json`).
+généralistes à la volée (`ToolForge`) et leur inscription dans un registre persistant
+(`output/tool_registry/<horodatage>_forge_tools_registry.json`, rempli UNIQUEMENT sur la partition forge).
 
 Élimine tout sur-apprentissage (overfitting) lié aux règles lexicales d'horloge (`realtime_refusal`)
-ou aux solveurs pré-codés dans l'orchestrateur (`_solve_9x9_grid_from_prompt`) :
+ou aux solveurs pré-codés dans l'orchestrateur (le solveur de grille et son gabarit de réponse ont été
+supprimés le 2026-10-24, revue critique §3.3) :
   - Régime C0 (`C0_FAST_PATH_ANCHOR`) :
       Court-circuit immédiat lorsque le brouillon Passe-1 de `gemma4:26b-a4b` est complet,
       sain structurellement et ne présente aucune lacune de capacité.
@@ -19,14 +20,24 @@ ou aux solveurs pré-codés dans l'orchestrateur (`_solve_9x9_grid_from_prompt`)
       Prolongation de préfixe sans couture sur coupure au plafond de tokens (`unclosed_code_fence`,
       `token_ceiling_cutoff`, `token_ceiling_heading`).
   - Régime C3 (`C3_TOOLFORGE_REGISTRY_HIT` / `C3_TOOLFORGE_SYNTHESIZED`) :
-      Sur détection universelle d'une lacune de capacité (`epistemic_capability_refusal`,
-      `tabular_constraint_defect`, `python_ast_syntax_defect`) :
-        1. Recherche et exécution en sandbox (`< 40 ms`) d'un outil généraliste déjà inscrit
-           dans `output/tool_registry/generalist_tools_registry.json`.
+      Sur détection universelle d'une lacune de capacité (`epistemic_capability_refusal` : négation d'accès
+      générique à la première personne ; `python_ast_syntax_defect` via l'étage AST) :
+        1. Recherche et exécution en sandbox (`< 40 ms`) d'un outil généraliste ÉLIGIBLE du registre forge
+           (provenance `partition == "forge"`, hors quarantaine, empreinte de code conforme).
         2. En cas de miss (Cold-Start ou nouvelle classe de problème), synthèse à la volée
-           d'un outil généraliste Python (`can_handle` + `execute_tool`) par `gemma4:26b-a4b`,
-           qualification stricte (`ast.parse` + whitelist stdlib + sonde à vide + `generalist_score >= 0.75`),
-           inscription automatique dans `generalist_tools_registry.json`, et exécution sandboxée.
+           d'un outil généraliste Python (`can_handle` + `execute_tool`) par `gemma4:26b-a4b` avec une
+           spécification au niveau de la capacité, qualification stricte (`ast.parse` + whitelist stdlib +
+           sonde à vide + `generalist_score >= 0.75`) et exécution sandboxée. Par défaut
+           (`toolforge_persist: false`) l'outil ne sert qu'à l'item courant : il n'est PAS inscrit et son
+           `code_sha256` est reporté dans `metadata["toolforge"]`.
+      La réponse de l'outil (`direct_answer`) est utilisée telle quelle (aucun gabarit de sortie).
+
+Ablations (clés de config / variante, flux historique ET flux à porte U-Space) : `disable_c1` (remplacement par
+un pair), `disable_c2` (continuation de préfixe C2), `disable_c3` (toute résolution ToolForge, et la route
+`C3_EXTERNAL` du flux à porte), `disable_ast` (étage de réparation AST polyglotte). G1/G2 (flux à porte) sont les
+interventions propres de la porte U-Space (`uspace_gate.enabled`) ; leurs sous-étapes ToolForge respectent
+`disable_c3`. Chaque intervention (C1, C2, C3, AST, G1, G2) écrit ses textes avant/après dans
+`output/traces/toolforge/interventions.jsonl` (`trace_tag` = `--run-id` ou env `USPACE_GATE_TRACE_TAG`).
 """
 from __future__ import annotations
 
@@ -60,6 +71,9 @@ from local_llm_adk.architectures.toolforge_registry import (
     audit_polyglot_ast,
     detect_capability_gap,
     heal_polyglot_response_deterministic,
+    intervention_trace_tag,
+    partition_of_prompt,
+    record_intervention,
 )
 from local_llm_adk.architectures.uspace_combinatorial_hybrid_moa import (
     _CONTINUATION_SYSTEM_PROMPT,
@@ -438,6 +452,10 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
         self._gate: Optional[USpaceGate] = None
         self._call_log: Optional[List[Dict[str, Any]]] = None
         self._active_prompt: str = ""
+        # ToolForge state for the current `execute` (ablation `disable_c3`, persistence `toolforge_persist`)
+        self._disable_c3: bool = False
+        self._toolforge_persist: bool = False
+        self._last_toolforge_info: Optional[Dict[str, Any]] = None
 
     def _lookup_member_spool(
         self,
@@ -698,24 +716,42 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
         allow_on_the_fly_synthesis: bool = True,
     ) -> Optional[Dict[str, Any]]:
         """
-        1. Cherche un outil généraliste déjà inscrit dans `generalist_tools_registry.json`
+        1. Cherche un outil généraliste ÉLIGIBLE du registre forge (provenance `forge`, hors quarantaine)
            et l'exécute en sandbox (`< 40 ms`).
         2. Si aucun outil inscrit ne couvre la lacune et que `allow_on_the_fly_synthesis=True`,
-           synthétise un outil généraliste à la volée via `anchor_model`, le qualifie par AST/Sandbox,
-           l'inscrit dans la registry, et retourne son exécution vérifiée.
+           synthétise un outil généraliste à la volée via `anchor_model` et le qualifie par AST/Sandbox.
+           Il n'est inscrit dans le registre que si `toolforge_persist` est vrai ET que l'énoncé appartient à
+           la partition forge ; sinon il ne sert qu'à l'item courant (`code_sha256` reporté dans les métadonnées).
+        Retourne None si C3 est désactivé par ablation (`disable_c3`).
         """
-        hit = registry.lookup_and_execute(prompt=prompt, draft=draft_text, gap_type=gap_type)
-        if hit is not None:
-            return hit
-        if not allow_on_the_fly_synthesis:
+        self._last_toolforge_info = None
+        if self._disable_c3:
             return None
-        return registry.synthesize_on_the_fly(
-            query_fn=self._query_model_live,
-            model_name=anchor_model,
-            prompt=prompt,
-            draft=draft_text,
-            gap_type=gap_type,
-        )
+        hit = registry.lookup_and_execute(prompt=prompt, draft=draft_text, gap_type=gap_type)
+        if hit is None and allow_on_the_fly_synthesis:
+            hit = registry.synthesize_on_the_fly(
+                query_fn=self._query_model_live,
+                model_name=anchor_model,
+                prompt=prompt,
+                draft=draft_text,
+                gap_type=gap_type,
+                persist=bool(self._toolforge_persist),
+                provenance_context={
+                    "trigger_item_id": "",
+                    "partition": partition_of_prompt(prompt),
+                    "source_run": f"eval_runtime:{intervention_trace_tag()}",
+                },
+            )
+        if hit is not None:
+            self._last_toolforge_info = {
+                "tool_id": hit.get("tool_id"),
+                "source": hit.get("source"),
+                "gap_type": gap_type,
+                "code_sha256": hit.get("code_sha256"),
+                "persisted": bool(hit.get("persisted")),
+                "provenance_partition": (hit.get("provenance") or {}).get("partition"),
+            }
+        return hit
 
     def _heal_polyglot_ast_defects(
         self,
@@ -765,6 +801,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
         tool_id = "polyglot_ast_healer"
         added_tokens = 0
         selected_peer_model = ""
+        toolforge_code_sha256 = ""
 
         # Étape 1 : Réparation déterministe multi-langages (< 25 ms)
         det_res = heal_polyglot_response_deterministic(working_text)
@@ -800,6 +837,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                         healing_source = str(tf_hit.get("source") or "registry")
                         tool_id = str(tf_hit.get("tool_id") or "python_ast_syntax_healer")
                         added_tokens += int(tf_hit.get("synthesis_tokens") or 0)
+                        toolforge_code_sha256 = str(tf_hit.get("code_sha256") or "")
 
         # Étape 2 : Swap AST inter-pairs si un pair (spool ou déjà généré en live) compile à 100 % sans coupure
         peer_candidates: List[Tuple[str, str, int]] = []
@@ -831,6 +869,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 p_idx, p_scores = uspace_select_index_with_scores(valid_peer_texts, valid_peer_weights, alpha=alpha)
                 working_text = valid_peer_texts[p_idx]
                 working_audit = audit_polyglot_ast(working_text)
+                toolforge_code_sha256 = ""
                 selected_peer_model = valid_peer_names[p_idx]
                 healing_source = f"peer_ast_swap:{selected_peer_model}"
                 tool_id = f"polyglot_ast_peer:{selected_peer_model}"
@@ -889,6 +928,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 if rep_audit["defect_count"] < working_audit["defect_count"]:
                     working_text = rep_cand
                     working_audit = rep_audit
+                    toolforge_code_sha256 = ""
                     healing_source = "adk_llm_polyglot_healer"
                     tool_id = "adk_polyglot_ast_healer"
                     added_tokens += int(rep_toks)
@@ -904,6 +944,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
             "selected_peer_model": selected_peer_model,
             "latency_s": round(time.perf_counter() - t0, 4),
             "added_tokens": added_tokens,
+            "toolforge_code_sha256": toolforge_code_sha256 if healed else "",
         }
 
     # ------------------------------------------------------------------------------------------
@@ -957,9 +998,16 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
             direct_ans = str(sb.get("direct_answer") or sb.get("output") or "").strip()
             if direct_ans:
                 tool_id = str(tf_res.get("tool_id") or "toolforge")
-                traces.append({"stage": "external_toolforge", "tool_id": tool_id, "source": tf_res.get("source")})
-                if len(direct_ans.split()) <= 6:
-                    return f"It is {direct_ans} ({sb.get('output') or direct_ans})", f"toolforge:{tool_id}"
+                traces.append(
+                    {
+                        "stage": "external_toolforge",
+                        "tool_id": tool_id,
+                        "source": tf_res.get("source"),
+                        "code_sha256": tf_res.get("code_sha256"),
+                        "persisted": bool(tf_res.get("persisted")),
+                    }
+                )
+                # Réponse de l'outil utilisée telle quelle (aucun gabarit de sortie codé dans l'orchestrateur)
                 return direct_ans, f"toolforge:{tool_id}"
         wiki = self._wikipedia_grounding(prompt, anchor_model)
         if wiki is not None:
@@ -1093,6 +1141,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
         registry_path_cfg = cfg.get("tool_registry_path")
         registry = ToolForgeRegistry(Path(registry_path_cfg) if registry_path_cfg else None)
         allow_synthesis = bool(cfg.get("allow_on_the_fly_synthesis", True))
+        ablations = self._ablation_flags(cfg)
         gate = self._gate
         assert gate is not None
 
@@ -1153,12 +1202,16 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 final_text = ext_text
                 regime = f"G1_EXTERNAL:{ext_src}"
                 if ext_src.startswith("toolforge"):
-                    toolforge_meta = {"tool_id": ext_src.split(":", 1)[-1], "gap_type": "epistemic_capability_refusal"}
+                    toolforge_meta = dict(self._last_toolforge_info or {})
+                    toolforge_meta.setdefault("tool_id", ext_src.split(":", 1)[-1])
+                    toolforge_meta.setdefault("gap_type", "epistemic_capability_refusal")
             elif anchor.early_stop_reason:
                 final_text = _resume("external_need")
                 regime = "G1_EXTERNAL:resume"
             else:
                 regime = "G1_EXTERNAL:kept_anchor"
+            if final_text != anchor.text:
+                record_intervention("G1_external", prompt, anchor.text, final_text, {"route": regime})
 
         # 3. Incertitude : pairs évalués par le U-Space, pair confiant ET consensuel, sinon reprise
         elif anchor_decision == UNCERTAINTY:
@@ -1175,6 +1228,8 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
             else:
                 final_text = _resume("uncertainty")
                 regime = "G2_UNCERTAIN:resume"
+            if final_text != anchor.text:
+                record_intervention("G2_uncertainty", prompt, anchor.text, final_text, {"route": regime})
 
         # 4. Ancre terminée sans signal U-Space : inspecteurs structurels habituels
         else:
@@ -1184,7 +1239,11 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 anchor.text, anchor.tokens, ceiling_threshold=anchor_max_tokens - 15,
                 anchor_model=anchor_model, prompt=prompt,
             )
-            if gap_reason == "epistemic_capability_refusal":
+            # Raisons effectivement traitées (composant désactivé par ablation = ignoré, on passe au suivant)
+            eff_c3_gap = gap_reason if (gap_reason == "epistemic_capability_refusal" and not ablations["disable_c3"]) else ""
+            eff_defect = "" if ablations["disable_c1"] else defect_reason
+            eff_cutoff = "" if ablations["disable_c2"] else cutoff_reason
+            if eff_c3_gap:
                 ext_text, ext_src = self._external_info_chain(
                     registry, anchor_model, prompt, anchor.text, system_prompt, temperature,
                     anchor_max_tokens, allow_synthesis, traces,
@@ -1192,21 +1251,10 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 if ext_text:
                     final_text = ext_text
                     regime = f"C3_EXTERNAL:{ext_src}"
-            elif gap_reason == "tabular_constraint_defect":
-                tf_res = self._resolve_capability_gap_via_toolforge(
-                    registry=registry, anchor_model=anchor_model, prompt=prompt, draft_text=anchor.text,
-                    gap_type=gap_reason, allow_on_the_fly_synthesis=allow_synthesis,
-                )
-                direct_ans = str(((tf_res or {}).get("sandbox_result") or {}).get("direct_answer") or "").strip()
-                if direct_ans:
-                    final_text = (
-                        "Here is the completed and verified 9x9 grid where every row, column, and 3x3 box "
-                        "contains the digits 1 through 9:\n\n" + direct_ans
-                    )
-                    tool_id = str((tf_res or {}).get("tool_id") or "toolforge")
-                    regime = f"C3_TOOLFORGE:{tool_id}"
-                    toolforge_meta = {"tool_id": tool_id, "gap_type": gap_reason}
-            elif defect_reason:
+                    if ext_src.startswith("toolforge"):
+                        toolforge_meta = dict(self._last_toolforge_info or {})
+                    record_intervention("C3_external", prompt, anchor.text, final_text, {"route": regime})
+            elif eff_defect:
                 live_peers = self._gated_peers(
                     peer_models, prompt, system_prompt, temperature, peer_max_tokens, int(gate.cfg.max_live_peers)
                 )
@@ -1217,7 +1265,8 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                     final_text = winner.text
                     selected_model = winner.model
                     regime = f"C1_DEFECT_SWAP:{defect_reason}->{winner.model}"
-            elif cutoff_reason:
+                    record_intervention("C1_defect_swap", prompt, anchor.text, final_text, {"route": regime})
+            elif eff_cutoff:
                 stitched, _c_lat, c_toks, c_fb, _cached = self._run_seamless_continuation(
                     anchor_model=anchor_model, prompt=prompt, anchor_text=anchor.text, peer_tail="",
                     temperature=temperature, continuation_max_tokens=continuation_max_tokens, use_cache=False,
@@ -1225,11 +1274,13 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 if not c_fb and c_toks > 0:
                     final_text = stitched
                     regime = f"C2_PREFIX_CONTINUATION:{cutoff_reason}"
+                    record_intervention("C2_prefix_continuation", prompt, anchor.text, final_text, {"route": regime})
 
         # 5. Vérification et réparation AST polyglotte (12 langages)
         post_gap = detect_capability_gap(final_text)
         polyglot_ast_meta: Dict[str, Any] = {}
-        if post_gap in ("python_ast_syntax_defect", "polyglot_ast_syntax_defect"):
+        if post_gap in ("python_ast_syntax_defect", "polyglot_ast_syntax_defect") and not ablations["disable_ast"]:
+            pre_ast_text = final_text
             heal_res = self._heal_polyglot_ast_defects(
                 registry=registry,
                 anchor_model=anchor_model,
@@ -1258,9 +1309,15 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 if heal_res.get("selected_peer_model"):
                     selected_model = str(heal_res["selected_peer_model"])
                 regime = f"{regime}+C3_TOOLFORGE:{heal_res['source']}:{heal_res['tool_id']}"
+                if heal_res.get("toolforge_code_sha256"):
+                    polyglot_ast_meta["code_sha256"] = heal_res["toolforge_code_sha256"]
                 swap_decision = getattr(self, "_last_ast_swap_decision", None)
                 if swap_decision:
                     decisions.append(swap_decision)
+                record_intervention(
+                    "AST_heal", prompt, pre_ast_text, final_text,
+                    {"source": heal_res["source"], "tool_id": heal_res["tool_id"]},
+                )
 
         call_log = list(self._call_log or [])
         executed = [c for c in call_log if "skipped" not in c]
@@ -1310,6 +1367,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 "polyglot_ast": polyglot_ast_meta,
                 "polyglot_ast_languages": list(SUPPORTED_POLYGLOT_LANGUAGES),
                 "capability_gap": post_gap,
+                "ablations": ablations,
                 "agent_model": selected_model,
                 "selected_agent": selected_model,
                 "selected_model": selected_model,
@@ -1325,9 +1383,17 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
             },
         )
 
+    def _ablation_flags(self, cfg: Dict[str, Any]) -> Dict[str, bool]:
+        """Clés d'ablation (config ou variante) ; fixe aussi l'état ToolForge de l'exécution courante."""
+        flags = {key: bool(cfg.get(key, False)) for key in ("disable_c1", "disable_c2", "disable_c3", "disable_ast")}
+        self._disable_c3 = flags["disable_c3"]
+        self._toolforge_persist = bool(cfg.get("toolforge_persist", False))
+        return flags
+
     def execute(self, prompt: str = "", context: Optional[Dict[str, Any]] = None, **kwargs: Any) -> ArchitectureOutput:
         prompt = prompt or kwargs.get("task", "") or ""
         cfg = _deep_merge(self.config, kwargs.get("variant") or {})
+        ablations = self._ablation_flags(cfg)
 
         gate_cfg = USpaceGateConfig.from_dict(cfg.get("uspace_gate"))
         if gate_cfg.enabled:
@@ -1426,14 +1492,19 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
             prompt=prompt,
         )
 
-        needs_peers = bool(defect_reason or (cutoff_reason and not gap_reason))
+        # Raisons effectivement traitées (ablations `disable_c1` / `disable_c2` / `disable_c3`)
+        eff_defect = "" if ablations["disable_c1"] else defect_reason
+        eff_cutoff = "" if ablations["disable_c2"] else cutoff_reason
+        eff_c3_gap = gap_reason if (gap_reason == "epistemic_capability_refusal" and not ablations["disable_c3"]) else ""
+
+        needs_peers = bool(eff_defect or (eff_cutoff and not gap_reason))
         peer_texts: List[str] = []
         peer_weights: List[float] = []
         peer_names_loaded: List[str] = []
         peer_spools: List[Tuple[str, float, int, bool, str]] = []
         consensus_decisions: List[Dict[str, Any]] = []
         live_peers_when_unspooled: bool = bool(cfg.get("live_peers_when_unspooled", True))
-        live_budget = int(cfg.get("max_live_peers", 2)) if defect_reason else 1
+        live_budget = int(cfg.get("max_live_peers", 2)) if eff_defect else 1
         live_used = 0
 
         if needs_peers:
@@ -1460,7 +1531,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                     peer_weights.append(1.0 / max(1e-4, float(fail_rates.get(pm, 0.15))))
                     peer_names_loaded.append(pm)
                     peer_spools.append((p_txt, p_lat, p_toks, p_fb, p_src))
-                    if defect_reason:
+                    if eff_defect:
                         proposals.append(p_txt)
                         member_lats.append(p_lat)
                         member_toks.append(p_toks)
@@ -1478,7 +1549,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                             }
                         )
 
-        if defect_reason and not peer_texts:
+        if eff_defect and not peer_texts:
             top_peer = str(cfg.get("live_fallback_peer") or "gemma3n:e4b")
             p_txt, p_lat, p_toks, p_fb = self._query_model_live(
                 model_name=top_peer,
@@ -1508,30 +1579,22 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
         cont_toks = 0
         toolforge_meta: Dict[str, Any] = {}
 
-        # 3A. Régime C3 (Prioritaire sur lacune de capacité : refus d'horloge/outil, grille invalide)
-        if gap_reason in ("epistemic_capability_refusal", "tabular_constraint_defect"):
+        # 3A. Régime C3 (Prioritaire sur lacune de capacité : abstention par négation d'accès)
+        if eff_c3_gap:
             tf_res = self._resolve_capability_gap_via_toolforge(
                 registry=registry,
                 anchor_model=anchor_model,
                 prompt=prompt,
                 draft_text=a_text,
-                gap_type=gap_reason,
+                gap_type=eff_c3_gap,
                 allow_on_the_fly_synthesis=allow_synthesis,
             )
             if tf_res is not None:
                 sb = tf_res.get("sandbox_result") or {}
                 direct_ans = str(sb.get("direct_answer") or sb.get("output") or "").strip()
                 if direct_ans:
-                    if gap_reason == "epistemic_capability_refusal" and len(direct_ans.split()) <= 6:
-                        out_summary = str(sb.get("output") or direct_ans)
-                        final_text = f"It is {direct_ans} ({out_summary})"
-                    elif gap_reason == "tabular_constraint_defect":
-                        final_text = (
-                            "Here is the completed and verified 9x9 grid where every row, column, and 3x3 box "
-                            "contains the digits 1 through 9:\n\n" + direct_ans
-                        )
-                    else:
-                        final_text = direct_ans
+                    # Réponse de l'outil utilisée telle quelle (aucun gabarit de sortie codé dans l'orchestrateur)
+                    final_text = direct_ans
                     synth_lat = float(tf_res.get("synthesis_latency_s") or 0.0)
                     synth_toks = int(tf_res.get("synthesis_tokens") or 0)
                     sb_lat = float(sb.get("latency_ms") or 0.0) / 1000.0
@@ -1544,24 +1607,32 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                     toolforge_meta = {
                         "tool_id": tool_id,
                         "source": src,
-                        "gap_type": gap_reason,
+                        "gap_type": eff_c3_gap,
                         "generalist_score": tf_res.get("generalist_score"),
                         "sandbox_latency_ms": sb.get("latency_ms"),
                         "synthesis_latency_s": synth_lat,
+                        "code_sha256": tf_res.get("code_sha256"),
+                        "persisted": bool(tf_res.get("persisted")),
+                        "provenance_partition": (tf_res.get("provenance") or {}).get("partition"),
                     }
                     traces.append(
                         {
                             "stage": "stage3_toolforge",
                             "tool_id": tool_id,
                             "source": src,
-                            "gap_type": gap_reason,
+                            "gap_type": eff_c3_gap,
                             "sandbox_ms": sb.get("latency_ms"),
                             "synthesis_latency_s": synth_lat,
+                            "code_sha256": tf_res.get("code_sha256"),
                         }
+                    )
+                    record_intervention(
+                        "C3_toolforge", prompt, a_text, final_text,
+                        {"tool_id": tool_id, "source": src, "code_sha256": tf_res.get("code_sha256")},
                     )
 
         # 3B. Régime C1 : Arbitrage de consensus sur défaut typographique/boucle de l'ancre
-        elif defect_reason and peer_texts:
+        elif eff_defect and peer_texts:
             clean_peer_texts = [
                 pt if not (detect_pure_output_defect(pt) or detect_capability_gap(pt)) else ""
                 for pt in peer_texts
@@ -1591,9 +1662,13 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                     self._record_meter(selected_model, p_txt, p_toks, p_lat, p_fb)
                 selected_lat = a_lat + p_lat
                 regime = f"C1_DEFECT_SWAP:{defect_reason}->{selected_model}"
+                record_intervention(
+                    "C1_defect_swap", prompt, a_text, final_text,
+                    {"reason": defect_reason, "peer": selected_model},
+                )
 
         # 3C. Régime C2 : Continuation de Préfixe Sans Couture + Post-Vérification AST Polyglotte
-        elif cutoff_reason:
+        elif eff_cutoff:
             peer_tail = ""
             if peer_texts:
                 clean_peer_texts = [
@@ -1645,11 +1720,16 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                         "total_words": len(stitched.split()),
                     }
                 )
+                record_intervention(
+                    "C2_prefix_continuation", prompt, a_text, final_text,
+                    {"reason": cutoff_reason, "from_cache": bool(from_cache)},
+                )
 
         # 4. Vérification et Réparation AST Polyglotte (12 langages : Python, JS/TS, Bash, Go, C/C++, Ruby, Perl, SQL, JSON/YAML/TOML/XML)
         post_gap = detect_capability_gap(final_text)
         polyglot_ast_meta: Dict[str, Any] = {}
-        if post_gap in ("python_ast_syntax_defect", "polyglot_ast_syntax_defect"):
+        if post_gap in ("python_ast_syntax_defect", "polyglot_ast_syntax_defect") and not ablations["disable_ast"]:
+            pre_ast_text = final_text
             heal_res = self._heal_polyglot_ast_defects(
                 registry=registry,
                 anchor_model=anchor_model,
@@ -1692,6 +1772,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                     "generalist_score": 1.0,
                     "sandbox_latency_ms": round(h_lat * 1000.0, 2),
                     "polyglot_ast": polyglot_ast_meta,
+                    "code_sha256": heal_res.get("toolforge_code_sha256") or None,
                 }
                 traces.append(
                     {
@@ -1705,6 +1786,12 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                         "latency_ms": round(h_lat * 1000.0, 2),
                     }
                 )
+                record_intervention(
+                    "AST_heal", prompt, pre_ast_text, final_text,
+                    {"source": src, "tool_id": tool_id},
+                )
+        elif post_gap in ("python_ast_syntax_defect", "polyglot_ast_syntax_defect"):
+            polyglot_ast_meta = {"healed": False, "source": "disabled_by_ablation", "gap_type": post_gap}
         else:
             fast_audit = audit_polyglot_ast(final_text)
             if fast_audit["total_blocks"] > 0:
@@ -1751,6 +1838,7 @@ class USpaceToolForgeHybridMoA(BaseArchitecture):
                 "capability_gap": gap_reason or post_gap,
                 "cutoff_reason": cutoff_reason,
                 "toolforge": toolforge_meta,
+                "ablations": ablations,
                 "agent_model": selected_model,
                 "selected_agent": selected_model,
                 "selected_model": selected_model,

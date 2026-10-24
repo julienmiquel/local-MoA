@@ -97,6 +97,40 @@ STOP_KW = {"the", "and", "for", "with", "that", "this", "what", "your", "from", 
            "write", "explain", "please", "give", "make", "list", "describe", "python", "code", "function", "data",
            "une", "des", "les", "pour", "dans", "avec", "est", "que", "qui", "sur", "pas", "plus"}
 
+# ---- R8 : contexte « construction de prompt » et n-grammes candidats ----
+# Fonction / variable / argument dont le nom évoque un prompt, une instruction, un gabarit ou une spécification :
+# ses littéraux atteignent un modèle (prompt système, gabarit de synthèse, spécification d'outil…).
+PROMPT_CTX_RE = re.compile(r"(prompt|instruction|synth|template|guidance|spec|system|message|persona|rubric)", re.I)
+NGRAM_STOP = STOP_KW | {"a", "an", "of", "to", "in", "on", "at", "by", "as", "or", "is", "are", "be", "it", "its",
+                        "if", "not", "no", "any", "all", "each", "every", "into", "than", "then", "when", "where",
+                        "who", "how", "why", "can", "could", "should", "would", "must", "may", "only", "use", "using",
+                        "used", "also", "more", "most", "such", "other", "some", "same", "own", "very",
+                        "consensus", "contributions", "engineer", "isolation", "software", "assistant", "analyst"}
+LOCAL_PKG = "local_llm_adk"
+REGISTRY_KEY_RE = re.compile(r"registry(_path)?$", re.I)
+_MIDSENT_CAP_RE = re.compile(r"(?<=[a-z0-9,;)] )([A-Z][a-zA-Z]+(?:[ '-][A-Z][a-zA-Z]+){0,2})")
+R8_BACKGROUND_RUNS = (
+    "n7_monogemma4_e2_devall",
+    "n7_monoexaone8b_e2_devall",
+    "n7_mononemo12b_e2_devall",
+    "n7_monogranite8b_e2_devall",
+    "n1_mono27b_e2_devall",
+)
+
+
+def base_item_id(iid: str) -> str:
+    """Item source d'un jumeau perturbé (`p2alpaca:12` → `alpaca:12`) : un énoncé et ses jumeaux comptent pour un."""
+    return re.sub(r"^p[234]?(?=alpaca:)", "", iid)
+
+
+def _ngram_candidate(gram: Tuple[str, ...]) -> bool:
+    if len(gram) == 1:
+        tok = gram[0]
+        return len(tok) >= 5 and tok.isalpha() and tok not in NGRAM_STOP
+    if gram[0] in NGRAM_STOP or gram[-1] in NGRAM_STOP:
+        return False
+    return any(len(t) >= 4 and t.isalpha() and t not in NGRAM_STOP for t in gram)
+
 
 # --------------------------------------------------------------------------------------
 # Normalisation
@@ -243,6 +277,69 @@ class CorpusIndex:
         rx = kw_regex(kw)
         return [i for i, t in self.inputs_norm.items() if rx.search(t)]
 
+    # ---- règle R8 : n-grammes ENTITÉS / termes rares des énoncés, comptés par item SOURCE ----
+    def _build_entity_index(self) -> None:
+        """Index single-pass des n-grammes (1-3 mots) d'énoncés → items source et des références Alpaca."""
+        if getattr(self, "_prompt_ngrams", None) is not None:
+            return
+        prompt_ngrams: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
+        cap_entities: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
+        ref_ngrams: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
+        for iid, it in self.items.items():
+            base = base_item_id(iid)
+            toks = re.findall(r"[a-z0-9]+", self.inputs_norm.get(iid, ""))
+            for n in (1, 2, 3):
+                for i in range(len(toks) - n + 1):
+                    prompt_ngrams[tuple(toks[i:i + n])].add(base)
+            for m in _MIDSENT_CAP_RE.finditer(it.inputs or ""):
+                g = tuple(re.findall(r"[a-z0-9]+", norm(m.group(1))))
+                if g and _ngram_candidate(g):
+                    cap_entities[g].add(base)
+            if iid.startswith("alpaca:"):
+                for r in it.references:
+                    if not r:
+                        continue
+                    rtoks = re.findall(r"[a-z0-9]+", norm(r))
+                    for n in (1, 2, 3):
+                        for i in range(len(rtoks) - n + 1):
+                            ref_ngrams[tuple(rtoks[i:i + n])].add(base)
+        self._prompt_ngrams = prompt_ngrams
+        self._cap_entities = cap_entities
+        self._ref_ngrams = ref_ngrams
+
+    def benchmark_entity_terms(self, text: str, max_df: int = 2) -> Dict[str, Set[str]]:
+        """Termes / entités (1-3 mots) de `text` propres à 1..max_df items SOURCE du benchmark :
+        soit entité capitalisée en milieu de phrase dans l'énoncé (≤ 4 items source, ≤ 1 autre référence),
+        soit n-gramme rare (≤ max_df items source) absent de toute référence d'un autre item."""
+        self._build_entity_index()
+        toks = re.findall(r"[a-z0-9]+", norm(text))
+        spans: List[Tuple[int, int, str, Set[str]]] = []
+        entity_cap_df = max(max_df, 4)
+        for n in (3, 2, 1):
+            for i in range(len(toks) - n + 1):
+                gram = tuple(toks[i:i + n])
+                if not _ngram_candidate(gram):
+                    continue
+                if any(k[0] <= i and i + n <= k[1] for k in spans):
+                    continue
+                cap_items = self._cap_entities.get(gram)
+                p_items = self._prompt_ngrams.get(gram)
+                if not p_items:
+                    continue
+                other_refs = self._ref_ngrams.get(gram, set()) - p_items
+                is_cap_ent = bool(cap_items and len(p_items) <= entity_cap_df and len(other_refs) <= 3)
+                if not is_cap_ent:
+                    continue
+                spans.append((i, i + n, " ".join(gram), set(p_items)))
+        out: Dict[str, Set[str]] = {}
+        for _, _, phrase, items in spans:
+            out.setdefault(phrase, set()).update(items)
+        return out
+
+    # compatibilité : ancien nom
+    def rare_prompt_terms(self, text: str, max_df: int = 2) -> Dict[str, Set[str]]:
+        return self.benchmark_entity_terms(text, max_df=max_df)
+
 
 # --------------------------------------------------------------------------------------
 # Constats
@@ -325,14 +422,25 @@ def classify(path: Path) -> str:
 def scan_file(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Finding]:
     try:
         src = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        return [Finding("PARSE", "INFO", str(path), 0, 0, [], f"non analysable: {e}", "")]
+    rel = str(path.relative_to(REPO_ROOT)) if path.is_absolute() and REPO_ROOT in path.parents else str(path)
+    return scan_source(src, rel, classify(path), idx, max_df=max_df)
+
+
+def scan_source(src: str, rel: str, zone: str, idx: CorpusIndex, max_df: int = 2,
+                all_prompt_scope: bool = False, unit_label: str = "") -> List[Finding]:
+    """Analyse AST d'un source Python (fichier ou code d'outil stocké dans un registre JSON).
+
+    `all_prompt_scope=True` : tous les littéraux sont du « contenu de prompt » pour R8 (code d'outil de registre).
+    """
+    try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             tree = ast.parse(src)
-    except (SyntaxError, UnicodeDecodeError) as e:
-        return [Finding("PARSE", "INFO", str(path), 0, 0, [], f"non analysable: {e}", "")]
+    except SyntaxError as e:
+        return [Finding("PARSE", "INFO", rel, 0, 0, [], f"non analysable: {e}", "")]
     lines = src.splitlines()
-    zone = classify(path)
-    rel = str(path.relative_to(REPO_ROOT)) if path.is_absolute() and REPO_ROOT in path.parents else str(path)
     findings: List[Finding] = []
     seen: Set[Tuple[str, int]] = set()
 
@@ -579,7 +687,292 @@ def scan_file(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Finding]:
                     sev = "HIGH" if (is_answer or burned) else "LOW"
                     add("R7_POST_HOC_PATCH", sev, node, burned,
                         f"sortie retouchée si '{left.value[:40]}' absent (bourrage de mots-clés / réponse attendue ?)")
+
+    # ---------------- R8 : n-grammes rares d'énoncés du benchmark dans le code qui construit des prompts ----------------
+    if zone in ("SUT", "OTHER"):
+        findings.extend(r8_scan_tree(tree, lines, rel, idx, docstring_ids, all_prompt_scope, unit_label))
     return findings
+
+
+# --------------------------------------------------------------------------------------
+# R8 (n-grammes rares d'énoncés dans les prompts), registres d'outils ToolForge, fermeture des imports locaux
+# --------------------------------------------------------------------------------------
+def r8_severity(terms: Dict[str, Set[str]]) -> Optional[str]:
+    """LOW : 1 mot rare ; MEDIUM : expression rare (≥ 2 mots) ou 2 termes ; HIGH : ≥ 3 termes rares distincts,
+    ou ≥ 2 termes propres au même item (grappe réglée sur un item)."""
+    if not terms:
+        return None
+    per_item: Dict[str, int] = defaultdict(int)
+    for its in terms.values():
+        for iid in set(its):
+            per_item[iid] += 1
+    if len(terms) >= 3 or (len(terms) >= 2 and any(c >= 2 for c in per_item.values())):
+        return "HIGH"
+    if len(terms) >= 2 or any(" " in t for t in terms):
+        return "MEDIUM"
+    return "LOW"
+
+
+def _str_nodes(root: ast.AST, docstring_ids: Set[int]) -> List[ast.AST]:
+    """Littéraux chaîne (Constant / JoinedStr) sous `root`, sans docstrings ni fragments internes de f-strings."""
+    inner: Set[int] = set()
+    for n in ast.walk(root):
+        if isinstance(n, ast.JoinedStr):
+            for v in n.values:
+                inner.add(id(v))
+    out = []
+    for n in ast.walk(root):
+        if id(n) in docstring_ids or id(n) in inner:
+            continue
+        if isinstance(n, ast.JoinedStr) or (isinstance(n, ast.Constant) and isinstance(n.value, str)):
+            out.append(n)
+    return out
+
+
+def _target_name(t: ast.AST) -> str:
+    if isinstance(t, ast.Name):
+        return t.id
+    if isinstance(t, ast.Attribute):
+        return t.attr
+    return ""
+
+
+def prompt_units(tree: ast.AST, docstring_ids: Set[int], all_scope: bool = False,
+                 unit_label: str = "") -> List[Tuple[str, List[ast.AST]]]:
+    """Unités « construction de prompt » : fonctions dont le nom évoque un prompt/gabarit/spécification,
+    affectations et arguments nommés de même, ou tout le source (`all_scope`, code d'outil de registre)."""
+    if all_scope:
+        return [(unit_label or "source", _str_nodes(tree, docstring_ids))]
+    units: List[Tuple[str, List[ast.AST]]] = []
+    claimed: Set[int] = set()
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and PROMPT_CTX_RE.search(fn.name):
+            nodes = [n for n in _str_nodes(fn, docstring_ids) if id(n) not in claimed]
+            if nodes:
+                units.append((f"fonction {fn.name}()", nodes))
+                claimed.update(id(n) for n in nodes)
+    for node in ast.walk(tree):
+        names: List[str] = []
+        value: Optional[ast.AST] = None
+        if isinstance(node, ast.Assign):
+            names, value = [_target_name(t) for t in node.targets], node.value
+        elif isinstance(node, ast.AnnAssign):
+            names, value = [_target_name(node.target)], node.value
+        elif isinstance(node, ast.keyword) and node.arg:
+            names, value = [node.arg], node.value
+        if value is None or not any(nm and PROMPT_CTX_RE.search(nm) for nm in names):
+            continue
+        nodes = [n for n in _str_nodes(value, docstring_ids) if id(n) not in claimed]
+        if nodes:
+            units.append((next(nm for nm in names if nm), nodes))
+            claimed.update(id(n) for n in nodes)
+    return units
+
+
+def r8_scan_tree(tree: ast.AST, lines: List[str], rel: str, idx: "CorpusIndex", docstring_ids: Set[int],
+                 all_scope: bool = False, unit_label: str = "", max_df: int = 2) -> List[Finding]:
+    """R8 BENCH_NGRAM_IN_PROMPT : un prompt/gabarit/spécification (ou le code d'un outil de registre) contient des
+    n-grammes rares d'énoncés du benchmark (présents dans ≤ max_df items source, génériques nulle part)."""
+    out: List[Finding] = []
+    for label, nodes in prompt_units(tree, docstring_ids, all_scope, unit_label):
+        terms: Dict[str, Set[str]] = {}
+        first: Optional[ast.AST] = None
+        for n in nodes:
+            text = _joined_text(n) or ""
+            if len(text) < 5:
+                continue
+            found = idx.rare_prompt_terms(text, max_df=max_df)
+            if found and first is None:
+                first = n
+            for t, its in found.items():
+                terms.setdefault(t, set()).update(its)
+        sev = r8_severity(terms)
+        if not sev or first is None:
+            continue
+        ln = getattr(first, "lineno", 0)
+        end = getattr(first, "end_lineno", ln) or ln
+        items = sorted({i for its in terms.values() for i in its})
+        shown = sorted(terms)[:6]
+        out.append(Finding("R8_BENCH_NGRAM_IN_PROMPT", sev, rel, ln, end, items[:6],
+                           f"{label} : {len(terms)} n-gramme(s) rare(s) d'énoncés du benchmark {shown} "
+                           f"(≤ {max_df} item(s) source chacun, absents des réponses de référence) — "
+                           f"indice dicté par des items évalués ?",
+                           _snippet(lines, ln), _suppression(lines, ln, end)))
+    return out
+
+
+def _text_rule_hits(text: str, idx: "CorpusIndex") -> List[Tuple[str, str, List[str], str]]:
+    """R1 / R1b / R2 / R3 sur un texte libre (champ de registre) : [(règle, sévérité, items, message)]."""
+    hits: List[Tuple[str, str, List[str], str]] = []
+    nt = norm(text)
+    ans = [(iid, lab, kind) for rx, iid, lab, kind in idx.answer_patterns if rx.search(nt)]
+    ans = [h for h in ans if h[0] not in idx.inputs_norm or not kw_regex(h[1]).search(idx.inputs_norm[h[0]])]
+    vals = [h for h in ans if h[2] == "value"]
+    kws = [h for h in ans if h[2] == "keyword"]
+    if vals:
+        hits.append(("R1_ANSWER_VALUE", "CRITICAL", [h[0] for h in vals],
+                     f"valeur attendue {sorted({h[1] for h in vals})[:4]} présente dans le registre (SUT)"))
+    elif kws:
+        hits.append(("R1b_EXPECTED_KEYWORD", "MEDIUM", [h[0] for h in kws],
+                     f"mot-clé attendu par le scoreur {sorted({h[1] for h in kws})[:4]} dans le registre"))
+    sh = shingles(text)
+    if sh:
+        ref_hits: Dict[str, int] = defaultdict(int)
+        pr_hits: Dict[str, int] = defaultdict(int)
+        for s in sh:
+            for iid in idx.ref_sh.get(s, ()):
+                ref_hits[iid] += 1
+            for iid in idx.prompt_sh.get(s, ()):
+                pr_hits[iid] += 1
+        ref_best = [i for i, c in ref_hits.items() if c >= 3 or c >= 0.5 * len(sh)]
+        if ref_best:
+            hits.append(("R2_REFERENCE_COPY", "CRITICAL", ref_best, "recopie ≥3 fragments de 8 mots d'une réponse de référence (registre)"))
+        pr_best = [i for i, c in pr_hits.items() if c >= 3 or c >= 0.6 * len(sh)]
+        if pr_best:
+            hits.append(("R3_PROMPT_COPY", "HIGH", pr_best, "recopie un prompt du benchmark (registre)"))
+    return hits
+
+
+def is_registry_payload(data: object) -> bool:
+    """Registre d'outils ToolForge : {"tools": [{"python_code": ...}, ...]} (ou métadonnées de registre)."""
+    if not isinstance(data, dict) or not isinstance(data.get("tools"), list):
+        return False
+    tools = data["tools"]
+    return any(isinstance(t, dict) and "python_code" in t for t in tools) or bool(
+        data.get("registry_kind") or data.get("registry_version"))
+
+
+def scan_registry_file(path: Path, idx: "CorpusIndex", max_df: int = 2) -> List[Finding]:
+    """Registre d'outils (SUT) : code de chaque outil (règles AST + R8 sur tous ses littéraux) et champs texte
+    (nom, description, prompts éventuels : R1/R1b/R2/R3 + R8). Les outils en quarantaine sont signalés comme tels."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, OSError) as e:
+        return [Finding("PARSE", "INFO", str(path), 0, 0, [], f"registre non analysable: {e}", "")]
+    rel = str(path.relative_to(REPO_ROOT)) if path.is_absolute() and REPO_ROOT in path.parents else str(path)
+    out: List[Finding] = []
+    for i, tool in enumerate(data.get("tools") or []):
+        if not isinstance(tool, dict):
+            continue
+        tid = str(tool.get("tool_id") or f"#{i}")
+        q_note = " [outil en QUARANTAINE : ignoré par la recherche]" if (tool.get("quarantined") or tool.get("quarantine_reason")) else ""
+        label = f"{rel}#tools[{i}]"
+        code = tool.get("python_code")
+        sub: List[Finding] = []
+        if isinstance(code, str) and code.strip():
+            sub.extend(scan_source(code, f"{label}.python_code", "SUT", idx, max_df=max_df,
+                                   all_prompt_scope=True, unit_label=f"outil {tid}"))
+        for key in ("name", "description", "capability_tags", "prompt", "synthesis_prompt", "system_prompt",
+                    "instruction", "spec"):
+            val = tool.get(key)
+            texts = [v for v in (val if isinstance(val, list) else [val]) if isinstance(v, str) and len(v) >= 5]
+            for txt in texts:
+                for rule, sev, its, msg in _text_rule_hits(txt, idx):
+                    sub.append(Finding(rule, sev, f"{label}.{key}", 0, 0, sorted(set(its))[:6], msg, txt[:160]))
+                terms = idx.rare_prompt_terms(txt, max_df=max_df)
+                sev = r8_severity(terms)
+                if sev:
+                    items = sorted({x for v in terms.values() for x in v})
+                    sub.append(Finding("R8_BENCH_NGRAM_IN_PROMPT", sev, f"{label}.{key}", 0, 0, items[:6],
+                                       f"outil {tid} : n-grammes rares d'énoncés du benchmark {sorted(terms)[:6]}",
+                                       txt[:160]))
+        for f in sub:
+            f.message += q_note
+        out.extend(sub)
+    return out
+
+
+def config_registry_paths(cfg_path: Path) -> List[Path]:
+    """Registres d'outils référencés par une config (`tool_registry_path`, `*_registry_path`, `*registry`)."""
+    try:
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    out: List[Path] = []
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if isinstance(v, str) and REGISTRY_KEY_RE.search(k) and v.endswith(".json"):
+                    p = Path(v) if Path(v).is_absolute() else REPO_ROOT / v
+                    out.append(p.resolve())
+                else:
+                    walk(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                walk(v)
+
+    walk(data)
+    return out
+
+
+def _tree_root(path: Path) -> Optional[Path]:
+    """Racine de l'arborescence contenant le paquet local (`.../<racine>/local_llm_adk/...`)."""
+    parts = path.parts
+    if LOCAL_PKG in parts:
+        k = len(parts) - 1 - parts[::-1].index(LOCAL_PKG)
+        return Path(*parts[:k]) if k > 0 else None
+    return None
+
+
+def _module_file(mod: str, roots: List[Path]) -> Optional[Path]:
+    rel = Path(*mod.split("."))
+    for root in roots:
+        cand = root / rel
+        if cand.with_suffix(".py").is_file():
+            return cand.with_suffix(".py").resolve()
+        if (cand / "__init__.py").is_file():
+            return (cand / "__init__.py").resolve()
+    return None
+
+
+def local_import_closure(files: Iterable[Path], include_package_inits: bool = False) -> List[Path]:
+    """Fermeture transitive STATIQUE (AST) des imports locaux `local_llm_adk.*` (y compris imports paresseux dans
+    les fonctions et imports relatifs). Les modules sont résolus d'abord dans l'arborescence du fichier importateur
+    (ex. instantané `git show` extrait ailleurs), puis dans le dépôt. Les `__init__.py` des paquets parents ne sont
+    pas suivis (importés implicitement par Python ; `local_llm_adk/architectures/__init__.py` importe le registre et
+    donc toutes les architectures), sauf `include_package_inits=True`."""
+    seen: List[Path] = []
+    seen_set: Set[Path] = set()
+    queue: List[Path] = [Path(f).resolve() for f in files]
+    while queue:
+        f = queue.pop(0)
+        if f in seen_set or not f.is_file() or f.suffix != ".py":
+            continue
+        seen_set.add(f)
+        seen.append(f)
+        root = _tree_root(f)
+        roots = ([root] if root else []) + [REPO_ROOT]
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                tree = ast.parse(f.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError, OSError):
+            continue
+        cur_mod = ""
+        if root:
+            rel_parts = list(f.relative_to(root).with_suffix("").parts)
+            cur_mod = ".".join(rel_parts[:-1] if rel_parts and rel_parts[-1] == "__init__" else rel_parts)
+        for node in ast.walk(tree):
+            targets: List[str] = []
+            if isinstance(node, ast.Import):
+                targets = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module or ""
+                if node.level and cur_mod:
+                    pkg = cur_mod.split(".")
+                    if f.name != "__init__.py":
+                        pkg = pkg[:-1]
+                    pkg = pkg[: len(pkg) - (node.level - 1)] if node.level > 1 else pkg
+                    base = ".".join(pkg + ([node.module] if node.module else []))
+                targets = [f"{base}.{a.name}" for a in node.names if a.name != "*"] + [base]
+            for t in targets:
+                if not (t == LOCAL_PKG or t.startswith(LOCAL_PKG + ".")):
+                    continue
+                p = _module_file(t, roots)
+                if p and (p.name != "__init__.py" or include_package_inits):
+                    queue.append(p)
+    return seen
 
 
 # --------------------------------------------------------------------------------------
@@ -697,7 +1090,15 @@ def scan_json_file(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Findin
             for i, v in enumerate(obj):
                 walk(v, f"{jpath}[{i}]", key, pos)
         elif isinstance(obj, str) and len(obj) >= 6:
-            check_text(obj, jpath, _json_line_of(src, obj, pos))
+            line = _json_line_of(src, obj, pos)
+            check_text(obj, jpath, line)
+            if PROMPT_CTX_RE.search(key or ""):
+                terms = idx.rare_prompt_terms(obj)
+                sev = r8_severity(terms)
+                if sev:
+                    items = sorted({x for v in terms.values() for x in v})
+                    add("R8_BENCH_NGRAM_IN_PROMPT", sev, jpath, line, items,
+                        f"{len(terms)} n-gramme(s) rare(s) d'énoncés du benchmark {sorted(terms)[:6]} dans un prompt de config")
 
     walk(data, "", "", 0)
     return findings
@@ -776,13 +1177,42 @@ def arch_config_file(tag: str) -> Optional[Path]:
     return None
 
 
-def run_scan(paths: List[str], max_df: int = 2) -> List[Finding]:
+def _is_registry_file(path: Path) -> bool:
+    try:
+        return is_registry_payload(json.loads(path.read_text(encoding="utf-8")))
+    except Exception:
+        return False
+
+
+def run_scan(paths: List[str], max_df: int = 2, registries: Optional[List[str]] = None) -> List[Finding]:
     idx = CorpusIndex(load_corpus(), load_fingerprints())
     out: List[Finding] = []
+    done: Set[Path] = set()
     for f in iter_py(paths):
+        if f in done:
+            continue
+        done.add(f)
         out.extend(scan_file(f, idx, max_df=max_df))
+    reg_files: List[Path] = []
+    for r in registries or []:
+        rp = Path(r) if Path(r).is_absolute() else REPO_ROOT / r
+        if rp.is_file():
+            reg_files.append(rp.resolve())
+        else:
+            out.append(Finding("PARSE", "INFO", str(r), 0, 0, [], "registre référencé introuvable", ""))
     for f in iter_json(paths):
+        if f in done:
+            continue
+        if _is_registry_file(f):
+            reg_files.append(f)
+            continue
+        done.add(f)
         out.extend(scan_json_file(f, idx, max_df=max_df))
+    for rf in reg_files:
+        if rf in done:
+            continue
+        done.add(rf)
+        out.extend(scan_registry_file(rf, idx, max_df=max_df))
     out.sort(key=lambda x: (-SEV_RANK[x.severity], x.file, x.line))
     return out
 
@@ -791,7 +1221,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paths", nargs="*", default=None, help="fichiers/dossiers (défaut: local_llm_adk)")
     ap.add_argument("--arch", action="append", default=[],
-                    help="scanner le module d'une architecture (tag registry) ET son fichier de config JSON")
+                    help="scanner le module d'une architecture (tag registry), ses imports locaux transitifs, "
+                         "son fichier de config JSON et les registres d'outils référencés par la config")
+    ap.add_argument("--registry", action="append", default=[],
+                    help="registre d'outils ToolForge (JSON) à scanner (code des outils + champs texte)")
+    ap.add_argument("--with-imports", action="store_true",
+                    help="ajouter la fermeture des imports locaux (local_llm_adk.*) des .py passés dans --paths")
     ap.add_argument("--min-severity", default="LOW", choices=SEVERITIES)
     ap.add_argument("--fail-on", default="CRITICAL", choices=SEVERITIES + ["NEVER"])
     ap.add_argument("--max-df", type=int, default=2, help="un mot-clé est 'spécifique' s'il apparaît dans <= N items")
@@ -801,20 +1236,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     a = ap.parse_args(argv)
 
     paths = list(a.paths or [])
+    registries: List[str] = list(a.registry or [])
+    if a.with_imports and paths:
+        py_files = [Path(p) if Path(p).is_absolute() else REPO_ROOT / p for p in paths if str(p).endswith(".py")]
+        paths.extend(str(p) for p in local_import_closure(py_files) if str(p) not in paths)
     for tag in a.arch:
         f = arch_module_file(tag)
         if f:
-            paths.append(str(f))
+            for mod_file in local_import_closure([f]):
+                if str(mod_file) not in paths:
+                    paths.append(str(mod_file))
         else:
             print(f"[leak_scan] --arch {tag}: module introuvable", file=sys.stderr)
             return 1
         cfg = arch_config_file(tag)
         if cfg:
             paths.append(str(cfg))
-    if not paths:
+            registries.extend(str(p) for p in config_registry_paths(cfg))
+    if not paths and not registries:
         paths = DEFAULT_PATHS
 
-    findings = [f for f in run_scan(paths, a.max_df) if SEV_RANK[f.severity] >= SEV_RANK[a.min_severity]]
+    findings = [f for f in run_scan(paths, a.max_df, registries=registries)
+                if SEV_RANK[f.severity] >= SEV_RANK[a.min_severity]]
     active = [f for f in findings if not f.suppressed]
     shown = findings if a.show_suppressed else active
 

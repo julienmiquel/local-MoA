@@ -219,6 +219,13 @@ PERTURBED_V3_FILE = REPO_ROOT / "data" / "perturbed" / "alpaca_perturbed_v3_hold
 PERTURBED_PREFIX = "p"
 PERTURBED_V2_PREFIX = "p2"
 PERTURBED_V3_PREFIX = "p3"
+# Holdout SCELLÉ v4 (revue critique du 2026-10-24 §5.2) : variantes dans un fichier non suivi (data/perturbed/), dont
+# l'empreinte sha256 et la liste des bases sont scellées dans output/research/holdout_v4_seal.json (suivi par git,
+# clés `sha256` et `base_ids`). Le chargeur refuse tout accès si le sceau manque ou ne correspond plus au fichier.
+PERTURBED_V4_FILE = REPO_ROOT / "data" / "perturbed" / "alpaca_perturbed_v4_holdout.json"
+HOLDOUT_V4_SEAL_FILE = REPO_ROOT / "output" / "research" / "holdout_v4_seal.json"
+PERTURBED_V4_PREFIX = "p4"
+HOLDOUT_V4_SEED_OFFSET = 4047
 _load_suite_original = load_suite
 
 SWEBENCH_SUITES = (
@@ -254,6 +261,27 @@ HOLDOUT_V3_SLICE_SUITES: Dict[str, str] = {
     "pholdout_v3_general": "work/slices/holdout_v3_general.ids",
 }
 HOLDOUT_V3_MAIN_SUITES = ("pholdout_v3", "pholdout_v3_60", "pholdout_v3_all")
+HOLDOUT_V4_MAIN_SUITES = ("pholdout_v4_60", "pholdout_v4_all")
+SEALED_HOLDOUT_SUITES = frozenset(HOLDOUT_V4_MAIN_SUITES)
+
+# Holdouts CONTAMINÉS (revue critique du 2026-10-24 §3.2) : le 21/10, pholdout_v2_60 a été ouvert 16 fois et
+# pholdout_v3_60 3 fois par trois hypothèses, et H-20261021-02 a été conçue à partir d'échecs sur pholdout_v2_60.
+# Toute la famille v2/v3 (suites principales, tranches, listes pids2:/pids3:) ne sert plus qu'au diagnostic.
+REVIEW_2026_10_24 = "output/2026-10-24_1421_revue_critique_resultats_21_24_oct.md"
+CONTAMINATED_HOLDOUT_REASON = (
+    "réutilisé par plusieurs hypothèses (H-20261021-01/-02/-03) et utilisé pour la conception le 2026-10-21 "
+    f"— voir {REVIEW_2026_10_24} §3.2"
+)
+CONTAMINATED_HOLDOUT_SUITES: Dict[str, str] = {
+    name: CONTAMINATED_HOLDOUT_REASON
+    for name in (HOLDOUT_V2_MAIN_SUITES + tuple(HOLDOUT_V2_SLICE_SUITES)
+                 + HOLDOUT_V3_MAIN_SUITES + tuple(HOLDOUT_V3_SLICE_SUITES))
+}
+CONTAMINATED_HOLDOUT_PREFIXES = ("pids2:", "pids3:")
+# Suites de diagnostic contenant des items canoniques / Alpaca vus pendant le développement (compare_runs)
+CANONICAL_CONTAMINATED_SUITES = ("canonical8", "strat50", "strat100", "s408", "s808", "smoke5")
+CANONICAL_CONTAMINATION_REASON = ("contient des items canoniques sur lesquels le code du dépôt a été réglé "
+                                  "(diagnostic seulement, confirmer sur un holdout scellé)")
 
 
 def is_perturbed_suite(name: str) -> bool:
@@ -266,6 +294,7 @@ def is_perturbed_suite(name: str) -> bool:
         or name in HOLDOUT_V2_SLICE_SUITES
         or name in HOLDOUT_V3_MAIN_SUITES
         or name in HOLDOUT_V3_SLICE_SUITES
+        or name in HOLDOUT_V4_MAIN_SUITES
     ):
         return True
     return name.startswith(PERTURBED_PREFIX) and (name[1:] in HOLDOUT_SUITES or name[1:] == "holdout_fresh")
@@ -279,6 +308,7 @@ def is_holdout_suite(name: str) -> bool:
         or name in HOLDOUT_V2_SLICE_SUITES
         or name in HOLDOUT_V3_MAIN_SUITES
         or name in HOLDOUT_V3_SLICE_SUITES
+        or name in HOLDOUT_V4_MAIN_SUITES
         or name in SWEBENCH_HOLDOUT_SUITES
         or name.startswith(("pids2:", "pids3:"))
     ):
@@ -287,7 +317,69 @@ def is_holdout_suite(name: str) -> bool:
     return base.startswith("holdout") or base == "family_holdout" or ("holdout" in name and name.startswith(("pids:", "ids:")))
 
 
+def is_sealed_holdout(name: str) -> bool:
+    """Holdout scellé (v4) : sceau sha256 vérifié, confirmation unique par (hypothèse, suite, cible), arbre propre."""
+    return bool(name) and name in SEALED_HOLDOUT_SUITES
+
+
+def contamination_status(suite: str) -> Dict[str, Any]:
+    """État de contamination d'une suite.
+
+    Renvoie {'suite', 'contaminated', 'category' ('holdout_reused' | 'canonical' | None), 'reason', 'holdout', 'sealed'}.
+    """
+    s = suite or ""
+    out: Dict[str, Any] = {"suite": s, "contaminated": False, "category": None, "reason": None,
+                           "holdout": is_holdout_suite(s), "sealed": is_sealed_holdout(s)}
+    if s in CONTAMINATED_HOLDOUT_SUITES or s.startswith(CONTAMINATED_HOLDOUT_PREFIXES):
+        out.update(contaminated=True, category="holdout_reused", reason=CONTAMINATED_HOLDOUT_REASON)
+    elif s in CANONICAL_CONTAMINATED_SUITES:
+        out.update(contaminated=True, category="canonical", reason=CANONICAL_CONTAMINATION_REASON)
+    return out
+
+
+def _rel_repo(path: Path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def load_holdout_v4_sealed() -> Tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
+    """(sceau, variantes) du holdout scellé v4 ; refus explicite si un fichier manque ou si l'empreinte diffère.
+
+    Le fichier de variantes est lu UNE fois : l'empreinte est vérifiée sur les octets mêmes qui sont décodés.
+    """
+    import hashlib
+    hint = ".agents/skills/moa-scientific-rigor/scripts/build_holdout_v4.py --seal"
+    seal_f, data_f = Path(HOLDOUT_V4_SEAL_FILE), Path(PERTURBED_V4_FILE)
+    if not seal_f.exists():
+        raise ValueError(f"Holdout scellé v4 : sceau absent ({_rel_repo(seal_f)}). Le coordinateur doit générer les "
+                         f"variantes puis le sceau ({hint}) avant tout accès à pholdout_v4_*.")
+    if not data_f.exists():
+        raise ValueError(f"Holdout scellé v4 : fichier de variantes absent ({_rel_repo(data_f)}) alors que le sceau "
+                         f"existe — restaurer le fichier scellé (empreinte dans {_rel_repo(seal_f)}) ; ne pas le régénérer.")
+    try:
+        seal = json.loads(seal_f.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise ValueError(f"Holdout scellé v4 : sceau illisible ({_rel_repo(seal_f)} : {e})") from e
+    raw = data_f.read_bytes()
+    got, want = hashlib.sha256(raw).hexdigest(), str(seal.get("sha256") or "")
+    if got != want:
+        raise ValueError(f"Holdout scellé v4 : empreinte de {_rel_repo(data_f)} = {got[:16]}… ≠ sceau "
+                         f"{want[:16] or '∅'}… → fichier modifié après scellement : accès refusé.")
+    base_ids = seal.get("base_ids")
+    if not isinstance(base_ids, list) or not base_ids or not all(isinstance(b, str) for b in base_ids):
+        raise ValueError(f"Holdout scellé v4 : clé `base_ids` absente ou invalide dans {_rel_repo(seal_f)}.")
+    items = json.loads(raw.decode("utf-8")).get("items") or {}
+    missing = [b for b in base_ids if b not in items]
+    if missing:
+        raise ValueError(f"Holdout scellé v4 : {len(missing)} base(s) du sceau sans variante (ex. {missing[:3]}).")
+    return seal, items
+
+
 def _perturbed_map(version: str = "v1") -> Dict[str, Dict[str, Any]]:
+    if version == "v4":
+        return load_holdout_v4_sealed()[1]
     if version == "v3":
         target_file = PERTURBED_V3_FILE
         script_hint = "work/build_holdout_v3.py"
@@ -304,7 +396,10 @@ def _perturbed_map(version: str = "v1") -> Dict[str, Dict[str, Any]]:
 
 def perturb_items(items: List[Dict[str, Any]], version: str = "v1") -> List[Dict[str, Any]]:
     pm = _perturbed_map(version=version)
-    if version == "v3":
+    if version == "v4":
+        prefix = PERTURBED_V4_PREFIX
+        cat_suffix = "PERTURBED_V4"
+    elif version == "v3":
         prefix = PERTURBED_V3_PREFIX
         cat_suffix = "PERTURBED_V3"
     elif version == "v2":
@@ -332,7 +427,24 @@ def perturb_items(items: List[Dict[str, Any]], version: str = "v1") -> List[Dict
     return out
 
 
+def _load_holdout_v4(name: str, seed: int) -> List[Dict[str, Any]]:
+    """pholdout_v4_all = toutes les bases du sceau ; pholdout_v4_60 = 60 stratifiées (graine seed + 4047)."""
+    seal, _ = load_holdout_v4_sealed()
+    by_id = {x["id"]: x for x in _alpaca_items()}
+    unknown = [b for b in seal["base_ids"] if b not in by_id]
+    if unknown:
+        raise ValueError(f"Holdout scellé v4 : {len(unknown)} base(s) inconnue(s) d'AlpacaEval (ex. {unknown[:3]}).")
+    base = [by_id[b] for b in dict.fromkeys(seal["base_ids"])]
+    if name == "pholdout_v4_60":
+        base = _stratified(base, 60, seed + HOLDOUT_V4_SEED_OFFSET)
+    else:
+        base = sorted(base, key=lambda x: x["index"])
+    return perturb_items(base, version="v4")
+
+
 def load_suite(name: str, seed: int = 42) -> List[Dict[str, Any]]:  # noqa: F811 — enveloppe la version d'origine
+    if name in HOLDOUT_V4_MAIN_SUITES:
+        return _load_holdout_v4(name, seed)
     if name.startswith("pids3:"):
         return perturb_items(_load_suite_original("ids:" + name[6:], seed), version="v3")
     if name in HOLDOUT_V3_SLICE_SUITES:
@@ -420,12 +532,21 @@ SUITES_HELP.update({
     "pholdout_v3_long_doc": "Tranche LONG_DOC du Holdout Scellé v3 (rapports 600-800 mots multi-sections, cible Span-Infilling P1)",
     "pholdout_v3_general": "Tranche FAST_GENERAL du Holdout Scellé v3 (questions rapides SLA ≤ 5s)",
 })
+SUITES_HELP.update({
+    "pholdout_v4_60": "Holdout SCELLÉ v4 rapide (60 bases stratifiées du sceau, graine seed+4047, juge -noref) : "
+                      "--hypothesis + --confirm-holdout, arbre propre, 1 run par (hypothèse, suite, cible)",
+    "pholdout_v4_all": "Holdout SCELLÉ v4 complet (toutes les bases de output/research/holdout_v4_seal.json, juge -noref)",
+})
+for _name in CONTAMINATED_HOLDOUT_SUITES:
+    if _name in SUITES_HELP and not SUITES_HELP[_name].startswith("⚠ CONTAMINÉ"):
+        SUITES_HELP[_name] = ("⚠ CONTAMINÉ (revue 2026-10-24, diagnostic seulement : --diagnostic-contaminated) — "
+                              + SUITES_HELP[_name])
 
 
 def partition_of(item_id: str) -> str:
     """'dev' ou 'holdout', déterministe (sha256 de l'id + sel figé), indépendant de l'ordre du fichier."""
     import hashlib
-    if item_id.startswith(("p2alpaca:", "p3alpaca:")):
+    if item_id.startswith(("p2alpaca:", "p3alpaca:", "p4alpaca:")):
         item_id = item_id[2:]
     elif item_id.startswith("palpaca:"):  # variante décontaminée : même partition que l'item d'origine
         item_id = item_id[1:]
@@ -691,19 +812,48 @@ def keyword_recall(text: str, keywords: List[str]) -> Optional[float]:
     return round(100.0 * hit / len(keywords), 2)
 
 
+DJ_BAND_DEFAULT = 15.0   # double jugement si |note − 70| ≤ bande (cas limites) ou refus
+DJ_CENTER = 70.0
+
+
+def _judge_cache_module():
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import judge_cache  # type: ignore  # même dossier que moa_lab
+    return judge_cache
+
+
 class Judge:
-    """kind ∈ {gemini, keywords, family_bench, swebench, none}. Signature = identifiant de comparabilité des scores."""
+    """kind ∈ {gemini, keywords, family_bench, swebench, none}. Signature = identifiant de comparabilité des scores.
+
+    Options du juge LLM (`gemini` seulement ; sans effet sur les juges déterministes) :
+      * cache=True : mémoïsation (signature, id, énoncé, texte de la réponse) → même note (revue 2026-10-24 §3.6),
+        cache append-only output/judge_cache/<signature>.jsonl (judge_cache.py) ; un jugement servi par le cache porte
+        memoized=True. Les échecs du juge ne sont jamais mis en cache.
+      * double_judge=True : 2e jugement indépendant des refus et des cas limites (|note − 70| ≤ dj_band) → moyenne,
+        scores=[s1, s2], double_judged=True. Signature suffixée « __dj » (« __dj<bande> » si bande ≠ 15) : compare_runs
+        refuse de mélanger avec des jugements simples. La 1re note peut venir du cache de la signature de base.
+    """
 
     def __init__(self, kind: str = "gemini", model: str = "gemini-3.8-flash", temperature: float = 0.0,
-                 no_reference: bool = False) -> None:
+                 no_reference: bool = False, cache: bool = False, double_judge: bool = False,
+                 dj_band: float = DJ_BAND_DEFAULT, cache_dir: Optional[Path] = None) -> None:
         self.kind = kind
         self.model = model
         self.temperature = temperature
         self.no_reference = no_reference  # juge sans référence (suites décontaminées / témoin apparié)
+        self.cache_enabled = bool(cache) and kind == "gemini"
+        self.double_judge = bool(double_judge) and kind == "gemini"
+        self.dj_band = float(dj_band)
+        self.cache_dir = cache_dir
+        self._caches: Dict[str, Any] = {}
+        self._cache_lock = threading.Lock()
         self._g = None
 
     @property
-    def signature(self) -> str:
+    def base_signature(self) -> str:
+        """Signature sans le suffixe de double jugement (clé du cache des jugements simples)."""
         if self.kind == "family_bench":
             return "family_bench_v1"
         if self.kind == "swebench":
@@ -713,11 +863,89 @@ class Judge:
             return f"gemini__{self.model}__t{self.temperature:g}__{JUDGE_PROMPT_VERSION}{suffix}"
         return self.kind
 
+    @property
+    def signature(self) -> str:
+        sig = self.base_signature
+        if self.double_judge:
+            sig += "__dj" if abs(self.dj_band - DJ_BAND_DEFAULT) < 1e-9 else f"__dj{self.dj_band:g}"
+        return sig
+
     def _gemini(self):
         if self._g is None:
             from local_llm_adk.evaluators.gemini_judge import GeminiJudge
             self._g = GeminiJudge(model_name=self.model, temperature=self.temperature)
         return self._g
+
+    def _cache_for(self, signature: str):
+        with self._cache_lock:
+            c = self._caches.get(signature)
+            if c is None:
+                c = _judge_cache_module().JudgeCache(signature, root=self.cache_dir)
+                self._caches[signature] = c
+            return c
+
+    def _raw_llm(self, item: Dict[str, Any], response: str, reference: Optional[str], label: str) -> Dict[str, Any]:
+        """Un appel au juge LLM (jamais mis en cache ici)."""
+        try:
+            res = self._gemini().evaluate(item["instruction"], response, reference, reference_label=label)
+        except TypeError:  # ancienne signature de GeminiJudge
+            res = self._gemini().evaluate(item["instruction"], response, reference)
+        crit = str(res.get("critique", ""))
+        fb = crit.startswith(JUDGE_FALLBACK_MARK) or bool(res.get("judge_fallback"))
+        return {"score": None if fb else float(res.get("score", 0.0)), "judge_fallback": fb,
+                "critique": crit[:600], "is_refusal": res.get("is_refusal"),
+                "language_match": res.get("language_match")}
+
+    def _memo(self, signature: str, item: Dict[str, Any], response: str, compute: Callable[[], Dict[str, Any]],
+              ) -> Dict[str, Any]:
+        """Sert la note mémoïsée de (signature, id, énoncé, réponse) ou calcule puis enregistre (premier écrit = foi)."""
+        if not self.cache_enabled:
+            return {**compute(), "memoized": False}
+        jc = _judge_cache_module()
+        cache = self._cache_for(signature)
+        key = jc.make_key(signature, item["id"], item.get("instruction"), response)
+        hit = cache.get(key)
+        if hit is not None:
+            return {**jc.public_fields(hit), "memoized": True, "memo_key": key, "memo_judged_at": hit.get("judged_at")}
+        res = compute()
+        if res.get("judge_fallback") or res.get("score") is None:
+            return {**res, "memoized": False}
+        stored = cache.put(key, {**jc.public_fields(res), "id": item["id"], "judged_at": now_iso(),
+                                 "response_sha256": jc.text_sha256(response),
+                                 "instruction_sha256": jc.text_sha256(item.get("instruction"))})
+        if stored.get("score") != res.get("score"):  # un autre écrivain a jugé le même texte avant nous
+            return {**jc.public_fields(stored), "memoized": True, "memo_key": key,
+                    "memo_judged_at": stored.get("judged_at")}
+        return {**res, "memoized": False, "memo_key": key}
+
+    def _llm_judgement(self, item: Dict[str, Any], response: str, reference: Optional[str], label: str) -> Dict[str, Any]:
+        def single() -> Dict[str, Any]:
+            return self._memo(self.base_signature, item, response,
+                              lambda: self._raw_llm(item, response, reference, label))
+
+        if not self.double_judge:
+            return single()
+
+        def double() -> Dict[str, Any]:
+            first = single()
+            if first.get("judge_fallback") or first.get("score") is None:
+                return {**first, "double_judged": False}
+            s1 = float(first["score"])
+            common = {k: v for k, v in first.items() if k not in ("memoized", "memo_key", "memo_judged_at")}
+            if not (bool(first.get("is_refusal")) or abs(s1 - DJ_CENTER) <= self.dj_band):
+                return {**common, "scores": [s1], "double_judged": False,
+                        "first_memoized": bool(first.get("memoized"))}
+            second = self._raw_llm(item, response, reference, label)  # 2e avis indépendant : jamais servi par le cache
+            if second.get("judge_fallback") or second.get("score") is None:
+                return {**common, "score": None, "judge_fallback": True, "scores": [s1], "double_judged": False,
+                        "first_memoized": bool(first.get("memoized")),
+                        "critique": f"double jugement : 2e appel en échec — {str(second.get('critique'))[:300]}"}
+            s2 = float(second["score"])
+            return {**common, "score": round((s1 + s2) / 2.0, 3), "scores": [s1, s2], "double_judged": True,
+                    "critique_2": str(second.get("critique", ""))[:300], "is_refusal_2": second.get("is_refusal"),
+                    "first_memoized": bool(first.get("memoized"))}
+
+        return self._memo(self.signature, item, response, double)
 
     def score(self, item: Dict[str, Any], response: str, arch_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         kws = discriminative_keywords(item)
@@ -774,15 +1002,7 @@ class Judge:
             reference = None   # tous les mots-clés sont dans l'énoncé : aucune information utile pour le juge
         if self.no_reference:
             reference = None
-        try:
-            res = self._gemini().evaluate(item["instruction"], response, reference, reference_label=label)
-        except TypeError:  # ancienne signature de GeminiJudge
-            res = self._gemini().evaluate(item["instruction"], response, reference)
-        crit = str(res.get("critique", ""))
-        fb = crit.startswith(JUDGE_FALLBACK_MARK) or bool(res.get("judge_fallback"))
-        return {**base, **swebench_payload, "score": None if fb else float(res.get("score", 0.0)), "judge_fallback": fb,
-                "critique": crit[:600], "is_refusal": res.get("is_refusal"),
-                "language_match": res.get("language_match")}
+        return {**base, **swebench_payload, **self._llm_judgement(item, response, reference, label)}
 
 
 # --------------------------------------------------------------------------------------

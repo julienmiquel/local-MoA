@@ -10,6 +10,8 @@ preflight.py — Vérifications AVANT toute expérience MoA locale (lecture seul
   * Mémoire unifiée libre (memory_pressure) et ADC gcloud (juge Gemini).
   * --arch TAG : liste les modèles déclarés dans la config de l'architecture et leur résolution réelle.
   * --ping MODEL : 1 génération de 8 tokens pour prouver que la chaîne répond vraiment.
+  * Provenance (provenance.py) : sha git, arbre sale (avertissement : `moa_bench.py run` le refusera sans --allow-dirty),
+    moteur LLAMA_SERVER_ENGINE, binaire + sha256 + version, env LLAMA_*/MOA_*, lignes de commande des llama-server actifs.
 
 Code retour 0 = OK, 1 = avertissements bloquants (serveur absent, substitution de modèle dans --arch).
 """
@@ -170,6 +172,23 @@ def main() -> int:
                 blocking |= bool(crit)
         except Exception as e:
             print(f"  {WARN} leak_scan indisponible : {e}")
+
+    print("── Provenance (code, moteur, environnement — provenance.py)")
+    try:
+        import provenance as P  # même dossier que ce script
+        prov = P.collect_provenance()
+        for line in P.summary_lines(prov, max_files=15):
+            print(f"  {line}")
+        if prov.get("git_dirty"):
+            print(f"  {WARN} Arbre de travail SALE : `moa_bench.py run` refusera de tourner sans --allow-dirty "
+                  "(diff sauvegardé dans le run) ; les holdouts scellés (pholdout_v4_*) exigent un arbre propre. "
+                  "Faire commiter le code avant les runs de référence.")
+        elif prov.get("git_dirty") is None:
+            print(f"  {WARN} État git inconnu ({prov.get('git_error')}) : provenance non vérifiable")
+        else:
+            print(f"  {OK} Arbre propre (hors chemins neutres : rapports, journaux du harnais, cache du juge)")
+    except Exception as e:  # la provenance ne bloque jamais preflight
+        print(f"  {WARN} provenance indisponible : {type(e).__name__}: {e}")
 
     print("── Contention (processus actifs)")
     try:
