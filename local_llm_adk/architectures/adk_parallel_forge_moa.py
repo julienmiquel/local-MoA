@@ -1415,21 +1415,20 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     )
                 )
                 record_intervention(
-                    stage="C2",
+                    component="C2",
                     prompt=prompt,
-                    before_text=draft_text,
-                    after_text=stitched,
-                    reason="token_ceiling_or_unclosed_fence",
-                    trace_tag=intervention_trace_tag(),
+                    pre_text=draft_text,
+                    post_text=stitched,
+                    extra={"reason": "token_ceiling_or_unclosed_fence"},
                 )
                 draft_text = stitched
                 intervention_stage = "C2_CONTINUATION"
 
         # 2. C3 : Détection universelle d'une lacune de capacité (ou arrêt anticipé U-Space) -> Wikipedia FunctionTool
-        gap = detect_capability_gap(prompt, draft_text)
+        gap_type = detect_capability_gap(draft_text)
         if (
             early_stop == "external_info_need"
-            or (gap.get("has_gap") and gap.get("gap_type") == "epistemic_capability_refusal")
+            or gap_type == "epistemic_capability_refusal"
         ) and not self.disable_c3:
             try:
                 from local_llm_adk.tools.wikipedia_tool import search_wikipedia_summary
@@ -1461,12 +1460,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 g_clean = clean_model_verbiage(g_text).strip()
                 if g_clean:
                     record_intervention(
-                        stage="C3",
+                        component="C3",
                         prompt=prompt,
-                        before_text=draft_text,
-                        after_text=g_clean,
-                        reason=early_stop or "epistemic_capability_refusal",
-                        trace_tag=intervention_trace_tag(),
+                        pre_text=draft_text,
+                        post_text=g_clean,
+                        extra={"reason": early_stop or "epistemic_capability_refusal"},
                     )
                     draft_text = g_clean
                     intervention_stage = "C3_GROUNDED"
@@ -1479,12 +1477,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 if heal_res.get("changed") and heal_res.get("all_fixed"):
                     healed = str(heal_res.get("text") or draft_text)
                     record_intervention(
-                        stage="AST",
+                        component="AST",
                         prompt=prompt,
-                        before_text=draft_text,
-                        after_text=healed,
-                        reason="deterministic_polyglot_heal",
-                        trace_tag=intervention_trace_tag(),
+                        pre_text=draft_text,
+                        post_text=healed,
+                        extra={"reason": "deterministic_polyglot_heal"},
                     )
                     draft_text = healed
                     intervention_stage = "AST_HEALED"
