@@ -459,11 +459,20 @@ class ADKParallelForgeMoA(BaseArchitecture):
         low_p = prompt.lower()
         no_three = any(
             neg in low_p
-            for neg in ("no three.js", "without three.js", "no webgl", "without webgl", "pure 2d")
+            for neg in (
+                "no three.js",
+                "without three.js",
+                "no webgl",
+                "without webgl",
+                "pure 2d",
+                "2.5d",
+                "top-down",
+                "2d/webgl hybrid",
+            )
         )
         needs_three = (not no_three) and any(
             k in low_p
-            for k in ("three.js", "webgl", "3d open-world", "3d open world")
+            for k in ("three.js", "3d open-world", "3d open world")
         )
 
         shared_contract = (
@@ -472,7 +481,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             + (
                 "- 3D WebGL (`THREE_CORE`): `THREE_CORE.scene`, `THREE_CORE.camera`, `THREE_CORE.renderer`, `THREE_CORE.sun`, `THREE_CORE.ambient`.\n"
                 if needs_three
-                else "- 2D/2.5D Canvas (`SpriteForge`): `SpriteForge.bake(name,w,h,fn)`, `SpriteForge.draw(c,name,x,y,w,h)`, `SpriteForge.drawExtruded25D(c,x,y,w,h,zH,camX,camY,roofCol,wallCol)`.\n"
+                else "- 2D/2.5D Canvas (`SpriteForge`): `SpriteForge.draw(c,name,x,y,w,h)` (procedurally draws `'brick'`,`'qblock'`,`'pipe'`,`'player'`,`'goomba'`,`'koopa'`,`'coin'`,`'car'`,`'cop'`,`'ped'`,`'block'` automatically — NEVER call `SpriteForge.bake`), `SpriteForge.drawExtruded25D(c,x,y,w,h,zH,camX,camY,roofCol,wallCol)`.\n"
             )
             + "- `CONFIG={WIDTH:960,HEIGHT:600,SUB_SIZE:180,TILE_SIZE:32,GRAVITY:0.55,FPS:60,THEMES:['CRT','DMG','NES'],PALETTES:[{bg,grid,border,text,colors:[7 hex]}],SHAPES:{I,O,T,S,Z,J,L},OFFSETS:[[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1]]}`\n"
             "- `STATE={mode:'PLAYING',score:0,highScore:0,level:1,lines:0,combo:0,b2b:0,cash:0,multiplier:1,wanted:0,health:100,armor:100,special:100,coins:0,lives:3,time:400,theme:0,paused:false,muted:false,protagonist:0,weapon:'FIST',district:'CENTRAL'}`\n"
@@ -489,52 +498,52 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "slot1_world_coder",
                 "slot1_out",
                 "MODULE 1 (`World`)",
-                400,
+                425,
                 (
                     "Start Line 1 with `const World = {`, Line 2 with `districts: [], buildings: [], vehicles: [], water: null, timeOfDay: 12,`, and Line 3 with `isSolid(x, z) { return this.buildings.some(b => Math.abs(x - b.x) < b.w && Math.abs(z - b.z) < b.d); },`.\n"
                     "Implement ONLY 3 compact multi-line methods (`init()` in 7 lines creating ocean, 4 district blocks of 3D `THREE.BoxGeometry` buildings, roads, and vehicles in `THREE_CORE.scene`, `draw(c)` in 2 lines, `update(dt)` in 5 lines updating 24h day/night sun angle & fog). Do NOT define palettes or shapes. Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const World = {`, Line 2 with `grid: [], cols: 10, rows: 20, tileSize: 32,`, and Line 3 with `isSolid(x, y) { return x < 0 || x >= this.cols || y >= this.rows || (y >= 0 && !!this.grid[y]?.[x]); },`.\n"
-                    "Implement ONLY 3 compact multi-line methods (`init()` in 6 lines initializing `this.grid` / level tiles and baking sprites via `SpriteForge.bake`, `draw(ctx)` in 8 lines rendering grid/tiles or 2.5D extruded city blocks via `SpriteForge.drawExtruded25D` using `CONFIG.PALETTES[STATE.theme]`, `update(dt)` in 4 lines). Do NOT define palettes or shapes. Close with `};`."
+                    else "Start Line 1 with `const World = {`, Line 2 with `grid: [], cols: 20, rows: 20, tileSize: 32,`, and Line 3 with `isSolid(x, y) { return x < 0 || x >= this.cols || y >= this.rows || (y >= 0 && !!this.grid[y]?.[x]); },`.\n"
+                    "Implement ONLY 3 compact multi-line methods (`init()` in 6 lines populating `this.grid` / level tiles / city blocks — NEVER call `SpriteForge.bake`, `draw(ctx)` in 9 lines rendering `this.grid` tiles via `SpriteForge.draw` or 2.5D extruded city blocks via `SpriteForge.drawExtruded25D` using `CONFIG.PALETTES[STATE.theme]`, `update(dt)` in 4 lines). Do NOT define palettes or shapes. Close with `};`."
                 ),
             ),
             (
                 "slot2_player_coder",
                 "slot2_out",
                 "MODULE 2 (`Player`)",
-                400,
+                425,
                 (
                     "Start Line 1 with `const Player = {` and Line 2 with `roster: [{id:0,x:0,y:1,z:0,color:0x3b82f6,skill:'SLOW_TIME'},{id:1,x:80,y:1,z:-60,color:0x22c55e,skill:'DRIVE_FOCUS'},{id:2,x:-90,y:1,z:80,color:0xef4444,skill:'OVERDRIVE'}], x:0, y:1, z:0, vx:0, vz:0, angle:0, speed:0, vehicle:null, mesh:null, arsenal:['SIDEARM','SMG','CARBINE','LAUNCHER'],`.\n"
                     "Implement ONLY 3 compact multi-line methods (`init()` in 6 lines creating 3D player mesh in `THREE_CORE.scene`, `draw(c)` in 4 lines syncing 3D mesh/vehicle transforms, `update(dt)` in 12 lines handling WASD/Arrow 3D driving/drifting, `KeyF` vehicle entry/exit, `Digit1/2/3` character switch, `CapsLock` skill, `Tab` wheel). Close with `};`."
                     if needs_three
-                    else "Start Line 1 with `const Player = {` and Line 2 with `x: 3, y: 0, vx: 0, vy: 0, w: 24, h: 24, angle: 0, speed: 0, bag: [], piece: null, hold: null, canHold: true, ghostY: 0, lock: 0, grounded: false, coyote: 0, power: 0, onFoot: true, vehicle: null,`.\n"
-                    "Implement ONLY 3 compact multi-line methods (`init()` in 6 lines spawning initial state/piece from `CONFIG.SHAPES`, `draw(ctx)` in 8 lines drawing player/vehicle or ghost & active piece on `ctx`, `update(dt)` in 12 lines handling `Input.consume`/`isDown`, rotation with `CONFIG.OFFSETS` or jump/drift/carjacking physics, `World.isSolid` collision, and `AudioEngine.playSFX`). Close with `};`."
+                    else "Start Line 1 with `const Player = {` and Line 2 with compact properties matching the prompt (`x: 120, y: 240, vx: 0, vy: 0, w: 24, h: 24, angle: 0, speed: 0, grounded: false, coyote: 0, power: 0, onFoot: true, vehicle: null, bag: [], piece: null, hold: null, canHold: true, ghostY: 0, lock: 0,`).\n"
+                    "Implement ONLY 3 compact multi-line methods (`init()` in 5 lines resetting player/piece state, `draw(ctx)` in 8 lines rendering the player/vehicle via `SpriteForge.draw` or active & ghost piece on `ctx`, `update(dt)` in 12 lines handling `Input.consume`/`isDown` controls, physics/collision with `World.isSolid`, and `AudioEngine.playSFX`). Close with `};`."
                 ),
             ),
             (
                 "slot3_gameplay_coder",
                 "slot3_out",
                 "MODULE 3 (`Gameplay`)",
-                400,
+                425,
                 (
                     "Start Line 1 with `const Gameplay = {` and Line 2 with `entities: [], traffic: [], police: [], mission: null, phoneOpen: false,`.\n"
                     "Implement ONLY 3 compact multi-line methods (`init()` in 6 lines spawning 3D traffic, pedestrians, and mission marker in `THREE_CORE.scene`, `draw(c)` in 4 lines updating 3D entity meshes, `update(dt)` in 12 lines handling traffic/pedestrian AI, 5-star police/SWAT/helicopter pursuit when `STATE.wanted > 0`, combat/explosions, `KeyI` smartphone toggle, and mission rewards). Close with `};`."
                     if needs_three
                     else "Start Line 1 with `const Gameplay = {` and Line 2 with `entities: [], projectiles: [], mission: null, spawnTimer: 0, dropTimer: 0,`.\n"
-                    "Implement ONLY 3 compact multi-line methods (`init()` in 5 lines populating entities/missions, `draw(ctx)` in 7 lines rendering `this.entities` and `this.projectiles` on `ctx`, `update(dt)` in 12 lines handling line-clears/combos in `World.grid` OR enemy patrol/stomp/power-ups OR traffic/police wanted stars/missions, updating `STATE.score`/`STATE.level`, `FX.spawn`, and `AudioEngine.playSFX`). Close with `};`."
+                    "Implement ONLY 3 compact multi-line methods (`init()` in 5 lines populating enemies/traffic/missions, `draw(ctx)` in 7 lines rendering `this.entities` and `this.projectiles` via `SpriteForge.draw`, `update(dt)` in 12 lines handling domain rules — line-clears/combos in `World.grid` OR enemy patrol/stomp/power-ups/flagpole OR traffic/police wanted stars/carjacking/payphone missions — updating `STATE.score`/`STATE.level`, `FX.spawn`, and `AudioEngine.playSFX`). Close with `};`."
                 ),
             ),
             (
                 "slot4_renderer_coder",
                 "slot4_out",
                 "MODULE 4 (`Renderer`)",
-                400,
+                425,
                 (
                     "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 35, z: 55, zoom: 1, aerialStage: 0},`.\n"
                     "Implement ONLY 3 compact multi-line methods (`init()` in 3 lines, `updateHUD()` in 7 lines updating `hudPanel.innerHTML`, `subCtx` 2D radar minimap, and `modalWheel`/`modalDevice`, `render()` in 8 lines lerping `THREE_CORE.camera` with aerial zoom, calling `THREE_CORE.renderer.render(THREE_CORE.scene, THREE_CORE.camera)` and `this.updateHUD()`). Close with `};`."
                     if needs_three
                     else "Start Line 1 with `const Renderer = {` and Line 2 with `camera: {x: 0, y: 0, zoom: 1},`.\n"
-                    "Implement ONLY 3 compact multi-line methods (`init()` in 3 lines, `updateHUD()` in 7 lines updating `hudPanel.innerHTML` and rendering Next/Hold preview or radar minimap on `subCtx`, `render()` in 8 lines clearing `ctx` with `CONFIG.PALETTES[STATE.theme].bg`, calling `World.draw(ctx)`, `Gameplay.draw(ctx)`, `Player.draw(ctx)`, `FX.draw(ctx)`, and `this.updateHUD()`). Close with `};`."
+                    "Implement ONLY 3 compact multi-line methods (`init()` in 3 lines, `updateHUD()` in 7 lines updating `hudPanel.innerHTML` and rendering Next/Hold preview or radar minimap on `subCtx`, `render()` in 8 lines clearing `ctx` with `CONFIG.PALETTES[STATE.theme].bg`, applying camera/shake, calling `World.draw(ctx)`, `Gameplay.draw(ctx)`, `Player.draw(ctx)`, `FX.draw(ctx)`, and `this.updateHUD()`). Close with `};`."
                 ),
             ),
         ]
@@ -700,8 +709,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "  },\n"
             "  draw(c, name, x, y, w = 32, h = 32) {\n"
             "    if (!c) return;\n"
-            "    if (this.cache[name]) c.drawImage(this.cache[name], x, y, w, h);\n"
-            "    else { c.fillStyle = '#38bdf8'; c.fillRect(x, y, w, h); }\n"
+            "    if (this.cache[name]) { c.drawImage(this.cache[name], x, y, w, h); return; }\n"
+            "    const n = String(name || '').toLowerCase(), pal = CONFIG.PALETTES[STATE.theme] || CONFIG.PALETTES[0];\n"
+            "    c.fillStyle = n.includes('brick') ? '#b45309' : n.includes('qblock') ? '#f59e0b' : n.includes('pipe') ? '#16a34a' : n.includes('cop') ? '#1d4ed8' : n.includes('car') ? '#e11d48' : n.includes('coin') ? '#facc15' : pal.colors[0];\n"
+            "    c.fillRect(x, y, w, h);\n"
+            "    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.strokeRect(x + 1, y + 1, w - 2, h - 2);\n"
             "  },\n"
             "  drawExtruded25D(c, x, y, w, h, zH = 28, camX = 480, camY = 300, roofCol = '#334155', wallCol = '#1e293b') {\n"
             "    if (!c) return;\n"
@@ -959,9 +971,9 @@ class ADKParallelForgeMoA(BaseArchitecture):
             elif is_last_five:
                 slot_assignment = (
                     "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
-                    "first write `## Chapter 4: ...` (165 to 195 words, including a concise 10-14 line runnable code block if requested), "
-                    "and IMMEDIATELY after it write `## Chapter 5: ...` (165 to 195 words, including any requested benchmark table/code "
-                    "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
+                    "first write `## Chapter 4: ...` (155 to 180 words, including a concise 10-12 line runnable code block if technical code is requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (155 to 180 words, ALSO including its own concise 10-12 line runnable code block "
+                    "or benchmark table as requested by the prompt, plus the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
                 )
             else:
                 slot_assignment = (
@@ -1078,7 +1090,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "Continue seamlessly from the exact cut-off point to complete the code and close the ``` fence:"
             )
             tail_raw, _ = await self._run_adk_agent(cont_agent, cont_prompt)
-            tail_clean = sanitize_completed_tail(trimmed_prefix, tail_raw)
+            tail_clean = sanitize_completed_tail(tail_raw)
             if tail_clean:
                 draft_text = stitch_prefix_and_continuation(trimmed_prefix, tail_clean)
                 repairs += 1
