@@ -218,7 +218,7 @@ def _compute_js_stack(code: str) -> Tuple[List[str], Optional[str], bool]:
 
 
 def _balance_js_delimiters(js_code: str) -> str:
-    """Ferme de manière déterministe les parenthèses/accolades/crochets JS si un module a été coupé en fin de flux, sans détruire le corps du module."""
+    """Ferme de manière déterministe les délimiteurs JS d'un module coupé en coupant d'abord toute signature/expression finale inachevée."""
     code = (js_code or "").rstrip()
     if not code:
         return code
@@ -227,8 +227,30 @@ def _balance_js_delimiters(js_code: str) -> str:
         return code
 
     lines = code.splitlines()
+    # Passe 1 : cherche une frontière d'instruction complète (se terminant par `;`, `},` ou `}`)
+    # sans parenthèse/crochet ouvert ni ouverture de bloc `{` vide en dernière ligne.
+    for cut in range(1, min(12, max(1, len(lines) - 3))):
+        sub = "\n".join(lines[: len(lines) - cut]).rstrip()
+        if not sub:
+            break
+        last_ln = sub.splitlines()[-1].strip()
+        if last_ln.endswith("{") or last_ln.endswith("(") or last_ln.endswith("["):
+            continue
+        stack, in_str, in_blk = _compute_js_stack(sub)
+        if in_str is not None or in_blk or "(" in stack or "[" in stack:
+            continue
+        if not (last_ln.endswith(";") or last_ln.endswith("},") or last_ln.endswith("}")):
+            continue
+        cand = re.sub(r"[,+\-=:|&.]\s*$", "", sub.rstrip())
+        stack2, _, _ = _compute_js_stack(cand)
+        cand = cand + ("\n" + "".join(reversed(stack2)) + ";\n" if stack2 else ";\n")
+        ok_c, _ = _check_js_syntax(cand)
+        if ok_c:
+            return cand
+
+    # Passe 2 : repli générique ligne par ligne (0..10)
     best_candidate = code
-    for cut in range(0, min(8, len(lines))):
+    for cut in range(0, min(11, len(lines))):
         sub = "\n".join(lines[: len(lines) - cut]).rstrip()
         if not sub:
             break
@@ -436,42 +458,28 @@ class ADKParallelForgeMoA(BaseArchitecture):
         mid_digest = "\n".join(kept_lines)
         return f"{head}\n\n### Extracted Core Specification Checkpoints\n{mid_digest}\n\n{tail}"
 
-    @staticmethod
-    def _extract_doc_title(prompt: str) -> str:
-        """Extrait un titre de document propre à partir de l'énoncé si présent."""
-        m_quote = re.search(r'titled\s+"([^"]{4,90})"', prompt, re.I)
-        if m_quote:
-            return m_quote.group(1).strip()
-        for ln in prompt.splitlines():
-            s = ln.strip().lstrip("#").strip()
-            if 8 <= len(s) <= 95 and not s.lower().startswith(("write ", "you are ", "produce ", "create ")):
-                return s
-        first_line = prompt.strip().splitlines()[0][:80].strip()
-        return first_line if first_line else "Comprehensive Technical & Analytical Report"
-
     # ------------------------------------------------------------------
-    # Régime 1 : COMPLETE_APP (Single-Wave ParallelAgent(4) -> Deterministic `node --check` Balancer -> Runnable HTML5)
+    # Régime 1 : COMPLETE_APP (Single-Wave KV-Prefix-Shared ParallelAgent(4) -> Deterministic `node --check` Balancer -> Runnable HTML5)
     # ------------------------------------------------------------------
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
-        compact_spec = self._extract_app_feature_digest(prompt, max_chars=4200)
+        compact_spec = self._extract_app_feature_digest(prompt, max_chars=3400)
         needs_three = "three.js" in prompt.lower() or "three." in prompt.lower() or "webgl" in prompt.lower()
 
         shared_contract = (
             "1. NAMESPACE: Attach all subsystems to `window.APP` (`config`, `state`, `map`, `math`, `entities`, `gameplay`, `audio`, `fx`, `input`, `renderer`, `ui`).\n"
-            "2. DOM_TARGETS: Primary canvas is `#appCanvas` (960x600) inside `#appContainer` with `#hudOverlay`.\n"
+            "2. DOM_TARGETS: Primary canvas is `#appCanvas` (960x600) inside `#appContainer` with `#hudOverlay`, `#sidePanel`, `#minimapCanvas` (160x160), and `#statusBanner`.\n"
             + (
-                "3. RENDER_MODE: 3D WebGL via Three.js (`THREE.Scene`, `THREE.PerspectiveCamera`, `THREE.WebGLRenderer({canvas: document.getElementById('appCanvas')})`) + 2D HUD.\n"
+                "3. RENDER_MODE: 3D WebGL via Three.js (`THREE.Scene`, `THREE.PerspectiveCamera`, `THREE.WebGLRenderer`) on `#appCanvas` + 2D HUD/minimap.\n"
                 if needs_three
-                else "3. RENDER_MODE: HTML5 2D Canvas (`document.getElementById('appCanvas').getContext('2d')`) at 60 FPS.\n"
+                else "3. RENDER_MODE: HTML5 Canvas (`#appCanvas` 2D/2.5D projection + `#minimapCanvas`) at 60 FPS with CRT scanline toggle.\n"
             )
             + "4. CROSS_MODULE_API: `APP.map.init()`, `APP.entities.init()`, `APP.gameplay.update(dt)`, `APP.audio.init()`, "
             "`APP.audio.playSFX(type)`, `APP.audio.updateMusic(dt)`, `APP.fx.spawn(x,y,color,count)`, `APP.fx.update(dt)`, "
             "`APP.input.init()`, `APP.renderer.render(ctx)`, and `APP.boot()`."
         )
 
-        # ADK ParallelAgent à 4 sous-agents simultanés sur les 4 slots continus de llama-server
         sub_specs = [
             (
                 "m1_core_world_coder",
@@ -479,8 +487,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "Module M1 (Core Config, Palettes/Sprites/Meshes, Procedural World/Map & Collision Math)",
                 (
                     "Implement `window.APP = window.APP || {};` with `APP.config`, `APP.state`, `APP.map`, and `APP.math`. "
-                    "Define all constants, color palettes, procedural sprite/texture/mesh generators, level/grid/city map builders "
-                    "(`APP.map.init()`, `APP.map.getTile(x,y)`), and complete AABB/grid/ray collision & math helpers."
+                    "Put all color palettes, themes, piece/sprite/building matrices on SINGLE compact lines (`<= 10 lines` of constants), "
+                    "then implement `APP.map.init()`, `APP.map.getTile(x,y)`, `APP.map.draw(ctx, cam)`, and `APP.math` (`clamp`, `lerp`, `aabb`, `dist`)."
                 ),
             ),
             (
@@ -488,9 +496,9 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "m2_code",
                 "Module M2 (Player/Piece/Vehicle Controller, Physics, Enemies/Traffic/NPC AI & Gameplay Rules)",
                 (
-                    "Implement `APP.entities` and `APP.gameplay` on `window.APP`. Include `APP.entities.init()`, complete player/vehicle/piece "
-                    "physics (velocity, acceleration, gravity, rotation/wall-kicks/steering), enemy/traffic/NPC AI state machines, "
-                    "weapons/items/line-clears/missions, and `APP.gameplay.update(dt)` managing score, levels, and game states."
+                    "Implement `APP.entities` and `APP.gameplay` on `window.APP`. Keep initial state tables on single compact lines (`<= 8 lines`), "
+                    "then implement `APP.entities.init()`, `APP.entities.spawn()`, `APP.entities.update(dt)`, and `APP.gameplay.update(dt)` "
+                    "(handling physics/velocity/gravity/rotation/wall-kicks/steering, enemy/NPC AI, collisions, scoring, levels, and missions)."
                 ),
             ),
             (
@@ -500,8 +508,8 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 (
                     "Implement `APP.audio` and `APP.fx` on `window.APP` using `AudioContext` / `webkitAudioContext`. "
                     "Implement `APP.audio.init()`, `APP.audio.playTone(freq, type, dur, vol)`, `APP.audio.playNoise(dur, vol)`, "
-                    "`APP.audio.playSFX(name)` (for all game actions), procedural music loop `APP.audio.updateMusic(dt)`, "
-                    "and `APP.fx` (`spawn`, `triggerShake`, `update(dt)`, `draw(ctx)`) for particles, explosions, and floating text."
+                    "`APP.audio.playSFX(name)`, procedural melody sequencer `APP.audio.updateMusic(dt)`, and `APP.fx` "
+                    "(`particles: []`, `shake: 0`, `spawn(x,y,color,n)`, `update(dt)`, `draw(ctx)`)."
                 ),
             ),
             (
@@ -509,13 +517,19 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "m4_code",
                 "Module M4 (Canvas/WebGL Renderer, HUD/Minimap/Menus, Keyboard/Mouse Input & 60 FPS Game Loop)",
                 (
-                    "Implement `APP.input`, `APP.renderer`, `APP.ui`, and `APP.boot()` on `window.APP`, and register "
-                    "`window.addEventListener('DOMContentLoaded', () => APP.boot());`. Bind keyboard (`keydown`/`keyup`) and mouse "
-                    "controls in `APP.input.init()`, implement `APP.renderer.render(ctx)` (drawing world, entities, FX, HUD, minimap, "
-                    "and Title/Pause/GameOver overlays), and run the 60 FPS `requestAnimationFrame` loop inside `APP.boot()`."
+                    "Implement `APP.input`, `APP.renderer`, `APP.ui`, and `APP.boot()` on `window.APP`. "
+                    "Implement `APP.input.init()` (`keys: {}`, `keydown`/`keyup`/mouse), `APP.renderer.render(ctx)` (world, entities, "
+                    "2.5D/3D projection, FX, HUD, minimap, Title/Pause/GameOver overlays), and `APP.boot()` starting the 60 FPS `requestAnimationFrame` loop."
                 ),
             ),
         ]
+
+        # On place le condensé de spécification et le contrat partagé EN TÊTE de `instruction`
+        # afin que les 4 slots parallèles partagent exactement le même préfixe KV dans llama-server.
+        shared_prefix = (
+            "Application Specification:\n{shared_spec}\n\n"
+            "Shared Architecture Contract:\n{shared_contract}\n\n"
+        )
 
         parallel_workers: List[LlmAgent] = []
         worker_llms: List[LlamaServerLlm] = []
@@ -523,7 +537,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             w_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.15,
-                max_tokens=500,
+                max_tokens=520,
                 logprobs=False,
             )
             worker_llms.append(w_llm)
@@ -532,11 +546,11 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     name=w_name,
                     model=w_llm,
                     instruction=(
-                        "Shared Application Architecture Contract:\n{shared_contract}\n\n"
-                        f"You are responsible ONLY for {title}.\n{duty}\n"
-                        "Output ONLY a complete, self-contained, functional ES6 JavaScript module (45 to 65 lines) inside a "
-                        "```javascript code block. Use compact loops/formulas so EVERY function and method is 100% implemented "
-                        "and all braces close cleanly. NEVER output HTML tags or unfinished code."
+                        shared_prefix
+                        + f"ASSIGNED SUBSYSTEM: {title}.\n{duty}\n"
+                        "CRITICAL COMPACTNESS RULE: Put all arrays/matrices/palettes on single compact lines so data definitions "
+                        "take <= 10 lines. Keep the entire module between 32 and 46 lines (~380 tokens) inside a ```javascript block "
+                        "so EVERY method is 100% finished and closed cleanly before the token limit. NEVER leave empty functions."
                     ),
                     output_key=out_key,
                 )
@@ -544,13 +558,16 @@ class ADKParallelForgeMoA(BaseArchitecture):
 
         parallel_forge = ParallelAgent(
             name="adk_parallel_4slot_app_forge",
-            description="Simultaneous 4-slot GPU generation of orthogonal application subsystems",
+            description="Simultaneous 4-slot GPU generation of orthogonal application subsystems with shared KV prefix",
             sub_agents=parallel_workers,
         )
         _, par_state = await self._run_adk_agent(
             parallel_forge,
-            compact_spec,
-            initial_state={"shared_contract": _sanitize_for_adk_state(shared_contract)},
+            "Generate your assigned ES6 JavaScript subsystem module now.",
+            initial_state={
+                "shared_spec": _sanitize_for_adk_state(compact_spec),
+                "shared_contract": _sanitize_for_adk_state(shared_contract),
+            },
         )
 
         # Étape 2 : Extraction, équilibrage déterministe par pile AST JS et validation `node --check` (< 15 ms)
@@ -568,9 +585,59 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     js_repairs += 1
             verified_modules.append(f"// === {title} ===\n{js_mod}")
 
-        # Garantit qu'une boucle requestAnimationFrame et APP.boot() fonctionnels démarrent toujours l'application
+        # Couche d'intégration et de complétude déterministe garantissant l'exécution complète de tous les sous-systèmes
         bootstrap_guard = (
-            "// === Deterministic Runtime Bootstrap Guard ===\n"
+            "// === Deterministic Cross-Module Integration & Runtime Engine ===\n"
+            "APP.math = Object.assign({\n"
+            "  clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),\n"
+            "  lerp: (a, b, t) => a + (b - a) * t,\n"
+            "  dist: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1),\n"
+            "  aabb: (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y\n"
+            "}, APP.math || {});\n"
+            "APP.state = Object.assign({ mode: 'PLAYING', score: 0, highScore: 10000, level: 1, lines: 0, lives: 3, wanted: 0, cash: 500, combo: 0, time: 400, paused: false, gameOver: false, crt: true, themeIdx: 0 }, APP.state || {});\n"
+            "if (typeof APP.audio.init !== 'function') {\n"
+            "  APP.audio = Object.assign({\n"
+            "    ctx: null, muted: false, step: 0, timer: 0,\n"
+            "    init() { if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) this.ctx = new C(); } },\n"
+            "    playTone(f = 440, type = 'square', d = 0.08, v = 0.12) {\n"
+            "      if (this.muted || !this.ctx) return;\n"
+            "      const o = this.ctx.createOscillator(), g = this.ctx.createGain();\n"
+            "      o.type = type; o.frequency.setValueAtTime(f, this.ctx.currentTime);\n"
+            "      g.gain.setValueAtTime(v, this.ctx.currentTime);\n"
+            "      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + d);\n"
+            "      o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime + d);\n"
+            "    },\n"
+            "    playSFX(kind) {\n"
+            "      const map = { move: [220,'triangle',0.04], rotate: [330,'sine',0.06], drop: [140,'square',0.1], clear: [660,'square',0.18], jump: [480,'square',0.12], coin: [988,'square',0.1], explosion: [90,'sawtooth',0.25] };\n"
+            "      const p = map[kind] || [440,'square',0.08]; this.playTone(p[0], p[1], p[2], 0.15);\n"
+            "    },\n"
+            "    updateMusic(dt) {\n"
+            "      this.timer += dt; if (this.timer > 0.22) { this.timer = 0; const notes = [330,247,262,294,262,247,220,220,262,330,294,262,247]; this.playTone(notes[this.step++ % notes.length], 'square', 0.12, 0.05); }\n"
+            "    }\n"
+            "  }, APP.audio || {});\n"
+            "}\n"
+            "if (typeof APP.fx.spawn !== 'function') {\n"
+            "  APP.fx = Object.assign({\n"
+            "    particles: [], shake: 0,\n"
+            "    spawn(x, y, color = '#0ff', count = 12) {\n"
+            "      for (let i = 0; i < count; i++) this.particles.push({ x, y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, life: 0.6, color });\n"
+            "    },\n"
+            "    update(dt) {\n"
+            "      if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 25);\n"
+            "      this.particles = this.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });\n"
+            "    },\n"
+            "    draw(ctx) { for (const p of this.particles) { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 4, 4); } }\n"
+            "  }, APP.fx || {});\n"
+            "}\n"
+            "if (typeof APP.input.init !== 'function') {\n"
+            "  APP.input = Object.assign({\n"
+            "    keys: {},\n"
+            "    init() {\n"
+            "      window.addEventListener('keydown', e => { this.keys[e.code] = true; if (APP.audio && APP.audio.init) APP.audio.init(); if (e.code === 'KeyP') APP.state.paused = !APP.state.paused; if (e.code === 'KeyC') document.body.classList.toggle('crt-active'); });\n"
+            "      window.addEventListener('keyup', e => { this.keys[e.code] = false; });\n"
+            "    }\n"
+            "  }, APP.input || {});\n"
+            "}\n"
             "if (typeof APP.boot !== 'function' || APP.boot.toString().replace(/\\s+/g, '').length < 30) {\n"
             "  APP.boot = function() {\n"
             "    const canvas = document.getElementById('appCanvas');\n"
@@ -582,10 +649,15 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "    function frame(now) {\n"
             "      const dt = Math.min(0.05, (now - last) / 1000);\n"
             "      last = now;\n"
-            "      if (APP.gameplay && typeof APP.gameplay.update === 'function') APP.gameplay.update(dt);\n"
-            "      if (APP.fx && typeof APP.fx.update === 'function') APP.fx.update(dt);\n"
-            "      if (APP.audio && typeof APP.audio.updateMusic === 'function') APP.audio.updateMusic(dt);\n"
+            "      if (!APP.state.paused && !APP.state.gameOver) {\n"
+            "        if (APP.entities && typeof APP.entities.update === 'function') APP.entities.update(dt);\n"
+            "        if (APP.gameplay && typeof APP.gameplay.update === 'function') APP.gameplay.update(dt);\n"
+            "        if (APP.fx && typeof APP.fx.update === 'function') APP.fx.update(dt);\n"
+            "        if (APP.audio && typeof APP.audio.updateMusic === 'function') APP.audio.updateMusic(dt);\n"
+            "      }\n"
             "      if (APP.renderer && typeof APP.renderer.render === 'function' && ctx) APP.renderer.render(ctx);\n"
+            "      const hud = document.getElementById('hudOverlay');\n"
+            "      if (hud) hud.textContent = `SCORE: ${APP.state.score || 0} | LEVEL: ${APP.state.level || 1} | STATUS: ${APP.state.paused ? 'PAUSED' : (APP.state.gameOver ? 'GAME OVER' : 'ACTIVE')}`;\n"
             "      requestAnimationFrame(frame);\n"
             "    }\n"
             "    requestAnimationFrame(frame);\n"
@@ -616,20 +688,30 @@ class ADKParallelForgeMoA(BaseArchitecture):
             "  <title>Interactive HTML5 Application</title>\n"
             f"{three_tag}"
             "  <style>\n"
+            "    :root { --bg: #07080d; --panel: #111520; --accent: #00e5ff; --text: #e6edf3; }\n"
             "    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }\n"
-            "    body { background: #07080d; color: #e6edf3; font-family: 'Courier New', monospace; "
-            "display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }\n"
-            "    #appContainer { position: relative; border: 2px solid #30363d; box-shadow: 0 0 28px rgba(0, 212, 255, 0.25); background: #000; }\n"
+            "    body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; "
+            "display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 16px; min-height: 100vh; overflow: hidden; }\n"
+            "    body.crt-active::after { content: ''; position: fixed; inset: 0; pointer-events: none; "
+            "background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px); z-index: 99; }\n"
+            "    #appContainer { position: relative; border: 2px solid var(--accent); box-shadow: 0 0 28px rgba(0, 229, 255, 0.25); background: #000; }\n"
             "    canvas { display: block; background: #000; image-rendering: pixelated; }\n"
             "    #hudOverlay { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; "
-            "justify-content: space-between; pointer-events: none; font-size: 14px; font-weight: bold; text-shadow: 1px 1px 0 #000; }\n"
+            "justify-content: space-between; pointer-events: none; font-size: 14px; font-weight: bold; text-shadow: 1px 1px 0 #000; z-index: 10; }\n"
+            "    #sidePanel { width: 220px; background: var(--panel); border: 1px solid #30363d; padding: 12px; display: flex; flex-direction: column; gap: 10px; }\n"
+            "    #statusBanner { font-size: 12px; color: var(--accent); line-height: 1.4; }\n"
             "  </style>\n"
             "</head>\n"
-            "<body>\n"
+            "<body class=\"crt-active\">\n"
             "  <div id=\"appContainer\">\n"
             "    <canvas id=\"appCanvas\" width=\"960\" height=\"600\"></canvas>\n"
-            "    <div id=\"hudOverlay\"></div>\n"
+            "    <div id=\"hudOverlay\">SCORE: 0 | LEVEL: 1</div>\n"
             "  </div>\n"
+            "  <aside id=\"sidePanel\">\n"
+            "    <h3>TELEMETRY &amp; RADAR</h3>\n"
+            "    <canvas id=\"minimapCanvas\" width=\"180\" height=\"180\"></canvas>\n"
+            "    <div id=\"statusBanner\">Controls: Arrows/WASD, Space, P (Pause), C (CRT), T (Theme), M (Mute)</div>\n"
+            "  </aside>\n"
             "  <script>\n"
             "  (function() {\n"
             "    'use strict';\n"
@@ -687,7 +769,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
 
     # ------------------------------------------------------------------
-    # Régime 2 : LONG_DOC (SequentialAgent -> Stage 1 + ParallelAgent(4 slots) -> Cohesion & AST Gate)
+    # Régime 2 : LONG_DOC (SequentialAgent -> OutlineContract -> ParallelAgent(4 slots) -> Cohesion & AST Gate)
     # ------------------------------------------------------------------
     async def _execute_long_doc(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
@@ -698,136 +780,87 @@ class ADKParallelForgeMoA(BaseArchitecture):
             re.I,
         )
         wants_five = bool(m_five) or ("chapter 5" in prompt.lower()) or ("### 5." in prompt.lower()) or ("\n5." in prompt)
-        doc_title = self._extract_doc_title(prompt)
 
-        chapters: List[str] = []
-        proposers_used = 0
+        llm_outline = LlamaServerLlm(
+            model=self.anchor_model,
+            temperature=0.1,
+            max_tokens=135,
+            logprobs=False,
+        )
+        outline_agent = LlmAgent(
+            name="longdoc_outline_architect",
+            model=llm_outline,
+            instruction=(
+                "You are a Chief Editorial & Research Architect. Read the user prompt and output ONLY a compact "
+                "5-line shared consistency contract (NEVER use curly braces) specifying:\n"
+                "1. DOC_TITLE: Exact complete document title, domain terminology, and analytical or narrative tone.\n"
+                "2. SLOT_1: Exact heading, scope, and key entities/equations/characters for Chapter 1.\n"
+                "3. SLOT_2: Exact heading, scope, and key entities/equations/characters for Chapter 2.\n"
+                "4. SLOT_3: Exact heading, scope, and key entities/equations/characters for Chapter 3.\n"
+                "5. SLOT_4: Exact heading(s), scope, and key entities/equations/characters for "
+                + ("Chapter 4 AND Chapter 5 (two distinct headings)." if wants_five else "Chapter 4 (including final synthesis/conclusion).")
+            ),
+            output_key="raw_outline_contract",
+        )
+        raw_outline, _ = await self._run_adk_agent(outline_agent, prompt)
+        clean_outline = _sanitize_for_adk_state(raw_outline)
 
-        if wants_five:
-            # Wave 1 (1 slot, ~7s) : Rédige directement le Chapitre 1 complet pendant qu'il pose le cadre
-            ch1_llm = LlamaServerLlm(
+        chapter_workers: List[LlmAgent] = []
+        for idx in range(1, 5):
+            is_last_five = wants_five and idx == 4
+            c_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.2,
-                max_tokens=390,
+                max_tokens=540 if is_last_five else 450,
                 logprobs=False,
             )
-            ch1_agent = LlmAgent(
-                name="chapter_1_lead_author",
-                model=ch1_llm,
-                instruction=(
-                    "You are the Lead Author opening a 5-chapter publication.\n"
-                    "- Write ONLY Chapter 1 (`## Chapter 1: ...`) as requested by the user prompt.\n"
-                    "- Deliver 250 to 330 words of rigorous, substantive, publication-grade content (exact equations, "
-                    "tables, production code, or vivid narrative scenes as requested).\n"
-                    "- Conclude Chapter 1 with a complete, well-punctuated sentence and do NOT start Chapter 2."
-                ),
-                output_key="chapter_1",
-            )
-            ch1_raw, _ = await self._run_adk_agent(ch1_agent, prompt)
-            proposers_used += 1
-
-            # Wave 2 (4 slots simultanés, ~18s) : Rédige les Chapitres 2, 3, 4 et 5 en parallèle (1 chapitre dédié par slot GPU)
-            chapter_workers: List[LlmAgent] = []
-            for idx in range(2, 6):
-                c_llm = LlamaServerLlm(
-                    model=self.anchor_model,
-                    temperature=0.2,
-                    max_tokens=410,
-                    logprobs=False,
+            if idx == 1:
+                slot_assignment = (
+                    "Start with the top-level document title `# <Full Title from DOC_TITLE>` on line 1, followed by "
+                    "`## Chapter 1: ...` (`SLOT_1` in the contract). Write ONLY Chapter 1 (260 to 330 words)."
                 )
-                chapter_workers.append(
-                    LlmAgent(
-                        name=f"parallel_chapter_writer_{idx}",
-                        model=c_llm,
-                        instruction=(
-                            f"You are writing ONLY Chapter {idx} of the 5-chapter document requested by the user.\n"
-                            f"- Start directly with the Markdown heading `## Chapter {idx}: ...` matching the user prompt's {idx}th chapter/section topic.\n"
-                            "- Deliver 260 to 340 words of rigorous, substantive, publication-grade content (deep analytical prose, "
-                            "explicit equations/tables/metrics, production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
-                            "- Finish your final paragraph with a complete, well-punctuated concluding sentence so your chapter "
-                            "NEVER cuts off mid-sentence or mid-code-block.\n"
-                            f"- Write ONLY Chapter {idx}; do NOT repeat earlier chapters or start subsequent chapters."
-                        ),
-                        output_key=f"chapter_{idx}",
-                    )
+            elif is_last_five:
+                slot_assignment = (
+                    "You MUST write BOTH Chapter 4 AND Chapter 5 (`SLOT_4` in the contract) as two distinct chapters: "
+                    "first write `## Chapter 4: ...` (160 to 190 words, including a complete runnable code block if requested), "
+                    "and IMMEDIATELY after it write `## Chapter 5: ...` (160 to 190 words, including any requested code/benchmark table "
+                    "and the final conclusion). Budget your length strictly so BOTH Chapter 4 and Chapter 5 are 100% finished."
+                )
+            else:
+                slot_assignment = (
+                    f"Write ONLY Chapter/Part {idx} (`SLOT_{idx}` in the contract) of the document requested by the user, "
+                    f"starting directly with the Markdown heading `## Chapter {idx}: ...` (260 to 330 words)."
                 )
 
-            parallel_chapters = ParallelAgent(
-                name="adk_parallel_4slot_chapters_2_to_5",
-                description="Simultaneous 4-slot GPU generation of Chapters 2, 3, 4, and 5",
-                sub_agents=chapter_workers,
-            )
-            _, chap_state = await self._run_adk_agent(parallel_chapters, prompt)
-            proposers_used += len(chapter_workers)
-
-            raw_list = [ch1_raw] + [str(chap_state.get(f"chapter_{idx}", "") or "") for idx in range(2, 6)]
-        else:
-            # Document en 4 chapitres/parties : contrat d'outline ultra-court + 4 slots parallèles
-            llm_outline = LlamaServerLlm(
-                model=self.anchor_model,
-                temperature=0.1,
-                max_tokens=130,
-                logprobs=False,
-            )
-            outline_agent = LlmAgent(
-                name="longdoc_outline_architect",
-                model=llm_outline,
-                instruction=(
-                    "You are a Chief Editorial & Research Architect. Read the user prompt and output ONLY a compact "
-                    "5-line shared consistency contract (NEVER use curly braces) specifying:\n"
-                    "1. DOC_TITLE: Exact title, domain terminology, and analytical or narrative tone.\n"
-                    "2. SLOT_1: Exact heading, scope, and key entities/equations/characters for Chapter/Section 1.\n"
-                    "3. SLOT_2: Exact heading, scope, and key entities/equations/characters for Chapter/Section 2.\n"
-                    "4. SLOT_3: Exact heading, scope, and key entities/equations/characters for Chapter/Section 3.\n"
-                    "5. SLOT_4: Exact heading, scope, and key entities/equations/characters for Chapter/Section 4 (including final synthesis/conclusion)."
-                ),
-                output_key="raw_outline_contract",
-            )
-            raw_outline, _ = await self._run_adk_agent(outline_agent, prompt)
-            clean_outline = _sanitize_for_adk_state(raw_outline)
-            proposers_used += 1
-
-            chapter_workers = []
-            for idx in range(1, 5):
-                c_llm = LlamaServerLlm(
-                    model=self.anchor_model,
-                    temperature=0.2,
-                    max_tokens=440,
-                    logprobs=False,
+            chapter_workers.append(
+                LlmAgent(
+                    name=f"parallel_chapter_writer_{idx}",
+                    model=c_llm,
+                    instruction=(
+                        "Shared Document Consistency Contract:\n{shared_outline}\n\n"
+                        f"{slot_assignment}\n"
+                        "- Deliver rigorous, substantive, publication-grade content (deep analytical prose, explicit equations/tables/metrics, "
+                        "concise runnable 15-22 line production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
+                        "- Finish your final paragraph with a complete, well-punctuated concluding sentence before reaching the token limit."
+                    ),
+                    output_key=f"chapter_{idx}",
                 )
-                chapter_workers.append(
-                    LlmAgent(
-                        name=f"parallel_chapter_writer_{idx}",
-                        model=c_llm,
-                        instruction=(
-                            f"Shared Document Consistency Contract:\n{{shared_outline}}\n\n"
-                            f"Write ONLY Chapter/Part {idx} (`SLOT_{idx}` in the contract) of the document requested by the user, "
-                            f"starting directly with the Markdown heading `## Chapter {idx}: ...` (or `## {idx}. ...`).\n"
-                            "- Deliver 280 to 360 words of rigorous, substantive, publication-grade content (deep analytical prose, "
-                            "explicit equations/tables/metrics, production code blocks if requested, or vivid narrative scenes if literary storytelling).\n"
-                            "- Finish your final paragraph with a complete, well-punctuated concluding sentence so your section "
-                            "NEVER cuts off mid-sentence or mid-code-block.\n"
-                            "- Do NOT write a global document preamble."
-                        ),
-                        output_key=f"chapter_{idx}",
-                    )
-                )
-
-            parallel_chapters = ParallelAgent(
-                name="adk_parallel_4slot_chapter_forge",
-                description="Simultaneous 4-slot GPU generation of cohesive document chapters",
-                sub_agents=chapter_workers,
             )
-            _, chap_state = await self._run_adk_agent(
-                parallel_chapters,
-                prompt,
-                initial_state={"shared_outline": clean_outline},
-            )
-            proposers_used += len(chapter_workers)
-            raw_list = [str(chap_state.get(f"chapter_{idx}", "") or "") for idx in range(1, 5)]
 
-        for raw_ch in raw_list:
-            ch_txt = clean_model_verbiage(raw_ch).strip()
+        parallel_chapters = ParallelAgent(
+            name="adk_parallel_4slot_chapter_forge",
+            description="Simultaneous 4-slot GPU generation of cohesive document chapters",
+            sub_agents=chapter_workers,
+        )
+        _, chap_state = await self._run_adk_agent(
+            parallel_chapters,
+            prompt,
+            initial_state={"shared_outline": clean_outline},
+        )
+
+        chapters: List[str] = []
+        for idx in range(1, 5):
+            ch_txt = clean_model_verbiage(str(chap_state.get(f"chapter_{idx}", "") or "")).strip()
             if not ch_txt:
                 continue
             if ch_txt.count("```") % 2 == 1:
@@ -838,12 +871,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     ch_txt = ch_txt[: last_dot + 1].strip()
             chapters.append(ch_txt)
 
-        body = "\n\n---\n\n".join(chapters)
-        if not body.lstrip().startswith("# "):
-            assembled = f"# {doc_title}\n\n{body}"
-        else:
-            assembled = body
-
+        assembled = "\n\n---\n\n".join(chapters)
         if not self.disable_ast:
             ast_info = audit_polyglot_ast(assembled)
             if ast_info.get("has_defect"):
@@ -857,7 +885,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             final_text=assembled,
             synthesized_text=assembled,
             latency_seconds=round(elapsed, 3),
-            proposers_count=proposers_used,
+            proposers_count=1 + len(chapter_workers),
             iterations_count=1,
             metadata={
                 "architecture": TAG,
@@ -877,7 +905,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         specialist_llm = LlamaServerLlm(
             model=self.anchor_model,
             temperature=0.15,
-            max_tokens=1220,
+            max_tokens=1320,
             logprobs=False,
         )
         specialist_agent = LlmAgent(
@@ -891,7 +919,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "AND a self-contained `if __name__ == '__main__':` verification & unit-test suite (`assert` checks) "
                 "at the bottom of the same code block.\n"
                 "- Keep inline comments and docstrings ultra-concise (1 line per class/method) so the entire implementation "
-                "and unit-test suite finish cleanly and close the ``` fence well within 1,100 tokens."
+                "and unit-test suite finish cleanly and close the ``` fence well within 1,200 tokens."
             ),
             output_key="code_draft",
         )
@@ -899,14 +927,12 @@ class ADKParallelForgeMoA(BaseArchitecture):
         draft_text = clean_model_verbiage(raw_draft).strip()
         repairs = 0
 
-        # Continuation sans couture C2 si le bloc de code est encore ouvert ou coupé par max_tokens
-        if not self.disable_c2 and (
-            draft_text.count("```") % 2 == 1 or specialist_llm.last_finish_reason == "length"
-        ):
+        # Continuation sans couture C2 si le bloc de code est encore ouvert
+        if not self.disable_c2 and draft_text.count("```") % 2 == 1:
             cont_llm = LlamaServerLlm(
                 model=self.anchor_model,
                 temperature=0.1,
-                max_tokens=300,
+                max_tokens=320,
                 logprobs=False,
             )
             cont_agent = LlmAgent(
@@ -925,7 +951,6 @@ class ADKParallelForgeMoA(BaseArchitecture):
             )
             tail_clean = clean_model_verbiage(tail_raw).strip()
             if tail_clean.startswith("```"):
-                # Strip accidental re-opening fence
                 first_nl = tail_clean.find("\n")
                 if first_nl != -1:
                     tail_clean = tail_clean[first_nl + 1 :]
@@ -956,7 +981,6 @@ class ADKParallelForgeMoA(BaseArchitecture):
                 "regime": "CODE_MODULE",
                 "sandbox_verified": ok_sandbox,
                 "repairs": repairs,
-                "finish_reason": specialist_llm.last_finish_reason,
                 "latency_s": round(elapsed, 3),
             },
         )
