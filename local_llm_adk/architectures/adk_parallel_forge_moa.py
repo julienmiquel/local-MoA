@@ -93,7 +93,10 @@ TAG = "topo_adk_parallel_forge_moa"
 
 # Regex purement structurelles (aucun terme spécifique à un item de benchmark)
 _SECTION_HEADING_RE = re.compile(r"(?m)^(?:#{1,3}\s+\d+[\.\)]?|#{2,3}\s+[A-Z0-9]|\d+\.\s+\*\*[A-Z])")
-_TARGET_FOLDER_RE = re.compile(r"Target Folder:\*?\*?\s*`?([a-zA-Z0-9_./-]+)`?", re.IGNORECASE)
+_TARGET_FOLDER_RE = re.compile(
+    r"(?:Target Folder:\*?\*?\s*`?|inside\s+`)(output/[a-zA-Z0-9_./-]+)`?",
+    re.IGNORECASE,
+)
 _APP_RUNTIME_RE = re.compile(
     r"\b(?:html5|<canvas>|webgl|three\.js|web\s*audio\s*api|requestanimationframe|single-file\s+html|"
     r"runnable\s+html5|index\.html|game\s+loop|audio\s*context)\b",
@@ -218,21 +221,23 @@ def _compute_js_stack(code: str) -> Tuple[List[str], Optional[str], bool]:
     return stack, in_str, in_block_comment
 
 
-def _build_js_closers(stack: List[str], iife_call: bool = False) -> str:
+def _build_js_closers(stack: List[str], mode: str = "std") -> str:
     rev = list(reversed(stack))
     out: List[str] = []
     for i, ch_close in enumerate(rev):
         nxt = rev[i + 1] if i + 1 < len(rev) else None
         prev = rev[i - 1] if i > 0 else None
         if ch_close == ")":
-            if prev == "}" and iife_call and nxt in ("}", None):
+            if mode == "block" and i == 0:
+                out.append(") {}")
+            elif prev == "}" and mode == "iife" and nxt in ("}", None):
                 out.append(")();")
             elif nxt in ("}", None):
                 out.append(");")
             else:
                 out.append(")")
         elif ch_close == "]":
-            if nxt in ("}", None):
+            if nxt is None:
                 out.append("];")
             else:
                 out.append("]")
@@ -255,23 +260,24 @@ def _balance_js_delimiters(js_code: str) -> str:
         if ok0:
             return code
 
-    # Reculer uniquement dans les 280 derniers caractères pour ne jamais amputer un module/objet complet
+    # Reculer uniquement dans les 220 derniers caractères pour ne jamais amputer un module/objet complet
     candidate_positions: List[int] = [len(code)]
-    max_back = min(len(code), 280)
+    max_back = min(len(code), 220)
     for idx in range(len(code) - 1, max(-1, len(code) - max_back - 1), -1):
         ch = code[idx]
-        if ch in (";", "}", ",", "{", "["):
+        if ch in (";", "}", ",", "{", "[", "\n"):
             candidate_positions.append(idx + 1)
 
     best_candidate = code
     tested = 0
+    trailing_ops = (",", ":", "=", "+", "-", "*", "/", "&", "|", "<", ">", "!", "?", ".")
     for pos in candidate_positions:
-        if tested >= 45:
+        if tested >= 50:
             break
         sub = code[:pos].rstrip()
         if not sub:
             break
-        while sub and sub[-1] in (",", ":"):
+        while sub and sub[-1] in trailing_ops:
             sub = sub[:-1].rstrip()
         if not sub:
             continue
@@ -279,10 +285,10 @@ def _balance_js_delimiters(js_code: str) -> str:
         if in_str is not None or in_blk:
             continue
         tested += 1
-        for iife_flag in (False, True):
-            cand = sub + _build_js_closers(stack, iife_call=iife_flag)
+        for mode in ("std", "block", "iife"):
+            cand = sub + _build_js_closers(stack, mode=mode)
             cand = re.sub(
-                r",\s*\n\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
+                r",\s*\n?\s*[a-zA-Z_$][a-zA-Z0-9_$]*\s*\([^)]*\)\s*\{\s*\}\s*(?=\n\};)",
                 "",
                 cand,
             )
@@ -477,81 +483,78 @@ class ADKParallelForgeMoA(BaseArchitecture):
         return out_blocks
 
     # ------------------------------------------------------------------
-    # Régime 1 : COMPLETE_APP (100% Prompt-Agnostic SequentialAgent -> AppContractArchitect -> 4-Slot ParallelAppForge -> `node --check` Gate)
+    # Régime 1 : COMPLETE_APP (100% Prompt-Agnostic 4-Slot Orthogonal ParallelAppForge -> `node --check` Gate)
     # ------------------------------------------------------------------
     async def _execute_complete_app(self, prompt: str, t0: float) -> ArchitectureOutput:
         LlamaServerManager.ensure_parallel_capacity(min_parallel=self.parallel_slots, min_ctx_size=24576)
 
-        compact_spec = self._extract_app_feature_digest(prompt, max_chars=2100)
+        compact_spec = self._extract_app_feature_digest(prompt, max_chars=1500)
 
-        llm_contract = LlamaServerLlm(
-            model=self.anchor_model,
-            temperature=0.0,
-            max_tokens=140,
-            logprobs=False,
+        shared_api_contract = (
+            "Application Specification:\n"
+            f"{compact_spec}\n\n"
+            "Shared Universal Runtime Contract (all 4 parallel slots share this exact `<script>` scope):\n"
+            "- DOM & Contexts (pre-bound right after `<script>`): `mainCanvas` (`canvas`), `ctx` (`mainCtx`), `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel`.\n"
+            "- Global `CONFIG` & `STATE` (Slot 1): `CONFIG = { w, h, tileSize, cols, rows, gravity, speed }`; "
+            "`STATE = { mode:'PLAY', score:0, highScore:0, level:1, lives:3, time:0, coins:0, lines:0, wanted:0, camX:0, camY:0, "
+            "grid:[], player:{x:64,y:64,vx:0,vy:0,w:16,h:16,rot:0,dir:1,state:'normal',grounded:false,color:'#ff0',matrix:[[1]]}, entities:[] }` (`STATE.grid` is ALWAYS a 2D array indexed `STATE.grid[y][x]`).\n"
+            "- Global `Input` (Slot 1): `Input.init()`, `Input.isDown(codeOrKey)`, `Input.consume(codeOrKey)`, `Input.mouse` (`{x,y,down}`).\n"
+            "- Global `AudioEngine` & `FX` (Slot 2): `AudioEngine.init()`, `AudioEngine.playTone(f,type,dur,vol,df)`, `AudioEngine.playSFX(name)`, `AudioEngine.updateMusic(dt)`; "
+            "`FX.init()`, `FX.spawn(x,y,color,count)`, `FX.update(dt)`, `FX.draw(ctx)`.\n"
+            "- Global `WorldAndLogic` (Slot 3): `WorldAndLogic.init()`, `WorldAndLogic.isSolid(x,y)`, `WorldAndLogic.update(dt)` (mutates 2D `STATE.grid[y][x]`, `STATE.player`, `STATE.entities`).\n"
+            "- Global `RendererAndUI` (Slot 4): `RendererAndUI.init()`, `RendererAndUI.draw(ctx)`, `RendererAndUI.drawSubCanvas(subCtx)`, `RendererAndUI.updateHUD()` (reads 2D `STATE.grid[y][x]`, `STATE.player`, `STATE.entities`)."
         )
-        contract_agent = LlmAgent(
-            name="app_contract_architect",
-            model=llm_contract,
-            instruction=(
-                "You are a Principal Interactive Systems Architect. Read the user prompt and output ONLY a compact "
-                "5-line shared integration contract (NEVER use curly braces) so 4 parallel engineers can write one "
-                "seamless, runnable single-file HTML5 application:\n"
-                "1. APP_DOM_AND_STACK: Exact application title, rendering stack requested by the prompt, and exact HTML IDs (`#mainCanvas`, `#subCanvas`, `#hudPanel`, `#overlayPanel`).\n"
-                "2. SLOT_1_STATE_SCHEMA: Exact properties on global `CONFIG` (dimensions, grid/tile sizes, physics constants), global `STATE` (mode, score, level, and all prompt-specific state fields), and global `Input` (`keys`, `justPressed`, `mouse`, `init()`, `isDown(k)`, `consume(k)`).\n"
-                "3. SLOT_2_AUDIO_AND_WORLD: Exact methods on procedural Web Audio `AudioEngine` (`init()`, `playTone()`, `playNoise()`, `playSFX()`, `updateMusic(dt)`) and global `World` (`init()`, `isSolid(x, y)`, `update(dt)`, `draw()`).\n"
-                "4. SLOT_3_PLAYER_AND_ENTITIES: Exact properties and methods on global `Player` (`init()`, `update(dt)`, `draw()`) and global `Entities` (`list`, `particles`, `shake`, `init()`, `spawnFX(x, y, col)`, `update(dt)`, `draw()`).\n"
-                "5. SLOT_4_GAMEPLAY_UI_LOOP: Exact methods on global `Gameplay` (`init()`, `update(dt)`) and global `UI` (`updateHUD()`, `drawSubCanvas()`), initialized by `initApp()` and driven by `requestAnimationFrame(appLoop)`."
-            ),
-            output_key="raw_app_contract",
-        )
-        raw_contract, _ = await self._run_adk_agent(contract_agent, compact_spec)
-        clean_contract = _sanitize_for_adk_state(raw_contract)
 
         slot_instructions = [
             (
                 "parallel_app_slot_1",
                 "app_slot_1",
-                485,
+                570,
                 (
-                    "Write ONLY PART 1 (`APP_DOM_AND_STACK` + `SLOT_1_STATE_SCHEMA` in the contract) in `<= 30 lines total` so you finish 100% before the token limit:\n"
-                    "1. Start with a 3-bullet `## Architectural Overview` (3 lines).\n"
-                    "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>...</title>`, any library `<script>` explicitly requested by the prompt, compact `<style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 7 lines total`), and `</head><body>` with `<canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas>`, `<canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas>`, `<div id=\"hudPanel\"></div>`, `<div id=\"overlayPanel\"></div>` (`<= 5 lines`).\n"
-                    "3. Open `<script>` and define: DOM bindings (`mainCanvas`, `ctx`, `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel`), `var CONFIG = {...};` (2 lines), `var STATE = {...};` (2 lines), and `var Input = { keys:{}, justPressed:{}, mouse:{x:0,y:0,down:false}, init(){...}, isDown(k){...}, consume(k){...} };` (`<= 8 lines`).\n"
-                    "4. Stop right after closing `Input` inside `<script>` — DO NOT write `AudioEngine` and DO NOT close `</script>`, `</body>`, `</html>`, or ```."
+                    "Write ONLY PART 1 (Overview + HTML5/CSS3 Shell + `CONFIG`, `STATE`, `Input`) in `<= 20 lines total`:\n"
+                    "1. Start with a 2-bullet `## Architectural Overview` (2 lines, <= 10 words per bullet).\n"
+                    "2. Open ```html followed by `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>...</title>`, any external library `<script>` requested by the prompt, compact `<style>` (`WRITE EACH CSS SELECTOR ON A SINGLE LINE, <= 4 lines total`), and `</head><body><canvas id=\"mainCanvas\" width=\"960\" height=\"600\"></canvas><canvas id=\"subCanvas\" width=\"180\" height=\"180\"></canvas><div id=\"hudPanel\"></div><div id=\"overlayPanel\"></div><script>` (`<= 2 lines`).\n"
+                    "3. Inside `<script>` (DOM variables `mainCanvas`, `ctx`, `subCanvas`, `subCtx`, `hudPanel`, `overlayPanel` are ALREADY bound automatically — DO NOT write `document.getElementById`), write immediately:\n"
+                    "   - `var CONFIG = { ... };` (1 line with prompt dimensions, tileSize, cols, rows, gravity, speed)\n"
+                    "   - `var STATE = { mode:'PLAY', score:0, highScore:0, level:1, lives:3, time:0, coins:0, lines:0, wanted:0, camX:0, camY:0, grid:[], player:{x:64,y:64,vx:0,vy:0,w:16,h:16,rot:0,dir:1,state:'normal',grounded:false,color:'#ff0',matrix:[[1]]}, entities:[] };` (2 lines)\n"
+                    "   - `var Input = { keys:{}, just:{}, mouse:{x:0,y:0,down:false}, init(){ window.onkeydown=e=>{if(!this.keys[e.code])this.just[e.code]=this.just[e.key]=true;this.keys[e.code]=this.keys[e.key]=true;}; window.onkeyup=e=>{this.keys[e.code]=this.keys[e.key]=false;}; }, isDown(k){return !!this.keys[k];}, consume(k){if(this.just[k]){this.just[k]=false;return true;}return false;} };` (2 lines)\n"
+                    "4. Stop right after closing `Input` (`};`) — DO NOT close `</script>`."
                 ),
             ),
             (
                 "parallel_app_slot_2",
                 "app_slot_2",
-                500,
+                640,
                 (
-                    "Write ONLY PART 2 (`SLOT_2_AUDIO_AND_WORLD` in the contract) as pure JavaScript (`<= 32 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var AudioEngine = { ctx:null, muted:false, step:0, timer:0, init(){...}, playTone(f,type,dur,vol,slide){...}, playNoise(dur,vol,freq){...}, playSFX(name){...}, updateMusic(dt){...} };` (`<= 12 lines`) using the Web Audio API.\n"
-                    "2. Define `var World = { ... , init() { ... }, isSolid(x, y) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 20 lines`, keeping color palettes and shape/tile arrays on single lines) implementing the prompt's procedural sprites/textures/3D geometry, level/grid/board/city data structures, collision queries, and rendering.\n"
-                    "3. Budget your lines strictly so `World.draw()` and `};` finish 100% before the token limit."
+                    "Write ONLY PART 2 (`AudioEngine` and `FX`) as pure JavaScript (`<= 16 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var AudioEngine = { ctx:null, muted:false, step:0, tAcc:0, notes:[262,294,330,392,440,523], init(){ try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){} }, playTone(f,type='square',dur=0.1,vol=0.08,df=0){ if(!this.ctx||this.muted)return; let t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain(); ... }, playSFX(name){...}, updateMusic(dt){...} };` (`<= 8 lines`, use integer frequencies and a compact 1-line `playSFX` map) synthesizing Web Audio SFX (`move`, `rotate`, `jump`, `coin`, `drop`, `clear`, `hit`, `explosion`, `gameover`) and procedural music.\n"
+                    "2. Define `var FX = { particles:[], shake:0, init(){this.particles=[];this.shake=0;}, spawn(x,y,color='#ff0',count=8){...}, update(dt){...}, draw(ctx){...} };` (`<= 8 lines`) implementing particle bursts and screen-shake decay.\n"
+                    "3. Stop right after closing `FX` (`};`) so both `AudioEngine` and `FX` finish 100% before the token limit."
                 ),
             ),
             (
                 "parallel_app_slot_3",
                 "app_slot_3",
-                500,
+                650,
                 (
-                    "Write ONLY PART 3 (`SLOT_3_PLAYER_AND_ENTITIES` in the contract) as pure JavaScript (`<= 32 lines total`, NO markdown fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var Player = { ... , init() { ... }, update(dt) { ... }, draw() { ... } };` (`<= 18 lines`, keeping piece/sprite matrices on single lines) implementing the prompt's active player/piece/character/vehicle state, keyboard/mouse controls via `Input.isDown`/`consume`, physics/rotation/jumping/drifting, collision with `World.isSolid`, and `AudioEngine.playSFX`.\n"
-                    "2. Define `var Entities = { list: [], particles: [], shake: 0, init() { ... }, spawnFX(x, y, col) { ... }, update(dt) { ... }, draw() { ... } };` (`<= 14 lines`) implementing AI enemies/traffic/items and particle/screen-shake FX.\n"
-                    "3. Budget your lines strictly so `Entities.draw()` and `};` finish 100% before the token limit."
+                    "Write ONLY PART 3 (`WorldAndLogic`) as pure JavaScript (`<= 24 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var WorldAndLogic = { shapes:[...], init() { ... }, isSolid(x, y) { ... }, update(dt) { ... } };` (`<= 24 lines`).\n"
+                    "2. Keep `init()` under 4 lines using a single loop (DO NOT write repeated `STATE.grid[y][x]=...` statements) to populate 2D `STATE.grid[y][x]`, `STATE.player`, and `STATE.entities`, and keep `isSolid(x, y)` on 1 line.\n"
+                    "3. Dedicate `14-16 lines` to `update(dt)` so it finishes 100%: player movement/rotation/jumping/driving via `Input.isDown`/`Input.consume`, gravity & velocity, collision against 2D `STATE.grid[y][x]` (`this.isSolid`), entity AI & player-entity collision, scoring/level/camera `STATE.camX` updates, `AudioEngine.playSFX(...)`, and `FX.spawn(...)`.\n"
+                    "4. Stop right after closing `WorldAndLogic` (`};`) — DO NOT write rendering code."
                 ),
             ),
             (
                 "parallel_app_slot_4",
                 "app_slot_4",
-                470,
+                620,
                 (
-                    "Write ONLY PART 4 (`SLOT_4_GAMEPLAY_UI_LOOP` in the contract) as pure JavaScript (`<= 30 lines total`, NO markdown fences, NO `<script>` tags) continuing inside `<script>`:\n"
-                    "1. Define `var Gameplay = { init() { ... }, update(dt) { ... } };` (`<= 12 lines`) implementing the prompt's core scoring, line-clear/powerup/mission/wanted rules, and state progression operating on `STATE`, `World`, `Player`, and `Entities`.\n"
-                    "2. Define `var UI = { updateHUD() { ... }, drawSubCanvas() { ... } };` (`<= 9 lines`) updating `hudPanel.innerHTML` with all prompt metrics and drawing the preview/minimap on `subCtx`.\n"
-                    "3. Define `var _lastTs = performance.now(); function appLoop(now) { ... requestAnimationFrame(appLoop); } function initApp() { Input.init(); AudioEngine.init(); World.init(); Player.init(); Entities.init(); Gameplay.init(); requestAnimationFrame(appLoop); } window.addEventListener('DOMContentLoaded', initApp);` (`<= 9 lines`)."
+                    "Write ONLY PART 4 (`RendererAndUI`) as pure JavaScript (`<= 22 lines total`, NO backtick fences, NO HTML/`<script>` tags) continuing inside `<script>`:\n"
+                    "1. Define `var RendererAndUI = { palette:[...], init() {}, draw(ctx) { ... }, drawSubCanvas(subCtx) { ... }, updateHUD() { ... } };` (`<= 22 lines`, keeping `palette` to `<= 8 hex colors` on 1 line) implementing:\n"
+                    "   - `draw(ctx)`: clear `mainCanvas`, render background & 2D `STATE.grid` (`for (let y=0; y<STATE.grid.length; y++) for (let x=0; x<(STATE.grid[y]||[]).length; x++) { let tile = STATE.grid[y][x]; ... }` offset by `STATE.camX`, `STATE.camY`), render `(STATE.entities || [])`, and render `STATE.player` (`x, y, w, h, dir, state, color, matrix`) with procedural pixel/vector/2.5D/3D graphics.\n"
+                    "   - `drawSubCanvas(subCtx)`: render the prompt's next-piece preview / radar minimap onto `subCtx`.\n"
+                    "   - `updateHUD()`: update `hudPanel.innerHTML` and `overlayPanel.innerHTML` with live `STATE.score`, `STATE.level`, `STATE.lives`, `STATE.lines`/`coins`/`wanted`, and `STATE.mode`.\n"
+                    "2. Stop right after closing `RendererAndUI` (`};`) — the `requestAnimationFrame` main loop is wired automatically."
                 ),
             ),
         ]
@@ -560,7 +563,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         for w_name, out_key, tok_budget, assignment in slot_instructions:
             w_llm = LlamaServerLlm(
                 model=self.anchor_model,
-                temperature=0.15,
+                temperature=0.1,
                 max_tokens=tok_budget,
                 logprobs=False,
             )
@@ -569,7 +572,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
                     name=w_name,
                     model=w_llm,
                     instruction=(
-                        "Shared Application Integration Contract:\n{shared_app_contract}\n\n"
+                        f"{shared_api_contract}\n\n"
                         f"{assignment}\n"
                         "Write 100% real, executable code with compact single-line CSS rules and single-line data arrays, zero disclaimers, and zero `// TODO` comments."
                     ),
@@ -584,8 +587,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
         )
         _, par_state = await self._run_adk_agent(
             parallel_app_forge,
-            compact_spec,
-            initial_state={"shared_app_contract": clean_contract},
+            "Execute your assigned part strictly following the Shared Universal Runtime Contract.",
         )
 
         raw_s1 = clean_model_verbiage(str(par_state.get("app_slot_1", "") or "")).strip()
@@ -656,30 +658,46 @@ class ADKParallelForgeMoA(BaseArchitecture):
         deduped_js_slots = self._deduplicate_top_level_js_decls(balanced_js_slots)
         combined_js = "\n\n".join(deduped_js_slots)
 
+        if "getElementById('mainCanvas')" not in combined_js and 'getElementById("mainCanvas")' not in combined_js:
+            dom_boot = (
+                "var mainCanvas = document.getElementById('mainCanvas'), canvas = mainCanvas, "
+                "ctx = mainCanvas.getContext('2d'), mainCtx = ctx, "
+                "subCanvas = document.getElementById('subCanvas'), subCtx = subCanvas.getContext('2d'), "
+                "hudPanel = document.getElementById('hudPanel'), overlayPanel = document.getElementById('overlayPanel');\n"
+            )
+            combined_js = dom_boot + combined_js
+
         if "requestAnimationFrame" not in combined_js:
+            combined_js = re.sub(
+                r"\n*\s*(?:var|let|const)\s+_lastTs\b[\s\S]*$",
+                "",
+                combined_js,
+            ).rstrip()
+            combined_js = re.sub(
+                r"\n*\s*function\s+(?:appLoop|initApp)\b[\s\S]*$",
+                "",
+                combined_js,
+            ).rstrip()
             combined_js += (
                 "\n\nvar _lastTs = performance.now();\n"
                 "function appLoop(now) {\n"
                 "  var dt = Math.min(0.05, Math.max(0.001, (now - _lastTs) / 1000));\n"
                 "  _lastTs = now;\n"
-                "  if (typeof World !== 'undefined' && World.update) World.update(dt);\n"
-                "  if (typeof Player !== 'undefined' && Player.update) Player.update(dt);\n"
-                "  if (typeof Entities !== 'undefined' && Entities.update) Entities.update(dt);\n"
-                "  if (typeof Gameplay !== 'undefined' && Gameplay.update) Gameplay.update(dt);\n"
-                "  if (typeof World !== 'undefined' && World.draw) World.draw();\n"
-                "  if (typeof Entities !== 'undefined' && Entities.draw) Entities.draw();\n"
-                "  if (typeof Player !== 'undefined' && Player.draw) Player.draw();\n"
-                "  if (typeof UI !== 'undefined' && UI.updateHUD) UI.updateHUD();\n"
-                "  if (typeof UI !== 'undefined' && UI.drawSubCanvas) UI.drawSubCanvas();\n"
+                "  if (typeof AudioEngine !== 'undefined' && AudioEngine.updateMusic) AudioEngine.updateMusic(dt);\n"
+                "  if (typeof WorldAndLogic !== 'undefined' && WorldAndLogic.update) WorldAndLogic.update(dt);\n"
+                "  if (typeof FX !== 'undefined' && FX.update) FX.update(dt);\n"
+                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.draw) RendererAndUI.draw(ctx);\n"
+                "  if (typeof FX !== 'undefined' && FX.draw) FX.draw(ctx);\n"
+                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.drawSubCanvas) RendererAndUI.drawSubCanvas(subCtx);\n"
+                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.updateHUD) RendererAndUI.updateHUD();\n"
                 "  requestAnimationFrame(appLoop);\n"
                 "}\n"
                 "function initApp() {\n"
                 "  if (typeof Input !== 'undefined' && Input.init) Input.init();\n"
                 "  if (typeof AudioEngine !== 'undefined' && AudioEngine.init) AudioEngine.init();\n"
-                "  if (typeof World !== 'undefined' && World.init) World.init();\n"
-                "  if (typeof Player !== 'undefined' && Player.init) Player.init();\n"
-                "  if (typeof Entities !== 'undefined' && Entities.init) Entities.init();\n"
-                "  if (typeof Gameplay !== 'undefined' && Gameplay.init) Gameplay.init();\n"
+                "  if (typeof FX !== 'undefined' && FX.init) FX.init();\n"
+                "  if (typeof WorldAndLogic !== 'undefined' && WorldAndLogic.init) WorldAndLogic.init();\n"
+                "  if (typeof RendererAndUI !== 'undefined' && RendererAndUI.init) RendererAndUI.init();\n"
                 "  requestAnimationFrame(appLoop);\n"
                 "}\n"
                 "window.addEventListener('DOMContentLoaded', initApp);\n"
@@ -716,7 +734,7 @@ class ADKParallelForgeMoA(BaseArchitecture):
             final_text=final_response,
             synthesized_text=final_response,
             latency_seconds=round(elapsed, 3),
-            proposers_count=1 + len(app_workers),
+            proposers_count=len(app_workers),
             iterations_count=1 + js_repairs,
             metadata={
                 "architecture": TAG,
@@ -867,14 +885,18 @@ class ADKParallelForgeMoA(BaseArchitecture):
     async def _execute_code_module(self, prompt: str, t0: float) -> ArchitectureOutput:
         specialist_llm = LlamaServerLlm(
             model=self.anchor_model,
-            temperature=self.temperature,
-            max_tokens=1560,
+            temperature=0.05,
+            max_tokens=1620,
             logprobs=False,
         )
         specialist_agent = LlmAgent(
             name="adk_concise_code_specialist",
             model=specialist_llm,
-            instruction=self.system_prompt,
+            instruction=(
+                f"{self.system_prompt}\n"
+                "Budget your code concisely (100 to 130 lines total) so all requested classes, functions, "
+                "and executable verification tests finish 100% cleanly with a closed ``` fence."
+            ),
             output_key="code_draft",
         )
         raw_draft, _ = await self._run_adk_agent(specialist_agent, prompt)
