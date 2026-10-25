@@ -88,6 +88,7 @@ ENV_DROP_PREFIXES = ("LLAMA_ARG_",)
 SUPPORTED_STATUSES = ("flag", "request", "default")
 UNSUPPORTED_STATUSES = ("fixed", "absent", "ignored", "inherent")
 MIN_FREE_DISK_GB = 15.0
+MIN_FREE_DISK_GB_FEW_MODELS = 10.0  # preflight.py : seuil critique 10 Go quand ≤ 3 modèles résidents (LLAMA_MODELS_MAX ≤ 3)
 WARN_FREE_DISK_GB = 40.0
 
 # UN seul dictionnaire de configuration : les deux lignes de commande et la requête en dérivent.
@@ -271,6 +272,11 @@ def server_env(base: Optional[Dict[str, str]] = None) -> Tuple[Dict[str, str], L
     src = dict(os.environ if base is None else base)
     removed = sorted(k for k in src if _drop_env(k))
     return {k: v for k, v in src.items() if not _drop_env(k)}, removed
+
+
+def min_free_disk_gb(cfg: Dict[str, Any]) -> float:
+    """Seuil BLOQUANT d'espace disque libre, même règle que preflight.py : 10 Go si ≤ 3 modèles résidents, 15 Go sinon."""
+    return MIN_FREE_DISK_GB_FEW_MODELS if int(cfg.get("models_max", 1) or 1) <= 3 else MIN_FREE_DISK_GB
 
 
 def flag_tokens(args: Sequence[str]) -> List[str]:
@@ -1975,7 +1981,14 @@ def print_plan(plan: Dict[str, Any], probe: Any, out: Any = None) -> None:
               f"(arrêter ce serveur, ou --allow-contention : mesures non comparables)")
     else:
         w("Aucun autre llama-server / llama-server-rs actif.")
-    w(f"Port {cfg['host']}:{cfg['port']} libre : {probe.port_free(cfg['host'], cfg['port'])} | disque libre : {probe.disk_free_gb()} GiB")
+    disk = probe.disk_free_gb()
+    crit = min_free_disk_gb(cfg)
+    w(f"Port {cfg['host']}:{cfg['port']} libre : {probe.port_free(cfg['host'], cfg['port'])} | disque libre : {disk} GiB")
+    if disk is not None and disk < crit:
+        w(f"⚠ disque libre {disk} GiB < {crit} GiB (seuil de preflight.py) : le run réel sera refusé au démarrage "
+          "(risque de saturation du swap)")
+    elif disk is not None and disk < WARN_FREE_DISK_GB:
+        w(f"⚠ disque libre {disk} GiB < {WARN_FREE_DISK_GB} GiB recommandés (seuil bloquant : {crit} GiB)")
     for x in plan["warnings"]:
         w(f"⚠ {x}")
     w("\n--- Sorties prévues ---")
@@ -2253,8 +2266,9 @@ class EngineABRunner:
         self.qa["disk_free_gb_start"] = self.probe.disk_free_gb()
         self.qa["other_heavy_processes"] = self.probe.other_heavy_processes()
         disk = self.qa["disk_free_gb_start"]
-        if disk is not None and disk < MIN_FREE_DISK_GB:
-            raise UsageError(f"disque libre {disk} GiB < {MIN_FREE_DISK_GB} GiB (risque de blocage du swap) : run refusé")
+        crit = min_free_disk_gb(self.cfg)
+        if disk is not None and disk < crit:
+            raise UsageError(f"disque libre {disk} GiB < {crit} GiB (seuil de preflight.py ; risque de saturation du swap) : run refusé")
         if disk is not None and disk < WARN_FREE_DISK_GB:
             self.qa["warnings"].append(f"disque libre {disk} GiB < {WARN_FREE_DISK_GB} GiB recommandés")
         if "cpp" in self.plan["engines_order"]:

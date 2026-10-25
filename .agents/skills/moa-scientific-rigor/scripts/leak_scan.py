@@ -108,14 +108,10 @@ NGRAM_STOP = STOP_KW | {"a", "an", "of", "to", "in", "on", "at", "by", "as", "or
                         "consensus", "contributions", "engineer", "isolation", "software", "assistant", "analyst"}
 LOCAL_PKG = "local_llm_adk"
 REGISTRY_KEY_RE = re.compile(r"registry(_path)?$", re.I)
+# entité = mot(s) capitalisé(s) en milieu de phrase dans un énoncé (« … until Christmas », « a Sudoku grid »)
 _MIDSENT_CAP_RE = re.compile(r"(?<=[a-z0-9,;)] )([A-Z][a-zA-Z]+(?:[ '-][A-Z][a-zA-Z]+){0,2})")
-R8_BACKGROUND_RUNS = (
-    "n7_monogemma4_e2_devall",
-    "n7_monoexaone8b_e2_devall",
-    "n7_mononemo12b_e2_devall",
-    "n7_monogranite8b_e2_devall",
-    "n1_mono27b_e2_devall",
-)
+R8_ENTITY_MAX_DF = 4      # une entité R8 apparaît dans ≤ 4 items SOURCE (jumeaux perturbés comptés une fois)
+R8_OTHER_REFS_MAX = 3     # … et dans ≤ 3 réponses de référence d'AUTRES items (sinon vocabulaire courant)
 
 
 def base_item_id(iid: str) -> str:
@@ -277,13 +273,15 @@ class CorpusIndex:
         rx = kw_regex(kw)
         return [i for i, t in self.inputs_norm.items() if rx.search(t)]
 
-    # ---- règle R8 : n-grammes ENTITÉS / termes rares des énoncés, comptés par item SOURCE ----
+    # ---- règle R8 : ENTITÉS nommées (1-3 mots) des énoncés, comptées par item SOURCE ----
     def _build_entity_index(self) -> None:
-        """Index single-pass des n-grammes (1-3 mots) d'énoncés → items source et des références Alpaca."""
+        """Index single-pass (items SOURCE) : n-grammes (1-3 mots) d'énoncés, entités capitalisées en milieu de
+        phrase, n-grammes écrits entièrement en minuscules dans un énoncé, n-grammes des références Alpaca."""
         if getattr(self, "_prompt_ngrams", None) is not None:
             return
         prompt_ngrams: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
         cap_entities: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
+        lower_ngrams: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
         ref_ngrams: Dict[Tuple[str, ...], Set[str]] = defaultdict(set)
         for iid, it in self.items.items():
             base = base_item_id(iid)
@@ -291,6 +289,17 @@ class CorpusIndex:
             for n in (1, 2, 3):
                 for i in range(len(toks) - n + 1):
                     prompt_ngrams[tuple(toks[i:i + n])].add(base)
+            raw_toks: List[str] = []
+            raw_low: List[bool] = []
+            for raw in re.findall(r"[^\W_]+", it.inputs or ""):
+                is_low = raw == raw.lower()
+                for t in re.findall(r"[a-z0-9]+", norm(raw)):
+                    raw_toks.append(t)
+                    raw_low.append(is_low)
+            for n in (1, 2, 3):
+                for i in range(len(raw_toks) - n + 1):
+                    if all(raw_low[i:i + n]):
+                        lower_ngrams[tuple(raw_toks[i:i + n])].add(base)
             for m in _MIDSENT_CAP_RE.finditer(it.inputs or ""):
                 g = tuple(re.findall(r"[a-z0-9]+", norm(m.group(1))))
                 if g and _ngram_candidate(g):
@@ -305,16 +314,23 @@ class CorpusIndex:
                             ref_ngrams[tuple(rtoks[i:i + n])].add(base)
         self._prompt_ngrams = prompt_ngrams
         self._cap_entities = cap_entities
+        self._lower_ngrams = lower_ngrams
         self._ref_ngrams = ref_ngrams
 
     def benchmark_entity_terms(self, text: str, max_df: int = 2) -> Dict[str, Set[str]]:
-        """Termes / entités (1-3 mots) de `text` propres à 1..max_df items SOURCE du benchmark :
-        soit entité capitalisée en milieu de phrase dans l'énoncé (≤ 4 items source, ≤ 1 autre référence),
-        soit n-gramme rare (≤ max_df items source) absent de toute référence d'un autre item."""
+        """Entités (1-3 mots) de `text` propres à quelques items SOURCE du benchmark → {terme: items source}.
+
+        Entité = n-gramme écrit capitalisé en milieu de phrase dans au moins un énoncé, présent dans
+        ≤ max(max_df, R8_ENTITY_MAX_DF) items source et dans ≤ R8_OTHER_REFS_MAX réponses de référence d'autres
+        items, et NOM PROPRE / TITRE du benchmark : capitalisé dans au moins autant d'items source qu'il n'y est
+        écrit en minuscules. « Christmas », « Halloween », « Sudoku », « Markdown » oui ; « clock », « shift »,
+        « agents », « best practices » (surtout en minuscules) non. Les n-grammes rares jamais capitalisés ne sont
+        pas retenus (trop de vocabulaire technique générique).
+        """
         self._build_entity_index()
         toks = re.findall(r"[a-z0-9]+", norm(text))
         spans: List[Tuple[int, int, str, Set[str]]] = []
-        entity_cap_df = max(max_df, 4)
+        entity_cap_df = max(max_df, R8_ENTITY_MAX_DF)
         for n in (3, 2, 1):
             for i in range(len(toks) - n + 1):
                 gram = tuple(toks[i:i + n])
@@ -324,11 +340,12 @@ class CorpusIndex:
                     continue
                 cap_items = self._cap_entities.get(gram)
                 p_items = self._prompt_ngrams.get(gram)
-                if not p_items:
+                if not cap_items or not p_items or len(p_items) > entity_cap_df:
+                    continue
+                if len(cap_items) < len(self._lower_ngrams.get(gram, ())):
                     continue
                 other_refs = self._ref_ngrams.get(gram, set()) - p_items
-                is_cap_ent = bool(cap_items and len(p_items) <= entity_cap_df and len(other_refs) <= 3)
-                if not is_cap_ent:
+                if len(other_refs) > R8_OTHER_REFS_MAX:
                     continue
                 spans.append((i, i + n, " ".join(gram), set(p_items)))
         out: Dict[str, Set[str]] = {}
@@ -690,16 +707,17 @@ def scan_source(src: str, rel: str, zone: str, idx: CorpusIndex, max_df: int = 2
 
     # ---------------- R8 : n-grammes rares d'énoncés du benchmark dans le code qui construit des prompts ----------------
     if zone in ("SUT", "OTHER"):
-        findings.extend(r8_scan_tree(tree, lines, rel, idx, docstring_ids, all_prompt_scope, unit_label))
+        findings.extend(r8_scan_tree(tree, lines, rel, idx, docstring_ids, all_prompt_scope, unit_label,
+                                     max_df=max_df))
     return findings
 
 
 # --------------------------------------------------------------------------------------
-# R8 (n-grammes rares d'énoncés dans les prompts), registres d'outils ToolForge, fermeture des imports locaux
+# R8 (entités d'énoncés dans les prompts), registres d'outils ToolForge, fermeture des imports locaux
 # --------------------------------------------------------------------------------------
 def r8_severity(terms: Dict[str, Set[str]]) -> Optional[str]:
-    """LOW : 1 mot rare ; MEDIUM : expression rare (≥ 2 mots) ou 2 termes ; HIGH : ≥ 3 termes rares distincts,
-    ou ≥ 2 termes propres au même item (grappe réglée sur un item)."""
+    """LOW : 1 nom propre isolé ; MEDIUM : entité de ≥ 2 mots ou 2 entités ; HIGH : ≥ 3 entités distinctes dans
+    la même unité de prompt, ou ≥ 2 entités propres au même item (grappe réglée sur un item)."""
     if not terms:
         return None
     per_item: Dict[str, int] = defaultdict(int)
@@ -711,6 +729,15 @@ def r8_severity(terms: Dict[str, Set[str]]) -> Optional[str]:
     if len(terms) >= 2 or any(" " in t for t in terms):
         return "MEDIUM"
     return "LOW"
+
+
+def r8_ranked_items(terms: Dict[str, Set[str]]) -> List[str]:
+    """Items source impliqués, du plus au moins visé (nombre d'entités correspondantes), puis par identifiant."""
+    per_item: Dict[str, int] = defaultdict(int)
+    for its in terms.values():
+        for iid in set(its):
+            per_item[iid] += 1
+    return sorted(per_item, key=lambda i: (-per_item[i], i))
 
 
 def _str_nodes(root: ast.AST, docstring_ids: Set[int]) -> List[ast.AST]:
@@ -772,7 +799,8 @@ def prompt_units(tree: ast.AST, docstring_ids: Set[int], all_scope: bool = False
 def r8_scan_tree(tree: ast.AST, lines: List[str], rel: str, idx: "CorpusIndex", docstring_ids: Set[int],
                  all_scope: bool = False, unit_label: str = "", max_df: int = 2) -> List[Finding]:
     """R8 BENCH_NGRAM_IN_PROMPT : un prompt/gabarit/spécification (ou le code d'un outil de registre) contient des
-    n-grammes rares d'énoncés du benchmark (présents dans ≤ max_df items source, génériques nulle part)."""
+    entités nommées d'énoncés du benchmark (`CorpusIndex.benchmark_entity_terms`), agrégées par unité de prompt
+    (fonction `*prompt*/*synth*/*template*/*spec*…`, variable ou argument nommé de même, code d'outil)."""
     out: List[Finding] = []
     for label, nodes in prompt_units(tree, docstring_ids, all_scope, unit_label):
         terms: Dict[str, Set[str]] = {}
@@ -791,12 +819,12 @@ def r8_scan_tree(tree: ast.AST, lines: List[str], rel: str, idx: "CorpusIndex", 
             continue
         ln = getattr(first, "lineno", 0)
         end = getattr(first, "end_lineno", ln) or ln
-        items = sorted({i for its in terms.values() for i in its})
-        shown = sorted(terms)[:6]
+        items = r8_ranked_items(terms)
+        shown = sorted(terms)[:8]
         out.append(Finding("R8_BENCH_NGRAM_IN_PROMPT", sev, rel, ln, end, items[:6],
-                           f"{label} : {len(terms)} n-gramme(s) rare(s) d'énoncés du benchmark {shown} "
-                           f"(≤ {max_df} item(s) source chacun, absents des réponses de référence) — "
-                           f"indice dicté par des items évalués ?",
+                           f"{label} : {len(terms)} entité(s) d'énoncés du benchmark {shown} "
+                           f"(≤ {max(max_df, R8_ENTITY_MAX_DF)} item(s) source chacune, rares dans les références "
+                           f"des autres items) — indice dicté par des items évalués ?",
                            _snippet(lines, ln), _suppression(lines, ln, end)))
     return out
 
@@ -872,10 +900,10 @@ def scan_registry_file(path: Path, idx: "CorpusIndex", max_df: int = 2) -> List[
                 terms = idx.rare_prompt_terms(txt, max_df=max_df)
                 sev = r8_severity(terms)
                 if sev:
-                    items = sorted({x for v in terms.values() for x in v})
+                    items = r8_ranked_items(terms)
                     sub.append(Finding("R8_BENCH_NGRAM_IN_PROMPT", sev, f"{label}.{key}", 0, 0, items[:6],
-                                       f"outil {tid} : n-grammes rares d'énoncés du benchmark {sorted(terms)[:6]}",
-                                       txt[:160]))
+                                       f"outil {tid} : {len(terms)} entité(s) d'énoncés du benchmark "
+                                       f"{sorted(terms)[:8]}", txt[:160]))
         for f in sub:
             f.message += q_note
         out.extend(sub)
@@ -1093,12 +1121,12 @@ def scan_json_file(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Findin
             line = _json_line_of(src, obj, pos)
             check_text(obj, jpath, line)
             if PROMPT_CTX_RE.search(key or ""):
-                terms = idx.rare_prompt_terms(obj)
+                terms = idx.rare_prompt_terms(obj, max_df=max_df)
                 sev = r8_severity(terms)
                 if sev:
                     items = sorted({x for v in terms.values() for x in v})
                     add("R8_BENCH_NGRAM_IN_PROMPT", sev, jpath, line, items,
-                        f"{len(terms)} n-gramme(s) rare(s) d'énoncés du benchmark {sorted(terms)[:6]} dans un prompt de config")
+                        f"{len(terms)} entité(s) d'énoncés du benchmark {sorted(terms)[:8]} dans un prompt de config")
 
     walk(data, "", "", 0)
     return findings
