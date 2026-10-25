@@ -237,6 +237,34 @@ class _ScriptedRuntime(AdkRuntime):
 
 
 class EngineIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        from local_llm_adk.skillforge_moa import prereqs
+
+        self._orig_ensure = prereqs.ensure_prerequisites
+        prereqs.ensure_prerequisites = lambda *a, **kw: {"ok": True, "mocked": True}
+
+    def tearDown(self):
+        from local_llm_adk.skillforge_moa import prereqs
+
+        prereqs.ensure_prerequisites = self._orig_ensure
+
+    def test_low_cofailure_model_pools_and_prereqs(self):
+        from local_llm_adk.skillforge_moa.prereqs import analyze_prerequisites
+
+        cfg = load_config()
+        all_m = cfg.all_configured_models()
+        self.assertGreaterEqual(len(all_m), 6)
+        self.assertIn("gemma4:26b-a4b", all_m)
+        self.assertIn("exaone3.5:7.8b", all_m)
+        self.assertIn("granite3.3:8b", all_m)
+        self.assertIn("aya-expanse:8b", all_m)
+        m1 = cfg.model_for_role("small_diversity")
+        m2 = cfg.model_for_role("small_diversity")
+        self.assertNotEqual(m1, m2)
+        rep = analyze_prerequisites(cfg)
+        self.assertEqual(rep["workflow_problems"], [])
+        self.assertTrue(all(rep["grammars"].values()))
+
     def test_complex_files_flow_end_to_end(self):
         from local_llm_adk.skillforge_moa import engine as eng
 
@@ -300,6 +328,8 @@ class EngineIntegrationTests(unittest.TestCase):
         eng.AdkRuntime = _ScriptedRuntime
         try:
             out = eng.SkillForgeMoA(arch_cfg).execute(prompt="What is the capital of France?")
+        except Exception:
+            raise
         finally:
             eng.AdkRuntime = orig
         self.assertEqual(out.final_text, "Paris is the capital of France.")

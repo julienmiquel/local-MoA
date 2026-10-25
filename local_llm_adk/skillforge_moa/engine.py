@@ -431,11 +431,10 @@ class SkillForgeMoA(BaseArchitecture):
                                   metadata=meta, total_tokens=int(meta.get("gen_tokens") or 0), task_id=task_id)
 
     async def _run(self, prompt: str, cfg: SkillForgeConfig, t0: float) -> Tuple[str, Dict[str, Any]]:
-        from local_llm_adk.inference.llama_server_manager import LlamaServerManager
+        from local_llm_adk.skillforge_moa.prereqs import ensure_prerequisites
 
-        await asyncio.to_thread(LlamaServerManager.ensure_parallel_capacity,
-                                int(cfg.get("server.parallel_slots", 4)), int(cfg.get("server.min_ctx_size", 24576)))
         read_only = bool(cfg.get("repo.read_only"))
+        await asyncio.to_thread(ensure_prerequisites, cfg, not read_only, True, True)
         use_q = bool(cfg.get("quarantine.use_verified_in_run", True)) and not read_only
         qroot = self._quarantine_root(cfg)
         skills = SkillRepository(cfg.repo_dir, quarantine_dir=qroot / "skills", allow_quarantine=use_q)

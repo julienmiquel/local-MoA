@@ -61,6 +61,54 @@ class Reasoner:
                 issues.append(truncate_head(err, 160))
         return issues
 
+    def _uspace_bonuses(self, nodes: List[Dict[str, Any]]) -> Dict[str, float]:
+        """Centralité U-Space TF-IDF corrigée d'auto-exclusion et pondérée par l'inverse du taux d'échec (point 0a)."""
+        bonus_scale = float(self.ctx.cfg.get("got.uspace_bonus", 1.5))
+        if bonus_scale <= 0 or len(nodes) < 2:
+            return {n["id"]: 0.0 for n in nodes}
+        fail_rates = self.ctx.cfg.get("models_fail_rate") or {}
+        alpha = float(self.ctx.cfg.get("got.uspace_alpha", 0.5))
+        import math
+        import re
+        from collections import Counter
+
+        vecs: List[Dict[str, float]] = []
+        df: Counter[str] = Counter()
+        for n in nodes:
+            toks = re.findall(r"[a-zA-Z_][a-zA-Z0-9_]{1,24}", (n.get("text") or "").lower())
+            tf = Counter(toks)
+            vecs.append({w: float(c) for w, c in tf.items()})
+            df.update(tf.keys())
+        n_docs = len(nodes)
+        norms: List[float] = []
+        for v in vecs:
+            for w in list(v.keys()):
+                v[w] *= math.log((1.0 + n_docs) / (1.0 + df[w])) + 1.0
+            norms.append(math.sqrt(sum(x * x for x in v.values())) or 1.0)
+        weights = []
+        for n in nodes:
+            p_fail = float(fail_rates.get(n.get("model", ""), 0.15))
+            weights.append((1.0 / max(p_fail, 0.01)) ** alpha)
+        raw_scores: List[float] = []
+        for i in range(n_docs):
+            num = 0.0
+            den = 0.0
+            for j in range(n_docs):
+                if i == j:
+                    continue
+                vi, vj = vecs[i], vecs[j]
+                if len(vi) > len(vj):
+                    vi, vj = vj, vi
+                cos = sum(val * vj.get(k, 0.0) for k, val in vi.items()) / (norms[i] * norms[j])
+                num += weights[j] * cos
+                den += weights[j]
+            centrality = (num / den) if den > 0 else 0.0
+            raw_scores.append(weights[i] * centrality)
+        mx = max(raw_scores) if raw_scores else 0.0
+        if mx <= 0:
+            return {n["id"]: 0.0 for n in nodes}
+        return {nodes[i]["id"]: round(bonus_scale * (raw_scores[i] / mx), 2) for i in range(n_docs)}
+
     async def got(self, step_id: str, problem: str, context: str = "", budget: Optional[int] = None,
                   extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         ctx = self.ctx
@@ -94,7 +142,7 @@ class Reasoner:
                                     f"skill:{skill.name}", "got_node")
                 events.append(ctx.event_for(nid, "got", r, goal=f"{op} for {step_id}"))
                 if (r.text or "").strip():
-                    nodes.append({"id": nid, "text": r.text, "score": 0.0, "critique": "", "parents": parents})
+                    nodes.append({"id": nid, "text": r.text, "model": r.model, "score": 0.0, "critique": "", "parents": parents})
             return nodes
 
         nodes = await spawn("generate", k, "", "g0", [])
@@ -117,12 +165,14 @@ class Reasoner:
             parsed = extract_json(sres.text)
             rows = parsed.get("scores") if isinstance(parsed, dict) else parsed
             by_id = {str(r.get("id")): r for r in rows if isinstance(r, dict)} if isinstance(rows, list) else {}
+            uspace = self._uspace_bonuses(nodes)
             for n in nodes:
                 row = by_id.get(n["id"]) or {}
                 try:
                     n["score"] = float(row.get("score", 0))
                 except (TypeError, ValueError):
                     n["score"] = 0.0
+                n["score"] += uspace.get(n["id"], 0.0)
                 n["critique"] = str(row.get("critique") or "")
                 issues = self._syntax_issues(n["text"])
                 if issues:
@@ -130,8 +180,9 @@ class Reasoner:
                     n["critique"] += " | syntax: " + "; ".join(issues)
                 if ctx.tms.is_in(f"nogood:got:{n['id']}"):
                     n["score"] -= penalty
-                ctx.tms.justify(f"score:{n['id']}", f"GoT node {n['id']} scored {n['score']:.1f}", [f"step:{n['id']}", f"step:{sid}"],
-                                [], f"skill:{skill.name}", "got_score", {"score": n["score"]})
+                ctx.tms.justify(f"score:{n['id']}", f"GoT node {n['id']} ({n.get('model', '')}) scored {n['score']:.1f} (uspace +{uspace.get(n['id'], 0.0):.2f})",
+                                [f"step:{n['id']}", f"step:{sid}"], [], f"skill:{skill.name}", "got_score",
+                                {"score": n["score"], "uspace_bonus": uspace.get(n["id"], 0.0), "model": n.get("model", "")})
             nodes.sort(key=lambda n: n["score"], reverse=True)
             kept, pruned = nodes[:keep], nodes[keep:]
             for p in pruned:

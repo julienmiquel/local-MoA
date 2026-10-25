@@ -37,6 +37,7 @@ class SkillForgeConfig:
     def __init__(self, raw: Dict[str, Any], repo_dir: Path) -> None:
         self.raw = raw
         self.repo_dir = repo_dir
+        self._role_counters: Dict[str, int] = {}
 
     # Accès générique par chemin pointé : cfg.get("loop.max_iterations", 3)
     def get(self, dotted: str, default: Any = None) -> Any:
@@ -56,11 +57,31 @@ class SkillForgeConfig:
     def repo_path(self, rel: str) -> Path:
         return resolve_path(rel, self.repo_dir)
 
-    def model_for_role(self, role: str) -> str:
+    def model_for_role(self, role: str, index: Optional[int] = None) -> str:
         models = self.require("models")
         if role not in models:
             raise KeyError(f"rôle de modèle inconnu dans config.models : {role}")
-        return str(models[role])
+        val = models[role]
+        if isinstance(val, list):
+            if not val:
+                raise ValueError(f"liste de modèles vide pour config.models.{role}")
+            if index is None:
+                index = self._role_counters.get(role, 0)
+                self._role_counters[role] = index + 1
+            return str(val[int(index) % len(val)])
+        return str(val)
+
+    def all_configured_models(self) -> list[str]:
+        """Liste dédoublonnée (dans l'ordre de déclaration) de tous les modèles référencés par `config.models`."""
+        models = self.require("models")
+        seen: list[str] = []
+        for val in (models or {}).values():
+            items = val if isinstance(val, list) else [val]
+            for m in items:
+                ms = str(m).strip()
+                if ms and ms not in seen:
+                    seen.append(ms)
+        return seen
 
     def fingerprint(self) -> str:
         return hashlib.sha256(json.dumps(self.raw, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
