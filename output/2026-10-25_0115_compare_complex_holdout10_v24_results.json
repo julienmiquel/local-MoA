@@ -1,0 +1,385 @@
+{
+  "schema": "compare_runs/v1",
+  "generated_at": "2026-10-25 01:14",
+  "title": "Comparaison MoA — model:gemma4:26b-a4b vs 1 candidat(s)",
+  "suite": "complex_holdout10",
+  "baseline": {
+    "run_id": "H20261024_03_gemma4_complex_holdout10",
+    "target": "model:gemma4:26b-a4b"
+  },
+  "noise_runs": [],
+  "judge_signature": "gemini__gemini-3.8-flash__t0__ref2-noref__dj",
+  "objective": "category",
+  "cost_basis": "words",
+  "valid_only": false,
+  "tie_margin": 2.0,
+  "allow_judge_mismatch": false,
+  "judge_mismatch_runs": [],
+  "suite_mismatch_runs": [],
+  "contamination": {
+    "suite": "complex_holdout10",
+    "contaminated": false,
+    "category": null,
+    "reason": null,
+    "holdout": true,
+    "sealed": true
+  },
+  "sigma": {
+    "source": "unmeasured",
+    "value_ref": 1.0,
+    "n_ref": 10,
+    "note": "NON MESURÉ (défaut 1.0 — fournir --noise)",
+    "forced": null,
+    "transposed": false
+  },
+  "noise": null,
+  "runs": [
+    {
+      "run_id": "H20261024_03_gemma4_complex_holdout10",
+      "role": "baseline",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "complex_holdout10",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261024-03",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2-noref__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261024_03_gemma4_complex_holdout10",
+      "summary": {
+        "n_total": 10,
+        "n_valid": 10,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 64.05,
+        "itt_composite_mean": 56.454,
+        "itt_composite_category_mean": 56.454,
+        "itt_composite_uniform_mean": 20.917,
+        "quality_mean": 64.05,
+        "composite_mean": 56.454,
+        "composite_category_mean": 56.454,
+        "composite_uniform_mean": 20.917,
+        "keyword_recall_mean": null,
+        "latency_mean": 36.388,
+        "latency_p50": 36.232,
+        "latency_p90": 36.947,
+        "words_mean": 701.1,
+        "gen_tokens_mean": 1599.9,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 7,
+            "itt_quality_mean": 60.071,
+            "itt_composite_mean": 49.994,
+            "itt_composite_category_mean": 49.994,
+            "itt_composite_uniform_mean": 19.761,
+            "latency_mean": 36.509,
+            "words_mean": 555.143
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 73.333,
+            "itt_composite_mean": 71.528,
+            "itt_composite_category_mean": 71.528,
+            "itt_composite_uniform_mean": 23.614,
+            "latency_mean": 36.107,
+            "words_mean": 1041.667
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "7ff2528",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 10
+      }
+    },
+    {
+      "run_id": "H20261024_03_parallel_forge_v24_complex_holdout10",
+      "role": "candidate",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "complex_holdout10",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261024-03",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2-noref__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261024_03_parallel_forge_v24_complex_holdout10",
+      "summary": {
+        "n_total": 10,
+        "n_valid": 10,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 68.5,
+        "itt_composite_mean": 57.809,
+        "itt_composite_category_mean": 57.809,
+        "itt_composite_uniform_mean": 14.013,
+        "quality_mean": 68.5,
+        "composite_mean": 57.809,
+        "composite_category_mean": 57.809,
+        "composite_uniform_mean": 14.013,
+        "keyword_recall_mean": null,
+        "latency_mean": 31.094,
+        "latency_p50": 30.316,
+        "latency_p90": 35.987,
+        "words_mean": 1480.6,
+        "gen_tokens_mean": 1657.9,
+        "llm_calls_mean": 3.4,
+        "per_category": {
+          "CODE": {
+            "n": 7,
+            "itt_quality_mean": 58.929,
+            "itt_composite_mean": 44.258,
+            "itt_composite_category_mean": 44.258,
+            "itt_composite_uniform_mean": 0.245,
+            "latency_mean": 32.368,
+            "words_mean": 1639.429
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 90.833,
+            "itt_composite_mean": 89.427,
+            "itt_composite_category_mean": 89.427,
+            "itt_composite_uniform_mean": 46.136,
+            "latency_mean": 28.121,
+            "words_mean": 1110.0
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "7ff2528",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 10
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "run_id": "H20261024_03_parallel_forge_v24_complex_holdout10",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "complex_holdout10",
+      "n": 10,
+      "dq": 4.45,
+      "ci_q": [
+        -5.45,
+        13.7
+      ],
+      "dc": 1.354,
+      "ci_c": [
+        -10.701,
+        12.355
+      ],
+      "dl": -5.294,
+      "p": 0.39515121219695076,
+      "p_holm": 0.39515121219695076,
+      "holm_significant": true,
+      "sigma": 1.0,
+      "sigma_source": "unmeasured",
+      "decision": "INCONCLUSIVE → agrandir la suite",
+      "status": "inconclusive",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 6,
+      "ties": 1,
+      "losses": 3,
+      "per_ds": {
+        "complex_holdout_apps": [
+          -7.5,
+          4
+        ],
+        "complex_holdout_code": [
+          7.33,
+          3
+        ],
+        "complex_holdout_longdoc": [
+          17.5,
+          3
+        ]
+      },
+      "worst": [
+        {
+          "id": "app_holdout:01_synth_daw_studio",
+          "q_base": 25.0,
+          "q_cand": 5.0,
+          "lat_base": 37.658,
+          "lat_cand": 29.594,
+          "critique": "The candidate completely failed to generate the requested application, instead providing a generic 2D game engine. The architectural summary and the code itself"
+        },
+        {
+          "id": "app_holdout:04_roguelike_dungeon_crawler",
+          "q_base": 65.0,
+          "q_cand": 45.0,
+          "lat_base": 36.731,
+          "lat_cand": 32.95,
+          "critique": "The response provides a well-structured HTML file with a game loop and some functional elements like Web Audio and screen shake. However, it critically fails to"
+        },
+        {
+          "id": "app_holdout:03_vector_cad_canvas",
+          "q_base": 30.0,
+          "q_cand": 25.0,
+          "lat_base": 36.868,
+          "lat_cand": 30.695,
+          "critique": "The candidate provided a complete, runnable HTML structure with JavaScript, but the implementation is for a game engine rather than the requested 2D CAD draftin"
+        }
+      ],
+      "best": [
+        {
+          "id": "longdoc_holdout:01_biopunk_sf_novella",
+          "q_base": 65.0,
+          "q_cand": 95.0
+        },
+        {
+          "id": "app_holdout:02_isometric_city_sim",
+          "q_base": 45.0,
+          "q_cand": 60.0
+        },
+        {
+          "id": "deepswe_holdout:ofetch-per-origin-circuit-breaker",
+          "q_base": 81.5,
+          "q_cand": 95.0
+        }
+      ],
+      "not_proven": [
+        "`H20261024_03_parallel_forge_v24_complex_holdout10` : aucun gain établi (INCONCLUSIVE → agrandir la suite).",
+        "`H20261024_03_parallel_forge_v24_complex_holdout10` : n = 10 paires (< 60) : puissance limitée, IC larges."
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "category": "CODE",
+      "sla_s": 20.0,
+      "w_latency": 0.2,
+      "w_cost": 0.005,
+      "n": 7,
+      "best": {
+        "run_id": "H20261024_03_gemma4_complex_holdout10",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 49.994,
+        "quality": 60.071,
+        "latency": 36.509
+      },
+      "second": {
+        "run_id": "H20261024_03_parallel_forge_v24_complex_holdout10",
+        "objective": 44.258
+      }
+    },
+    {
+      "category": "LONG_DOC",
+      "sla_s": 90.0,
+      "w_latency": 0.05,
+      "w_cost": 0.0,
+      "n": 3,
+      "best": {
+        "run_id": "H20261024_03_parallel_forge_v24_complex_holdout10",
+        "target": "arch:topo_adk_parallel_forge_moa",
+        "objective": 89.427,
+        "quality": 90.833,
+        "latency": 28.121
+      },
+      "second": {
+        "run_id": "H20261024_03_gemma4_complex_holdout10",
+        "objective": 71.528
+      }
+    }
+  ],
+  "cofailure": {
+    "CODE": {
+      "n": 7,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261024_03_gemma4_complex_holdout10": 57.14,
+        "H20261024_03_parallel_forge_v24_complex_holdout10": 57.14
+      },
+      "beta_pct": 57.14,
+      "beta_count": 4,
+      "beta_indep_pct": 32.65,
+      "rho_mean": 1.0,
+      "n_eff": 1.0,
+      "oracle_quality": 65.36,
+      "oracle_objective": 54.36
+    },
+    "LONG_DOC": {
+      "n": 3,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261024_03_gemma4_complex_holdout10": 33.33,
+        "H20261024_03_parallel_forge_v24_complex_holdout10": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 2.0,
+      "oracle_quality": 90.83,
+      "oracle_objective": 89.43
+    },
+    "GLOBAL": {
+      "n": 10,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261024_03_gemma4_complex_holdout10": 50.0,
+        "H20261024_03_parallel_forge_v24_complex_holdout10": 40.0
+      },
+      "beta_pct": 40.0,
+      "beta_count": 4,
+      "beta_indep_pct": 20.0,
+      "rho_mean": 0.816,
+      "n_eff": 1.1,
+      "oracle_quality": 73.0,
+      "oracle_objective": 64.88
+    }
+  },
+  "integrity": [
+    {
+      "tag": "topo_adk_parallel_forge_moa",
+      "module": "local_llm_adk/architectures/adk_parallel_forge_moa.py",
+      "critical": 0,
+      "high": 0,
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "report_path": null,
+  "json_path": "output/2026-10-25_0115_compare_complex_holdout10_v24_results.json",
+  "not_proven_global": [
+    "σ non mesuré (valeur par défaut 1.00) : seuil d'ADOPT non calibré ; fournir `--noise` (runs A/A répétés de la baseline)."
+  ],
+  "verdict_line": "Verdict : `H20261024_03_parallel_forge_v24_complex_holdout10` → **INCONCLUSIVE → agrandir la suite** (ΔObjectif +1.35 [-10.70 ; 12.36], ΔQ +4.45, n = 10, σ = 1.00 non mesuré) — suite `complex_holdout10`, baseline `model:gemma4:26b-a4b`, juge `gemini__gemini-3.8-flash__t0__ref2-noref__dj`.",
+  "lint": {
+    "n": 0,
+    "hits": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "default",
+  "_doc": "Ordre des phases interprété par le moteur SkillForge. when ∈ {always, complex, simple}. Les seuils sont des références cfg:<clé> vers config.json.",
+  "phases": [
+    {"id": "gate", "type": "gate", "skill": "triage", "when": "always", "on_failure": {"complex": true}},
+    {"id": "requirements", "type": "skill", "skill": "requirements", "produces": "requirements", "when": "complex"},
+    {"id": "plan", "type": "plan", "skill": "plan", "when": "complex", "retries": 1, "on_failure": {"complex": false}},
+    {"id": "work", "type": "loop", "when": "complex", "execute": "orchestrator", "evaluate": "completeness-evaluator",
+     "replan": "plan", "evidence_tools": ["run_project"], "max_iterations": "cfg:loop.max_iterations"},
+    {"id": "fast", "type": "loop", "when": "simple", "execute": "skill:direct-answer", "evaluate": "completeness-evaluator",
+     "evidence_tools": [], "max_iterations": "cfg:loop.simple_max_iterations"},
+    {"id": "deliver", "type": "deliver", "when": "always",
+     "template": {"tree_title": "## Project structure", "files_title": "## Files", "omit_tree_for_single_file": true}}
+  ],
+  "hooks": {
+    "after_step": {
+      "skill": "execution-analyst",
+      "applies_to": ["skill", "cot", "got", "tool:write_file", "tool:check_syntax", "tool:run_project", "tool:run_tests", "tool:forged"]
+    }
+  },
+  "invariants": ["plan_before_complex_execution", "analysis_after_each_step", "completeness_loop_present"]
+}

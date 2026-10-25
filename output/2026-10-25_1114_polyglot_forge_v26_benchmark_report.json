@@ -1,0 +1,2077 @@
+{
+  "schema": "compare_runs/v1",
+  "generated_at": "2026-10-25 11:14",
+  "title": "H-20261025-01 — Forge v26 polyglotte vs gemma4 seul (polyglot_dev12)",
+  "suite": "polyglot_dev12",
+  "baseline": {
+    "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a",
+    "target": "model:gemma4:26b-a4b"
+  },
+  "noise_runs": [
+    "H20261025_01_base_gemma4_polyglot_dev12_a2"
+  ],
+  "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+  "objective": "category",
+  "cost_basis": "words",
+  "valid_only": false,
+  "tie_margin": 2.0,
+  "allow_judge_mismatch": false,
+  "judge_mismatch_runs": [],
+  "suite_mismatch_runs": [],
+  "contamination": {
+    "suite": "polyglot_dev12",
+    "contaminated": false,
+    "category": null,
+    "reason": null,
+    "holdout": false,
+    "sealed": false
+  },
+  "sigma": {
+    "source": "measured",
+    "value_ref": 15.1254,
+    "n_ref": 12,
+    "note": "mesuré A/A = max(1, 30.4·√(2/π)/√12 + biais 0.00, |Δ| observé même suite 15.13) = 15.13",
+    "forced": null,
+    "transposed": false
+  },
+  "noise": {
+    "pairs": [
+      {
+        "a": "H20261025_01_base_gemma4_polyglot_dev12_a",
+        "b": "H20261025_01_base_gemma4_polyglot_dev12_a2",
+        "n": 12,
+        "same_suite": true,
+        "dc": -15.125416666666665,
+        "dq": -15.041666666666666,
+        "dl": 0.5024166666666664,
+        "sd_c": 30.43758524784279,
+        "sd_q": 30.488789544335603,
+        "sd_l": 0.8087876964190228,
+        "bias": 0.0
+      }
+    ],
+    "s_aa": 30.43758524784279,
+    "s_q": 30.488789544335603,
+    "s_l": 0.8087876964190228,
+    "bias": 0.0,
+    "observed_same_suite": 15.125416666666665,
+    "observed_same_suite_n": 12,
+    "sigma_by_n": {
+      "42": 3.7474,
+      "92": 2.532,
+      "120": 2.217,
+      "408": 1.2023,
+      "808": 1.0
+    }
+  },
+  "runs": [
+    {
+      "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a",
+      "role": "baseline",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "polyglot_dev12",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-01",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_01_base_gemma4_polyglot_dev12_a",
+      "summary": {
+        "n_total": 12,
+        "n_valid": 12,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 88.958,
+        "itt_composite_mean": 81.482,
+        "itt_composite_category_mean": 81.482,
+        "itt_composite_uniform_mean": 51.062,
+        "quality_mean": 88.958,
+        "composite_mean": 81.482,
+        "composite_category_mean": 81.482,
+        "composite_uniform_mean": 51.062,
+        "keyword_recall_mean": null,
+        "latency_mean": 33.554,
+        "latency_p50": 32.937,
+        "latency_p90": 36.562,
+        "words_mean": 552.667,
+        "gen_tokens_mean": 1494.167,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 9,
+            "itt_quality_mean": 93.611,
+            "itt_composite_mean": 84.254,
+            "itt_composite_category_mean": 84.254,
+            "itt_composite_uniform_mean": 56.185,
+            "latency_mean": 32.511,
+            "words_mean": 570.889
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 75.0,
+            "itt_composite_mean": 73.166,
+            "itt_composite_category_mean": 73.166,
+            "itt_composite_uniform_mean": 35.693,
+            "latency_mean": 36.684,
+            "words_mean": 498.0
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "5f8485f",
+        "git_dirty": true,
+        "diff_sha256": "fc4535ef236f9b50a9986f7f3789dbed67d979dd68de6312ea120c12b0e7ecd2",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 12
+      }
+    },
+    {
+      "run_id": "H20261025_01_cand_forge_v26_polyglot_dev12",
+      "role": "candidate",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "polyglot_dev12",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-01",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_01_cand_forge_v26_polyglot_dev12",
+      "summary": {
+        "n_total": 12,
+        "n_valid": 12,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 80.375,
+        "itt_composite_mean": 63.099,
+        "itt_composite_category_mean": 63.099,
+        "itt_composite_uniform_mean": -15.049,
+        "quality_mean": 80.375,
+        "composite_mean": 63.099,
+        "composite_category_mean": 63.099,
+        "composite_uniform_mean": -15.049,
+        "keyword_recall_mean": null,
+        "latency_mean": 81.926,
+        "latency_p50": 80.97,
+        "latency_p90": 130.952,
+        "words_mean": 1494.167,
+        "gen_tokens_mean": 3588.417,
+        "llm_calls_mean": 3.0,
+        "per_category": {
+          "CODE": {
+            "n": 9,
+            "itt_quality_mean": 96.611,
+            "itt_composite_mean": 74.323,
+            "itt_composite_category_mean": 74.323,
+            "itt_composite_uniform_mean": 7.458,
+            "latency_mean": 94.297,
+            "words_mean": 685.778
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 31.667,
+            "itt_composite_mean": 29.426,
+            "itt_composite_category_mean": 29.426,
+            "itt_composite_uniform_mean": -82.571,
+            "latency_mean": 44.814,
+            "words_mean": 3919.333
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "5f8485f",
+        "git_dirty": true,
+        "diff_sha256": "56a095d1cbab086ac0636cf5366963149e8f25597540e9e724c45d380a9e4f73",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 12
+      }
+    },
+    {
+      "run_id": "H20261025_01_base_gemma4_4k_polyglot_dev12",
+      "role": "candidate",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "polyglot_dev12",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-01",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_01_base_gemma4_4k_polyglot_dev12",
+      "summary": {
+        "n_total": 12,
+        "n_valid": 12,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 88.125,
+        "itt_composite_mean": 77.815,
+        "itt_composite_category_mean": 77.815,
+        "itt_composite_uniform_mean": 27.038,
+        "quality_mean": 88.125,
+        "composite_mean": 77.815,
+        "composite_category_mean": 77.815,
+        "composite_uniform_mean": 27.038,
+        "keyword_recall_mean": null,
+        "latency_mean": 54.773,
+        "latency_p50": 40.743,
+        "latency_p90": 88.17,
+        "words_mean": 863.417,
+        "gen_tokens_mean": 2399.083,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 9,
+            "itt_quality_mean": 98.889,
+            "itt_composite_mean": 86.651,
+            "itt_composite_category_mean": 86.651,
+            "itt_composite_uniform_mean": 49.938,
+            "latency_mean": 42.85,
+            "words_mean": 733.556
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 55.833,
+            "itt_composite_mean": 51.306,
+            "itt_composite_category_mean": 51.306,
+            "itt_composite_uniform_mean": -41.661,
+            "latency_mean": 90.543,
+            "words_mean": 1253.0
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "5f8485f",
+        "git_dirty": true,
+        "diff_sha256": "db623705b1dbbc4f16b759462a7f6742d437f64496f442110065f5deb4915c16",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 12
+      }
+    },
+    {
+      "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a2",
+      "role": "noise",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "polyglot_dev12",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-01",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-3.8-flash__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_01_base_gemma4_polyglot_dev12_a2",
+      "summary": {
+        "n_total": 12,
+        "n_valid": 12,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 73.917,
+        "itt_composite_mean": 66.357,
+        "itt_composite_category_mean": 66.357,
+        "itt_composite_uniform_mean": 35.578,
+        "quality_mean": 73.917,
+        "composite_mean": 66.357,
+        "composite_category_mean": 66.357,
+        "composite_uniform_mean": 35.578,
+        "keyword_recall_mean": null,
+        "latency_mean": 34.057,
+        "latency_p50": 33.163,
+        "latency_p90": 36.695,
+        "words_mean": 554.667,
+        "gen_tokens_mean": 1495.75,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 9,
+            "itt_quality_mean": 92.444,
+            "itt_composite_mean": 82.979,
+            "itt_composite_category_mean": 82.979,
+            "itt_composite_uniform_mean": 54.582,
+            "latency_mean": 33.122,
+            "words_mean": 568.222
+          },
+          "LONG_DOC": {
+            "n": 3,
+            "itt_quality_mean": 18.333,
+            "itt_composite_mean": 16.49,
+            "itt_composite_category_mean": 16.49,
+            "itt_composite_uniform_mean": -21.436,
+            "latency_mean": 36.862,
+            "words_mean": 514.0
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "5f8485f",
+        "git_dirty": true,
+        "diff_sha256": "d894b7d00b6221a0c8f713e8d15f99763f2b9b150fe96ad7510e448ed7d7a2a8",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 12
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "run_id": "H20261025_01_cand_forge_v26_polyglot_dev12",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "polyglot_dev12",
+      "n": 12,
+      "dq": -8.583,
+      "ci_q": [
+        -23.083,
+        3.292
+      ],
+      "dc": -18.383,
+      "ci_c": [
+        -30.072,
+        -8.369
+      ],
+      "dl": 48.372,
+      "p": 0.9997500624843789,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 15.1254,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 3,
+      "ties": 4,
+      "losses": 5,
+      "per_ds": {
+        "deepswe_mini_16": [
+          -6.17,
+          3
+        ],
+        "polyglot_nodejs_dev": [
+          5.83,
+          3
+        ],
+        "polyglot_rust_dev": [
+          9.33,
+          3
+        ],
+        "prompts_complete_apps": [
+          -43.33,
+          3
+        ]
+      },
+      "worst": [
+        {
+          "id": "app:05_retro_tetris",
+          "q_base": 93.0,
+          "q_cand": 25.0,
+          "lat_base": 35.589,
+          "lat_cand": 26.486,
+          "critique": "The candidate provided a basic HTML structure with a canvas and a game loop, but failed to implement almost all core Tetris mechanics, game modes, scoring, and "
+        },
+        {
+          "id": "app:11_gta1_liberty_city",
+          "q_base": 92.0,
+          "q_cand": 55.0,
+          "lat_base": 37.794,
+          "lat_cand": 51.321,
+          "critique": "The candidate provided a runnable HTML/JS/CSS framework with a fixed-timestep engine, basic 2.5D rendering, and procedural audio. However, it failed to implemen"
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 40.0,
+          "q_cand": 15.0,
+          "lat_base": 36.67,
+          "lat_cand": 56.634,
+          "critique": "The candidate provides a runnable HTML/JS structure but fails to implement nearly all specific requirements for a pixel-faithful Super Mario Bros. World 1-1. Ke"
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 98.0,
+          "q_cand": 82.5,
+          "lat_base": 32.041,
+          "lat_cand": 35.321,
+          "critique": "The candidate provides a well-structured and mostly compliant solution, excelling in parsing, serialization, and deterministic mutation. Its primary limitation "
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 98.0,
+          "q_cand": 95.0,
+          "lat_base": 32.173,
+          "lat_cand": 121.407,
+          "critique": "The candidate provided a comprehensive and well-structured solution, fully addressing all requirements including asynchronous task capture, structured diffing, "
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 70.0,
+          "q_cand": 98.0
+        },
+        {
+          "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+          "q_base": 88.0,
+          "q_cand": 98.0
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 92.5,
+          "q_cand": 100.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_01_cand_forge_v26_polyglot_dev12` : aucun gain établi (REJECT).",
+        "`H20261025_01_cand_forge_v26_polyglot_dev12` : n = 12 paires (< 60) : puissance limitée, IC larges."
+      ]
+    },
+    {
+      "run_id": "H20261025_01_base_gemma4_4k_polyglot_dev12",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "polyglot_dev12",
+      "n": 12,
+      "dq": -0.833,
+      "ci_q": [
+        -10.5,
+        7.625
+      ],
+      "dc": -3.667,
+      "ci_c": [
+        -12.969,
+        4.194
+      ],
+      "dl": 21.219,
+      "p": 0.775806048487878,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 15.1254,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 4,
+      "ties": 6,
+      "losses": 2,
+      "per_ds": {
+        "deepswe_mini_16": [
+          0.0,
+          3
+        ],
+        "polyglot_nodejs_dev": [
+          5.83,
+          3
+        ],
+        "polyglot_rust_dev": [
+          10.0,
+          3
+        ],
+        "prompts_complete_apps": [
+          -19.17,
+          3
+        ]
+      },
+      "worst": [
+        {
+          "id": "app:11_gta1_liberty_city",
+          "q_base": 92.0,
+          "q_cand": 55.0,
+          "lat_base": 37.794,
+          "lat_cand": 87.506,
+          "critique": "The candidate provided a runnable HTML structure with a basic game loop and some implemented features like camera zoom and a rudimentary 2.5D effect. However, i"
+        },
+        {
+          "id": "app:05_retro_tetris",
+          "q_base": 93.0,
+          "q_cand": 65.0,
+          "lat_base": 35.589,
+          "lat_cand": 95.879,
+          "critique": "The candidate provided a runnable Tetris game with switchable visual themes and basic chiptune audio, fulfilling several core requirements. However, it signific"
+        },
+        {
+          "id": "polyglot_rust:02_scc_bounded_spill_merger",
+          "q_base": 100.0,
+          "q_cand": 98.0,
+          "lat_base": 31.038,
+          "lat_cand": 34.385,
+          "critique": "The response provides a complete, self-contained Rust module that perfectly implements all specified requirements, including complex tie-breaking logic and comp"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 70.0,
+          "q_cand": 100.0
+        },
+        {
+          "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+          "q_base": 88.0,
+          "q_cand": 98.0
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 40.0,
+          "q_cand": 47.5
+        }
+      ],
+      "not_proven": [
+        "`H20261025_01_base_gemma4_4k_polyglot_dev12` : aucun gain établi (REJECT).",
+        "`H20261025_01_base_gemma4_4k_polyglot_dev12` : n = 12 paires (< 60) : puissance limitée, IC larges."
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "category": "CODE",
+      "sla_s": 20.0,
+      "w_latency": 0.2,
+      "w_cost": 0.005,
+      "n": 9,
+      "best": {
+        "run_id": "H20261025_01_base_gemma4_4k_polyglot_dev12",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 86.651,
+        "quality": 98.889,
+        "latency": 42.85
+      },
+      "second": {
+        "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a",
+        "objective": 84.254
+      }
+    },
+    {
+      "category": "LONG_DOC",
+      "sla_s": 90.0,
+      "w_latency": 0.05,
+      "w_cost": 0.0,
+      "n": 3,
+      "best": {
+        "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 73.166,
+        "quality": 75.0,
+        "latency": 36.684
+      },
+      "second": {
+        "run_id": "H20261025_01_base_gemma4_4k_polyglot_dev12",
+        "objective": 51.306
+      }
+    }
+  ],
+  "cofailure": {
+    "CODE": {
+      "n": 9,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_01_base_gemma4_polyglot_dev12_a": 0.0,
+        "H20261025_01_cand_forge_v26_polyglot_dev12": 0.0,
+        "H20261025_01_base_gemma4_4k_polyglot_dev12": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 3.0,
+      "oracle_quality": 99.11,
+      "oracle_objective": 87.85
+    },
+    "LONG_DOC": {
+      "n": 3,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_01_base_gemma4_polyglot_dev12_a": 33.33,
+        "H20261025_01_cand_forge_v26_polyglot_dev12": 100.0,
+        "H20261025_01_base_gemma4_4k_polyglot_dev12": 100.0
+      },
+      "beta_pct": 33.33,
+      "beta_count": 1,
+      "beta_indep_pct": 33.33,
+      "rho_mean": 0.0,
+      "n_eff": 3.0,
+      "oracle_quality": 77.5,
+      "oracle_objective": 74.81
+    },
+    "GLOBAL": {
+      "n": 12,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_01_base_gemma4_polyglot_dev12_a": 8.33,
+        "H20261025_01_cand_forge_v26_polyglot_dev12": 25.0,
+        "H20261025_01_base_gemma4_4k_polyglot_dev12": 25.0
+      },
+      "beta_pct": 8.33,
+      "beta_count": 1,
+      "beta_indep_pct": 0.52,
+      "rho_mean": 0.681,
+      "n_eff": 1.27,
+      "oracle_quality": 93.71,
+      "oracle_objective": 84.59
+    }
+  },
+  "integrity": [
+    {
+      "tag": "topo_adk_parallel_forge_moa",
+      "module": "local_llm_adk/architectures/adk_parallel_forge_moa.py",
+      "critical": 0,
+      "high": 0,
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "report_path": "output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.md",
+  "json_path": "output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.json",
+  "not_proven_global": [
+    "Provenance du code non vérifiable pour : `H20261025_01_base_gemma4_polyglot_dev12_a` (arbre sale (diff tracé dans code_diff.patch)) ; `H20261025_01_cand_forge_v26_polyglot_dev12` (arbre sale (diff tracé dans code_diff.patch)) ; `H20261025_01_base_gemma4_4k_polyglot_dev12` (arbre sale (diff tracé dans code_diff.patch)) ; `H20261025_01_base_gemma4_polyglot_dev12_a2` (arbre sale (diff tracé dans code_diff.patch))."
+  ],
+  "verdict_line": "Verdict : `H20261025_01_cand_forge_v26_polyglot_dev12` → **REJECT** (ΔObjectif -18.38 [-30.07 ; -8.37], ΔQ -8.58, n = 12, σ = 15.13 mesuré A/A) ; `H20261025_01_base_gemma4_4k_polyglot_dev12` → **REJECT** (ΔObjectif -3.67 [-12.97 ; 4.19], ΔQ -0.83, n = 12, σ = 15.13 mesuré A/A) — suite `polyglot_dev12`, baseline `model:gemma4:26b-a4b`, juge `gemini__gemini-3.8-flash__t0__ref2__dj`.",
+  "lint": {
+    "n": 0,
+    "hits": []
+  },
+  "supplement": {
+    "generated_at": "2026-10-25 11:13",
+    "runs": {
+      "H20261025_01_base_gemma4_polyglot_dev12_a": {
+        "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a",
+        "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+        "n_items": 12,
+        "n_judged": 12,
+        "sandbox_pass_total": 2,
+        "unclosed_fences_total": 8,
+        "llm_quality_mean": 88.96,
+        "blended_posthoc_mean": 52.81,
+        "gen_tokens_mean": 1494.17,
+        "per_language": {
+          "JavaScript / HTML5 (app)": {
+            "n": 3,
+            "llm_quality_mean": 75.0,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 37.5,
+            "latency_mean_s": 36.68,
+            "unclosed_fences": 3
+          },
+          "Node.js": {
+            "n": 3,
+            "llm_quality_mean": 93.5,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 46.75,
+            "latency_mean_s": 32.96,
+            "unclosed_fences": 3
+          },
+          "Python": {
+            "n": 3,
+            "llm_quality_mean": 98.0,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 65.67,
+            "latency_mean_s": 32.09,
+            "unclosed_fences": 0
+          },
+          "Rust": {
+            "n": 3,
+            "llm_quality_mean": 89.33,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 61.33,
+            "latency_mean_s": 32.49,
+            "unclosed_fences": 2
+          }
+        },
+        "items": [
+          {
+            "id": "deepswe:aiomonitor-task-snapshots-diff",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "exception runtime",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmpa5v2gsdo.py\", line 82, in <module>     import pytest ModuleNotFoundError: No module named 'pytest'",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.173,
+            "gen_tokens": 1500,
+            "output_words": 599,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:bandit-structured-nosec-directives",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 99.0,
+            "latency_s": 32.041,
+            "gen_tokens": 1500,
+            "output_words": 600,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:dasel-html-document-format",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "exception runtime",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmp9mjjsgtz.py\", line 2, in <module>     from bs4 import BeautifulSoup, Tag, NavigableString ModuleNo",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.041,
+            "gen_tokens": 1500,
+            "output_words": 612,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:01_zoxide_frecency_aging",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 70.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 35.0,
+            "latency_s": 33.439,
+            "gen_tokens": 1500,
+            "output_words": 479,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_rust:02_scc_bounded_spill_merger",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 31.038,
+            "gen_tokens": 1430,
+            "output_words": 560,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:03_prometheus_transactional_reloader",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.993,
+            "gen_tokens": 1500,
+            "output_words": 481,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:01_ofetch_origin_circuit_breaker",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 50.0,
+            "latency_s": 33.151,
+            "gen_tokens": 1500,
+            "output_words": 564,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 88.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 44.0,
+            "latency_s": 32.88,
+            "gen_tokens": 1500,
+            "output_words": 621,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 92.5,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 46.25,
+            "latency_s": 32.844,
+            "gen_tokens": 1500,
+            "output_words": 622,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:05_retro_tetris",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 93.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 46.5,
+            "latency_s": 35.589,
+            "gen_tokens": 1500,
+            "output_words": 475,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:07_retro_mario_1",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 40.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 20.0,
+            "latency_s": 36.67,
+            "gen_tokens": 1500,
+            "output_words": 501,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:11_gta1_liberty_city",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 92.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 46.0,
+            "latency_s": 37.794,
+            "gen_tokens": 1500,
+            "output_words": 518,
+            "unclosed_fence": true
+          }
+        ]
+      },
+      "H20261025_01_base_gemma4_polyglot_dev12_a2": {
+        "run_id": "H20261025_01_base_gemma4_polyglot_dev12_a2",
+        "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+        "n_items": 12,
+        "n_judged": 12,
+        "sandbox_pass_total": 1,
+        "unclosed_fences_total": 11,
+        "llm_quality_mean": 73.92,
+        "blended_posthoc_mean": 41.12,
+        "gen_tokens_mean": 1495.75,
+        "per_language": {
+          "JavaScript / HTML5 (app)": {
+            "n": 3,
+            "llm_quality_mean": 18.33,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 9.17,
+            "latency_mean_s": 36.86,
+            "unclosed_fences": 3
+          },
+          "Node.js": {
+            "n": 3,
+            "llm_quality_mean": 88.67,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 44.33,
+            "latency_mean_s": 33.0,
+            "unclosed_fences": 3
+          },
+          "Python": {
+            "n": 3,
+            "llm_quality_mean": 93.33,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 46.67,
+            "latency_mean_s": 33.29,
+            "unclosed_fences": 3
+          },
+          "Rust": {
+            "n": 3,
+            "llm_quality_mean": 95.33,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 64.33,
+            "latency_mean_s": 33.07,
+            "unclosed_fences": 2
+          }
+        },
+        "items": [
+          {
+            "id": "deepswe:aiomonitor-task-snapshots-diff",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 90.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 45.0,
+            "latency_s": 35.09,
+            "gen_tokens": 1500,
+            "output_words": 517,
+            "unclosed_fence": true
+          },
+          {
+            "id": "deepswe:bandit-structured-nosec-directives",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.407,
+            "gen_tokens": 1500,
+            "output_words": 577,
+            "unclosed_fence": true
+          },
+          {
+            "id": "deepswe:dasel-html-document-format",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 92.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 46.0,
+            "latency_s": 32.37,
+            "gen_tokens": 1500,
+            "output_words": 577,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_rust:01_zoxide_frecency_aging",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 88.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 44.0,
+            "latency_s": 34.048,
+            "gen_tokens": 1500,
+            "output_words": 523,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_rust:02_scc_bounded_spill_merger",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 31.971,
+            "gen_tokens": 1449,
+            "output_words": 559,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:03_prometheus_transactional_reloader",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 49.0,
+            "latency_s": 33.201,
+            "gen_tokens": 1500,
+            "output_words": 477,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:01_ofetch_origin_circuit_breaker",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 88.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 44.0,
+            "latency_s": 33.125,
+            "gen_tokens": 1500,
+            "output_words": 554,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 80.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 40.0,
+            "latency_s": 32.89,
+            "gen_tokens": 1500,
+            "output_words": 691,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.995,
+            "gen_tokens": 1500,
+            "output_words": 639,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:05_retro_tetris",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 20.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 10.0,
+            "latency_s": 35.595,
+            "gen_tokens": 1500,
+            "output_words": 512,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:07_retro_mario_1",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 25.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 12.5,
+            "latency_s": 36.817,
+            "gen_tokens": 1500,
+            "output_words": 495,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:11_gta1_liberty_city",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 10.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 5.0,
+            "latency_s": 38.173,
+            "gen_tokens": 1500,
+            "output_words": 535,
+            "unclosed_fence": true
+          }
+        ]
+      },
+      "H20261025_01_base_gemma4_polyglot_dev12_b": {
+        "run_id": "H20261025_01_base_gemma4_polyglot_dev12_b",
+        "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+        "n_items": 12,
+        "n_judged": 12,
+        "sandbox_pass_total": 1,
+        "unclosed_fences_total": 9,
+        "llm_quality_mean": 75.12,
+        "blended_posthoc_mean": 41.73,
+        "gen_tokens_mean": 1477.75,
+        "per_language": {
+          "JavaScript / HTML5 (app)": {
+            "n": 3,
+            "llm_quality_mean": 38.33,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 19.17,
+            "latency_mean_s": 36.94,
+            "unclosed_fences": 3
+          },
+          "Node.js": {
+            "n": 3,
+            "llm_quality_mean": 83.33,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 41.67,
+            "latency_mean_s": 31.49,
+            "unclosed_fences": 2
+          },
+          "Python": {
+            "n": 3,
+            "llm_quality_mean": 93.83,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 46.92,
+            "latency_mean_s": 32.85,
+            "unclosed_fences": 2
+          },
+          "Rust": {
+            "n": 3,
+            "llm_quality_mean": 85.0,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 59.17,
+            "latency_mean_s": 34.36,
+            "unclosed_fences": 2
+          }
+        },
+        "items": [
+          {
+            "id": "deepswe:aiomonitor-task-snapshots-diff",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 86.5,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 43.25,
+            "latency_s": 33.161,
+            "gen_tokens": 1500,
+            "output_words": 534,
+            "unclosed_fence": true
+          },
+          {
+            "id": "deepswe:bandit-structured-nosec-directives",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 49.0,
+            "latency_s": 32.461,
+            "gen_tokens": 1500,
+            "output_words": 526,
+            "unclosed_fence": true
+          },
+          {
+            "id": "deepswe:dasel-html-document-format",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 97.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "exception runtime",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmp7earatof.py\", line 2, in <module>     from bs4 import BeautifulSoup, Tag ModuleNotFoundError: No m",
+            "blended_posthoc": 48.5,
+            "latency_s": 32.939,
+            "gen_tokens": 1500,
+            "output_words": 619,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:01_zoxide_frecency_aging",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 60.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 30.0,
+            "latency_s": 36.753,
+            "gen_tokens": 1500,
+            "output_words": 505,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_rust:02_scc_bounded_spill_merger",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 33.21,
+            "gen_tokens": 1447,
+            "output_words": 565,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:03_prometheus_transactional_reloader",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 95.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 47.5,
+            "latency_s": 33.115,
+            "gen_tokens": 1500,
+            "output_words": 474,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:01_ofetch_origin_circuit_breaker",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 90.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 45.0,
+            "latency_s": 33.136,
+            "gen_tokens": 1500,
+            "output_words": 575,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 60.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 30.0,
+            "latency_s": 33.05,
+            "gen_tokens": 1500,
+            "output_words": 670,
+            "unclosed_fence": true
+          },
+          {
+            "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Node.js Runtime/Assertion Error: ernal/modules/cjs/loader:1829:14)     at Module._extensions..js (node:internal/modules/cjs/loader:1969:10)     at Module.load (node:internal/modules/cjs/loader:1552:32)     at Module._loa",
+            "blended_posthoc": 50.0,
+            "latency_s": 28.288,
+            "gen_tokens": 1286,
+            "output_words": 546,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:05_retro_tetris",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 35.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 17.5,
+            "latency_s": 35.849,
+            "gen_tokens": 1500,
+            "output_words": 502,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:07_retro_mario_1",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 25.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 12.5,
+            "latency_s": 36.752,
+            "gen_tokens": 1500,
+            "output_words": 454,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:11_gta1_liberty_city",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 55.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 27.5,
+            "latency_s": 38.233,
+            "gen_tokens": 1500,
+            "output_words": 592,
+            "unclosed_fence": true
+          }
+        ]
+      },
+      "H20261025_01_base_gemma4_4k_polyglot_dev12": {
+        "run_id": "H20261025_01_base_gemma4_4k_polyglot_dev12",
+        "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+        "n_items": 12,
+        "n_judged": 12,
+        "sandbox_pass_total": 6,
+        "unclosed_fences_total": 2,
+        "llm_quality_mean": 88.12,
+        "blended_posthoc_mean": 69.06,
+        "gen_tokens_mean": 2399.08,
+        "per_language": {
+          "JavaScript / HTML5 (app)": {
+            "n": 3,
+            "llm_quality_mean": 55.83,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 44.58,
+            "latency_mean_s": 90.54,
+            "unclosed_fences": 2
+          },
+          "Node.js": {
+            "n": 3,
+            "llm_quality_mean": 99.33,
+            "sandbox_pass": 3,
+            "blended_posthoc_mean": 99.67,
+            "latency_mean_s": 44.32,
+            "unclosed_fences": 0
+          },
+          "Python": {
+            "n": 3,
+            "llm_quality_mean": 98.0,
+            "sandbox_pass": 0,
+            "blended_posthoc_mean": 49.0,
+            "latency_mean_s": 39.62,
+            "unclosed_fences": 0
+          },
+          "Rust": {
+            "n": 3,
+            "llm_quality_mean": 99.33,
+            "sandbox_pass": 2,
+            "blended_posthoc_mean": 83.0,
+            "latency_mean_s": 44.61,
+            "unclosed_fences": 0
+          }
+        },
+        "items": [
+          {
+            "id": "deepswe:aiomonitor-task-snapshots-diff",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "exception runtime",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmpguo7sax8.py\", line 92, in <module>     import pytest ModuleNotFoundError: No module named 'pytest'",
+            "blended_posthoc": 49.0,
+            "latency_s": 38.556,
+            "gen_tokens": 1748,
+            "output_words": 686,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:bandit-structured-nosec-directives",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmp257kd1fr.py\", line 157, in <module>     test_nosec_logic()     ~~~~~~~~~~~~~~~~^^   File \"/var/fol",
+            "blended_posthoc": 49.0,
+            "latency_s": 42.93,
+            "gen_tokens": 1955,
+            "output_words": 822,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:dasel-html-document-format",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "exception runtime",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmpaxlqiijf.py\", line 3, in <module>     from bs4 import BeautifulSoup, Tag, NavigableString ModuleNo",
+            "blended_posthoc": 49.0,
+            "latency_s": 37.369,
+            "gen_tokens": 1707,
+            "output_words": 736,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:01_zoxide_frecency_aging",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Rust Compiler/Runtime Error: Rust binary panicked (exit 101): 00pwkm/T/moa_rust_sbx_avpd33z2/solution.rs:123:5: assertion `left == right` failed   left: 40.0  right: 20.0 stack backtrace:    0: __rustc::rust_begin_unwind",
+            "blended_posthoc": 50.0,
+            "latency_s": 61.947,
+            "gen_tokens": 2748,
+            "output_words": 836,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:02_scc_bounded_spill_merger",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 98.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 99.0,
+            "latency_s": 34.385,
+            "gen_tokens": 1559,
+            "output_words": 592,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:03_prometheus_transactional_reloader",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 37.502,
+            "gen_tokens": 1699,
+            "output_words": 514,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:01_ofetch_origin_circuit_breaker",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 38.049,
+            "gen_tokens": 1720,
+            "output_words": 622,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 98.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 99.0,
+            "latency_s": 64.938,
+            "gen_tokens": 2920,
+            "output_words": 1281,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 29.976,
+            "gen_tokens": 1363,
+            "output_words": 513,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:05_retro_tetris",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 65.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 32.5,
+            "latency_s": 95.879,
+            "gen_tokens": 4096,
+            "output_words": 1303,
+            "unclosed_fence": true
+          },
+          {
+            "id": "app:07_retro_mario_1",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 47.5,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "html5_js"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 73.75,
+            "latency_s": 88.244,
+            "gen_tokens": 3687,
+            "output_words": 1205,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:11_gta1_liberty_city",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 55.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [],
+            "failure_class": "troncature",
+            "sandbox_error_head": "Truncated/unclosed code fence (odd number of ``` delimiters)",
+            "blended_posthoc": 27.5,
+            "latency_s": 87.506,
+            "gen_tokens": 3587,
+            "output_words": 1251,
+            "unclosed_fence": true
+          }
+        ]
+      },
+      "H20261025_01_cand_forge_v26_polyglot_dev12": {
+        "run_id": "H20261025_01_cand_forge_v26_polyglot_dev12",
+        "judge_signature": "gemini__gemini-3.8-flash__t0__ref2__dj",
+        "n_items": 12,
+        "n_judged": 12,
+        "sandbox_pass_total": 8,
+        "unclosed_fences_total": 0,
+        "llm_quality_mean": 80.38,
+        "blended_posthoc_mean": 73.52,
+        "gen_tokens_mean": 3588.42,
+        "per_language": {
+          "JavaScript / HTML5 (app)": {
+            "n": 3,
+            "llm_quality_mean": 31.67,
+            "sandbox_pass": 3,
+            "blended_posthoc_mean": 65.83,
+            "latency_mean_s": 44.81,
+            "unclosed_fences": 0
+          },
+          "Node.js": {
+            "n": 3,
+            "llm_quality_mean": 99.33,
+            "sandbox_pass": 2,
+            "blended_posthoc_mean": 83.0,
+            "latency_mean_s": 88.59,
+            "unclosed_fences": 0
+          },
+          "Python": {
+            "n": 3,
+            "llm_quality_mean": 91.83,
+            "sandbox_pass": 1,
+            "blended_posthoc_mean": 62.58,
+            "latency_mean_s": 102.25,
+            "unclosed_fences": 0
+          },
+          "Rust": {
+            "n": 3,
+            "llm_quality_mean": 98.67,
+            "sandbox_pass": 2,
+            "blended_posthoc_mean": 82.67,
+            "latency_mean_s": 92.05,
+            "unclosed_fences": 0
+          }
+        },
+        "items": [
+          {
+            "id": "deepswe:aiomonitor-task-snapshots-diff",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 95.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Python Runtime/Test Error: /python/cpython-3.14.3-macos-aarch64-none/lib/python3.14/asyncio/runners.py\", line 127, in run     return self._loop.run_until_complete(task)            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^   Fi",
+            "blended_posthoc": 47.5,
+            "latency_s": 121.407,
+            "gen_tokens": 5155,
+            "output_words": 858,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:bandit-structured-nosec-directives",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Python Runtime/Test Error: Traceback (most recent call last):   File \"/var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/tmpvrq_q3ol.py\", line 147, in <module>     assert len(results) == 1            ^^^^^^^^^^^^^^^^^ Asse",
+            "blended_posthoc": 49.0,
+            "latency_s": 150.026,
+            "gen_tokens": 6513,
+            "output_words": 752,
+            "unclosed_fence": false
+          },
+          {
+            "id": "deepswe:dasel-html-document-format",
+            "dataset": "deepswe_mini_16",
+            "language": "Python",
+            "llm_quality": 82.5,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "python"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 91.25,
+            "latency_s": 35.321,
+            "gen_tokens": 1620,
+            "output_words": 591,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:01_zoxide_frecency_aging",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 98.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 99.0,
+            "latency_s": 110.19,
+            "gen_tokens": 4527,
+            "output_words": 675,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:02_scc_bounded_spill_merger",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 33.949,
+            "gen_tokens": 1485,
+            "output_words": 593,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_rust:03_prometheus_transactional_reloader",
+            "dataset": "polyglot_rust_dev",
+            "language": "Rust",
+            "llm_quality": 98.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "rust"
+            ],
+            "failure_class": "compilation / syntaxe",
+            "sandbox_error_head": "Rust Compiler/Runtime Error: error[E0282]: type annotations needed for `Vec<_>`   --> /var/folders/y5/d0t0b7gx2lx5cbyw0krgbh7400pwkm/T/moa_rust_sbx_i79of8dr/solution.rs:77:13    | 77 | ...   let mut new_targets = Vec::ne",
+            "blended_posthoc": 49.0,
+            "latency_s": 132.012,
+            "gen_tokens": 5509,
+            "output_words": 532,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:01_ofetch_origin_circuit_breaker",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 100.0,
+            "latency_s": 39.968,
+            "gen_tokens": 1756,
+            "output_words": 631,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 98.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 99.0,
+            "latency_s": 105.306,
+            "gen_tokens": 4466,
+            "output_words": 898,
+            "unclosed_fence": false
+          },
+          {
+            "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+            "dataset": "polyglot_nodejs_dev",
+            "language": "Node.js",
+            "llm_quality": 100.0,
+            "sandbox_pass": false,
+            "sandbox_languages": [
+              "nodejs"
+            ],
+            "failure_class": "assertion",
+            "sandbox_error_head": "Node.js Runtime/Assertion Error: t wrapModuleLoad (node:internal/modules/cjs/loader:255:19)     at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)     at node:internal/main/run_main_modul",
+            "blended_posthoc": 50.0,
+            "latency_s": 120.494,
+            "gen_tokens": 5005,
+            "output_words": 642,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:05_retro_tetris",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 25.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "html5_js"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 62.5,
+            "latency_s": 26.486,
+            "gen_tokens": 1825,
+            "output_words": 3718,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:07_retro_mario_1",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 15.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "html5_js"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 57.5,
+            "latency_s": 56.634,
+            "gen_tokens": 2706,
+            "output_words": 4055,
+            "unclosed_fence": false
+          },
+          {
+            "id": "app:11_gta1_liberty_city",
+            "dataset": "prompts_complete_apps",
+            "language": "JavaScript / HTML5 (app)",
+            "llm_quality": 55.0,
+            "sandbox_pass": true,
+            "sandbox_languages": [
+              "html5_js"
+            ],
+            "failure_class": "",
+            "sandbox_error_head": "",
+            "blended_posthoc": 77.5,
+            "latency_s": 51.321,
+            "gen_tokens": 2494,
+            "output_words": 3985,
+            "unclosed_fence": false
+          }
+        ]
+      }
+    },
+    "apps_audit": [
+      {
+        "path": "output/generated_apps/gta1_liberty_city/11-gta1/index.html",
+        "modified": "2026-10-25 10:38",
+        "bytes": 31226,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 825,
+        "exceptions": 0,
+        "script_chars": 26547,
+        "slot_chars": 5849,
+        "slot_share": 0.22,
+        "slot_lines": 102,
+        "has_runtime_patch": true,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/gta1_liberty_city/index.html",
+        "modified": "2026-10-25 10:38",
+        "bytes": 31226,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 825,
+        "exceptions": 0,
+        "script_chars": 26547,
+        "slot_chars": 5849,
+        "slot_share": 0.22,
+        "slot_lines": 102,
+        "has_runtime_patch": true,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/gta5_los_santos/12-gta5/index.html",
+        "modified": "2026-10-25 00:31",
+        "bytes": 19604,
+        "runtime_ok": false,
+        "runtime_error_head": "Runtime exception during event:DOMContentLoaded (script line 187): TypeError: THREE_CORE.BoxGeometry is not a constructor Code context: 184:     const d = [{n:'DOWNTOWN',c:0x222233,s:1000}, {n:'BEACH'",
+        "non_bg_draws": 0,
+        "exceptions": 2,
+        "script_chars": 16327,
+        "slot_chars": null,
+        "slot_share": null
+      },
+      {
+        "path": "output/generated_apps/isometric_city_sim/index.html",
+        "modified": "2026-10-25 01:08",
+        "bytes": 19136,
+        "runtime_ok": false,
+        "runtime_error_head": "Runtime exception during raf_frame_1 (script line 197): TypeError: World.screenToIso is not a function Code context: 194:   }, 195:   draw(ctx) { 196:     const { x, y } = Input.mouse; 197:     const ",
+        "non_bg_draws": 1152,
+        "exceptions": 1,
+        "script_chars": 15991,
+        "slot_chars": null,
+        "slot_share": null
+      },
+      {
+        "path": "output/generated_apps/retro_mario_1/07-retro-mario-1/index.html",
+        "modified": "2026-10-25 10:37",
+        "bytes": 31276,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 23400,
+        "exceptions": 0,
+        "script_chars": 26684,
+        "slot_chars": 5550,
+        "slot_share": 0.208,
+        "slot_lines": 80,
+        "has_runtime_patch": true,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/retro_mario_1/index.html",
+        "modified": "2026-10-25 10:37",
+        "bytes": 31276,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 23400,
+        "exceptions": 0,
+        "script_chars": 26684,
+        "slot_chars": 5550,
+        "slot_share": 0.208,
+        "slot_lines": 80,
+        "has_runtime_patch": true,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/retro_tetris/05-retro-tetris/index.html",
+        "modified": "2026-10-25 10:36",
+        "bytes": 29350,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 9120,
+        "exceptions": 0,
+        "script_chars": 24824,
+        "slot_chars": 4977,
+        "slot_share": 0.2,
+        "slot_lines": 87,
+        "has_runtime_patch": false,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/retro_tetris/index.html",
+        "modified": "2026-10-25 10:36",
+        "bytes": 29350,
+        "runtime_ok": true,
+        "runtime_error_head": "",
+        "non_bg_draws": 9120,
+        "exceptions": 0,
+        "script_chars": 24824,
+        "slot_chars": 4977,
+        "slot_share": 0.2,
+        "slot_lines": 87,
+        "has_runtime_patch": false,
+        "has_fault_isolation_guard": false
+      },
+      {
+        "path": "output/generated_apps/roguelike_dungeon_crawler/index.html",
+        "modified": "2026-10-25 01:09",
+        "bytes": 19096,
+        "runtime_ok": false,
+        "runtime_error_head": "Runtime exception during event:DOMContentLoaded (script line 198): TypeError: World.findSpawn is not a function Code context: 195: const Player = { 196:   x: 0, y: 0, hp: 100, maxHp: 100, mp: 50, maxM",
+        "non_bg_draws": 0,
+        "exceptions": 2,
+        "script_chars": 15951,
+        "slot_chars": null,
+        "slot_share": null
+      },
+      {
+        "path": "output/generated_apps/synth_daw_studio/index.html",
+        "modified": "2026-10-25 01:08",
+        "bytes": 18325,
+        "runtime_ok": false,
+        "runtime_error_head": "Runtime NaN coordinates detected (5 NaN Canvas/Camera operations across 15 frames)",
+        "non_bg_draws": 2820,
+        "exceptions": 0,
+        "script_chars": 15180,
+        "slot_chars": null,
+        "slot_share": null
+      },
+      {
+        "path": "output/generated_apps/vector_cad_canvas/index.html",
+        "modified": "2026-10-25 01:09",
+        "bytes": 18983,
+        "runtime_ok": false,
+        "runtime_error_head": "Runtime exception during raf_frame_1 (script line 250): TypeError: Cannot read properties of undefined (reading 'forEach') Code context: 247:         if (e.active) { STATE.score += 1; FX.spawn(e.x, e.",
+        "non_bg_draws": 0,
+        "exceptions": 1,
+        "script_chars": 15838,
+        "slot_chars": null,
+        "slot_share": null
+      }
+    ],
+    "judge_validity": {
+      "scope": "code items only (Python, Rust, Node.js), all runs pooled",
+      "executes": {
+        "n": 14,
+        "llm_quality_mean": 98.0
+      },
+      "truncated_unclosed_fence": {
+        "n": 19,
+        "llm_quality_mean": 87.9
+      },
+      "complete_but_failing": {
+        "n": 12,
+        "llm_quality_mean": 98.2
+      },
+      "app_llm_scores_by_run": {
+        "H20261025_01_base_gemma4_polyglot_dev12_a": [
+          93.0,
+          40.0,
+          92.0
+        ],
+        "H20261025_01_base_gemma4_polyglot_dev12_a2": [
+          20.0,
+          25.0,
+          10.0
+        ],
+        "H20261025_01_base_gemma4_polyglot_dev12_b": [
+          35.0,
+          25.0,
+          55.0
+        ],
+        "H20261025_01_base_gemma4_4k_polyglot_dev12": [
+          65.0,
+          47.5,
+          55.0
+        ],
+        "H20261025_01_cand_forge_v26_polyglot_dev12": [
+          25.0,
+          15.0,
+          55.0
+        ]
+      }
+    }
+  }
+}

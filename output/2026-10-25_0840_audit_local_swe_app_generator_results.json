@@ -1,0 +1,279 @@
+{
+  "schema": "audit_local_swe_app_generator/v1",
+  "generated_at": "2026-10-25 08:40",
+  "hypothesis_id": "H-20261024-03",
+  "architecture_tag": "topo_adk_parallel_forge_moa",
+  "architecture_file": "local_llm_adk/architectures/adk_parallel_forge_moa.py",
+  "summary_verdict": {
+    "working_apps_count": 0,
+    "total_apps_count": 8,
+    "syntax_valid_apps_count": 8,
+    "runtime_crash_frame0_or_1_count": 6,
+    "runtime_nan_or_noop_render_count": 2,
+    "mean_hardcoded_template_byte_share_pct": 75.7,
+    "dev_iterations_count": 25,
+    "compare_runs_decision_dev12": "INCONCLUSIVE",
+    "compare_runs_decision_holdout10": "INCONCLUSIVE",
+    "app_quality_dev4_base": 40.62,
+    "app_quality_dev4_cand": 42.0,
+    "app_quality_holdout4_base": 41.25,
+    "app_quality_holdout4_cand": 33.75,
+    "app_quality_pooled8_base": 40.94,
+    "app_quality_pooled8_cand": 37.88,
+    "app_quality_pooled8_delta": -3.06,
+    "swe_code_dev4_base": 92.75,
+    "swe_code_dev4_cand": 89.38,
+    "swe_code_dev4_delta": -3.38,
+    "swe_code_holdout3_base": 85.17,
+    "swe_code_holdout3_cand": 92.5,
+    "swe_code_holdout3_delta": 7.33
+  },
+  "generated_apps_forensics": [
+    {
+      "item_id": "app:05_retro_tetris",
+      "suite": "complex_dev12",
+      "path": "output/generated_apps/retro_tetris/05-retro-tetris/index.html",
+      "total_lines": 349,
+      "total_bytes": 18636,
+      "llm_lines": 82,
+      "llm_bytes": 4301,
+      "hardcoded_template_pct": 76.9,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "initGame() (Frame 0)",
+      "runtime_exception": "TypeError: this.spawnBag is not a function at Player.init (line 226)",
+      "secondary_defects": [
+        "Gameplay.update calls World.dropPiece() which is undefined (line 256)",
+        "World.draw(ctx) only fills background and never renders locked grid cells (lines 213-217)",
+        "Renderer.updateCamera lerps toward Player.x (undefined -> NaN camera coordinates, lines 281-282)",
+        "Path nested under 05-retro-tetris/ subdirectory instead of output/generated_apps/retro_tetris/index.html"
+      ],
+      "q_base": 32.5,
+      "q_cand": 20.0,
+      "delta_q": -12.5
+    },
+    {
+      "item_id": "app:07_retro_mario_1",
+      "suite": "complex_dev12",
+      "path": "output/generated_apps/retro_mario_1/07-retro-mario-1/index.html",
+      "total_lines": 360,
+      "total_bytes": 18887,
+      "llm_lines": 92,
+      "llm_bytes": 4542,
+      "hardcoded_template_pct": 76.0,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "gameLoop() (Frame 1 render & physics)",
+      "runtime_exception": "18 NaN draw operations per frame (World.camX and World.width undefined); TypeError: Player.reset is not a function on enemy collision (line 271)",
+      "secondary_defects": [
+        "World.draw(ctx) loop body inside if (tile > 0) was truncated by _balance_js_delimiters (lines 218-220): 0 level tiles rendered",
+        "Player.init sets y=450 while level grid height is 15*16=240px; player spawns 210px below ground and falls forever",
+        "Player.onGround is never set to true, making jumping impossible (line 241)",
+        "Gameplay.draw uses e.x - World.camX (undefined -> NaN) so enemies/coins/castle render at x=NaN (lines 260-262)"
+      ],
+      "q_base": 30.0,
+      "q_cand": 45.0,
+      "delta_q": 15.0
+    },
+    {
+      "item_id": "app:11_gta1_liberty_city",
+      "suite": "complex_dev12",
+      "path": "output/generated_apps/gta1_liberty_city/11-gta1/index.html",
+      "total_lines": 364,
+      "total_bytes": 19296,
+      "llm_lines": 95,
+      "llm_bytes": 4933,
+      "hardcoded_template_pct": 74.4,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "gameLoop() (Frame 1 HUD)",
+      "runtime_exception": "TypeError: Cannot read properties of undefined (reading 'forEach') at Renderer.updateHUD (World.entities is undefined, line 300)",
+      "secondary_defects": [
+        "Player.update(dt) only implements if (this.inVehicle) branch (truncated at line 246) while inVehicle=null: zero on-foot movement and zero vehicle entry",
+        "Gameplay.entities is empty [] (line 257): zero vehicles, cops, or pedestrians spawned",
+        "Double camera translation: gameLoop translates ctx by -Renderer.camera and World.draw subtracts camX again (line 215)"
+      ],
+      "q_base": 55.0,
+      "q_cand": 58.0,
+      "delta_q": 3.0
+    },
+    {
+      "item_id": "app:12_gta5_los_santos",
+      "suite": "complex_dev12",
+      "path": "output/generated_apps/gta5_los_santos/12-gta5/index.html",
+      "total_lines": 366,
+      "total_bytes": 19604,
+      "llm_lines": 93,
+      "llm_bytes": 4949,
+      "hardcoded_template_pct": 74.8,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "initGame() (Frame 0)",
+      "runtime_exception": "TypeError: THREE_CORE.BoxGeometry is not a constructor at World.init (line 230)",
+      "secondary_defects": [
+        "World.init building loop truncated by _balance_js_delimiters before adding meshes to scene (line 240)",
+        "Renderer.updateCamera reads Player.pos.x (undefined, actual path is Player.data.pos.x, line 308) -> TypeError on Frame 1",
+        "Player.update passes THREE.Vector3 to World.isSolid(x, z) which expects two numbers (line 267)",
+        "World has no update(dt) or draw(c) methods despite slot instructions"
+      ],
+      "q_base": 45.0,
+      "q_cand": 45.0,
+      "delta_q": 0.0
+    },
+    {
+      "item_id": "app_holdout:01_synth_daw_studio",
+      "suite": "complex_holdout10",
+      "path": "output/generated_apps/synth_daw_studio/index.html",
+      "total_lines": 360,
+      "total_bytes": 18325,
+      "llm_lines": 94,
+      "llm_bytes": 4008,
+      "hardcoded_template_pct": 78.1,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "gameLoop() (Frame 1 camera NaN + missing Player.update)",
+      "runtime_exception": "Renderer.camera.{x,y,zoom} become NaN on Frame 1 (Player.x, Player.y, Player.vx undefined, lines 289-291); ReferenceError: si is not defined at Player.draw (line 245) if isPlaying is true",
+      "secondary_defects": [
+        "Player.update(dt) completely missing (truncated after draw): impossible to toggle steps, play audio, or interact",
+        "Hardcoded GTA5/game template injects SMARTPHONE OS, WEAPON WHEEL, and DIST:DOWNTOWN into a DAW studio",
+        "HTML <title> extracted as 'Target Folder:' from prompt bold header (line 6)"
+      ],
+      "q_base": 25.0,
+      "q_cand": 5.0,
+      "delta_q": -20.0
+    },
+    {
+      "item_id": "app_holdout:02_isometric_city_sim",
+      "suite": "complex_holdout10",
+      "path": "output/generated_apps/isometric_city_sim/index.html",
+      "total_lines": 376,
+      "total_bytes": 19136,
+      "llm_lines": 108,
+      "llm_bytes": 4819,
+      "hardcoded_template_pct": 74.8,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "gameLoop() (Frame 1 render)",
+      "runtime_exception": "TypeError: World.screenToIso is not a function at Player.draw (line 239)",
+      "secondary_defects": [
+        "Renderer.updateCamera computes Player.x * CONFIG.TILE_SIZE where Player.x is undefined -> camera.x/y = NaN (lines 303-304)",
+        "Player.update mouse click block if (Input.mouse.down ...) has an empty body truncated by _balance_js_delimiters (lines 251-253)",
+        "Gameplay.update iterates World.grid.forEach(tile => ...) over 2D row arrays instead of tile objects (line 278)",
+        "Input.consume('KEY_1') does not match KeyboardEvent.code ('Digit1', lines 246-250)"
+      ],
+      "q_base": 45.0,
+      "q_cand": 60.0,
+      "delta_q": 15.0
+    },
+    {
+      "item_id": "app_holdout:03_vector_cad_canvas",
+      "suite": "complex_holdout10",
+      "path": "output/generated_apps/vector_cad_canvas/index.html",
+      "total_lines": 387,
+      "total_bytes": 18983,
+      "llm_lines": 120,
+      "llm_bytes": 4666,
+      "hardcoded_template_pct": 75.4,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "gameLoop() (Frame 1 update)",
+      "runtime_exception": "TypeError: Cannot read properties of undefined (reading 'forEach') at Gameplay.update (World.layers is undefined, line 292)",
+      "secondary_defects": [
+        "Player.update on mouseup calls World.entities.push(...) where World.entities is undefined (line 262)",
+        "Renderer.updateCamera lerps toward Player.x/Player.y (undefined -> NaN, lines 317-318)",
+        "HUD displays hardcoded GTA telemetry: DISTRICT: DOWNTOWN | TIME: 400 | CASH: $0 | HEALTH: 100% (line 322)"
+      ],
+      "q_base": 30.0,
+      "q_cand": 25.0,
+      "delta_q": -5.0
+    },
+    {
+      "item_id": "app_holdout:04_roguelike_dungeon_crawler",
+      "suite": "complex_holdout10",
+      "path": "output/generated_apps/roguelike_dungeon_crawler/index.html",
+      "total_lines": 372,
+      "total_bytes": 19096,
+      "llm_lines": 104,
+      "llm_bytes": 4778,
+      "hardcoded_template_pct": 75.0,
+      "node_syntax_check": true,
+      "works_in_browser": false,
+      "failure_stage": "initGame() (Frame 0)",
+      "runtime_exception": "TypeError: World.findSpawn is not a function at Player.init (line 240)",
+      "secondary_defects": [
+        "World.update(dt) truncated to empty loop (line 229); tile.explored remains false for all tiles so World.draw renders a blank screen",
+        "Player.update calls Gameplay.endTurn() which is undefined (line 258)",
+        "Gameplay.update entity AI loop truncated after let dx = Player.x - e.x, dy = Player.y - e.y; (line 281)",
+        "Renderer.updateHUD calls World.tiles.forEach(...) where World.tiles is undefined (line 307)"
+      ],
+      "q_base": 65.0,
+      "q_cand": 45.0,
+      "delta_q": -20.0
+    }
+  ],
+  "deepswe_code_module_forensics": [
+    {
+      "item_id": "deepswe:aiomonitor-task-snapshots-diff",
+      "suite": "complex_dev12",
+      "q_base": 95.0,
+      "q_cand": 95.0,
+      "python_exit_code_cand": 1,
+      "runtime_result_cand": "FAILED (errors=2) in unittest execution",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe:bandit-structured-nosec-directives",
+      "suite": "complex_dev12",
+      "q_base": 98.0,
+      "q_cand": 98.0,
+      "python_exit_code_cand": 1,
+      "runtime_result_cand": "AssertionError in self-test block",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe:dasel-html-document-format",
+      "suite": "complex_dev12",
+      "q_base": 98.0,
+      "q_cand": 66.5,
+      "python_exit_code_cand": 1,
+      "runtime_result_cand": "ModuleNotFoundError: No module named 'bs4' (ignored by _verify_python_blocks_in_sandbox)",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+      "suite": "complex_dev12",
+      "q_base": 80.0,
+      "q_cand": 98.0,
+      "python_exit_code_cand": 0,
+      "runtime_result_cand": "Prints 'Circular data passed (should have failed)' without raising AssertionError",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe_holdout:ofetch-per-origin-circuit-breaker",
+      "suite": "complex_holdout10",
+      "q_base": 81.5,
+      "q_cand": 95.0,
+      "python_exit_code_cand": 0,
+      "runtime_result_cand": "PASS (rc=0)",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe_holdout:prometheus-transactional-reload-status",
+      "suite": "complex_holdout10",
+      "q_base": 86.5,
+      "q_cand": 95.0,
+      "python_exit_code_cand": null,
+      "runtime_result_cand": "Go code block (not executed by _verify_python_blocks_in_sandbox)",
+      "repaired_by_sandbox": false
+    },
+    {
+      "item_id": "deepswe_holdout:prometheus-typed-label-sorting",
+      "suite": "complex_holdout10",
+      "q_base": 87.5,
+      "q_cand": 87.5,
+      "python_exit_code_cand": 0,
+      "runtime_result_cand": "PASS (rc=0)",
+      "repaired_by_sandbox": false
+    }
+  ]
+}

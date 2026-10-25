@@ -45,6 +45,19 @@ if str(REPO_ROOT) not in sys.path:
 # Poids standard du dépôt (skill moa-test-protocol §1)
 W_COST = 0.02
 W_LATENCY = 0.80
+# Objectif « qualité d'abord » (décision utilisateur du 2026-10-25) : 20 s de latence = 1 point de qualité, sans
+# pénalité de longueur. Sélectionné par --objective quality20 (moa_bench / compare_runs).
+QUALITY20_W_LATENCY = 1.0 / 20.0
+OBJECTIVE_MODES = ("category", "uniform", "quality20")
+
+
+def _select_objective(row: Dict[str, Any], prefix: str, objective_mode: str) -> Optional[float]:
+    """Valeur d'objectif de la ligne selon le mode : `<prefix>_category` (défaut), `_uniform` ou `_quality20`."""
+    if objective_mode == "uniform":
+        return row.get(f"{prefix}_uniform")
+    if objective_mode == "quality20":
+        return row.get(f"{prefix}_quality20")
+    return row.get(f"{prefix}_category")
 FALLBACK_MARK = "Synthèse et raisonnement local ("
 JUDGE_FALLBACK_MARK = "Evaluation fallback"
 # Version du prompt de juge (fait partie de la signature → pas de mélange de scores entre versions)
@@ -251,6 +264,8 @@ COMPLEX_SUITES = (
     "longdoc_dev8",
     "code_dev8",
     "complex_dev12",
+    "polyglot_dev12",
+    "skillforge_dev18",
     "complex_holdout10",
 )
 COMPLEX_HOLDOUT_SUITES = (
@@ -520,6 +535,8 @@ SUITES_HELP.update({
     "longdoc_dev8": "8 documents longs multi-chapitres (5 longform5 + nouvelle SF, rapport macro zone euro, traité compilateur — DEV)",
     "code_dev8": "8 tâches d'ingénierie logicielle multi-fonctions (DeepSWE v1.1 tranche DEV)",
     "complex_dev12": "Suite DEV unifiée haute-marge : 4 applications complètes + 4 documents longs + 4 tâches code",
+    "polyglot_dev12": "Suite DEV polyglotte 12 items : 3 Python SWE + 3 Rust SWE + 3 Node.js SWE + 3 Applications HTML5/JS complètes",
+    "skillforge_dev18": "Suite DEV 18 items = union dédoublonnée de polyglot_dev12 et complex_dev12 (4 apps, 4 documents longs, 10 tâches code Python/Rust/Node.js)",
     "complex_holdout10": "Holdout SCELLÉ haute-marge (4 apps inédites + 3 docs longs inédits + 3 tâches code, sceau sha256)",
     "swebench_smoke5": "5 issues SWE-bench Verified (DEV, 5 dépôts distincts) — sanity check rapide (< 2 min)",
     "swebench_dev24": "24 issues SWE-bench Verified stratifiées (DEV, 12 dépôts × 4 difficultés, énoncé GitHub pur G1)",
@@ -858,9 +875,10 @@ class Judge:
         refuse de mélanger avec des jugements simples. La 1re note peut venir du cache de la signature de base.
     """
 
-    def __init__(self, kind: str = "gemini", model: str = "gemini-3.8-flash", temperature: float = 0.0,
+    def __init__(self, kind: str = "gemini", model: str = "gemini-4-argon", temperature: float = 0.0,
                  no_reference: bool = False, cache: bool = False, double_judge: bool = False,
-                 dj_band: float = DJ_BAND_DEFAULT, cache_dir: Optional[Path] = None) -> None:
+                 dj_band: float = DJ_BAND_DEFAULT, cache_dir: Optional[Path] = None,
+                 thinking_budget: Optional[int] = None, sandbox_blend: bool = False) -> None:
         self.kind = kind
         self.model = model
         self.temperature = temperature
@@ -869,6 +887,11 @@ class Judge:
         self.double_judge = bool(double_judge) and kind == "gemini"
         self.dj_band = float(dj_band)
         self.cache_dir = cache_dir
+        # Options opt-in (défaut = juge historique) ; chacune modifie la signature :
+        #   thinking_budget → « __tb<N> » (budget de pensée explicite du juge Gemini)
+        #   sandbox_blend   → « __sbx50 » (note = 0,5·juge LLM + 0,5·exécution réelle en sandbox polyglotte)
+        self.thinking_budget = None if thinking_budget is None else int(thinking_budget)
+        self.sandbox_blend = bool(sandbox_blend) and kind == "gemini"
         self._caches: Dict[str, Any] = {}
         self._cache_lock = threading.Lock()
         self._g = None
@@ -882,12 +905,15 @@ class Judge:
             return "swebench_v1"
         if self.kind == "gemini":
             suffix = "-noref" if self.no_reference else ""
-            return f"gemini__{self.model}__t{self.temperature:g}__{JUDGE_PROMPT_VERSION}{suffix}"
+            tb = f"__tb{self.thinking_budget}" if self.thinking_budget is not None else ""
+            return f"gemini__{self.model}__t{self.temperature:g}__{JUDGE_PROMPT_VERSION}{suffix}{tb}"
         return self.kind
 
     @property
     def signature(self) -> str:
         sig = self.base_signature
+        if self.sandbox_blend:
+            sig += "__sbx50"
         if self.double_judge:
             sig += "__dj" if abs(self.dj_band - DJ_BAND_DEFAULT) < 1e-9 else f"__dj{self.dj_band:g}"
         return sig
@@ -895,7 +921,8 @@ class Judge:
     def _gemini(self):
         if self._g is None:
             from local_llm_adk.evaluators.gemini_judge import GeminiJudge
-            self._g = GeminiJudge(model_name=self.model, temperature=self.temperature)
+            self._g = GeminiJudge(model_name=self.model, temperature=self.temperature,
+                                  thinking_budget=self.thinking_budget)
         return self._g
 
     def _cache_for(self, signature: str):
@@ -916,7 +943,7 @@ class Judge:
         fb = crit.startswith(JUDGE_FALLBACK_MARK) or bool(res.get("judge_fallback"))
         return {"score": None if fb else float(res.get("score", 0.0)), "judge_fallback": fb,
                 "critique": crit[:600], "is_refusal": res.get("is_refusal"),
-                "language_match": res.get("language_match")}
+                "language_match": res.get("language_match"), "judge_api_model": res.get("judge_api_model")}
 
     def _memo(self, signature: str, item: Dict[str, Any], response: str, compute: Callable[[], Dict[str, Any]],
               ) -> Dict[str, Any]:
@@ -1024,7 +1051,37 @@ class Judge:
             reference = None   # tous les mots-clés sont dans l'énoncé : aucune information utile pour le juge
         if self.no_reference:
             reference = None
-        return {**base, **swebench_payload, **self._llm_judgement(item, response, reference, label)}
+        llm_j = self._llm_judgement(item, response, reference, label)
+        iid_str = str(item.get("id", ""))
+        cat_str = str(item.get("category", "")).upper()
+        is_polyglot_exec_item = (
+            iid_str.startswith(("polyglot_", "deepswe:", "app:"))
+            or cat_str in ("CODE_PYTHON", "CODE_RUST", "CODE_NODEJS", "COMPLETE_APP")
+        )
+        if self.sandbox_blend and is_polyglot_exec_item and not llm_j.get("judge_fallback") and llm_j.get("score") is not None:
+            from local_llm_adk.architectures.adk_parallel_forge_moa import _verify_polyglot_code_in_sandbox
+            poly_ok, poly_err, poly_det = _verify_polyglot_code_in_sandbox(response)
+            langs_tested = poly_det.get("languages_tested") or []
+            real_exec_pass = bool(poly_ok and len(langs_tested) > 0)
+            s_llm = float(llm_j["score"])
+            s_exec = 100.0 if real_exec_pass else 0.0
+            blended_score = round(0.50 * s_llm + 0.50 * s_exec, 3)
+            exec_tag = (
+                f"[SANDBOX PASS ({','.join(langs_tested)})] "
+                if real_exec_pass
+                else f"[SANDBOX FAIL: {poly_err[:160]}] "
+            )
+            llm_j = {
+                **llm_j,
+                "llm_raw_score": s_llm,
+                "polyglot_sandbox_ok": real_exec_pass,
+                "polyglot_sandbox_score": s_exec,
+                "polyglot_languages_tested": langs_tested,
+                "polyglot_sandbox_error": poly_err[:400],
+                "score": blended_score,
+                "critique": (exec_tag + str(llm_j.get("critique", "")))[:600],
+            }
+        return {**base, **swebench_payload, **llm_j}
 
 
 # --------------------------------------------------------------------------------------
@@ -1114,7 +1171,12 @@ def classify_task_complexity(instruction: str, item_id: str = "", category: str 
     """Classifie déterministement une requête en {FAST_GENERAL, CODE, RESEARCH, LONG_DOC}."""
     low = " " + (instruction or "").lower() + " "
     cat_up = (category or "").upper()
-    if item_id.startswith(("swebench:", "deepswe:")) or cat_up in ("CODE", "CODE_AST_INVARIANT"):
+    if item_id.startswith("app:") or cat_up == "COMPLETE_APP":
+        return "LONG_DOC"
+    if (
+        item_id.startswith(("swebench:", "deepswe:", "polyglot_"))
+        or cat_up in ("CODE", "CODE_AST_INVARIANT", "CODE_PYTHON", "CODE_RUST", "CODE_NODEJS", "CODE_JS")
+    ):
         return "CODE"
     if (
         item_id.startswith("lf")
@@ -1290,7 +1352,8 @@ def rows_for_run(run: Dict[str, Any], cost_basis: str = "words", objective_mode:
         }
         row["composite_uniform"] = composite(quality=q, latency_s=row["latency_s"], cost_units=cost or 0, w_cost=W_COST, w_latency=W_LATENCY) if q is not None else None
         row["composite_category"] = composite(quality=q, latency_s=row["latency_s"], cost_units=cost or 0, task_cat=tcat) if q is not None else None
-        row["composite"] = row["composite_uniform"] if objective_mode == "uniform" else row["composite_category"]
+        row["composite_quality20"] = composite(quality=q, latency_s=row["latency_s"], cost_units=0, w_cost=0.0, w_latency=QUALITY20_W_LATENCY) if q is not None else None
+        row["composite"] = _select_objective(row, "composite", objective_mode)
         # Intention de traiter (ITT) : un échec du CANDIDAT (erreur, repli backend, réponse vide) compte 0 ;
         # seul un échec du JUGE (ou l'absence de jugement) retire l'item. Évite le biais de survivance.
         cand_fail = bool(r.get("error")) or bool(r.get("backend_fallbacks")) or not (r.get("response") or "").strip()
@@ -1309,7 +1372,11 @@ def rows_for_run(run: Dict[str, Any], cost_basis: str = "words", objective_mode:
             composite(quality=row["itt_quality"], latency_s=row["latency_s"], cost_units=cost or 0, task_cat=tcat)
             if row["itt_quality"] is not None else None
         )
-        row["itt_composite"] = row["itt_composite_uniform"] if objective_mode == "uniform" else row["itt_composite_category"]
+        row["itt_composite_quality20"] = (
+            composite(quality=row["itt_quality"], latency_s=row["latency_s"], cost_units=0, w_cost=0.0, w_latency=QUALITY20_W_LATENCY)
+            if row["itt_quality"] is not None else None
+        )
+        row["itt_composite"] = _select_objective(row, "itt_composite", objective_mode)
         rows.append(row)
     return rows
 
@@ -1331,6 +1398,7 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
                 "itt_composite_mean": m("itt_composite", c_rows),
                 "itt_composite_category_mean": m("itt_composite_category", c_rows),
                 "itt_composite_uniform_mean": m("itt_composite_uniform", c_rows),
+                "itt_composite_quality20_mean": m("itt_composite_quality20", c_rows),
                 "latency_mean": round(statistics.fmean(c_lat), 3) if c_lat else None,
                 "words_mean": m("output_words", c_rows),
             }
@@ -1345,10 +1413,12 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "itt_composite_mean": m("itt_composite", rows),
         "itt_composite_category_mean": m("itt_composite_category", rows),
         "itt_composite_uniform_mean": m("itt_composite_uniform", rows),
+        "itt_composite_quality20_mean": m("itt_composite_quality20", rows),
         "quality_mean": m("quality", v),
         "composite_mean": m("composite", v),
         "composite_category_mean": m("composite_category", v),
         "composite_uniform_mean": m("composite_uniform", v),
+        "composite_quality20_mean": m("composite_quality20", v),
         "keyword_recall_mean": m("keyword_recall", rows),
         "latency_mean": round(statistics.fmean(lat), 3) if lat else None,
         "latency_p50": pct(lat, 50), "latency_p90": pct(lat, 90),

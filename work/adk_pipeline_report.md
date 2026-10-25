@@ -3,8 +3,8 @@
 **Requête :** Comment structurer un pipeline ?
 
 - **Nombre de nœuds :** 2
-- **Durée totale :** 0.03s
-- **Trace ID OpenTelemetry :** `97678d5a9de368f02c4c544fdfd6952b`
+- **Durée totale :** 0.02s
+- **Trace ID OpenTelemetry :** `c66d3f673fa3bc22dc062fc8c1509747`
 
 ## 👥 Roster des Nœuds Locaux
 
@@ -144,12 +144,12 @@ Grâce au processus de délibération collective en 4 phases sur **Google ADK** 
 
 | Horodatage | Action | Émetteur | Destinataire | Phase | Aperçu |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `09:22:01` | **PROPOSE** | `node_1` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:ollama/gemma3n:latest) **Sujet :*... |
-| `09:22:01` | **PROPOSE** | `node_2` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:ollama/gemma3n:latest) **Sujet :*... |
-| `09:22:01` | **SYNTHESIZE** | `phase2_synthesizer` | `agent://broadcast` | `phase2_synthesis` | ### 📝 Synthèse Globale des Perspectives (Phase 2)  L'analyse croisée des contrib... |
-| `09:22:01` | **CRITIQUE** | `node_1` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
-| `09:22:01` | **CRITIQUE** | `node_2` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
-| `09:22:01` | **AGREE** | `phase4_final_aggregator` | `agent://broadcast` | `phase4_final_aggregation` | # 🌟 SYNTHÈSE D'EXCELLENCE & DÉCISION FINALE AGRÉGÉE  **Question traitée :** « Co... |
+| `07:51:38` | **PROPOSE** | `node_1` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:ollama/gemma3n:latest) **Sujet :*... |
+| `07:51:38` | **PROPOSE** | `node_2` | `phase2_synthesizer` | `phase1_parallel_generation` | ### 📐 Analyse Théorique & Algorithmique (local:ollama/gemma3n:latest) **Sujet :*... |
+| `07:51:38` | **SYNTHESIZE** | `phase2_synthesizer` | `agent://broadcast` | `phase2_synthesis` | ### 📝 Synthèse Globale des Perspectives (Phase 2)  L'analyse croisée des contrib... |
+| `07:51:38` | **CRITIQUE** | `node_1` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
+| `07:51:38` | **CRITIQUE** | `node_2` | `phase4_final_aggregator` | `phase3_parallel_peer_review` | ### 🔍 Revue Critique & Propositions d'Amélioration (Théoricien & Modélisation Fo... |
+| `07:51:38` | **AGREE** | `phase4_final_aggregator` | `agent://broadcast` | `phase4_final_aggregation` | # 🌟 SYNTHÈSE D'EXCELLENCE & DÉCISION FINALE AGRÉGÉE  **Question traitée :** « Co... |
 
 ---
 
@@ -163,38 +163,38 @@ Span Name                            Kind       Duration (ms)  Status   Key Attr
 --------------------------------------------------------------------------------------
 agent.phase1_generation.node_1       INTERNAL            0.0ms OK       node.id=node_1, model.name=local:ollama/gemma3n:latest, phase.name=phase1_generation
 agent.phase1_generation.node_2       INTERNAL            0.0ms OK       node.id=node_2, model.name=local:ollama/gemma3n:latest, phase.name=phase1_generation
-local_llm.ollama.generate            INTERNAL            5.2ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=73, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            5.3ms OK       
-call_llm                             INTERNAL            5.5ms OK       
-invoke_agent p1_node_1               INTERNAL            8.8ms OK       
-local_llm.ollama.generate            INTERNAL            3.3ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=73, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            3.4ms OK       
-call_llm                             INTERNAL            3.5ms OK       
-invoke_agent p1_node_2               INTERNAL            5.3ms OK       
-invoke_agent phase1_parallel_generation INTERNAL            9.2ms OK       
+local_llm.ollama.generate            INTERNAL            4.4ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=73, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            4.4ms OK       
+call_llm                             INTERNAL            4.6ms OK       
+invoke_agent p1_node_1               INTERNAL           10.1ms OK       
+local_llm.ollama.generate            INTERNAL            2.7ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=73, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            2.7ms OK       
+call_llm                             INTERNAL            2.8ms OK       
+invoke_agent p1_node_2               INTERNAL            4.4ms OK       
+invoke_agent phase1_parallel_generation INTERNAL           10.4ms OK       
 agent.phase2_synthesis.node_1        INTERNAL            0.0ms OK       node.id=node_1, model.name=local:ollama/gemma3n:latest, phase.name=phase2_synthesis
-local_llm.ollama.generate            INTERNAL            1.6ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=155, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            1.7ms OK       
-call_llm                             INTERNAL            1.8ms OK       
-invoke_agent phase2_synthesizer      INTERNAL            3.6ms OK       
+local_llm.ollama.generate            INTERNAL            1.3ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=155, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            1.3ms OK       
+call_llm                             INTERNAL            1.4ms OK       
+invoke_agent phase2_synthesizer      INTERNAL            3.0ms OK       
 agent.phase3_review.node_1           INTERNAL            0.0ms OK       node.id=node_1, model.name=local:ollama/gemma3n:latest, phase.name=phase3_review
 agent.phase3_review.node_2           INTERNAL            0.0ms OK       node.id=node_2, model.name=local:ollama/gemma3n:latest, phase.name=phase3_review
-local_llm.ollama.generate            INTERNAL            5.3ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=173, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            5.4ms OK       
-call_llm                             INTERNAL            5.5ms OK       
-invoke_agent p3_review_node_1        INTERNAL            7.3ms OK       
-local_llm.ollama.generate            INTERNAL            3.5ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=173, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            3.6ms OK       
-call_llm                             INTERNAL            3.7ms OK       
-invoke_agent p3_review_node_2        INTERNAL            5.6ms OK       
-invoke_agent phase3_parallel_peer_review INTERNAL            7.7ms OK       
+local_llm.ollama.generate            INTERNAL            4.0ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=173, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            4.0ms OK       
+call_llm                             INTERNAL            4.1ms OK       
+invoke_agent p3_review_node_1        INTERNAL            5.7ms OK       
+local_llm.ollama.generate            INTERNAL            2.5ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=173, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            2.6ms OK       
+call_llm                             INTERNAL            2.7ms OK       
+invoke_agent p3_review_node_2        INTERNAL            4.2ms OK       
+invoke_agent phase3_parallel_peer_review INTERNAL            6.0ms OK       
 agent.phase4_aggregation.node_1      INTERNAL            0.0ms OK       node.id=node_1, model.name=local:ollama/gemma3n:latest, phase.name=phase4_aggregation
-local_llm.ollama.generate            INTERNAL            1.9ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=299, tokens_per_second=50.0
-generate_content local:ollama/gemma3n:latest INTERNAL            2.0ms OK       
-call_llm                             INTERNAL            2.1ms OK       
-invoke_agent phase4_final_aggregator INTERNAL            4.1ms OK       
-invoke_agent adk_local_llm_orchestrator INTERNAL           24.9ms OK       
-invocation                           INTERNAL           25.1ms OK       
-adk.pipeline.run                     INTERNAL           25.5ms OK       nodes.count=2
+local_llm.ollama.generate            INTERNAL            1.4ms OK       model.name=local:ollama/gemma3n:latest, tokens.generated=299, tokens_per_second=50.0
+generate_content local:ollama/gemma3n:latest INTERNAL            1.5ms OK       
+call_llm                             INTERNAL            1.6ms OK       
+invoke_agent phase4_final_aggregator INTERNAL            3.1ms OK       
+invoke_agent adk_local_llm_orchestrator INTERNAL           22.7ms OK       
+invocation                           INTERNAL           22.8ms OK       
+adk.pipeline.run                     INTERNAL           23.0ms OK       nodes.count=2
 ======================================================================================
 ```

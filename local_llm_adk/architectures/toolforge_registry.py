@@ -128,6 +128,7 @@ SUPPORTED_POLYGLOT_LANGUAGES: Tuple[str, ...] = (
     "python",
     "javascript",
     "typescript",
+    "rust",
     "bash",
     "zsh",
     "go",
@@ -151,8 +152,11 @@ _LANG_ALIASES: Dict[str, str] = {
     "mjs": "javascript",
     "cjs": "javascript",
     "node": "javascript",
+    "nodejs": "javascript",
     "ts": "typescript",
     "typescript": "typescript",
+    "rs": "rust",
+    "rust": "rust",
     "sh": "bash",
     "bash": "bash",
     "shell": "bash",
@@ -558,6 +562,72 @@ def verify_single_code_block(lang: str, code: str, timeout_s: float = 2.0) -> Tu
         except Exception:
             return True, ""
 
+    if norm == "rust":
+        import tempfile
+
+        rustc_bin = shutil.which("rustc")
+        if not rustc_bin:
+            for cand_rc in (
+                os.path.expanduser("~/.cargo/bin/rustc"),
+                os.path.expanduser("~/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc"),
+                os.path.expanduser("~/.rustup/toolchains/stable-x86_64-apple-darwin/bin/rustc"),
+            ):
+                if os.path.isfile(cand_rc) and os.access(cand_rc, os.X_OK):
+                    rustc_bin = cand_rc
+                    break
+        if not rustc_bin:
+            return True, ""
+        tmp_rs: Optional[str] = None
+        tmp_meta: Optional[str] = None
+        try:
+            with tempfile.NamedTemporaryFile("w", suffix=".rs", delete=False, encoding="utf-8") as tf:
+                tf.write(body)
+                tmp_rs = tf.name
+            tmp_meta = tmp_rs + ".rmeta"
+            crate_type = "bin" if re.search(r"\bfn\s+main\s*\(", body) else "lib"
+            r_rs = subprocess.run(
+                [
+                    rustc_bin,
+                    "--edition",
+                    "2021",
+                    "--crate-type",
+                    crate_type,
+                    "--emit=metadata",
+                    "-o",
+                    tmp_meta,
+                    tmp_rs,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=max(timeout_s, 3.0),
+                check=False,
+            )
+            if r_rs.returncode == 0:
+                return True, ""
+            errs = []
+            for ln in (r_rs.stderr or "").splitlines():
+                s_ln = ln.strip()
+                if s_ln.startswith("error") and "aborting due to" not in s_ln:
+                    if any(
+                        ext in s_ln
+                        for ext in ("unresolved import", "can't find crate", "failed to resolve: use of undeclared crate")
+                    ):
+                        continue
+                    errs.append(s_ln)
+            if not errs:
+                return True, ""
+            snippet = " ".join(ln.strip() for ln in (r_rs.stderr or "").splitlines()[:8])
+            return False, f"RustCompilerError: {snippet[:360]}"
+        except Exception:
+            return True, ""
+        finally:
+            for p_del in (tmp_rs, tmp_meta):
+                if p_del and os.path.exists(p_del):
+                    try:
+                        os.unlink(p_del)
+                    except OSError:
+                        pass
+
     if norm in ("c", "cpp"):
         comp = shutil.which("clang" if norm == "c" else "clang++")
         if not comp:
@@ -795,7 +865,7 @@ def heal_single_code_block_deterministic(lang: str, code: str) -> Tuple[str, boo
             if ok_t:
                 return trial, True
 
-    elif norm in ("javascript", "typescript", "go", "c", "cpp", "perl"):
+    elif norm in ("javascript", "typescript", "rust", "go", "c", "cpp", "perl"):
         lines = cand.splitlines()
         # 1. Line-level paren closure before trailing `;` (e.g. `return (x + 1;` or `return (a + b; }`)
         fixed_lns = []

@@ -54,7 +54,9 @@ def _judge_from_args(a: argparse.Namespace, suite: str = "") -> L.Judge:
         print(f"  ⚠ --double-judge ignoré : juge déterministe `{a.judge}`")
     return L.Judge(kind=a.judge, model=a.judge_model, temperature=a.judge_temp, no_reference=noref,
                    cache=not getattr(a, "no_judge_cache", False), double_judge=double,
-                   dj_band=float(getattr(a, "dj_band", L.DJ_BAND_DEFAULT)))
+                   dj_band=float(getattr(a, "dj_band", L.DJ_BAND_DEFAULT)),
+                   thinking_budget=getattr(a, "judge_thinking_budget", None),
+                   sandbox_blend=bool(getattr(a, "sandbox_blend", False)))
 
 
 def _slug(s: str) -> str:
@@ -231,7 +233,8 @@ def cmd_run(a: argparse.Namespace) -> int:
     if history:
         history_list.append(history)
     judge_cfg = {"judge": a.judge, "judge_cache": not a.no_judge_cache, "double_judge": bool(a.double_judge),
-                 "dj_band": a.dj_band}
+                 "dj_band": a.dj_band, "judge_thinking_budget": getattr(a, "judge_thinking_budget", None),
+                 "sandbox_blend": bool(getattr(a, "sandbox_blend", False))}
     meta.update({
         "run_id": run_id, "target": target.name, "target_details": target.describe(),
         "suite": a.suite, "seed": a.seed, "limit": a.limit, "workers": a.workers,
@@ -433,7 +436,8 @@ def main() -> int:
 
     def add_judge_args(sp: argparse.ArgumentParser, default: str) -> None:
         sp.add_argument("--judge", choices=["gemini", "keywords", "family_bench", "swebench", "none"], default=default)
-        sp.add_argument("--judge-model", default="gemini-3.8-flash")
+        sp.add_argument("--judge-model", default="gemini-4-argon",
+                        help="modèle juge réellement appelé (les alias historiques gemini-3.8/3.6-flash appellent gemini-2.5-flash)")
         sp.add_argument("--judge-temp", type=float, default=0.0)
         sp.add_argument("--judge-workers", type=int, default=8)
         sp.add_argument("--no-reference", action="store_true",
@@ -444,6 +448,11 @@ def main() -> int:
                         help="2e jugement des refus et cas limites (|note − 70| ≤ --dj-band) → moyenne ; signature suffixée __dj")
         sp.add_argument("--dj-band", type=float, default=L.DJ_BAND_DEFAULT,
                         help="demi-largeur de la bande « cas limite » autour de 70 (défaut 15 ; autre valeur → __dj<bande>)")
+        sp.add_argument("--judge-thinking-budget", type=int, default=None,
+                        help="budget de pensée explicite du juge Gemini (défaut : pensée dynamique historique) ; signature suffixée __tb<N>")
+        sp.add_argument("--sandbox-blend", action="store_true",
+                        help="note = 0,5·juge LLM + 0,5·exécution réelle (sandbox Python/Rust/Node.js/HTML5) sur les items "
+                             "polyglot_/deepswe:/app: ; signature suffixée __sbx50 (jamais mélangée au juge simple)")
 
     sp = sub.add_parser("run")
     g = sp.add_mutually_exclusive_group(required=True)

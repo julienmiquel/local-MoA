@@ -21,20 +21,47 @@ Règles (id — sévérité par défaut dans le code du système testé « SUT �
   R6c GOLD_PARAM_IN_SUT_API CRITICAL fonction du SUT acceptant required_facts / expected_* / reference…
   R6d GOLD_VALUE_IN_PROMPT CRITICAL  clé de réponse interpolée dans une chaîne (prompt) du SUT
   R7 POST_HOC_PATCH      MEDIUM    `if "<x>" not in final_text:` → retouche conditionnelle de la sortie (HIGH si x = réponse attendue)
+  R8 BENCH_NGRAM_IN_PROMPT LOW…HIGH entité nommée d'énoncés du benchmark (« Christmas », « Sudoku », « New Year »…) dans un
+                                   prompt / gabarit / spécification / code d'outil : LOW = 1 nom propre isolé, MEDIUM =
+                                   entité de ≥ 2 mots ou 2 entités, HIGH = ≥ 3 entités dans la même unité de prompt ou
+                                   ≥ 2 entités du même item (indice dicté par des items évalués)
+
+R8 en détail : une « entité » est un n-gramme (1-3 mots) écrit capitalisé en milieu de phrase dans un énoncé, présent dans
+≤ 4 items SOURCE (un item et ses jumeaux perturbés comptent pour un), rare dans les références des autres items (≤ 3) et
+plus souvent capitalisé qu'écrit en minuscules (nom propre / titre : « Christmas » oui, « clock » ou « best practices »
+non). Unités analysées : fonctions dont le nom évoque un prompt (`*prompt*`, `*synth*`, `*template*`, `*spec*`,
+`*instruction*`, `*system*`, `*message*`…), variables/arguments nommés de même, valeurs de config sous une clé de prompt,
+code et champs texte des outils de registre. Limites connues : les gabarits de sortie et heuristiques structurelles faits
+de vocabulaire générique (« It is {delta} days », grille 9x9 / `count('|') == 10`, liste de défauts AST) ne contiennent
+aucune entité et ne sont PAS détectés par R8 — revue humaine obligatoire. Un LOW sur un nom de format (« Markdown »)
+est attendu et bénin.
+
+Périmètre de `--arch <tag>` : module de l'architecture + fermeture transitive STATIQUE de ses imports locaux
+`local_llm_adk.*` (imports de tête, paresseux dans les fonctions, relatifs ; les `__init__.py` de paquets ne sont pas
+suivis) + config JSON + registres d'outils ToolForge référencés par la config (clés `*registry` / `*registry_path` →
+`.json`). Un registre d'outils est du code du SUT : code de chaque outil (toutes les règles AST, R8 sur tous ses
+littéraux) et champs texte (R1/R1b/R2/R3/R8). Les outils en quarantaine (`quarantined` / `quarantine_reason`) restent
+scannés ; leurs constats portent la mention QUARANTAINE (la recherche ToolForge les ignore : elle exige une provenance
+complète avec `partition == "forge"`). `--registry <json>` scanne un registre explicitement ; `--with-imports` ajoute la
+fermeture des imports des .py de `--paths` (un instantané extrait hors du dépôt, ex. `git show <tag>:<fichier>`, est
+résolu d'abord dans sa propre arborescence, puis dans le dépôt).
 
 Suppression explicite (revue humaine obligatoire) : commentaire `# leak-scan: ok <justification ≥ 10 caractères>`
 sur une des lignes du nœud signalé ou sur la ligne précédente.
 
 Configs JSON (`local_llm_adk/architectures/configs/*.json`, et tout .json passé dans --paths) : chaînes de caractères
-(prompts système, gabarits, listes de déclencheurs) analysées avec les mêmes règles R1/R1b/R2/R3/R4b/R4c, plus R5
+(prompts système, gabarits, listes de déclencheurs) analysées avec les mêmes règles R1/R1b/R2/R3/R4b/R4c/R8, plus R5
 (score constant ≥ 90 sous une clé de score) et R6 (clé gold présente dans la config). Emplacement = chemin JSON
 (`layers.synthesizer.system_prompt`) + ligne approximative. Suppression : clé racine
-`"_leak_scan_ok": {"<chemin JSON>": "<justification ≥ 10 caractères>"}`.
+`"_leak_scan_ok": {"<chemin JSON>": "<justification ≥ 10 caractères>"}`. Un .json au format registre d'outils
+(`{"tools": [{"python_code": …}]}` ou `registry_kind`) passé dans --paths est scanné comme registre.
 
 Usage :
   .venv/bin/python .agents/skills/moa-scientific-rigor/scripts/leak_scan.py                     # scan par défaut
   .venv/bin/python .agents/skills/moa-scientific-rigor/scripts/leak_scan.py --paths local_llm_adk/architectures/foo.py
   .venv/bin/python .agents/skills/moa-scientific-rigor/scripts/leak_scan.py --arch topo_cosci_12_supreme_category_hybrid
+  ... --arch topo_uspace_toolforge_hybrid --min-severity HIGH --fail-on HIGH     # module + imports + config + registres
+  ... --paths /tmp/snap/local_llm_adk/architectures/foo.py --with-imports --registry /tmp/snap/reg.json
   ... --min-severity HIGH --json out.json --fail-on HIGH
 Codes de sortie : 0 = OK, 2 = au moins un constat >= --fail-on, 1 = erreur.
 """
@@ -1124,12 +1151,104 @@ def scan_json_file(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Findin
                 terms = idx.rare_prompt_terms(obj, max_df=max_df)
                 sev = r8_severity(terms)
                 if sev:
-                    items = sorted({x for v in terms.values() for x in v})
+                    items = r8_ranked_items(terms)[:6]
                     add("R8_BENCH_NGRAM_IN_PROMPT", sev, jpath, line, items,
                         f"{len(terms)} entité(s) d'énoncés du benchmark {sorted(terms)[:8]} dans un prompt de config")
 
     walk(data, "", "", 0)
     return findings
+
+
+# Dossiers de dépôts de skills/tools d'un SUT piloté par fichiers (SkillForge) : tout leur contenu atteint les modèles.
+SKILL_REPO_DIR_NAMES = {"moa_repo"}
+TEXT_ASSET_SUFFIXES = {".md", ".txt", ".yaml", ".yml"}
+
+
+def scan_text_asset(path: Path, idx: CorpusIndex, max_df: int = 2) -> List[Finding]:
+    """Scanne un fichier texte d'un dépôt de skills (SKILL.md, gabarits) : chaque paragraphe est une unité de prompt.
+
+    Règles appliquées comme pour une valeur de prompt de config JSON : R1/R1b (valeurs ou mots-clés attendus),
+    R2 (recopie de référence), R3 (recopie d'énoncé) et R8 (entités d'énoncés du benchmark). Suppression : un
+    paragraphe contenant `leak-scan: ok <raison d'au moins 10 caractères>`.
+    """
+    try:
+        src = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        return [Finding("PARSE", "INFO", str(path), 0, 0, [], f"texte non analysable: {e}", "")]
+    rel = str(path.relative_to(REPO_ROOT)) if path.is_absolute() and REPO_ROOT in path.parents else str(path)
+    lines = src.splitlines()
+    findings: List[Finding] = []
+    seen: Set[Tuple[str, int]] = set()
+    paragraphs: List[Tuple[int, str]] = []
+    start, buf = 0, []
+    for i, ln in enumerate(lines, start=1):
+        if ln.strip():
+            if not buf:
+                start = i
+            buf.append(ln)
+        elif buf:
+            paragraphs.append((start, "\n".join(buf)))
+            buf = []
+    if buf:
+        paragraphs.append((start, "\n".join(buf)))
+
+    for line, text in paragraphs:
+        m_sup = re.search(r"leak-scan:\s*ok\s+(.{10,})", text)
+        sup = m_sup.group(1).strip() if m_sup else None
+
+        def add(rule: str, sev: str, items: Iterable[str], msg: str, _line: int = line, _sup: Optional[str] = sup):
+            if (rule, _line) in seen:
+                return
+            seen.add((rule, _line))
+            findings.append(Finding(rule, sev, rel, _line, _line, sorted(set(items))[:6], msg, _snippet(lines, _line), _sup))
+
+        nt = norm(text)
+        hits = [(iid, lab, kind) for rx, iid, lab, kind in idx.answer_patterns if rx.search(nt)]
+        hits = [h for h in hits if h[0] not in idx.inputs_norm or not kw_regex(h[1]).search(idx.inputs_norm[h[0]])]
+        vals = [h for h in hits if h[2] == "value"]
+        kws = [h for h in hits if h[2] == "keyword"]
+        if vals:
+            add("R1_ANSWER_VALUE", "CRITICAL", [h[0] for h in vals],
+                f"valeur attendue {sorted({h[1] for h in vals})[:4]} présente dans un skill (SUT)")
+        elif kws:
+            add("R1b_EXPECTED_KEYWORD", "MEDIUM", [h[0] for h in kws],
+                f"mot-clé attendu par le scoreur {sorted({h[1] for h in kws})[:4]} codé dans un skill (biais vers le juge ?)")
+        sh = shingles(text)
+        if sh:
+            ref_hits: Dict[str, int] = defaultdict(int)
+            pr_hits: Dict[str, int] = defaultdict(int)
+            for s in sh:
+                for iid in idx.ref_sh.get(s, ()):
+                    ref_hits[iid] += 1
+                for iid in idx.prompt_sh.get(s, ()):
+                    pr_hits[iid] += 1
+            ref_best = [i for i, c in ref_hits.items() if c >= 3 or c >= 0.5 * len(sh)]
+            if ref_best:
+                add("R2_REFERENCE_COPY", "CRITICAL", ref_best, "recopie ≥3 fragments de 8 mots d'une réponse de référence (skill)")
+            pr_best = [i for i, c in pr_hits.items() if c >= 3 or c >= 0.6 * len(sh)]
+            if pr_best:
+                add("R3_PROMPT_COPY", "HIGH", pr_best, "recopie un prompt du benchmark dans un skill (few-shot / réponse en conserve ?)")
+        terms = idx.rare_prompt_terms(text, max_df=max_df)
+        sev = r8_severity(terms)
+        if sev:
+            add("R8_BENCH_NGRAM_IN_PROMPT", sev, r8_ranked_items(terms)[:6],
+                f"{len(terms)} entité(s) d'énoncés du benchmark {sorted(terms)[:8]} dans un skill")
+    return findings
+
+
+def iter_text_assets(paths: List[str]) -> Iterable[Path]:
+    """Fichiers texte d'un dépôt de skills : passés explicitement, ou contenus dans un dossier `moa_repo/`."""
+    for p in paths:
+        pp = (REPO_ROOT / p) if not Path(p).is_absolute() else Path(p)
+        if pp.is_file() and pp.suffix in TEXT_ASSET_SUFFIXES:
+            yield pp.resolve()
+        elif pp.is_dir():
+            for f in sorted(pp.rglob("*")):
+                if not f.is_file() or f.suffix not in TEXT_ASSET_SUFFIXES:
+                    continue
+                parts = set(f.resolve().parts)
+                if (parts & SKILL_REPO_DIR_NAMES) and not (set(f.relative_to(pp).parts[:-1]) & EXCLUDED_DIR_NAMES):
+                    yield f.resolve()
 
 
 # --------------------------------------------------------------------------------------
@@ -1147,6 +1266,8 @@ def iter_json(paths: List[str]) -> Iterable[Path]:
                 if rel_dirs & EXCLUDED_DIR_NAMES:
                     continue
                 if (rel_dirs | {pp.name}) & JSON_CONFIG_DIR_NAMES and (set(f.parts) & SUT_DIR_PARTS):
+                    yield f.resolve()
+                elif set(f.resolve().parts) & SKILL_REPO_DIR_NAMES:
                     yield f.resolve()
 
 
@@ -1212,22 +1333,61 @@ def _is_registry_file(path: Path) -> bool:
         return False
 
 
-def run_scan(paths: List[str], max_df: int = 2, registries: Optional[List[str]] = None) -> List[Finding]:
+def arch_scan_targets(tag: str) -> Optional[Tuple[List[str], List[str]]]:
+    """Périmètre de `--arch <tag>` → (chemins, registres) : module de l'architecture + fermeture transitive de ses
+    imports locaux + config JSON, et registres d'outils référencés par la config. None si le module est introuvable.
+    À utiliser par les appelants du harnais : `paths, regs = arch_scan_targets(tag); run_scan(paths, registries=regs)`."""
+    f = arch_module_file(tag)
+    if not f:
+        return None
+    paths = [str(p) for p in local_import_closure([f])]
+    registries: List[str] = []
+    cfg = arch_config_file(tag)
+    if cfg:
+        paths.append(str(cfg))
+        registries.extend(str(p) for p in config_registry_paths(cfg))
+        try:
+            cfg_data = json.loads(cfg.read_text(encoding="utf-8"))
+        except Exception:
+            cfg_data = {}
+        for key in ("repo_dir", "skill_repo_dir"):
+            rd = cfg_data.get(key) if isinstance(cfg_data, dict) else None
+            if isinstance(rd, str) and rd.strip():
+                rp = Path(rd) if Path(rd).is_absolute() else REPO_ROOT / rd
+                if rp.is_dir():
+                    paths.append(str(rp.resolve()))
+    return paths, registries
+
+
+def run_scan(paths: List[str], max_df: int = 2, registries: Optional[List[str]] = None,
+             with_imports: bool = False) -> List[Finding]:
+    """Scanne .py, configs JSON et registres d'outils. `with_imports=True` ajoute la fermeture transitive des imports
+    locaux des .py (sémantique de `--arch`). Les registres référencés par une config JSON scannée (`tool_registry_path`…)
+    sont toujours scannés : ils font partie du système testé."""
     idx = CorpusIndex(load_corpus(), load_fingerprints())
     out: List[Finding] = []
     done: Set[Path] = set()
-    for f in iter_py(paths):
+    py_files = list(iter_py(paths))
+    if with_imports and py_files:
+        listed = set(py_files)
+        py_files = py_files + [p for p in local_import_closure(py_files) if p not in listed]
+    for f in py_files:
         if f in done:
             continue
         done.add(f)
         out.extend(scan_file(f, idx, max_df=max_df))
     reg_files: List[Path] = []
-    for r in registries or []:
-        rp = Path(r) if Path(r).is_absolute() else REPO_ROOT / r
+
+    def add_registry(r: object, origin: str = "") -> None:
+        rp = Path(str(r)) if Path(str(r)).is_absolute() else REPO_ROOT / str(r)
         if rp.is_file():
             reg_files.append(rp.resolve())
         else:
-            out.append(Finding("PARSE", "INFO", str(r), 0, 0, [], "registre référencé introuvable", ""))
+            out.append(Finding("PARSE", "INFO", str(r), 0, 0, [],
+                               "registre référencé introuvable" + (f" (référencé par {origin})" if origin else ""), ""))
+
+    for r in registries or []:
+        add_registry(r)
     for f in iter_json(paths):
         if f in done:
             continue
@@ -1236,11 +1396,18 @@ def run_scan(paths: List[str], max_df: int = 2, registries: Optional[List[str]] 
             continue
         done.add(f)
         out.extend(scan_json_file(f, idx, max_df=max_df))
+        for rp in config_registry_paths(f):
+            add_registry(rp, origin=f.name)
     for rf in reg_files:
         if rf in done:
             continue
         done.add(rf)
         out.extend(scan_registry_file(rf, idx, max_df=max_df))
+    for tf in iter_text_assets(paths):
+        if tf in done:
+            continue
+        done.add(tf)
+        out.extend(scan_text_asset(tf, idx, max_df=max_df))
     out.sort(key=lambda x: (-SEV_RANK[x.severity], x.file, x.line))
     return out
 
@@ -1269,18 +1436,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         py_files = [Path(p) if Path(p).is_absolute() else REPO_ROOT / p for p in paths if str(p).endswith(".py")]
         paths.extend(str(p) for p in local_import_closure(py_files) if str(p) not in paths)
     for tag in a.arch:
-        f = arch_module_file(tag)
-        if f:
-            for mod_file in local_import_closure([f]):
-                if str(mod_file) not in paths:
-                    paths.append(str(mod_file))
-        else:
+        targets = arch_scan_targets(tag)
+        if targets is None:
             print(f"[leak_scan] --arch {tag}: module introuvable", file=sys.stderr)
             return 1
-        cfg = arch_config_file(tag)
-        if cfg:
-            paths.append(str(cfg))
-            registries.extend(str(p) for p in config_registry_paths(cfg))
+        paths.extend(p for p in targets[0] if p not in paths)
+        registries.extend(r for r in targets[1] if r not in registries)
     if not paths and not registries:
         paths = DEFAULT_PATHS
 

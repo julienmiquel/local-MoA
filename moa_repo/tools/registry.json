@@ -1,0 +1,43 @@
+{
+  "_doc": "Dépôt de tools SkillForge (persistant, versionné). builtin = opérations ToolForge de l'espace de travail ; meta = outils des agents orchestrateurs ; forged = outils forgés promus (module Python TOOL_META/run/self_test). Les descriptions ci-dessous sont celles montrées aux agents.",
+  "builtin": {
+    "write_file": {"description": "Write a project file (full content). The syntax is checked on write and the result is recorded in the JTMS.",
+                   "params": {"path": "relative path inside the project", "content": "complete file content"}},
+    "read_file": {"description": "Read a project file (long files are shortened in the middle).",
+                  "params": {"path": "relative path inside the project"}},
+    "list_files": {"description": "List the project files with their line counts.", "params": {}},
+    "check_syntax": {"description": "Check the syntax of one project file (answered from the JTMS when already known).",
+                     "params": {"path": "relative path inside the project"}},
+    "run_project": {"description": "Execute the whole project (Python, Node.js, Rust, or the web page in a headless browser) and return the outcome per language; tests are run when test files exist.",
+                    "params": {}},
+    "run_tests": {"description": "Run the project's tests (same runner as run_project).", "params": {}},
+    "jtms_query": {"description": "Return the current justified beliefs (JTMS) relevant to some words.",
+                   "params": {"text": "words describing what you want to know"}}
+  },
+  "meta": {
+    "run_steps": {"description": "Execute plan steps by id (their dependencies are ordered automatically; independent steps run in parallel as separate agents with their token budgets). Returns per-step status and written files.",
+                  "params": {"step_ids": "list of plan step ids to execute now"}},
+    "spawn_agents": {"description": "Launch independent agents in parallel, all using the same skill, one per goal, each limited to the given token budget. Returns their (shortened) outputs.",
+                     "params": {"skill": "skill name from the catalog", "goals": "list of goals, one agent per goal", "budget": "token budget per agent"}},
+    "write_file": {"description": "Write a project file (full content). The syntax is checked on write and the result is recorded in the JTMS.",
+                   "params": {"path": "relative path inside the project", "content": "complete file content"}},
+    "delegate_file": {"description": "Ask a code-writing agent to create or rewrite one project file for a goal, within a token budget; the file is written and syntax-checked.",
+                      "params": {"path": "relative path of the file", "goal": "what the file must contain and do", "budget": "token budget for the agent"}},
+    "read_file": {"description": "Read a project file (long files are shortened in the middle).", "params": {"path": "relative path"}},
+    "list_files": {"description": "List the project files with their line counts.", "params": {}},
+    "check_syntax": {"description": "Check the syntax of one project file.", "params": {"path": "relative path"}},
+    "run_project": {"description": "Execute the whole project and return the outcome per language.", "params": {}},
+    "jtms_query": {"description": "Return the current justified beliefs (JTMS) relevant to some words.", "params": {"text": "words"}},
+    "cot": {"description": "Solve a sub-problem with step-by-step reasoning written to disk; returns the conclusion.",
+            "params": {"problem": "the sub-problem to reason about"}},
+    "got": {"description": "Solve a hard sub-problem with a graph of thoughts (several candidate solutions in parallel, scored, pruned and merged); returns the best result.",
+            "params": {"problem": "the sub-problem"}},
+    "call_tool": {"description": "Call a forged tool from the tool repository.",
+                  "params": {"name": "tool name", "args_json": "JSON object with the tool arguments"}},
+    "forge_tool": {"description": "Create a new reusable helper tool (pure Python computation) for a recurring need; it is verified and quarantined before use.",
+                   "params": {"purpose": "what the tool must compute"}},
+    "finish": {"description": "End this round when the work is done or cannot progress; give a short summary.",
+               "params": {"summary": "what was done and what remains"}}
+  },
+  "forged": {}
+}

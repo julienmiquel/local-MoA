@@ -35,7 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_CACHE_DIR = REPO_ROOT / "output" / "judge_cache"
 # Champs d'un jugement restitués par le cache (les champs d'en-tête id / judge / judged_at restent ceux de l'appelant)
 JUDGEMENT_FIELDS = ("score", "judge_fallback", "critique", "is_refusal", "language_match", "scores", "double_judged",
-                    "critique_2", "is_refusal_2", "first_memoized")
+                    "critique_2", "is_refusal_2", "first_memoized", "judge_api_model")
 
 
 def default_cache_dir() -> Path:

@@ -467,14 +467,14 @@ def render_markdown(d: Dict[str, Any]) -> str:
                      + " | ".join(f"{nz['sigma_by_n'][str(n)]:.2f}" for n in (42, 92, 120, 408, 808)) + " |\n")
 
     lines.append("## Classement\n")
-    lines.append("| Run | Cible | n valides/total | Qualité ITT | Objectif Cat. ITT | Composite Unif. ITT | Lat. moy (s) | p50 | p90 | Mots | Tokens gén. | Appels LLM | Replis |")
-    lines.append("|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|")
+    lines.append(f"| Run | Cible | n valides/total | Qualité ITT | Objectif décision (`{d['objective']}`) ITT | Objectif Cat. ITT | Composite Unif. ITT | Lat. moy (s) | p50 | p90 | Mots | Tokens gén. | Appels LLM | Replis |")
+    lines.append("|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|")
     for r in d["runs"]:
         if r["role"] == "noise":
             continue
         s = r["summary"]
         lines.append(f"| `{r['run_id']}` | {r['target']} | {s['n_valid']}/{s['n_total']} | {_fmt(s['itt_quality_mean'])} | "
-                     f"**{_fmt(s['itt_composite_category_mean'])}** | {_fmt(s['itt_composite_uniform_mean'])} | {_fmt(s['latency_mean'])} | "
+                     f"**{_fmt(s['itt_composite_mean'])}** | {_fmt(s['itt_composite_category_mean'])} | {_fmt(s['itt_composite_uniform_mean'])} | {_fmt(s['latency_mean'])} | "
                      f"{_fmt(s['latency_p50'])} | {_fmt(s['latency_p90'])} | {_fmt(s['words_mean'], 0)} | {_fmt(s['gen_tokens_mean'], 0)} | "
                      f"{_fmt(s['llm_calls_mean'], 1)} | {s['n_judge_fallback']}/{s['n_backend_fallback']}/{s['n_errors']} |")
 
@@ -565,8 +565,9 @@ def main() -> int:
                                                                "interdit ADOPT : « INCONCLUSIVE (σ imposé) »)")
     ap.add_argument("--judge-sig", default=None, help="Signature de juge imposée (sinon celle du run)")
     ap.add_argument("--cost-basis", choices=["words", "tokens"], default="words")
-    ap.add_argument("--objective", choices=["category", "uniform"], default="category",
-                    help="category (défaut) : poids de latence et de longueur adaptés à la complexité de la tâche ; uniform : ancien 0.80/s et 0.02/mot")
+    ap.add_argument("--objective", choices=list(L.OBJECTIVE_MODES), default="category",
+                    help="category (défaut) : poids de latence et de longueur adaptés à la complexité de la tâche ; uniform : ancien 0.80/s et 0.02/mot ; "
+                         "quality20 : Q − latence/20 s, sans pénalité de longueur (qualité d'abord)")
     ap.add_argument("--report", default=None, help="Chemin .md (dans output/) ; JSON des données écrit à côté ; lance build_rapport_index.py")
     ap.add_argument("--json", default=None, help="Chemin du JSON de données (défaut : même nom que --report, .json)")
     ap.add_argument("--title", default=None)

@@ -1,0 +1,237 @@
+{
+  "_doc": "Configuration SkillForge MoA. Toutes les valeurs (modèles par rôle, budgets, seuils, limites, variantes) sont lues ici ; le code n'en contient aucune. Les variantes du harnais (--arch-kwargs '{\"variant\": {...}}') sont fusionnées récursivement par-dessus.",
+  "models": {
+    "main": "gemma4:26b-a4b",
+    "analyst": "gemma4:26b-a4b",
+    "small_contradiction": "qwen2.5:3b",
+    "small_diversity": "gemma3n:e4b",
+    "small_research": "qwen2.5:7b"
+  },
+  "server": {
+    "parallel_slots": 4,
+    "min_ctx_size": 65536
+  },
+  "adk": {
+    "app_name": "skillforge",
+    "system_preamble": "You are one specialised agent inside a local multi-agent system. Follow the instructions below exactly, respect the output format, and stay within the announced token budget.",
+    "user_trigger": "Proceed.",
+    "output_grammars": {
+      "json": "grammars/json_compact.gbnf"
+    }
+  },
+  "budgets": {
+    "task_total_tokens": 30000,
+    "repair_total_tokens": 14000,
+    "spawn_max_tokens": 6000,
+    "max_item_seconds": 900,
+    "hard_grace_s": 120
+  },
+  "gate": {
+    "mode": "triage"
+  },
+  "orchestration": {
+    "mode": "deterministic",
+    "conductor_skill": "conductor",
+    "react_skill": "react-agent",
+    "delegate_skill": "code-writer",
+    "tool_forge_skill": "tool-forge",
+    "max_tool_calls": 30,
+    "max_llm_calls": 40,
+    "max_spawn": 4
+  },
+  "jtms": {
+    "kind": "doyle",
+    "persistent": false,
+    "persistent_kind": null,
+    "snapshot_dir": "jtms"
+  },
+  "loop": {
+    "max_iterations": 3,
+    "simple_max_iterations": 2,
+    "round_reserve_s": 150,
+    "step_reserve_s": 60
+  },
+  "reasoning": {
+    "cot_skill": "cot",
+    "got_skill": "got"
+  },
+  "got": {
+    "k": 3,
+    "depth": 1,
+    "keep": 2,
+    "generator_roles": [
+      "main",
+      "small_diversity",
+      "main"
+    ],
+    "temperatures": [
+      0.3,
+      0.7,
+      0.9
+    ],
+    "syntax_penalty": 3
+  },
+  "plan": {
+    "max_steps": 14,
+    "max_repair_steps": 6,
+    "catalog_kinds": [
+      "generation",
+      "reasoning",
+      "meta"
+    ]
+  },
+  "analysis": {
+    "max_events_per_call": 6,
+    "overlap_levels": true
+  },
+  "continuation": {
+    "max_parts": 1
+  },
+  "quarantine": {
+    "root": "quarantine",
+    "enabled": true,
+    "use_verified_in_run": true,
+    "skill_kinds": [
+      "generation",
+      "reasoning",
+      "analysis",
+      "evaluation",
+      "meta"
+    ],
+    "max_skill_budget": 8000,
+    "max_skill_chars": 6000,
+    "skill_variables": [
+      "task",
+      "goal",
+      "budget",
+      "contract",
+      "dependency_files",
+      "dependency_outputs",
+      "path",
+      "feedback",
+      "mode",
+      "partial_tail",
+      "current_content",
+      "plan_summary",
+      "project_tree",
+      "requirements",
+      "inputs",
+      "jtms"
+    ]
+  },
+  "repo": {
+    "read_only": false
+  },
+  "workflow": "workflows/default.json",
+  "workspace_root": "output/traces/skillforge",
+  "deliver": {
+    "export_root": "output/generated_apps",
+    "fence_languages": {
+      ".py": "python",
+      ".js": "javascript",
+      ".mjs": "javascript",
+      ".cjs": "javascript",
+      ".ts": "typescript",
+      ".rs": "rust",
+      ".html": "html",
+      ".css": "css",
+      ".json": "json",
+      ".md": "markdown",
+      ".toml": "toml",
+      ".yaml": "yaml",
+      ".yml": "yaml",
+      ".sh": "bash",
+      ".txt": "text",
+      ".go": "go",
+      ".java": "java",
+      ".c": "c",
+      ".cpp": "cpp",
+      ".h": "c",
+      ".sql": "sql",
+      ".xml": "xml"
+    }
+  },
+  "tools": {
+    "registry": "tools/registry.json",
+    "run_timeout_s": 12,
+    "max_source_chars": 20000,
+    "write_check_languages": [
+      "python",
+      "javascript",
+      "typescript",
+      "json",
+      "toml",
+      "yaml",
+      "bash"
+    ],
+    "allowed_imports": [
+      "math",
+      "re",
+      "json",
+      "statistics",
+      "itertools",
+      "functools",
+      "collections",
+      "string",
+      "datetime",
+      "fractions",
+      "decimal",
+      "random",
+      "heapq",
+      "bisect",
+      "textwrap",
+      "unicodedata",
+      "typing",
+      "dataclasses",
+      "operator",
+      "difflib",
+      "html",
+      "csv",
+      "io"
+    ],
+    "forbidden_calls": [
+      "eval",
+      "exec",
+      "compile",
+      "__import__",
+      "open",
+      "input",
+      "globals",
+      "locals",
+      "vars",
+      "getattr",
+      "setattr",
+      "delattr",
+      "breakpoint",
+      "exit",
+      "quit"
+    ]
+  },
+  "limits": {
+    "files_digest_chars": 16000,
+    "file_context_chars": 6000,
+    "current_file_chars": 16000,
+    "dep_files_chars": 14000,
+    "dep_output_chars": 4000,
+    "read_file_chars": 12000,
+    "agent_read_chars": 6000,
+    "agent_tool_result_chars": 2500,
+    "spawn_output_chars": 1200,
+    "jtms_context_items": 20,
+    "experience_items": 12,
+    "analysis_preview_chars": 1500,
+    "analysis_tool_result_chars": 900,
+    "analysis_max_beliefs": 8,
+    "analysis_max_reliability": 4,
+    "run_log_chars": 1500,
+    "evidence_chars": 3000,
+    "answer_eval_chars": 14000,
+    "previous_answer_chars": 12000,
+    "previous_plan_chars": 6000,
+    "repair_digest_chars": 10000,
+    "continuation_tail_chars": 1500,
+    "got_candidate_chars": 5000,
+    "max_requirements": 12,
+    "summary_json_chars": 4000
+  }
+}

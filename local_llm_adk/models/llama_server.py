@@ -330,6 +330,9 @@ class LlamaServerLlm(BaseLocalLlm):
     # streamed with logprobs and stopped as soon as the guard returns a reason (uncertainty, external need).
     uspace_stream_guard: Optional[Any] = None
     last_early_stop: Optional[str] = None
+    # Outils encore proposés après une réponse d'outil (agents à plusieurs appels successifs, ex. orchestrateurs
+    # SkillForge). Défaut False = comportement historique : un seul appel d'outil puis réponse finale.
+    multi_step_tools: bool = False
 
     @classmethod
     def supported_models(cls) -> list[str]:
@@ -566,7 +569,7 @@ class LlamaServerLlm(BaseLocalLlm):
                 span.set_attribute("tools.choice", str(tool_choice))
 
             t0 = time.perf_counter()
-            active_tools = openai_tools if (use_native_tools and not has_tool_response_last) else None
+            active_tools = openai_tools if (use_native_tools and (self.multi_step_tools or not has_tool_response_last)) else None
             active_tool_choice = (
                 tool_choice if (active_tools is not None and tool_choice is not None) else None
             )
@@ -684,7 +687,8 @@ class LlamaServerLlm(BaseLocalLlm):
             # Parse tool calls (either structured OpenAI `tool_calls` or inline JSON tool calls)
             parts_out: List[types.Part] = []
             structured_tcs = res.get("tool_calls") or []
-            if structured_tcs and not has_tool_response_last:
+            calls_allowed = self.multi_step_tools or not has_tool_response_last
+            if structured_tcs and calls_allowed:
                 for idx, tc in enumerate(structured_tcs):
                     fn = tc.get("function", {}) if isinstance(tc, dict) else {}
                     fn_name = fn.get("name", "")
@@ -710,7 +714,7 @@ class LlamaServerLlm(BaseLocalLlm):
                             )
                         )
                     )
-            elif declared_names and not has_tool_response_last:
+            elif declared_names and calls_allowed:
                 inline_tcs = parse_inline_tool_calls(clean_text, declared_names)
                 for tc in inline_tcs:
                     parts_out.append(
