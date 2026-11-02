@@ -1,0 +1,2464 @@
+{
+  "schema": "compare_runs/v1",
+  "generated_at": "2026-10-26 19:18",
+  "title": "Benchmark SkillForge MoA (H-20261025-02) : Orchestration ADK, Skills sur Disque, ToolForge, CoT/GoT et JTMS sur skillforge_dev18 (Juge gemini-4-argon)",
+  "suite": "skillforge_dev18",
+  "baseline": {
+    "run_id": "H20261025_02_base_gemma4_4k_sf18_a",
+    "target": "model:gemma4:26b-a4b"
+  },
+  "noise_runs": [
+    "H20261025_02_base_gemma4_4k_sf18_a2"
+  ],
+  "judge_signature": "gemini__gemini-4-argon__t0__ref2__dj",
+  "objective": "quality20",
+  "cost_basis": "words",
+  "valid_only": false,
+  "tie_margin": 2.0,
+  "allow_judge_mismatch": false,
+  "judge_mismatch_runs": [],
+  "suite_mismatch_runs": [],
+  "contamination": {
+    "suite": "skillforge_dev18",
+    "contaminated": false,
+    "category": null,
+    "reason": null,
+    "holdout": false,
+    "sealed": false
+  },
+  "sigma": {
+    "source": "measured",
+    "value_ref": 2.6119,
+    "n_ref": 18,
+    "note": "mesuré A/A = max(1, 13.9·√(2/π)/√18 + biais 0.00, |Δ| observé même suite 1.08) = 2.61",
+    "forced": null,
+    "transposed": false
+  },
+  "noise": {
+    "pairs": [
+      {
+        "a": "H20261025_02_base_gemma4_4k_sf18_a",
+        "b": "H20261025_02_base_gemma4_4k_sf18_a2",
+        "n": 18,
+        "same_suite": true,
+        "dc": 1.0808888888888883,
+        "dq": 1.1111111111111112,
+        "dl": 0.6059444444444441,
+        "sd_c": 13.88821217431145,
+        "sd_q": 13.86760460628799,
+        "sd_l": 4.189952989659377,
+        "bias": 0.0
+      }
+    ],
+    "s_aa": 13.88821217431145,
+    "s_q": 13.86760460628799,
+    "s_l": 4.189952989659377,
+    "bias": 0.0,
+    "observed_same_suite": 1.0808888888888883,
+    "observed_same_suite_n": 18,
+    "sigma_by_n": {
+      "42": 1.7099,
+      "92": 1.1553,
+      "120": 1.0116,
+      "408": 1.0,
+      "808": 1.0
+    }
+  },
+  "runs": [
+    {
+      "run_id": "H20261025_02_base_gemma4_4k_sf18_a",
+      "role": "baseline",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_base_gemma4_4k_sf18_a",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 66.528,
+        "itt_composite_mean": 63.788,
+        "itt_composite_category_mean": 58.614,
+        "itt_composite_uniform_mean": 3.446,
+        "itt_composite_quality20_mean": 63.788,
+        "quality_mean": 66.528,
+        "composite_mean": 63.788,
+        "composite_category_mean": 58.614,
+        "composite_uniform_mean": 3.446,
+        "composite_quality20_mean": 63.788,
+        "keyword_recall_mean": null,
+        "latency_mean": 54.8,
+        "latency_p50": 44.769,
+        "latency_p90": 96.082,
+        "words_mean": 962.111,
+        "gen_tokens_mean": 2438.722,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 79.5,
+            "itt_composite_mean": 77.536,
+            "itt_composite_category_mean": 68.223,
+            "itt_composite_uniform_mean": 34.391,
+            "itt_composite_quality20_mean": 77.536,
+            "latency_mean": 39.281,
+            "words_mean": 684.2
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 50.312,
+            "itt_composite_mean": 46.603,
+            "itt_composite_category_mean": 46.603,
+            "itt_composite_uniform_mean": -35.236,
+            "itt_composite_quality20_mean": 46.603,
+            "latency_mean": 74.198,
+            "words_mean": 1309.5
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "e3b534f",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_ref_forge_v26_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_ref_forge_v26_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 57.167,
+        "itt_composite_mean": 54.006,
+        "itt_composite_category_mean": 45.28,
+        "itt_composite_uniform_mean": -21.195,
+        "itt_composite_quality20_mean": 54.006,
+        "quality_mean": 57.167,
+        "composite_mean": 54.006,
+        "composite_category_mean": 45.28,
+        "composite_uniform_mean": -21.195,
+        "composite_quality20_mean": 54.006,
+        "keyword_recall_mean": null,
+        "latency_mean": 63.203,
+        "latency_p50": 44.653,
+        "latency_p90": 114.603,
+        "words_mean": 1390.0,
+        "gen_tokens_mean": 2937.833,
+        "llm_calls_mean": 3.278,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 69.15,
+            "itt_composite_mean": 65.051,
+            "itt_composite_category_mean": 49.343,
+            "itt_composite_uniform_mean": -10.076,
+            "itt_composite_quality20_mean": 65.051,
+            "latency_mean": 81.971,
+            "words_mean": 682.5
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 42.188,
+            "itt_composite_mean": 40.2,
+            "itt_composite_category_mean": 40.2,
+            "itt_composite_uniform_mean": -35.094,
+            "itt_composite_quality20_mean": 40.2,
+            "latency_mean": 39.743,
+            "words_mean": 2274.375
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_doyle_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "triage"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": false
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_triage_doyle_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 67.111,
+        "itt_composite_mean": 44.497,
+        "itt_composite_category_mean": 18.038,
+        "itt_composite_uniform_mean": -342.425,
+        "itt_composite_quality20_mean": 44.497,
+        "quality_mean": 67.111,
+        "composite_mean": 44.497,
+        "composite_category_mean": 18.038,
+        "composite_uniform_mean": -342.425,
+        "composite_quality20_mean": 44.497,
+        "keyword_recall_mean": null,
+        "latency_mean": 452.282,
+        "latency_p50": 350.467,
+        "latency_p90": 1015.163,
+        "words_mean": 2385.556,
+        "gen_tokens_mean": 16798.278,
+        "llm_calls_mean": 19.556,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 81.95,
+            "itt_composite_mean": 67.594,
+            "itt_composite_category_mean": 19.967,
+            "itt_composite_uniform_mean": -165.982,
+            "itt_composite_quality20_mean": 67.594,
+            "latency_mean": 287.118,
+            "words_mean": 911.9
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 48.562,
+            "itt_composite_mean": 15.626,
+            "itt_composite_category_mean": 15.626,
+            "itt_composite_uniform_mean": -562.98,
+            "itt_composite_quality20_mean": 15.626,
+            "latency_mean": 658.737,
+            "words_mean": 4227.625
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_hybrid_triage_doyle_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "hybrid"
+          },
+          "gate": {
+            "mode": "triage"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": false
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_hybrid_triage_doyle_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 17,
+        "n_errors": 0,
+        "n_backend_fallback": 1,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 5.56,
+        "itt_quality_mean": 63.333,
+        "itt_composite_mean": 36.679,
+        "itt_composite_category_mean": 2.055,
+        "itt_composite_uniform_mean": -405.008,
+        "itt_composite_quality20_mean": 36.679,
+        "quality_mean": 67.059,
+        "composite_mean": 41.449,
+        "composite_category_mean": 12.848,
+        "composite_uniform_mean": -386.141,
+        "composite_quality20_mean": 41.449,
+        "keyword_recall_mean": null,
+        "latency_mean": 533.092,
+        "latency_p50": 554.106,
+        "latency_p90": 913.983,
+        "words_mean": 2093.389,
+        "gen_tokens_mean": 19071.333,
+        "llm_calls_mean": 34.667,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 78.0,
+            "itt_composite_mean": 58.308,
+            "itt_composite_category_mean": -4.016,
+            "itt_composite_uniform_mean": -250.063,
+            "itt_composite_quality20_mean": 58.308,
+            "latency_mean": 393.851,
+            "words_mean": 649.1
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 45.0,
+            "itt_composite_mean": 9.643,
+            "itt_composite_category_mean": 9.643,
+            "itt_composite_uniform_mean": -598.689,
+            "itt_composite_quality20_mean": 9.643,
+            "latency_mean": 707.142,
+            "words_mean": 3898.75
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_react_triage_doyle_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "react"
+          },
+          "gate": {
+            "mode": "triage"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": false
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_react_triage_doyle_sf18",
+      "summary": {
+        "n_total": 17,
+        "n_valid": 11,
+        "n_errors": 1,
+        "n_backend_fallback": 4,
+        "n_judge_fallback": 0,
+        "n_unjudged": 2,
+        "candidate_failure_rate": 29.41,
+        "itt_quality_mean": 44.875,
+        "itt_composite_mean": 15.888,
+        "itt_composite_category_mean": -21.669,
+        "itt_composite_uniform_mean": -464.591,
+        "itt_composite_quality20_mean": 15.888,
+        "quality_mean": 65.273,
+        "composite_mean": 39.028,
+        "composite_category_mean": 12.382,
+        "composite_uniform_mean": -403.338,
+        "composite_quality20_mean": 39.028,
+        "keyword_recall_mean": null,
+        "latency_mean": 627.523,
+        "latency_p50": 759.197,
+        "latency_p90": 917.061,
+        "words_mean": 2354.471,
+        "gen_tokens_mean": 19901.765,
+        "llm_calls_mean": 37.647,
+        "per_category": {
+          "CODE": {
+            "n": 9,
+            "itt_quality_mean": 63.667,
+            "itt_composite_mean": 42.543,
+            "itt_composite_category_mean": -24.225,
+            "itt_composite_uniform_mean": -287.9,
+            "itt_composite_quality20_mean": 42.543,
+            "latency_mean": 456.306,
+            "words_mean": 679.444
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 20.714,
+            "itt_composite_mean": -18.382,
+            "itt_composite_category_mean": -18.382,
+            "itt_composite_uniform_mean": -691.764,
+            "itt_composite_quality20_mean": -18.382,
+            "latency_mean": 798.739,
+            "words_mean": 4238.875
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 17
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_doylepers_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "triage"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": true,
+            "persistent_kind": "doyle"
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_triage_doylepers_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 17,
+        "n_errors": 0,
+        "n_backend_fallback": 1,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 5.56,
+        "itt_quality_mean": 62.778,
+        "itt_composite_mean": 38.968,
+        "itt_composite_category_mean": 11.336,
+        "itt_composite_uniform_mean": -366.75,
+        "itt_composite_quality20_mean": 38.968,
+        "quality_mean": 66.471,
+        "composite_mean": 42.378,
+        "composite_category_mean": 13.12,
+        "composite_uniform_mean": -366.152,
+        "composite_quality20_mean": 42.378,
+        "keyword_recall_mean": null,
+        "latency_mean": 476.196,
+        "latency_p50": 385.474,
+        "latency_p90": 950.065,
+        "words_mean": 2428.556,
+        "gen_tokens_mean": 17293.444,
+        "llm_calls_mean": 20.167,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 82.2,
+            "itt_composite_mean": 67.236,
+            "itt_composite_category_mean": 17.498,
+            "itt_composite_uniform_mean": -176.606,
+            "itt_composite_quality20_mean": 67.236,
+            "latency_mean": 299.28,
+            "words_mean": 969.1
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 38.5,
+            "itt_composite_mean": 3.633,
+            "itt_composite_category_mean": 3.633,
+            "itt_composite_uniform_mean": -604.43,
+            "itt_composite_quality20_mean": 3.633,
+            "latency_mean": 697.341,
+            "words_mean": 4252.875
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_disjpers_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "triage"
+          },
+          "jtms": {
+            "kind": "disjunctive",
+            "persistent": true,
+            "persistent_kind": "disjunctive"
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_triage_disjpers_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 67.667,
+        "itt_composite_mean": 46.562,
+        "itt_composite_category_mean": 24.066,
+        "itt_composite_uniform_mean": -321.598,
+        "itt_composite_quality20_mean": 46.562,
+        "quality_mean": 67.667,
+        "composite_mean": 46.562,
+        "composite_category_mean": 24.066,
+        "composite_uniform_mean": -321.598,
+        "composite_quality20_mean": 46.562,
+        "keyword_recall_mean": null,
+        "latency_mean": 422.087,
+        "latency_p50": 312.057,
+        "latency_p90": 939.106,
+        "words_mean": 2579.778,
+        "gen_tokens_mean": 15460.444,
+        "llm_calls_mean": 18.056,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 80.65,
+            "itt_composite_mean": 68.446,
+            "itt_composite_category_mean": 27.952,
+            "itt_composite_uniform_mean": -130.141,
+            "itt_composite_quality20_mean": 68.446,
+            "latency_mean": 244.083,
+            "words_mean": 776.2
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 51.438,
+            "itt_composite_mean": 19.208,
+            "itt_composite_category_mean": 19.208,
+            "itt_composite_uniform_mean": -560.92,
+            "itt_composite_quality20_mean": 19.208,
+            "latency_mean": 644.591,
+            "words_mean": 4834.25
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_doyle_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "always_plan"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": false
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_always_plan_doyle_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 63.528,
+        "itt_composite_mean": 40.267,
+        "itt_composite_category_mean": 11.891,
+        "itt_composite_uniform_mean": -348.781,
+        "itt_composite_quality20_mean": 40.267,
+        "quality_mean": 63.528,
+        "composite_mean": 40.267,
+        "composite_category_mean": 11.891,
+        "composite_uniform_mean": -348.781,
+        "composite_quality20_mean": 40.267,
+        "keyword_recall_mean": null,
+        "latency_mean": 465.226,
+        "latency_p50": 409.536,
+        "latency_p90": 949.835,
+        "words_mean": 2006.389,
+        "gen_tokens_mean": 16892.889,
+        "llm_calls_mean": 19.111,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 77.05,
+            "itt_composite_mean": 61.4,
+            "itt_composite_category_mean": 10.324,
+            "itt_composite_uniform_mean": -189.852,
+            "itt_composite_quality20_mean": 61.4,
+            "latency_mean": 313.002,
+            "words_mean": 825.0
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 46.625,
+            "itt_composite_mean": 13.85,
+            "itt_composite_category_mean": 13.85,
+            "itt_composite_uniform_mean": -547.441,
+            "itt_composite_quality20_mean": 13.85,
+            "latency_mean": 655.504,
+            "words_mean": 3483.125
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_doylepers_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "always_plan"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": true,
+            "persistent_kind": "doyle"
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_always_plan_doylepers_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 67.694,
+        "itt_composite_mean": 45.79,
+        "itt_composite_category_mean": 21.407,
+        "itt_composite_uniform_mean": -337.423,
+        "itt_composite_quality20_mean": 45.79,
+        "quality_mean": 67.694,
+        "composite_mean": 45.79,
+        "composite_category_mean": 21.407,
+        "composite_uniform_mean": -337.423,
+        "composite_quality20_mean": 45.79,
+        "keyword_recall_mean": null,
+        "latency_mean": 438.094,
+        "latency_p50": 342.595,
+        "latency_p90": 973.588,
+        "words_mean": 2732.111,
+        "gen_tokens_mean": 16231.0,
+        "llm_calls_mean": 17.333,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 81.85,
+            "itt_composite_mean": 68.858,
+            "itt_composite_category_mean": 24.968,
+            "itt_composite_uniform_mean": -145.676,
+            "itt_composite_quality20_mean": 68.858,
+            "latency_mean": 259.84,
+            "words_mean": 982.7
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 50.0,
+            "itt_composite_mean": 16.954,
+            "itt_composite_category_mean": 16.954,
+            "itt_composite_uniform_mean": -577.106,
+            "itt_composite_quality20_mean": 16.954,
+            "latency_mean": 660.911,
+            "words_mean": 4918.875
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_disjpers_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "always_plan"
+          },
+          "jtms": {
+            "kind": "disjunctive",
+            "persistent": true,
+            "persistent_kind": "disjunctive"
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_always_plan_disjpers_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 68.111,
+        "itt_composite_mean": 47.095,
+        "itt_composite_category_mean": 24.184,
+        "itt_composite_uniform_mean": -311.929,
+        "itt_composite_quality20_mean": 47.095,
+        "quality_mean": 68.111,
+        "composite_mean": 47.095,
+        "composite_category_mean": 24.184,
+        "composite_uniform_mean": -311.929,
+        "composite_quality20_mean": 47.095,
+        "keyword_recall_mean": null,
+        "latency_mean": 420.326,
+        "latency_p50": 332.351,
+        "latency_p90": 928.534,
+        "words_mean": 2188.944,
+        "gen_tokens_mean": 15619.0,
+        "llm_calls_mean": 16.889,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 86.4,
+            "itt_composite_mean": 74.127,
+            "itt_composite_category_mean": 32.888,
+            "itt_composite_uniform_mean": -127.648,
+            "itt_composite_quality20_mean": 74.127,
+            "latency_mean": 245.455,
+            "words_mean": 884.2
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 45.25,
+            "itt_composite_mean": 13.304,
+            "itt_composite_category_mean": 13.304,
+            "itt_composite_uniform_mean": -542.28,
+            "itt_composite_quality20_mean": 13.304,
+            "latency_mean": 638.915,
+            "words_mean": 3819.875
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_combo_sf18",
+      "role": "candidate",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {
+        "variant": {
+          "orchestration": {
+            "mode": "deterministic"
+          },
+          "gate": {
+            "mode": "always_plan"
+          },
+          "jtms": {
+            "kind": "doyle",
+            "persistent": true,
+            "persistent_kind": "disjunctive"
+          }
+        }
+      },
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_sf_deterministic_always_plan_combo_sf18",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 62.389,
+        "itt_composite_mean": 38.479,
+        "itt_composite_category_mean": 11.875,
+        "itt_composite_uniform_mean": -367.941,
+        "itt_composite_quality20_mean": 38.479,
+        "quality_mean": 62.389,
+        "composite_mean": 38.479,
+        "composite_category_mean": 11.875,
+        "composite_uniform_mean": -367.941,
+        "composite_quality20_mean": 38.479,
+        "keyword_recall_mean": null,
+        "latency_mean": 478.205,
+        "latency_p50": 408.437,
+        "latency_p90": 901.649,
+        "words_mean": 2388.278,
+        "gen_tokens_mean": 17721.556,
+        "llm_calls_mean": 19.111,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 79.3,
+            "itt_composite_mean": 64.873,
+            "itt_composite_category_mean": 16.987,
+            "itt_composite_uniform_mean": -169.95,
+            "itt_composite_quality20_mean": 64.873,
+            "latency_mean": 288.532,
+            "words_mean": 921.2
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 41.25,
+            "itt_composite_mean": 5.485,
+            "itt_composite_category_mean": 5.485,
+            "itt_composite_uniform_mean": -615.429,
+            "itt_composite_quality20_mean": 5.485,
+            "latency_mean": 715.296,
+            "words_mean": 4222.125
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "fce4a0b",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    },
+    {
+      "run_id": "H20261025_02_base_gemma4_4k_sf18_a2",
+      "role": "noise",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "skillforge_dev18",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261025-02",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2__dj"
+      ],
+      "data_dir": "output/moa_runs/H20261025_02_base_gemma4_4k_sf18_a2",
+      "summary": {
+        "n_total": 18,
+        "n_valid": 18,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 67.639,
+        "itt_composite_mean": 64.869,
+        "itt_composite_category_mean": 59.398,
+        "itt_composite_uniform_mean": 3.779,
+        "itt_composite_quality20_mean": 64.869,
+        "quality_mean": 67.639,
+        "composite_mean": 64.869,
+        "composite_category_mean": 59.398,
+        "composite_uniform_mean": 3.779,
+        "composite_quality20_mean": 64.869,
+        "keyword_recall_mean": null,
+        "latency_mean": 55.406,
+        "latency_p50": 45.225,
+        "latency_p90": 96.427,
+        "words_mean": 976.778,
+        "gen_tokens_mean": 2453.111,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "CODE": {
+            "n": 10,
+            "itt_quality_mean": 82.0,
+            "itt_composite_mean": 79.921,
+            "itt_composite_category_mean": 70.074,
+            "itt_composite_uniform_mean": 34.296,
+            "itt_composite_quality20_mean": 79.921,
+            "latency_mean": 41.583,
+            "words_mean": 721.9
+          },
+          "LONG_DOC": {
+            "n": 8,
+            "itt_quality_mean": 49.688,
+            "itt_composite_mean": 46.053,
+            "itt_composite_category_mean": 46.053,
+            "itt_composite_uniform_mean": -34.367,
+            "itt_composite_quality20_mean": 46.053,
+            "latency_mean": 72.684,
+            "words_mean": 1295.375
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": true,
+        "git_sha": "e3b534f",
+        "git_dirty": false,
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "engine": "cpp",
+        "engine_sha256": "9424ce676d2a69751dbe5c25b07ae7ee244b5f0863f4cefe803c18720c070868",
+        "engine_version": "version: 0 (unknown)",
+        "dirty_artifacts": false,
+        "code_changes": 0,
+        "issue": null
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 18
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "run_id": "H20261025_02_ref_forge_v26_sf18",
+      "target": "arch:topo_adk_parallel_forge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": -9.361,
+      "ci_q": [
+        -16.306,
+        -3.222
+      ],
+      "dc": -9.781,
+      "ci_c": [
+        -17.278,
+        -3.167
+      ],
+      "dl": 8.403,
+      "p": 0.9992501874531368,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 3,
+      "ties": 6,
+      "losses": 9,
+      "per_ds": {
+        "deepswe_mini_16": [
+          -17.5,
+          4
+        ],
+        "long_doc_extended": [
+          -12.25,
+          2
+        ],
+        "long_form_5": [
+          -17.75,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -5.83,
+          3
+        ],
+        "polyglot_rust_dev": [
+          -5.33,
+          3
+        ],
+        "prompts_complete_apps": [
+          -1.25,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 40.0,
+          "lat_base": 42.312,
+          "lat_cand": 132.535,
+          "critique": "The response suffers from severe bugs and hallucinations, starting with an unprompted reference to fixing an 'AttributeError' and a 'truncated process_source fu"
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 15.0,
+          "lat_base": 36.965,
+          "lat_cand": 114.653,
+          "critique": "The response contains a critical runtime bug: `traceback.format_list()` expects 4-tuples or `FrameSummary` objects, not raw frame objects returned by `task.get_"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 66.5,
+          "lat_base": 69.794,
+          "lat_cand": 36.777,
+          "critique": "While the tone and high-level theoretical explanations are strong, the response fails to deliver the requested 'comprehensive developer handbook' with 'full pro"
+        },
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 65.0,
+          "lat_base": 39.301,
+          "lat_cand": 37.273,
+          "critique": "The response follows the 5-chapter structure and maintains an appropriate technical tone, but it fails the 'exhaustive, production-grade' constraint by providin"
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 83.5,
+          "lat_base": 28.813,
+          "lat_cand": 83.039,
+          "critique": "The JavaScript code and unit tests are completely accurate, self-contained, and satisfy all functional requirements of the prompt. However, the response begins "
+        }
+      ],
+      "best": [
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 65.0
+        },
+        {
+          "id": "app:11_gta1_liberty_city",
+          "q_base": 15.0,
+          "q_cand": 20.0
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 60.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_ref_forge_v26_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_ref_forge_v26_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_ref_forge_v26_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_doyle_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": 0.583,
+      "ci_q": [
+        -6.722,
+        7.833
+      ],
+      "dc": -19.291,
+      "ci_c": [
+        -29.411,
+        -8.956
+      ],
+      "dl": 397.482,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 5,
+      "ties": 8,
+      "losses": 5,
+      "per_ds": {
+        "deepswe_mini_16": [
+          7.5,
+          4
+        ],
+        "long_doc_extended": [
+          -1.5,
+          2
+        ],
+        "long_form_5": [
+          -10.5,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -10.67,
+          3
+        ],
+        "polyglot_rust_dev": [
+          8.83,
+          3
+        ],
+        "prompts_complete_apps": [
+          2.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+          "q_base": 96.0,
+          "q_cand": 68.0,
+          "lat_base": 39.088,
+          "lat_cand": 359.23,
+          "critique": "The candidate violated the negative constraint to provide everything inside a single `javascript` code block, instead generating multiple code blocks and redund"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 58.0,
+          "lat_base": 69.794,
+          "lat_cand": 648.363,
+          "critique": "The response exhibits severe structural flaws, placing the Conclusion immediately after the Introduction and then repeating both sections again at the very end."
+        },
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 66.5,
+          "lat_base": 42.312,
+          "lat_cand": 565.808,
+          "critique": "The response provides a functional structure, but contains significant logic bugs in the regex and error handling—specifically, `re.IGNORECASE` causes lowercase"
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 96.0,
+          "lat_base": 28.813,
+          "lat_cand": 206.521,
+          "critique": "The candidate response accurately implements all required functions and includes a solid self-test suite inside a single JavaScript code block. A minor flaw is "
+        },
+        {
+          "id": "lf8:07_eurozone_macro_report",
+          "q_base": 82.0,
+          "q_cand": 79.0,
+          "lat_base": 47.225,
+          "lat_cand": 168.347,
+          "critique": "The response covers all requested topics, structures the report into the four required chapters, and includes solid macroeconomic identities and institutional a"
+        }
+      ],
+      "best": [
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 83.5
+        },
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 83.5
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 75.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_triage_doyle_sf18` : aucun gain établi (REJECT).",
+        "`H20261025_02_sf_deterministic_triage_doyle_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_hybrid_triage_doyle_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": -3.194,
+      "ci_q": [
+        -16.833,
+        9.75
+      ],
+      "dc": -27.109,
+      "ci_c": [
+        -44.178,
+        -10.268
+      ],
+      "dl": 478.292,
+      "p": 0.9997500624843789,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 5.56,
+      "wins": 6,
+      "ties": 7,
+      "losses": 5,
+      "per_ds": {
+        "deepswe_mini_16": [
+          -14.5,
+          4
+        ],
+        "long_doc_extended": [
+          -4.75,
+          2
+        ],
+        "long_form_5": [
+          -31.5,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -0.67,
+          3
+        ],
+        "polyglot_rust_dev": [
+          15.0,
+          3
+        ],
+        "prompts_complete_apps": [
+          7.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 15.0,
+          "lat_base": 42.312,
+          "lat_cand": 873.215,
+          "critique": "The response is a severe failure as it appears to leak internal planning notes (including 'Uncertain:' and 'Token budget:') before cutting off mid-sentence at t"
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 0.0,
+          "lat_base": 36.965,
+          "lat_cand": 888.445,
+          "critique": "The candidate provides a clean, well-typed, and functional task snapshot diffing engine alongside comprehensive unit tests. Minor flaws include checking `task.c"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 52.0,
+          "lat_base": 69.794,
+          "lat_cand": 896.908,
+          "critique": "The response suffers from severe structural truncation after Chapter 1's introduction. It omits all chapter headings and theoretical explanations for Chapters 2"
+        },
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 52.0,
+          "lat_base": 39.301,
+          "lat_cand": 355.78,
+          "critique": "The response suffers from severe structural corruption, placing raw unformatted code blocks after Chapter 1, jumping straight to Chapter 5 (and duplicating the "
+        },
+        {
+          "id": "lf8:07_eurozone_macro_report",
+          "q_base": 82.0,
+          "q_cand": 68.0,
+          "lat_base": 47.225,
+          "lat_cand": 658.023,
+          "critique": "The response covers all requested macroeconomic topics, identities, and stress-test scenarios with an appropriate institutional tone. However, it suffers from s"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 100.0
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 95.0
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 82.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_hybrid_triage_doyle_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_sf_hybrid_triage_doyle_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_sf_hybrid_triage_doyle_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_react_triage_doyle_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 16,
+      "dq": -21.219,
+      "ci_q": [
+        -39.094,
+        -5.344
+      ],
+      "dc": -47.493,
+      "ci_c": [
+        -67.615,
+        -28.329
+      ],
+      "dl": 525.489,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.7703,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 29.41,
+      "wins": 3,
+      "ties": 3,
+      "losses": 10,
+      "per_ds": {
+        "deepswe_mini_16": [
+          -65.0,
+          3
+        ],
+        "long_doc_extended": [
+          -42.75,
+          2
+        ],
+        "long_form_5": [
+          -82.0,
+          1
+        ],
+        "polyglot_nodejs_dev": [
+          -5.67,
+          3
+        ],
+        "polyglot_rust_dev": [
+          15.0,
+          3
+        ],
+        "prompts_complete_apps": [
+          -1.25,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 0.0,
+          "lat_base": 42.312,
+          "lat_cand": 151.802,
+          "critique": ""
+        },
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 0.0,
+          "lat_base": 39.301,
+          "lat_cand": 709.756,
+          "critique": "The response follows the structural requirements of 5 chapters and covers all requested topics, but it reads like a high-level summary rather than an 'exhaustiv"
+        },
+        {
+          "id": "lf8:07_eurozone_macro_report",
+          "q_base": 82.0,
+          "q_cand": 25.0,
+          "lat_base": 47.225,
+          "lat_cand": 884.849,
+          "critique": "The response suffers from severe structural failure and a generation loop, placing Chapter 4 at the very beginning and then repeating the Executive Summary and "
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 0.0,
+          "lat_base": 39.207,
+          "lat_cand": 937.865,
+          "critique": "The response provides a structured Python prototype, but it contains severe contradictions and failing tests: it claims to use `lxml` while actually using `html"
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 0.0,
+          "lat_base": 36.965,
+          "lat_cand": 893.755,
+          "critique": "The core implementation is clean and well-typed, though `task.cancelling()` returns an integer ( requiring `> 0` or `bool()` for the `bool` type hint) and keyin"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 98.0
+        },
+        {
+          "id": "app:11_gta1_liberty_city",
+          "q_base": 15.0,
+          "q_cand": 25.0
+        },
+        {
+          "id": "app:12_gta5_los_santos",
+          "q_base": 15.0,
+          "q_cand": 25.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_react_triage_doyle_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_sf_react_triage_doyle_sf18` : n = 16 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_sf_react_triage_doyle_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_doylepers_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": -3.75,
+      "ci_q": [
+        -16.667,
+        7.167
+      ],
+      "dc": -24.82,
+      "ci_c": [
+        -38.386,
+        -11.798
+      ],
+      "dl": 421.396,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 5.56,
+      "wins": 6,
+      "ties": 7,
+      "losses": 5,
+      "per_ds": {
+        "deepswe_mini_16": [
+          16.5,
+          4
+        ],
+        "long_doc_extended": [
+          -38.75,
+          2
+        ],
+        "long_form_5": [
+          -13.5,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -13.0,
+          3
+        ],
+        "polyglot_rust_dev": [
+          0.0,
+          3
+        ],
+        "prompts_complete_apps": [
+          2.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "lf8:07_eurozone_macro_report",
+          "q_base": 82.0,
+          "q_cand": 0.0,
+          "lat_base": 47.225,
+          "lat_cand": 379.927,
+          "critique": "The response follows all structural and thematic instructions accurately, maintaining a strong institutional tone and incorporating the requested macroeconomic "
+        },
+        {
+          "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+          "q_base": 96.0,
+          "q_cand": 60.0,
+          "lat_base": 39.088,
+          "lat_cand": 178.369,
+          "critique": "The candidate violated the strict formatting constraint to output everything inside a single `javascript` code block, providing multiple blocks and a project tr"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 52.0,
+          "lat_base": 69.794,
+          "lat_cand": 810.355,
+          "critique": "While the technical content and Python code blocks are of good quality, the overall structure is severely broken, resembling a jumbled concatenation of multiple"
+        },
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 65.0,
+          "lat_base": 42.312,
+          "lat_cand": 416.193,
+          "critique": "The response demonstrates a solid structure and covers the conceptual requirements of the prompt with unit tests. However, there is a fatal indexing bug in `par"
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 95.0,
+          "lat_base": 28.813,
+          "lat_cand": 305.325,
+          "critique": "The response provides a complete, self-contained, and working JavaScript module that accurately implements all requested functions and includes a solid test sui"
+        }
+      ],
+      "best": [
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 88.0
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 88.0
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 75.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_triage_doylepers_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_sf_deterministic_triage_doylepers_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_sf_deterministic_triage_doylepers_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_triage_disjpers_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": 1.139,
+      "ci_q": [
+        -7.389,
+        9.139
+      ],
+      "dc": -17.225,
+      "ci_c": [
+        -29.028,
+        -5.486
+      ],
+      "dl": 367.287,
+      "p": 0.9990002499375156,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 9,
+      "ties": 4,
+      "losses": 5,
+      "per_ds": {
+        "deepswe_mini_16": [
+          1.75,
+          4
+        ],
+        "long_doc_extended": [
+          7.25,
+          2
+        ],
+        "long_form_5": [
+          -7.75,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -8.17,
+          3
+        ],
+        "polyglot_rust_dev": [
+          9.67,
+          3
+        ],
+        "prompts_complete_apps": [
+          2.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 45.0,
+          "lat_base": 42.312,
+          "lat_cand": 394.556,
+          "critique": "While the structure and tone are appropriate, the implementation contains severe functional bugs that prevent its unit tests from passing. Specifically, `parse_"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 56.5,
+          "lat_base": 69.794,
+          "lat_cand": 722.304,
+          "critique": "The response suffers from severe structural issues: it writes Chapter 1 twice, completely omits the headings and theoretical prose for Chapters 2 through 5, and"
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 73.5,
+          "lat_base": 28.813,
+          "lat_cand": 280.306,
+          "critique": "The core logic and structure are clean and mostly adhere to the prompt, though `escapeHtml` unnecessarily escapes single quotes beyond the four specified charac"
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 25.0,
+          "q_cand": 15.0,
+          "lat_base": 93.495,
+          "lat_cand": 924.328,
+          "critique": "The response fails the deliverable requirement by splitting the code across multiple files instead of providing a single self-contained HTML block, and `logic.j"
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 45.0,
+          "lat_base": 48.679,
+          "lat_cand": 286.347,
+          "critique": "While the response follows a clean modular structure and addresses the high-level concepts of thunks, cycle detection, and depth bounding, the provided Python c"
+        }
+      ],
+      "best": [
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 83.5
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 83.5
+        },
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 82.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_triage_disjpers_sf18` : aucun gain établi (REJECT).",
+        "`H20261025_02_sf_deterministic_triage_disjpers_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_doyle_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": -3.0,
+      "ci_q": [
+        -10.861,
+        5.361
+      ],
+      "dc": -23.521,
+      "ci_c": [
+        -33.211,
+        -13.578
+      ],
+      "dl": 410.426,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 5,
+      "ties": 7,
+      "losses": 6,
+      "per_ds": {
+        "deepswe_mini_16": [
+          -0.5,
+          4
+        ],
+        "long_doc_extended": [
+          2.25,
+          2
+        ],
+        "long_form_5": [
+          -22.0,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -18.5,
+          3
+        ],
+        "polyglot_rust_dev": [
+          11.0,
+          3
+        ],
+        "prompts_complete_apps": [
+          2.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 65.0,
+          "lat_base": 28.813,
+          "lat_cand": 291.155,
+          "critique": "The core logic of the functions is mostly well-implemented, though `escapeHtml` adds single-quote escaping not requested in the specification. More critically, "
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 55.0,
+          "lat_base": 69.794,
+          "lat_cand": 833.642,
+          "critique": "While the Python code implementations are high-quality and relevant, the response fails to organize them into the requested '5 deep technical chapters' with det"
+        },
+        {
+          "id": "polyglot_nodejs:02_dynamodb_lazy_recursive_schema",
+          "q_base": 96.0,
+          "q_cand": 73.5,
+          "lat_base": 39.088,
+          "lat_cand": 339.204,
+          "critique": "The response follows the formatting and structural requirements well, implementing nearly all specifications cleanly. However, its self-test #5 actually throws "
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 35.0,
+          "lat_base": 36.965,
+          "lat_cand": 431.406,
+          "critique": "The response cuts off mid-code in the test file (`async def test_complex_lifecycle(`), rendering the test suite syntactically invalid. Additionally, the impleme"
+        },
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 68.0,
+          "lat_base": 39.301,
+          "lat_cand": 198.431,
+          "critique": "The response demonstrates strong technical knowledge and an appropriate whitepaper tone, but it suffers from a critical structural failure by completely omittin"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 98.0
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 68.0
+        },
+        {
+          "id": "app:05_retro_tetris",
+          "q_base": 15.0,
+          "q_cand": 25.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_always_plan_doyle_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_sf_deterministic_always_plan_doyle_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_sf_deterministic_always_plan_doyle_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_doylepers_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": 1.167,
+      "ci_q": [
+        -7.528,
+        9.472
+      ],
+      "dc": -17.998,
+      "ci_c": [
+        -30.053,
+        -6.29
+      ],
+      "dl": 383.294,
+      "p": 0.9982504373906523,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 7,
+      "ties": 5,
+      "losses": 6,
+      "per_ds": {
+        "deepswe_mini_16": [
+          2.12,
+          4
+        ],
+        "long_doc_extended": [
+          7.25,
+          2
+        ],
+        "long_form_5": [
+          -13.5,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -4.67,
+          3
+        ],
+        "polyglot_rust_dev": [
+          9.67,
+          3
+        ],
+        "prompts_complete_apps": [
+          2.5,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 45.0,
+          "lat_base": 42.312,
+          "lat_cand": 519.196,
+          "critique": "The response reads like an unedited stitching of different sub-agent outputs (evidenced by meta-comments in `test_nosec.py` complaining about bugs in \"the provi"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 56.5,
+          "lat_base": 69.794,
+          "lat_cand": 752.045,
+          "critique": "The response fails to deliver 5 structured chapters, dropping all chapter headings, theoretical explanations, and markdown code fences after Chapter 1 in favor "
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 88.0,
+          "lat_base": 28.813,
+          "lat_cand": 100.502,
+          "critique": "The response provides a clean, working Node.js implementation in a single code block that satisfies nearly all functional requirements. However, `escapeHtml` un"
+        },
+        {
+          "id": "polyglot_rust:03_prometheus_transactional_reloader",
+          "q_base": 96.0,
+          "q_cand": 85.0,
+          "lat_base": 36.894,
+          "lat_cand": 313.718,
+          "critique": "The implementation is clean, well-tested, and correctly handles the transactional rollback and parsing logic. However, it places `parse_target_line` inside `imp"
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 25.0,
+          "q_cand": 15.0,
+          "lat_base": 93.495,
+          "lat_cand": 971.313,
+          "critique": "The response fails the deliverable requirement for a single self-contained HTML block and outputs severely broken, non-functional code across multiple files. Sp"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 95.0
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 83.5
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 75.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_always_plan_doylepers_sf18` : aucun gain établi (REJECT).",
+        "`H20261025_02_sf_deterministic_always_plan_doylepers_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_disjpers_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": 1.583,
+      "ci_q": [
+        -5.861,
+        8.861
+      ],
+      "dc": -16.693,
+      "ci_c": [
+        -27.402,
+        -5.634
+      ],
+      "dl": 365.527,
+      "p": 0.9977505623594102,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 6,
+      "ties": 6,
+      "losses": 6,
+      "per_ds": {
+        "deepswe_mini_16": [
+          7.0,
+          4
+        ],
+        "long_doc_extended": [
+          7.25,
+          2
+        ],
+        "long_form_5": [
+          -30.0,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -0.67,
+          3
+        ],
+        "polyglot_rust_dev": [
+          14.33,
+          3
+        ],
+        "prompts_complete_apps": [
+          1.25,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 52.0,
+          "lat_base": 39.301,
+          "lat_cand": 232.738,
+          "critique": "The response exhibits severe structural artifacts, likely from a failed multi-step generation process: it completely omits Chapter 3 (replacing it with a single"
+        },
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 55.0,
+          "lat_base": 69.794,
+          "lat_cand": 788.41,
+          "critique": "The response suffers from severe structural truncation, omitting the actual chapter headings, all theoretical explanations for Chapters 1 through 4, and the ent"
+        },
+        {
+          "id": "deepswe:bandit-structured-nosec-directives",
+          "q_base": 85.0,
+          "q_cand": 76.5,
+          "lat_base": 42.312,
+          "lat_cand": 466.823,
+          "critique": "The response provides a well-structured, clean implementation of the requested `# nosec` directive parser and AST line filter along with comprehensive unit and "
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 25.0,
+          "q_cand": 20.0,
+          "lat_base": 93.495,
+          "lat_cand": 923.235,
+          "critique": "The response fails the deliverable requirement to provide a single, self-contained HTML block, and more importantly, the generated files (`renderer.js` and `log"
+        },
+        {
+          "id": "deepswe:dynamodb-toolbox-lazy-recursive-schemas",
+          "q_base": 55.0,
+          "q_cand": 50.0,
+          "lat_base": 48.679,
+          "lat_cand": 442.982,
+          "critique": "The candidate structures the project well and correctly implements thunk resolution and depth checking, but introduces a critical bug in cycle detection: `_eval"
+        }
+      ],
+      "best": [
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 96.0
+        },
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 83.5
+        },
+        {
+          "id": "deepswe:aiomonitor-task-snapshots-diff",
+          "q_base": 53.5,
+          "q_cand": 68.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_always_plan_disjpers_sf18` : aucun gain établi (REJECT).",
+        "`H20261025_02_sf_deterministic_always_plan_disjpers_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges."
+      ]
+    },
+    {
+      "run_id": "H20261025_02_sf_deterministic_always_plan_combo_sf18",
+      "target": "arch:topo_adk_skillforge_moa",
+      "suite": "skillforge_dev18",
+      "n": 18,
+      "dq": -4.139,
+      "ci_q": [
+        -10.306,
+        1.694
+      ],
+      "dc": -25.309,
+      "ci_c": [
+        -34.508,
+        -16.369
+      ],
+      "dl": 423.406,
+      "p": 1.0,
+      "p_holm": 1.0,
+      "holm_significant": false,
+      "sigma": 2.6119,
+      "sigma_source": "measured",
+      "decision": "REJECT ⚠ régression de qualité",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 3,
+      "ties": 7,
+      "losses": 8,
+      "per_ds": {
+        "deepswe_mini_16": [
+          2.12,
+          4
+        ],
+        "long_doc_extended": [
+          -7.75,
+          2
+        ],
+        "long_form_5": [
+          -28.5,
+          2
+        ],
+        "polyglot_nodejs_dev": [
+          -8.0,
+          3
+        ],
+        "polyglot_rust_dev": [
+          4.5,
+          3
+        ],
+        "prompts_complete_apps": [
+          0.0,
+          4
+        ]
+      },
+      "worst": [
+        {
+          "id": "lf5:long_03_software_handbook",
+          "q_base": 85.0,
+          "q_cand": 55.0,
+          "lat_base": 69.794,
+          "lat_cand": 869.72,
+          "critique": "While the Python code implementations are high-quality and cover the requested technical topics, the overall document is a broken, unedited dump of multi-agent "
+        },
+        {
+          "id": "lf5:long_01_tech_whitepaper",
+          "q_base": 82.0,
+          "q_cand": 55.0,
+          "lat_base": 39.301,
+          "lat_cand": 534.443,
+          "critique": "While the technical tone and subject matter are on target, the document structure is severely broken, likely due to an uncoordinated multi-step generation proce"
+        },
+        {
+          "id": "polyglot_nodejs:03_shiki_grammar_scope_injector",
+          "q_base": 100.0,
+          "q_cand": 78.0,
+          "lat_base": 28.813,
+          "lat_cand": 95.423,
+          "critique": "The candidate fulfills the core logic and includes working self-tests in a single code block. However, `resolveLineTokens` contains a dead, abandoned first loop"
+        },
+        {
+          "id": "lf8:07_eurozone_macro_report",
+          "q_base": 82.0,
+          "q_cand": 68.0,
+          "lat_base": 47.225,
+          "lat_cand": 229.036,
+          "critique": "The response follows the requested four-chapter structure and includes mathematical identities, but it lacks the depth required for an 'exhaustive, institutiona"
+        },
+        {
+          "id": "app:07_retro_mario_1",
+          "q_base": 25.0,
+          "q_cand": 15.0,
+          "lat_base": 93.495,
+          "lat_cand": 884.649,
+          "critique": "The response fails the deliverable requirement for a single self-contained HTML block and outputs severely broken, unparseable JavaScript (`logic.js` is duplica"
+        }
+      ],
+      "best": [
+        {
+          "id": "deepswe:dasel-html-document-format",
+          "q_base": 56.5,
+          "q_cand": 76.5
+        },
+        {
+          "id": "polyglot_rust:01_zoxide_frecency_aging",
+          "q_base": 55.0,
+          "q_cand": 68.5
+        },
+        {
+          "id": "app:11_gta1_liberty_city",
+          "q_base": 15.0,
+          "q_cand": 25.0
+        }
+      ],
+      "not_proven": [
+        "`H20261025_02_sf_deterministic_always_plan_combo_sf18` : aucun gain établi (REJECT ⚠ régression de qualité).",
+        "`H20261025_02_sf_deterministic_always_plan_combo_sf18` : n = 18 paires (< 60) : puissance limitée, IC larges.",
+        "`H20261025_02_sf_deterministic_always_plan_combo_sf18` : régression de qualité (ΔQ < −σ) ; un gain d'objectif éventuel vient de la latence ou de la longueur."
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "category": "CODE",
+      "sla_s": 20.0,
+      "w_latency": 0.2,
+      "w_cost": 0.005,
+      "n": 10,
+      "best": {
+        "run_id": "H20261025_02_base_gemma4_4k_sf18_a",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 68.223,
+        "quality": 79.5,
+        "latency": 39.281
+      },
+      "second": {
+        "run_id": "H20261025_02_ref_forge_v26_sf18",
+        "objective": 49.343
+      }
+    },
+    {
+      "category": "LONG_DOC",
+      "sla_s": 90.0,
+      "w_latency": 0.05,
+      "w_cost": 0.0,
+      "n": 8,
+      "best": {
+        "run_id": "H20261025_02_base_gemma4_4k_sf18_a",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 46.603,
+        "quality": 50.312,
+        "latency": 74.198
+      },
+      "second": {
+        "run_id": "H20261025_02_ref_forge_v26_sf18",
+        "objective": 40.2
+      }
+    }
+  ],
+  "cofailure": {
+    "CODE": {
+      "n": 9,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_02_base_gemma4_4k_sf18_a": 33.33,
+        "H20261025_02_ref_forge_v26_sf18": 44.44,
+        "H20261025_02_sf_deterministic_triage_doyle_sf18": 33.33,
+        "H20261025_02_sf_hybrid_triage_doyle_sf18": 22.22,
+        "H20261025_02_sf_react_triage_doyle_sf18": 33.33,
+        "H20261025_02_sf_deterministic_triage_doylepers_sf18": 33.33,
+        "H20261025_02_sf_deterministic_triage_disjpers_sf18": 11.11,
+        "H20261025_02_sf_deterministic_always_plan_doyle_sf18": 33.33,
+        "H20261025_02_sf_deterministic_always_plan_doylepers_sf18": 22.22,
+        "H20261025_02_sf_deterministic_always_plan_disjpers_sf18": 11.11,
+        "H20261025_02_sf_deterministic_always_plan_combo_sf18": 22.22
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.368,
+      "n_eff": 2.35,
+      "oracle_quality": 95.22,
+      "oracle_objective": 76.03
+    },
+    "LONG_DOC": {
+      "n": 7,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_02_base_gemma4_4k_sf18_a": 57.14,
+        "H20261025_02_ref_forge_v26_sf18": 85.71,
+        "H20261025_02_sf_deterministic_triage_doyle_sf18": 57.14,
+        "H20261025_02_sf_hybrid_triage_doyle_sf18": 85.71,
+        "H20261025_02_sf_react_triage_doyle_sf18": 100.0,
+        "H20261025_02_sf_deterministic_triage_doylepers_sf18": 71.43,
+        "H20261025_02_sf_deterministic_triage_disjpers_sf18": 57.14,
+        "H20261025_02_sf_deterministic_always_plan_doyle_sf18": 71.43,
+        "H20261025_02_sf_deterministic_always_plan_doylepers_sf18": 57.14,
+        "H20261025_02_sf_deterministic_always_plan_disjpers_sf18": 71.43,
+        "H20261025_02_sf_deterministic_always_plan_combo_sf18": 85.71
+      },
+      "beta_pct": 57.14,
+      "beta_count": 4,
+      "beta_indep_pct": 2.45,
+      "rho_mean": 0.502,
+      "n_eff": 1.83,
+      "oracle_quality": 55.0,
+      "oracle_objective": 44.69
+    },
+    "GLOBAL": {
+      "n": 16,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "H20261025_02_base_gemma4_4k_sf18_a": 43.75,
+        "H20261025_02_ref_forge_v26_sf18": 62.5,
+        "H20261025_02_sf_deterministic_triage_doyle_sf18": 43.75,
+        "H20261025_02_sf_hybrid_triage_doyle_sf18": 50.0,
+        "H20261025_02_sf_react_triage_doyle_sf18": 62.5,
+        "H20261025_02_sf_deterministic_triage_doylepers_sf18": 50.0,
+        "H20261025_02_sf_deterministic_triage_disjpers_sf18": 31.25,
+        "H20261025_02_sf_deterministic_always_plan_doyle_sf18": 50.0,
+        "H20261025_02_sf_deterministic_always_plan_doylepers_sf18": 37.5,
+        "H20261025_02_sf_deterministic_always_plan_disjpers_sf18": 37.5,
+        "H20261025_02_sf_deterministic_always_plan_combo_sf18": 50.0
+      },
+      "beta_pct": 25.0,
+      "beta_count": 4,
+      "beta_indep_pct": 0.02,
+      "rho_mean": 0.555,
+      "n_eff": 1.68,
+      "oracle_quality": 77.62,
+      "oracle_objective": 62.32
+    }
+  },
+  "integrity": [
+    {
+      "tag": "topo_adk_parallel_forge_moa",
+      "module": "local_llm_adk/architectures/adk_parallel_forge_moa.py",
+      "critical": 0,
+      "high": 0,
+      "error": null
+    },
+    {
+      "tag": "topo_adk_skillforge_moa",
+      "module": "local_llm_adk/skillforge_moa/engine.py",
+      "critical": 0,
+      "high": 0,
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "report_path": "output/2026-10-26_1908_skillforge_moa_benchmark_report.md",
+  "json_path": "output/2026-10-26_1908_skillforge_moa_benchmark_report.json",
+  "not_proven_global": [],
+  "verdict_line": "Verdict : `H20261025_02_ref_forge_v26_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -9.78 [-17.28 ; -3.17], ΔQ -9.36, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_triage_doyle_sf18` → **REJECT** (ΔObjectif -19.29 [-29.41 ; -8.96], ΔQ +0.58, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_hybrid_triage_doyle_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -27.11 [-44.18 ; -10.27], ΔQ -3.19, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_react_triage_doyle_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -47.49 [-67.61 ; -28.33], ΔQ -21.22, n = 16, σ = 2.77 mesuré A/A) ; `H20261025_02_sf_deterministic_triage_doylepers_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -24.82 [-38.39 ; -11.80], ΔQ -3.75, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_triage_disjpers_sf18` → **REJECT** (ΔObjectif -17.23 [-29.03 ; -5.49], ΔQ +1.14, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_always_plan_doyle_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -23.52 [-33.21 ; -13.58], ΔQ -3.00, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_always_plan_doylepers_sf18` → **REJECT** (ΔObjectif -18.00 [-30.05 ; -6.29], ΔQ +1.17, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_always_plan_disjpers_sf18` → **REJECT** (ΔObjectif -16.69 [-27.40 ; -5.63], ΔQ +1.58, n = 18, σ = 2.61 mesuré A/A) ; `H20261025_02_sf_deterministic_always_plan_combo_sf18` → **REJECT ⚠ régression de qualité** (ΔObjectif -25.31 [-34.51 ; -16.37], ΔQ -4.14, n = 18, σ = 2.61 mesuré A/A) — suite `skillforge_dev18`, baseline `model:gemma4:26b-a4b`, juge `gemini__gemini-4-argon__t0__ref2__dj`.",
+  "lint": {
+    "n": 0,
+    "hits": []
+  }
+}

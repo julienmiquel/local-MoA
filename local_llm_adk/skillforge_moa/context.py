@@ -80,21 +80,33 @@ class TaskContext:
 
     def files_digest(self, max_total: Optional[int] = None, per_file: Optional[int] = None,
                      only: Optional[List[str]] = None) -> str:
-        total = max_total or self.lim("files_digest_chars", 16000)
+        total = max_total or self.lim("files_digest_chars", 24000)
         each = per_file or self.lim("file_context_chars", 6000)
+        selected = [f for f in self.ws.project_files() if only is None or f in only]
+        if not selected:
+            return "(no files)"
+        raw_map = {f: (self.ws.project / f).read_text(encoding="utf-8", errors="replace") for f in selected}
+        overhead = 64 * len(selected)
+        avail = max(800 * len(selected), total - overhead)
+        share = max(800, avail // len(selected))
+        small_used = sum(len(t) for t in raw_map.values() if len(t) <= share)
+        large_count = sum(1 for t in raw_map.values() if len(t) > share)
+        large_cap = min(each, max(share, (avail - small_used) // max(1, large_count)))
         out: List[str] = []
-        used = 0
-        for f in self.ws.project_files():
-            if only is not None and f not in only:
-                continue
-            body = truncate_middle((self.ws.project / f).read_text(encoding="utf-8", errors="replace"), each)
-            block = f"### `{f}`\n```\n{body}\n```"
-            if used + len(block) > total:
-                out.append(f"### `{f}`\n(omitted: context limit)")
-                continue
-            out.append(block)
-            used += len(block)
-        return "\n\n".join(out) if out else "(no files)"
+        for f in selected:
+            raw = raw_map[f]
+            n_lines = raw.count("\n")
+            ver = self.forge.versions.get(f) if self.forge else None
+            syn = ""
+            if ver and self.tms is not None:
+                if self.tms.is_in(f"syntax_ok:{f}@{ver}"):
+                    syn = ", syntax_ok"
+                elif self.tms.is_in(f"syntax_error:{f}@{ver}"):
+                    syn = ", syntax_error"
+            cap = min(each, len(raw)) if len(raw) <= share else large_cap
+            body = truncate_middle(raw, cap)
+            out.append(f"### `{f}` ({n_lines} lines{syn})\n```\n{body}\n```")
+        return "\n\n".join(out)
 
     def jtms_context(self, terms: List[str], limit: Optional[int] = None) -> str:
         return self.tms.context(terms, limit=limit or self.lim("jtms_context_items", 20))

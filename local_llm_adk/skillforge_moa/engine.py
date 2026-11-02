@@ -249,11 +249,22 @@ class TaskRun:
         total = len(statuses)
         sat = sum(1 for s in statuses if s["status"] == "satisfied")
         part = sum(1 for s in statuses if s["status"] == "partial")
+        miss = sum(1 for s in statuses if s["status"] == "missing")
         ratio = round((sat + 0.5 * part) / total, 3) if total else None
         run_ok = (evidence.get("run_project") or {}).get("ok") if "run_project" in evidence else None
         complete = bool(total) and sat == total and run_ok is not False
         if not total and isinstance(data, dict) and _as_bool(data.get("complete")) is not None:
             complete = bool(_as_bool(data.get("complete"))) and run_ok is not False
+        early_ratio = float(ctx.cfg.get("loop.early_stop_ratio", 0.85))
+        if (
+            not complete
+            and total
+            and ratio is not None
+            and ratio >= early_ratio
+            and miss == 0
+            and (run_ok is True or (run_ok is None and text_deliverable))
+        ):
+            complete = True
         gaps = data.get("gaps") if isinstance(data, dict) and isinstance(data.get("gaps"), list) else []
         if not gaps:
             gaps = [{"id": s["id"], "fix": s["evidence"]} for s in statuses if s["status"] != "satisfied"]
@@ -286,7 +297,7 @@ class TaskRun:
                                                                        for s in (ctx.plan or {}).get("steps", [])],
                                                                       ctx.lim("previous_plan_chars", 6000)),
                       "evidence": compact_json(self.last_evidence, ctx.lim("evidence_chars", 3000)) if self.last_evidence else "",
-                      "files_digest": ctx.files_digest(max_total=ctx.lim("repair_digest_chars", 10000))})
+                      "files_digest": ctx.files_digest(max_total=ctx.lim("repair_digest_chars", 20000))})
         plan, errors = None, ["no attempt"]
         for attempt in range(2):
             res = await ctx.run_skill(skill, vars_, step_id=f"replan{n}_{attempt}", kind="control")
@@ -313,6 +324,8 @@ class TaskRun:
         return order + [f for f in files if f not in order]
 
     def assemble_files(self, ph: Dict[str, Any]) -> str:
+        from local_llm_adk.skillforge_moa.project_runner import bundle_web_page, detect_project_kinds
+
         ctx = self.ctx
         tpl = ph.get("template") or {}
         langs = ctx.cfg.get("deliver.fence_languages") or {}
@@ -331,6 +344,13 @@ class TaskRun:
             lang = langs.get(Path(f).suffix.lower(), "")
             fence = "````" if "```" in body else "```"
             parts.append(f"### `{f}`\n{fence}{lang}\n{body}\n{fence}")
+        if bool(ctx.cfg.get("deliver.include_bundled_html", True)) and len(files) > 1 and "web" in detect_project_kinds(ctx.ws.project):
+            bundled, problems = bundle_web_page(ctx.ws.project)
+            if bundled and not problems:
+                b_body = bundled.rstrip("\n")
+                b_fence = "````" if "```" in b_body else "```"
+                b_title = str(ctx.cfg.get("deliver.bundled_html_title", "### Self-Contained HTML Bundle (all project files inlined)"))
+                parts.append(f"{b_title}\n{b_fence}html\n{b_body}\n{b_fence}")
         return "\n\n".join(p for p in parts if p)
 
     def assemble_text(self, preview: bool = False) -> str:

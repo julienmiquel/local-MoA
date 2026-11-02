@@ -1,0 +1,84 @@
+{
+ "title": "llamaserver.rust v9.3 — archive, relecture sans modèle, documentation : vérification",
+ "date": "2026-10-29 10:55",
+ "smoke": {
+  "script": "rust_llama_server/scripts/trace_smoke.py",
+  "model": "gemma4",
+  "checks": 30,
+  "passed": 30,
+  "new_section": "[7] archive sur disque et documentation"
+ },
+ "archive": {
+  "persist_default": true,
+  "format": "identique à GET /v1/trace/session (résumé compact + prompt_tokens + events)",
+  "write": "thread dédié, fichier .json.tmp puis renommage",
+  "list_endpoint": "/v1/trace/archive",
+  "fallback_session_endpoint": true,
+  "fork_from_archive": true
+ },
+ "viewer_mode": {
+  "flag": "--viewer | --replay-only | LLAMA_VIEWER=1",
+  "models_listed": 0,
+  "chat_refused": true,
+  "fork_refused": true,
+  "ui_run_disabled": true,
+  "ui_fork_disabled": true
+ },
+ "browser_replay_test": {
+  "script": "scratch/browser_replay_test.js",
+  "archived_sessions": 6,
+  "loaded": [
+   [
+    "arch-moteur-2",
+    90
+   ],
+   [
+    "arch-moteur-1",
+    90
+   ]
+  ],
+  "layers_per_token": 30,
+  "expert_pairs_first_session": 1861,
+  "comparison_rows": 37,
+  "multi_sessions": {
+   "N": 2,
+   "core": 1657,
+   "any": 1964
+  },
+  "doc_anchors": 8,
+  "js_errors": 0
+ },
+ "offline_analysis": {
+  "script": "rust_llama_server/scripts/trace_analyze.py",
+  "sessions_with_experts": 3,
+  "threshold": 0.05,
+  "pairs_used": 1422,
+  "core": 647,
+  "single": 405,
+  "jaccard": {
+   "same_prompt_two_seeds": 0.81,
+   "different_prompts": [
+    0.51,
+    0.52
+   ]
+  }
+ },
+ "doc": {
+  "route": "/viz/doc",
+  "bytes": 28939,
+  "sections": [
+   "demarrage",
+   "concepts",
+   "interface",
+   "persistance",
+   "formats",
+   "api",
+   "analyse",
+   "couts"
+  ]
+ },
+ "build": {
+  "cargo": "release, 0 warning",
+  "version": "1.7.0-v9"
+ }
+}

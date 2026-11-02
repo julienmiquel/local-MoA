@@ -1,0 +1,102 @@
+{
+ "title": "llamaserver.rust v9.1 — experts MoE + U-Space dynamique : vérification",
+ "date": "2026-10-28 19:45",
+ "model": "gemma4 (26B-A4B, 30 couches MoE × 128 experts, 8 actifs/token)",
+ "ab_overhead_tok_s": {
+  "off": 49.53,
+  "trace": 49.57,
+  "trace_experts": 40.55,
+  "extra_ms_per_tok_experts": 4.47,
+  "delta_pct_experts": -18.1,
+  "reps": 2,
+  "tokens_per_run": 96
+ },
+ "routing_300_tokens": {
+  "active_per_token": 240,
+  "coverage_pairs": {
+   "48": 1692,
+   "148": 2395,
+   "300": 2621,
+   "total": 3840
+  },
+  "router_entropy_frac_ln_ne": [
+   0.91,
+   0.94
+  ],
+  "turnover_vs_prev": [
+   0.38,
+   0.66
+  ],
+  "top5": [
+   "L0:e123 282",
+   "L25:e24 280",
+   "L21:e114 279",
+   "L24:e84 278",
+   "L2:e31 276"
+  ],
+  "gates": [
+   [
+    32,
+    "continue",
+    0.0651
+   ],
+   [
+    64,
+    "continue",
+    0.0721
+   ],
+   [
+    128,
+    "continue",
+    0.0854
+   ],
+   [
+    256,
+    "continue",
+    0.0831
+   ]
+  ],
+  "tok_s_with_experts_and_gate": [
+   31.86,
+   33.23
+  ]
+ },
+ "residency": {
+  "experts_full": 3840,
+  "experts_total": 3840,
+  "file_resident": 1.0,
+  "hot_resident": 1.0,
+  "scan_ms": [
+   275.7,
+   281.9,
+   295.0
+  ],
+  "page_size": 16384,
+  "file_mib": 15865
+ },
+ "smoke": {
+  "script": "rust_llama_server/scripts/trace_smoke.py",
+  "checks": 25,
+  "passed": 25,
+  "new_section": "[6] experts MoE et porte U-Space"
+ },
+ "browser": {
+  "script": "scratch/browser_panels_test.js",
+  "js_errors": 0,
+  "mid_tokens_at_4s": 131,
+  "layers_per_token": 30,
+  "gate_events": 4,
+  "tooltip_ok": true,
+  "replay_consistency_ok": true,
+  "screenshots": [
+   "ui_live",
+   "ui_series_cumul",
+   "ui_radar_residence",
+   "ui_parts_couche"
+  ]
+ },
+ "build": {
+  "cargo": "release, 0 warning",
+  "version": "1.7.0-v9"
+ }
+}

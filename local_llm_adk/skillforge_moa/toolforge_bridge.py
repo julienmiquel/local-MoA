@@ -252,19 +252,55 @@ class ToolForge:
         if old == ver and dst.is_file():
             return self._emit("write_file", {"path": rel}, {"ok": True, "path": rel, "unchanged": True,
                                                               "syntax_ok": self.tms.is_in(f"syntax_ok:{rel}@{ver}")}, author)
+        n_lines = content.count("\n")
+        lang = self.lang_for(rel)
+        syntax_ok, err = (True, "")
+        if lang and lang in set(self.cfg.get("tools.write_check_languages") or []):
+            syntax_ok, err = verify_single_code_block(lang, content, timeout_s=max(2.0, self.timeout_s / 3))
+        if (
+            not syntax_ok
+            and old
+            and dst.is_file()
+            and self.tms.is_in(f"syntax_ok:{rel}@{old}")
+            and bool(self.cfg.get("tools.protect_valid_syntax_on_overwrite", True))
+        ):
+            rej_node = f"rejected_write:{rel}@{ver}"
+            self.tms.premise(
+                rej_node,
+                f"rejected syntax-invalid overwrite of {rel}@{ver} by {author} (keeping valid {rel}@{old})",
+                "file_version",
+                {"path": rel, "version": ver, "kept_version": old, "lines": n_lines},
+                informant=f"write_file:{author}",
+            )
+            self.tms.justify(
+                f"syntax_error:{rel}@{ver}",
+                f"syntax error in rejected overwrite {rel}@{ver}: {truncate_head(err, 200)}",
+                [rej_node],
+                [],
+                "tool:write_file",
+                "tool_result",
+            )
+            res = {
+                "ok": False,
+                "rejected_overwrite": True,
+                "path": rel,
+                "kept_version": old,
+                "version": old,
+                "attempted_version": ver,
+                "lines": n_lines,
+                "language": lang or None,
+                "syntax_ok": False,
+                "syntax_error": err or None,
+            }
+            return self._emit("write_file", {"path": rel, "chars": len(content)}, res, author)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(content, encoding="utf-8")
         if old:
             self.tms.retract(f"file:{rel}@{old}", informant=f"write_file:{author}")
         self.versions[rel] = ver
         node = f"file:{rel}@{ver}"
-        n_lines = content.count("\n")
         self.tms.premise(node, f"file {rel} version {ver} ({n_lines} lines) written by {author}", "file_version",
                          {"path": rel, "version": ver, "lines": n_lines}, informant=f"write_file:{author}")
-        lang = self.lang_for(rel)
-        syntax_ok, err = (True, "")
-        if lang and lang in set(self.cfg.get("tools.write_check_languages") or []):
-            syntax_ok, err = verify_single_code_block(lang, content, timeout_s=max(2.0, self.timeout_s / 3))
         if syntax_ok:
             self.tms.justify(f"syntax_ok:{rel}@{ver}", f"syntax of {rel}@{ver} is valid ({lang or 'unchecked'})",
                              [node], [], "tool:write_file", "tool_result")

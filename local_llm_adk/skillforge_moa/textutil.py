@@ -58,6 +58,28 @@ def largest_block(text: str) -> Optional[str]:
     return unclosed_fence_body(text)
 
 
+_PROSE_EXTS = (".md", ".markdown", ".txt", ".rst", ".adoc")
+_OUTER_MD_OPEN_RE = re.compile(r"^(`{3,}|~{3,})[ \t]*(markdown|md|text|txt)[ \t]*$", re.IGNORECASE)
+_OUTER_QUAD_OPEN_RE = re.compile(r"^(`{4,}|~{4,})[ \t]*[A-Za-z0-9_+\-#.]*[ \t]*$")
+
+
+def extract_file_body(text: str, path: str = "", output_kind: str = "") -> str:
+    """Extrait le corps d'un fichier généré sans jamais amputer la prose d'un document Markdown contenant du code."""
+    raw = text or ""
+    p_low = (path or "").lower()
+    is_prose = p_low.endswith(_PROSE_EXTS) or (output_kind or "").lower() in ("markdown", "text")
+    if is_prose:
+        s = raw.strip()
+        lines = s.split("\n")
+        if len(lines) >= 2:
+            m = _OUTER_MD_OPEN_RE.match(lines[0].strip()) or _OUTER_QUAD_OPEN_RE.match(lines[0].strip())
+            if m and lines[-1].strip() == m.group(1):
+                return "\n".join(lines[1:-1]).strip()
+        return s
+    body = largest_block(raw)
+    return body if body is not None else raw
+
+
 def _strip_json_comments(s: str) -> str:
     return re.sub(r"(?m)^\s*//[^\n]*$", "", s)
 

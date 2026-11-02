@@ -44,6 +44,7 @@ import math
 import os
 from pathlib import Path
 import struct
+import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -273,9 +274,9 @@ def _gguf_skip_val(f: Any, vtype: int) -> None:
         f.seek(_GGUF_SCALAR_READERS[vtype][1], 1)
 
 
-def _dequant_q4_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
-    """Dequantizes a single row of GGML_TYPE_Q4_K (type 12, 144 bytes per 256 elements)."""
-    n_blocks = H // 256
+def _dequant_q4_k_rows(raw_bytes: bytes, H: int, n_rows: int = 1) -> np.ndarray:
+    """Dequantizes `n_rows` contiguous rows of GGML_TYPE_Q4_K (type 12, 144 bytes per 256 elements) -> (n_rows, H)."""
+    n_blocks = n_rows * (H // 256)
     dt = np.dtype([("d", "<f2"), ("dmin", "<f2"), ("scales", "u1", (12,)), ("qs", "u1", (128,))])
     blocks = np.frombuffer(raw_bytes, dtype=dt, count=n_blocks)
     d = blocks["d"].astype(np.float32)
@@ -296,12 +297,12 @@ def _dequant_q4_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
         else:
             q_nib = (q_chunk >> 4).astype(np.float32)
         out[:, is_idx * 32 : (is_idx + 1) * 32] = (d * sc_val)[:, None] * q_nib - (dmin * m_val)[:, None]
-    return out.reshape(H)
+    return out.reshape(n_rows, H)
 
 
-def _dequant_q6_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
-    """Dequantizes a single row of GGML_TYPE_Q6_K (type 14, 210 bytes per 256 elements)."""
-    n_blocks = H // 256
+def _dequant_q6_k_rows(raw_bytes: bytes, H: int, n_rows: int = 1) -> np.ndarray:
+    """Dequantizes `n_rows` contiguous rows of GGML_TYPE_Q6_K (type 14, 210 bytes per 256 elements) -> (n_rows, H)."""
+    n_blocks = n_rows * (H // 256)
     dt = np.dtype([("ql", "u1", (128,)), ("qh", "u1", (64,)), ("scales", "i1", (16,)), ("d", "<f2")])
     blocks = np.frombuffer(raw_bytes, dtype=dt, count=n_blocks)
     d = blocks["d"].astype(np.float32)
@@ -324,28 +325,81 @@ def _dequant_q6_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
             out[:, base + 32 + is_b * 16 : base + 48 + is_b * 16] = (d * sc_h[:, is_b + 2])[:, None] * q2[:, sl]
             out[:, base + 64 + is_b * 16 : base + 80 + is_b * 16] = (d * sc_h[:, is_b + 4])[:, None] * q3[:, sl]
             out[:, base + 96 + is_b * 16 : base + 112 + is_b * 16] = (d * sc_h[:, is_b + 6])[:, None] * q4[:, sl]
-    return out.reshape(H)
+    return out.reshape(n_rows, H)
 
 
-def _dequant_q8_0_row(raw_bytes: bytes, H: int) -> np.ndarray:
-    """Dequantizes a single row of GGML_TYPE_Q8_0 (type 8, 34 bytes per 32 elements)."""
-    n_blocks = H // 32
+def _dequant_q8_0_rows(raw_bytes: bytes, H: int, n_rows: int = 1) -> np.ndarray:
+    """Dequantizes `n_rows` contiguous rows of GGML_TYPE_Q8_0 (type 8, 34 bytes per 32 elements) -> (n_rows, H)."""
+    n_blocks = n_rows * (H // 32)
     dt = np.dtype([("d", "<f2"), ("qs", "i1", (32,))])
     blocks = np.frombuffer(raw_bytes, dtype=dt, count=n_blocks)
     d = blocks["d"].astype(np.float32)[:, None]
     qs = blocks["qs"].astype(np.float32)
-    return (d * qs).reshape(H)
+    return (d * qs).reshape(n_rows, H)
+
+
+def _dequant_rows(raw_bytes: bytes, H: int, n_rows: int, ttype: int) -> np.ndarray:
+    """Dispatch GGUF tensor type -> (n_rows, H) float32 (0=F32, 1=F16, 8=Q8_0, 12=Q4_K, 14=Q6_K)."""
+    if ttype == 12:
+        return _dequant_q4_k_rows(raw_bytes, H, n_rows)
+    if ttype == 14:
+        return _dequant_q6_k_rows(raw_bytes, H, n_rows)
+    if ttype == 8:
+        return _dequant_q8_0_rows(raw_bytes, H, n_rows)
+    if ttype == 1:
+        return np.frombuffer(raw_bytes, dtype="<f2", count=n_rows * H).astype(np.float32).reshape(n_rows, H)
+    return np.frombuffer(raw_bytes, dtype="<f4", count=n_rows * H).reshape(n_rows, H)
+
+
+def _dequant_q4_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
+    return _dequant_q4_k_rows(raw_bytes, H, 1).reshape(H)
+
+
+def _dequant_q6_k_row(raw_bytes: bytes, H: int) -> np.ndarray:
+    return _dequant_q6_k_rows(raw_bytes, H, 1).reshape(H)
+
+
+def _dequant_q8_0_row(raw_bytes: bytes, H: int) -> np.ndarray:
+    return _dequant_q8_0_rows(raw_bytes, H, 1).reshape(H)
+
+
+
+
+# Cache disque de la table projetée Q = unit(W ⊙ γ) U ∈ R^{V×4} — même format binaire que le serveur Rust
+# (`rust_llama_server/src/uspace.rs`, `USP4` v1) : le premier des deux (serveur ou Python) qui charge un GGUF
+# construit la table, l'autre la relit (≈ 2 ms pour 4 Mio au lieu de ≈ 2 s de parsing GGUF + dequant + Löwdin).
+USP4_MAGIC = b"USP4"
+USP4_VERSION = 1
+
+
+def uspace_cache_path(gguf_path: str) -> Optional[Path]:
+    """`<models_dir>/.uspace_cache/<stem>-<size>-<mtime>.usp4` (identique à `uspace::cache_path` côté Rust)."""
+    try:
+        p = Path(gguf_path).resolve()
+        st = p.stat()
+    except OSError:
+        return None
+    env_dir = os.environ.get("LLAMA_USPACE_CACHE_DIR")
+    cache_dir = Path(env_dir) if env_dir else Path(gguf_path).resolve().parent / ".uspace_cache"
+    if not env_dir:
+        # le lien symbolique vit dans models/gguf : le cache du serveur y est aussi
+        link_dir = Path(gguf_path).parent / ".uspace_cache"
+        if link_dir.exists():
+            cache_dir = link_dir
+    return cache_dir / f"{p.stem}-{st.st_size}-{int(st.st_mtime)}.usp4"
 
 
 class GGUFUSpaceBasis:
     """
-    Lazy-loaded Löwdin-orthonormalized U-Space basis U in R^{H x 4} extracted
-    directly from a local GGUF model's unembedding and output_norm tensors.
+    Löwdin-orthonormalized U-Space basis U in R^{H x 4} extracted directly from a local GGUF model's
+    unembedding and output_norm tensors, materialised as the projected table Q in R^{V x 4} (float32).
+
+    Loading order: shared `.usp4` disk cache (written by this class or by `llama-server-rs`) ->
+    full build from the GGUF (vectorised chunked dequantisation) + cache write.
     """
 
     def __init__(self, gguf_path: str) -> None:
         self.gguf_path = gguf_path
-        self._file = open(gguf_path, "rb")
         self.tokens: List[str] = []
         self.tok2id: Dict[str, int] = {}
         self.hidden_dim: int = 0
@@ -355,11 +409,82 @@ class GGUFUSpaceBasis:
         self._row_bytes: int = 0
         self._gamma: Optional[np.ndarray] = None
         self.U: Optional[np.ndarray] = None
+        self.table: Optional[np.ndarray] = None  # (V, 4) float32
         self.z_neutral: np.ndarray = np.zeros(CONE_D, dtype=np.float64)
         self.anchor_pole_stats: Dict[str, Tuple[int, int]] = {}
-        self._proj_cache: Dict[int, np.ndarray] = {}
-        self._load_header_and_basis()
+        self.source: str = ""
+        self.from_cache: bool = False
+        self.build_ms: float = 0.0
+        t0 = time.perf_counter()
+        cache = uspace_cache_path(gguf_path)
+        if cache is not None and cache.exists() and self._load_usp4(cache):
+            self.from_cache = True
+        else:
+            with open(gguf_path, "rb") as f:
+                self._file = f
+                self._load_header_and_basis()
+                self.table = self._project_all_rows()
+            self._file = None
+            if cache is not None:
+                try:
+                    self._write_usp4(cache)
+                except OSError:
+                    pass
+        self.build_ms = (time.perf_counter() - t0) * 1000.0
 
+    # ------------------------------------------------------------------ cache .usp4
+    def _load_usp4(self, cache: Path) -> bool:
+        try:
+            data = cache.read_bytes()
+        except OSError:
+            return False
+        if len(data) < 16 or data[:4] != USP4_MAGIC:
+            return False
+        version, vocab, hidden = struct.unpack_from("<III", data, 4)
+        if version != USP4_VERSION:
+            return False
+        off = 16
+        z = np.frombuffer(data, dtype="<f4", count=CONE_D, offset=off).astype(np.float64)
+        off += 4 * CONE_D
+        stats = struct.unpack_from("<" + "I" * (2 * CONE_D), data, off)
+        off += 4 * 2 * CONE_D
+        (slen,) = struct.unpack_from("<I", data, off)
+        off += 4
+        source = data[off : off + slen].decode("utf-8", errors="replace")
+        off += slen
+        need = vocab * CONE_D * 4
+        if len(data) < off + need:
+            return False
+        table = np.frombuffer(data, dtype="<f4", count=vocab * CONE_D, offset=off).reshape(vocab, CONE_D)
+        self.vocab_size = int(vocab)
+        self.hidden_dim = int(hidden)
+        self.z_neutral = z
+        self.table = np.ascontiguousarray(table)
+        self.source = source
+        self.anchor_pole_stats = {cat: (int(stats[2 * i]), int(stats[2 * i + 1])) for i, cat in enumerate(USPACE_CATEGORIES)}
+        return True
+
+    def _write_usp4(self, cache: Path) -> None:
+        if self.table is None:
+            return
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".usp4.tmp")
+        with open(tmp, "wb") as f:
+            f.write(USP4_MAGIC)
+            f.write(struct.pack("<III", USP4_VERSION, self.vocab_size, self.hidden_dim))
+            f.write(np.asarray(self.z_neutral, dtype="<f4").tobytes())
+            stats: List[int] = []
+            for cat in USPACE_CATEGORIES:
+                a, p = self.anchor_pole_stats.get(cat, (0, 0))
+                stats.extend([int(a), int(p)])
+            f.write(struct.pack("<" + "I" * (2 * CONE_D), *stats))
+            src = self.source.encode("utf-8")
+            f.write(struct.pack("<I", len(src)))
+            f.write(src)
+            f.write(np.ascontiguousarray(self.table, dtype="<f4").tobytes())
+        os.replace(tmp, cache)
+
+    # ------------------------------------------------------------------ construction depuis le GGUF
     def _load_header_and_basis(self) -> None:
         f = self._file
         f.seek(0)
@@ -367,12 +492,15 @@ class GGUFUSpaceBasis:
         if magic != b"GGUF":
             raise ValueError(f"Not a valid GGUF file: {self.gguf_path}")
         _version, n_tensors, n_kv = struct.unpack("<IQQ", f.read(20))
+        alignment = 32
         for _ in range(n_kv):
             k = _gguf_read_str(f)
             vtype = struct.unpack("<I", f.read(4))[0]
             if k == "tokenizer.ggml.tokens" and vtype == 9:
                 _atype, alen = struct.unpack("<IQ", f.read(12))
                 self.tokens = [_gguf_read_str(f) for _ in range(alen)]
+            elif k == "general.alignment" and vtype == 4:
+                alignment = struct.unpack("<I", f.read(4))[0]
             else:
                 _gguf_skip_val(f, vtype)
 
@@ -384,22 +512,24 @@ class GGUFUSpaceBasis:
             ttype, offset = struct.unpack("<IQ", f.read(12))
             tensors[tname] = (dims, ttype, offset)
 
-        data_offset = (f.tell() + 31) // 32 * 32
+        data_offset = (f.tell() + alignment - 1) // alignment * alignment
         self.tok2id = {t: i for i, t in enumerate(self.tokens)}
 
         # Prefer output.weight if present and supported; otherwise tied token_embd.weight
         supported_types = {0, 1, 8, 12, 14}
         if "output.weight" in tensors and tensors["output.weight"][1] in supported_types:
-            dims, ttype, rel_off = tensors["output.weight"]
+            tensor_name = "output.weight"
         elif "token_embd.weight" in tensors and tensors["token_embd.weight"][1] in supported_types:
-            dims, ttype, rel_off = tensors["token_embd.weight"]
+            tensor_name = "token_embd.weight"
         else:
             raise ValueError(f"No supported unembedding tensor in {self.gguf_path}")
+        dims, ttype, rel_off = tensors[tensor_name]
 
         self.hidden_dim = int(dims[0])
         self.vocab_size = int(dims[1])
         self._emb_type = int(ttype)
         self._emb_offset = int(data_offset + rel_off)
+        self.source = f"{tensor_name}@{Path(self.gguf_path).resolve().name}"
 
         if ttype == 12:  # Q4_K
             self._row_bytes = (self.hidden_dim // 256) * 144
@@ -436,6 +566,22 @@ class GGUFUSpaceBasis:
         self.U = lowdin(M)  # (H, 4)
         self.z_neutral = np.stack(midpoints, axis=0).mean(axis=0) @ self.U
 
+    def _project_all_rows(self, chunk_rows: int = 2048) -> np.ndarray:
+        """Q[v] = unit(w_v ⊙ γ) @ U pour toutes les lignes, par blocs (dequantisation vectorisée)."""
+        assert self.U is not None and self._gamma is not None
+        f = self._file
+        table = np.empty((self.vocab_size, CONE_D), dtype=np.float32)
+        gamma = self._gamma.astype(np.float32)
+        U32 = self.U.astype(np.float32)
+        for start in range(0, self.vocab_size, chunk_rows):
+            n = min(chunk_rows, self.vocab_size - start)
+            f.seek(self._emb_offset + start * self._row_bytes)
+            raw = f.read(n * self._row_bytes)
+            rows = _dequant_rows(raw, self.hidden_dim, n, self._emb_type) * gamma[None, :]
+            norms = np.linalg.norm(rows, axis=1, keepdims=True) + 1e-9
+            table[start : start + n] = (rows / norms) @ U32
+        return table
+
     def find_single_token_id(self, word: str) -> Optional[int]:
         """Resolves a word to its single-token ID across SentencePiece ('▁') and BPE ('Ġ') vocabularies."""
         for pfx in ("\u2581", "\u0120", ""):
@@ -449,30 +595,26 @@ class GGUFUSpaceBasis:
             return np.zeros(self.hidden_dim, dtype=np.float64)
         self._file.seek(self._emb_offset + tid * self._row_bytes)
         raw = self._file.read(self._row_bytes)
-        if self._emb_type == 12:
-            vec = _dequant_q4_k_row(raw, self.hidden_dim)
-        elif self._emb_type == 14:
-            vec = _dequant_q6_k_row(raw, self.hidden_dim)
-        elif self._emb_type == 8:
-            vec = _dequant_q8_0_row(raw, self.hidden_dim)
-        elif self._emb_type == 1:
-            vec = np.frombuffer(raw, dtype="<f2", count=self.hidden_dim).astype(np.float32)
-        else:
-            vec = np.frombuffer(raw, dtype="<f4", count=self.hidden_dim)
+        vec = _dequant_rows(raw, self.hidden_dim, 1, self._emb_type).reshape(self.hidden_dim)
         return unit(vec.astype(np.float64) * self._gamma)
 
     def project_token_id(self, tid: int) -> np.ndarray:
-        """Returns the 4D U-Space coordinate q_v = unit(w_v) @ U for token ID `tid`."""
-        cached = self._proj_cache.get(tid)
-        if cached is not None:
-            return cached
-        if self.U is None or tid < 0 or tid >= self.vocab_size:
-            z = np.zeros(CONE_D, dtype=np.float64)
-            return z
-        u_vec = self._get_unit_unembedding(tid)
-        z = u_vec @ self.U
-        self._proj_cache[tid] = z
-        return z
+        """Returns the 4D U-Space coordinate q_v = unit(w_v) @ U for token ID `tid` (table lookup)."""
+        if self.table is None or tid < 0 or tid >= self.vocab_size:
+            return np.zeros(CONE_D, dtype=np.float64)
+        return self.table[tid].astype(np.float64)
+
+    def project_token_ids(self, ids: np.ndarray) -> np.ndarray:
+        """Vectorised lookup: ids (…,) int -> (…, 4) float64 ; invalid ids (< 0 or >= V) map to 0."""
+        ids = np.asarray(ids)
+        if self.table is None:
+            return np.zeros(ids.shape + (CONE_D,), dtype=np.float64)
+        valid = (ids >= 0) & (ids < self.vocab_size)
+        out = self.table[np.where(valid, ids, 0)].astype(np.float64)
+        out[~valid] = 0.0
+        return out
+
+
 
 
 _BASIS_CACHE: Dict[str, Optional[GGUFUSpaceBasis]] = {}
@@ -662,203 +804,26 @@ def sanitize_corrupted_script_spans(text: str, prompt: str = "") -> str:
     return "\n".join(out_lines).strip()
 
 
-def compute_uspace_signals(
-    logprobs_payload: Optional[Any],
-    model: str = "gemma3n:e4b",
-    response_text: str = "",
-    prompt_text: str = "",
-    finish_reason: Optional[str] = None,
-) -> USpaceSignals:
-    """
-    Computes all U-Space geometric, distributional, and focal anomaly signals
-    in a single pass from `llama-server` logprobs (`top_logprobs=20`), using
-    strictly mathematical information-theoretic criteria (zero regex gates).
-    """
-    entries = _extract_token_entries(logprobs_payload)
-    basis = get_uspace_basis(model)
-    basis_source = "gguf_lowdin" if basis is not None else "lexical_fallback"
-
-    entropies: List[float] = []
-    nlls: List[float] = []
-    deepconfs: List[float] = []
-    self_certs: List[float] = []
-    z_tokens: List[np.ndarray] = []
-    numeric_entropies: List[float] = []
-    entity_entropies: List[float] = []
-    high_entropy_spans: List[Dict[str, Any]] = []
-    token_strings: List[str] = []
-    prev_ended_sentence = True
-
-    for pos, item in enumerate(entries):
-        tok_str = str(item.get("token", ""))
-        token_strings.append(tok_str)
-        tok_lp = float(item.get("logprob", 0.0))
-        top_list = item.get("top_logprobs") or []
-
-        if top_list:
-            lps = np.array([float(c.get("logprob", -20.0)) for c in top_list], dtype=np.float64)
-        else:
-            lps = np.array([tok_lp], dtype=np.float64)
-
-        K = max(len(lps), 1)
-        ps = np.exp(np.clip(lps, -60.0, 0.0))
-        ps_sum = float(np.sum(ps))
-        ps_norm = ps / (ps_sum + 1e-12)
-
-        # Token entropy H_t = -sum p_k log p_k
-        H_t = float(-np.sum(ps_norm * np.log(ps_norm + 1e-12)))
-        entropies.append(H_t)
-        nlls.append(-tok_lp)
-        deepconfs.append(float(-np.mean(lps)))
-        self_certs.append(float(-(math.log(K) + float(np.mean(np.log(ps_norm + 1e-12))))))
-
-        # Project top-K token distribution onto 4D U-Space Löwdin basis
-        if basis is not None and top_list:
-            q_mat = np.stack(
-                [
-                    basis.project_token_id(int(c["id"]))
-                    if isinstance(c.get("id"), int)
-                    else _lexical_token_vector(str(c.get("token", "")))
-                    for c in top_list
-                ],
-                axis=0,
-            )
-            z_t = (ps_norm[:, None] * q_mat).sum(axis=0)
-        elif basis is not None and isinstance(item.get("id"), int):
-            z_t = basis.project_token_id(int(item["id"]))
-        else:
-            z_t = _lexical_token_vector(tok_str)
-
-        z_tokens.append(z_t)
-
-        clean_tok = tok_str.strip(" \t\n\r\u2581\u0120")
-        if any(ch.isdigit() for ch in clean_tok):
-            numeric_entropies.append(H_t)
-        elif (
-            len(clean_tok) >= 2
-            and clean_tok[0].isupper()
-            and clean_tok[1:].islower()
-            and not prev_ended_sentence
-            and clean_tok.lower() not in _SENTENCE_START_SKIP_WORDS
-        ):
-            entity_entropies.append(H_t)
-
-        if clean_tok:
-            prev_ended_sentence = any(ch in tok_str for ch in (".", "!", "?", "\n", ":", "*"))
-        elif "\n" in tok_str:
-            prev_ended_sentence = True
-
-        if H_t >= 0.85:
-            alts = [
-                {
-                    "token": str(c.get("token", "")),
-                    "prob": round(float(math.exp(max(float(c.get("logprob", -20.0)), -50.0))), 3),
-                }
-                for c in top_list[:3]
-            ]
-            high_entropy_spans.append(
-                {
-                    "pos": pos,
-                    "token": tok_str,
-                    "entropy": round(H_t, 3),
-                    "top_alternatives": alts,
-                }
-            )
-
-    n_tokens = len(entropies)
-    peak_idx = 0
-    peak_pos_ratio = 0.0
-    uncertain_para_idx = 0
-    first_para_max_h = 0.0
-    uncertain_span_txt = ""
-
-    if n_tokens > 0:
-        pe = float(np.mean(entropies))
-        max_h = float(np.max(entropies))
-        peak_idx = int(np.argmax(entropies))
-        peak_pos_ratio = round(float(peak_idx) / max(1, n_tokens), 4)
-        p95_h = float(np.percentile(entropies, 95))
-        mean_nll_val = float(np.mean(nlls))
-        deepconf_val = float(np.mean(deepconfs))
-        self_cert_val = float(np.mean(self_certs))
-        msp_val = float(-math.exp(max(-nlls[0], -50.0)))
-
-        z_mat = np.stack(z_tokens, axis=0)  # (T, 4)
-        z_neutral = basis.z_neutral if basis is not None else np.zeros(CONE_D, dtype=np.float64)
-        z_centered = z_mat - z_neutral[None, :]
-
-        # Entropy-weighted U-Space trace vector (emphasizes uncertain decision tokens over function words)
-        weights = np.array(entropies, dtype=np.float64) + 0.05
-        weights = weights / np.sum(weights)
-        z_trace = (weights[:, None] * z_centered).sum(axis=0)
-        ac_raw, sh_raw = a_cone(z_trace)
-        ac_val = float(ac_raw)
-        pos_cone = np.maximum(0.0, z_centered).mean(axis=0)
-
-        # IMP-06: Localize peak-entropy span to paragraph index without regex
-        paragraphs = [p.strip() for p in (response_text or "").split("\n\n") if p.strip()]
-        if paragraphs:
-            tok_lens = [max(1, len(t)) for t in token_strings]
-            total_tok_chars = max(1, sum(tok_lens))
-            peak_char_ratio = sum(tok_lens[:peak_idx]) / total_tok_chars
-            target_char = int(peak_char_ratio * max(1, sum(len(p) for p in paragraphs)))
-            cum_chars = 0
-            for p_i, para in enumerate(paragraphs):
-                cum_chars += len(para)
-                if cum_chars >= target_char or p_i == len(paragraphs) - 1:
-                    uncertain_para_idx = p_i
-                    uncertain_span_txt = para[:280]
-                    break
-            first_ratio = len(paragraphs[0]) / max(1, sum(len(p) for p in paragraphs))
-            first_tok_end = max(1, min(n_tokens, int(round(first_ratio * n_tokens))))
-            first_para_max_h = float(max(entropies[:first_tok_end]))
-        elif token_strings:
-            w_start = max(0, peak_idx - 8)
-            w_end = min(n_tokens, peak_idx + 12)
-            uncertain_span_txt = "".join(token_strings[w_start:w_end]).replace("\u2581", " ").replace("\u0120", " ").strip()[:280]
-            first_para_max_h = max_h
-    else:
-        pe = 0.0
-        max_h = 0.0
-        p95_h = 0.0
-        mean_nll_val = 0.0
-        deepconf_val = 0.0
-        self_cert_val = 0.0
-        msp_val = -1.0
-        ac_val = float(math.sqrt(CONE_D) * math.log(2.0))
-        sh_raw = np.full(CONE_D, 1.0 / CONE_D, dtype=np.float64)
-        pos_cone = np.zeros(CONE_D, dtype=np.float64)
-        paragraphs = [p.strip() for p in (response_text or "").split("\n\n") if p.strip()]
-        if paragraphs:
-            uncertain_span_txt = paragraphs[0][:280]
-
-    # Pure U-Space positive cone scores (zero regex)
-    centered_scores: Dict[str, float] = {
-        cat: round(float(pos_cone[idx] * 100.0), 4) for idx, cat in enumerate(USPACE_CATEGORIES)
-    }
-    shares_dict = {cat: round(float(sh_raw[idx]), 4) for idx, cat in enumerate(USPACE_CATEGORIES)}
-    if max(centered_scores.values(), default=0.0) > 0.0:
-        dominant_cat = max(USPACE_CATEGORIES, key=lambda c: centered_scores[c])
-    else:
-        dominant_cat = max(USPACE_CATEGORIES, key=lambda c: shares_dict[c])
-
-    ulens_val = float(ac_val * pe)
-    length_factor = 1.0 + 0.15 * max(0.0, math.log(max(n_tokens, 1)) - math.log(32.0))
-    ulens_debiased_val = float(ulens_val / length_factor)
-
-    focal_num_max = float(max(numeric_entropies)) if numeric_entropies else 0.0
-    focal_num_mean = float(np.mean(numeric_entropies)) if numeric_entropies else 0.0
-    focal_ent_max = float(max(entity_entropies)) if entity_entropies else 0.0
-
-    # Compute tail token diversity ratio over the last 64 tokens (or words if logprobs absent)
-    if n_tokens >= 32:
+def _text_anomaly_block(
+    response_text: str,
+    prompt_text: str,
+    finish_reason: Optional[str],
+    n_tokens: int,
+    token_strings: Sequence[str],
+    max_h: float,
+    focal_num_max: float,
+    deepconf_val: float,
+    ulens_debiased_val: float,
+    centered_scores: Dict[str, float],
+) -> Tuple[List[str], str, str, float]:
+    """Drapeaux d'anomalie purement textuels/distributionnels (zéro regex) partagés par les deux chemins."""
+    if n_tokens >= 32 and token_strings:
         tail_slice = [t.strip().lower() for t in token_strings[-min(64, n_tokens):] if t.strip()]
     else:
         words = (response_text or "").split()
         tail_slice = [w.lower() for w in words[-min(64, len(words)):]] if len(words) >= 32 else []
     tail_unique_ratio = (len(set(tail_slice)) / max(1, len(tail_slice))) if tail_slice else 1.0
 
-    # --- Pure Mathematical & Distributional Anomaly Detection (Zero Regex) ---
     anomaly_flags: List[str] = []
     if response_text and not _has_corrupted_script_codepoint(prompt_text or "") and _has_corrupted_script_codepoint(response_text):
         anomaly_flags.append("corrupted_script_span")
@@ -881,14 +846,11 @@ def compute_uspace_signals(
     )
     if is_truncated:
         anomaly_flags.append("abrupt_truncation")
-        centered_scores["incompleteness"] = round(centered_scores["incompleteness"] + 1.0, 4)
+        centered_scores["incompleteness"] = round(centered_scores.get("incompleteness", 0.0) + 1.0, 4)
 
     if focal_num_max >= 0.65:
         anomaly_flags.append("high_numeric_uncertainty")
 
-    # Pure information-theoretic uncertainty threshold:
-    # Triggers when peak token entropy, focal numeric entropy, deepconf, or debiased U-Lens
-    # indicates a high-entropy decision point.
     is_uncertain_distribution = (
         max_h >= 2.25
         or focal_num_max >= 0.65
@@ -899,7 +861,6 @@ def compute_uspace_signals(
     if is_uncertain_distribution:
         anomaly_flags.append("high_epistemic_uncertainty")
 
-    # Recommended action priority (routed to LLM Epistemic Auditor — zero regex branches)
     if "repetition_loop" in anomaly_flags:
         recommended_action = "llm_epistemic_audit"
     elif "abrupt_truncation" in anomaly_flags and not is_uncertain_distribution:
@@ -911,7 +872,6 @@ def compute_uspace_signals(
     else:
         recommended_action = "accept"
 
-    # Calibrated quality score in [0, 1]
     penalty = min(0.65, 0.45 * ulens_debiased_val + 0.08 * max(0.0, max_h - 1.0))
     if anomaly_flags:
         penalty = min(0.95, penalty + 0.20 * len(anomaly_flags))
@@ -923,7 +883,216 @@ def compute_uspace_signals(
         risk_level = "medium"
     else:
         risk_level = "low"
+    return anomaly_flags, recommended_action, risk_level, quality_score
 
+
+def _localize_peak(
+    response_text: str, token_strings: Sequence[str], entropies: np.ndarray, peak_idx: int, n_tokens: int, max_h: float
+) -> Tuple[int, str, float]:
+    """IMP-06 : paragraphe du pic d'entropie et entropie max du premier paragraphe (sans regex)."""
+    uncertain_para_idx = 0
+    uncertain_span_txt = ""
+    first_para_max_h = 0.0
+    paragraphs = [p.strip() for p in (response_text or "").split("\n\n") if p.strip()]
+    if paragraphs and n_tokens > 0 and token_strings:
+        tok_lens = [max(1, len(t)) for t in token_strings]
+        total_tok_chars = max(1, sum(tok_lens))
+        peak_char_ratio = sum(tok_lens[:peak_idx]) / total_tok_chars
+        target_char = int(peak_char_ratio * max(1, sum(len(p) for p in paragraphs)))
+        cum_chars = 0
+        for p_i, para in enumerate(paragraphs):
+            cum_chars += len(para)
+            if cum_chars >= target_char or p_i == len(paragraphs) - 1:
+                uncertain_para_idx = p_i
+                uncertain_span_txt = para[:280]
+                break
+        first_ratio = len(paragraphs[0]) / max(1, sum(len(p) for p in paragraphs))
+        first_tok_end = max(1, min(n_tokens, int(round(first_ratio * n_tokens))))
+        first_para_max_h = float(np.max(entropies[:first_tok_end]))
+    elif token_strings and n_tokens > 0:
+        w_start = max(0, peak_idx - 8)
+        w_end = min(n_tokens, peak_idx + 12)
+        uncertain_span_txt = "".join(token_strings[w_start:w_end]).replace("\u2581", " ").replace("\u0120", " ").strip()[:280]
+        first_para_max_h = max_h
+    elif paragraphs:
+        uncertain_span_txt = paragraphs[0][:280]
+    return uncertain_para_idx, uncertain_span_txt, first_para_max_h
+
+
+def compute_uspace_signals(
+    logprobs_payload: Optional[Any],
+    model: str = "gemma3n:e4b",
+    response_text: str = "",
+    prompt_text: str = "",
+    finish_reason: Optional[str] = None,
+    precomputed: Optional[Dict[str, Any]] = None,
+) -> USpaceSignals:
+    """
+    Computes all U-Space geometric, distributional, and focal anomaly signals from `llama-server` logprobs
+    (`top_logprobs=20`), using strictly mathematical information-theoretic criteria (zero regex gates).
+
+    v8 : chemin vectorisé (une passe NumPy sur la matrice (T, K) des candidats, table (V, 4) en cache) ;
+    `precomputed` = bloc `uspace` déjà calculé par `llama-server-rs` (mêmes formules) utilisé quand la réponse
+    ne contient pas de logprobs : seuls les signaux textuels sont alors ajoutés ici.
+    """
+    entries = _extract_token_entries(logprobs_payload)
+    pre = precomputed if isinstance(precomputed, dict) and precomputed.get("n_tokens") is not None else None
+    if not entries and pre is not None:
+        return _signals_from_precomputed(pre, response_text, prompt_text, finish_reason)
+
+    basis = get_uspace_basis(model)
+    basis_source = "gguf_lowdin" if basis is not None else "lexical_fallback"
+    T = len(entries)
+
+    token_strings: List[str] = [str(item.get("token", "")) for item in entries]
+    entropies = np.zeros(0, dtype=np.float64)
+    nlls = np.zeros(0, dtype=np.float64)
+    deepconfs = np.zeros(0, dtype=np.float64)
+    self_certs = np.zeros(0, dtype=np.float64)
+    z_mat = np.zeros((0, CONE_D), dtype=np.float64)
+    numeric_entropies: List[float] = []
+    entity_entropies: List[float] = []
+    high_entropy_spans: List[Dict[str, Any]] = []
+
+    if T > 0:
+        tok_lp = np.array([float(item.get("logprob", 0.0)) for item in entries], dtype=np.float64)
+        tops: List[List[Dict[str, Any]]] = [item.get("top_logprobs") or [] for item in entries]
+        K = max(1, max((len(t) for t in tops), default=1))
+        lps = np.full((T, K), -np.inf, dtype=np.float64)
+        ids = np.full((T, K), -1, dtype=np.int64)
+        mask = np.zeros((T, K), dtype=bool)
+        lex_rows: List[Tuple[int, int, str]] = []  # (t, k, token) candidats sans id entier (repli lexical)
+        for t, (item, top_list) in enumerate(zip(entries, tops)):
+            if top_list:
+                for k, c in enumerate(top_list):
+                    lps[t, k] = float(c.get("logprob", -20.0))
+                    mask[t, k] = True
+                    cid = c.get("id")
+                    if isinstance(cid, int) and not isinstance(cid, bool):
+                        ids[t, k] = cid
+                    else:
+                        lex_rows.append((t, k, str(c.get("token", ""))))
+            else:
+                lps[t, 0] = tok_lp[t]
+                mask[t, 0] = True
+                iid = item.get("id")
+                if isinstance(iid, int) and not isinstance(iid, bool):
+                    ids[t, 0] = iid
+                else:
+                    lex_rows.append((t, 0, token_strings[t]))
+        k_count = mask.sum(axis=1).astype(np.float64)
+        lps_m = np.where(mask, lps, 0.0)
+        ps = np.where(mask, np.exp(np.clip(lps_m, -60.0, 0.0)), 0.0)
+        ps_sum = ps.sum(axis=1, keepdims=True)
+        ps_norm = ps / (ps_sum + 1e-12)
+        log_pn = np.log(ps_norm + 1e-12)
+        entropies = -np.sum(np.where(mask, ps_norm * log_pn, 0.0), axis=1)
+        nlls = -tok_lp
+        deepconfs = -(lps_m.sum(axis=1) / k_count)
+        self_certs = -(np.log(k_count) + np.where(mask, log_pn, 0.0).sum(axis=1) / k_count)
+
+        if basis is not None:
+            q = basis.project_token_ids(ids)  # (T, K, 4), 0 pour les ids absents
+            for t, k, tok in lex_rows:
+                q[t, k] = _lexical_token_vector(tok)
+            z_mat = np.einsum("tk,tkc->tc", ps_norm, q)
+        else:
+            z_mat = np.stack([_lexical_token_vector(tok) for tok in token_strings], axis=0)
+
+        # Passe textuelle légère (chaînes seulement) : focales numériques / entités, pics d'entropie.
+        H_list = entropies.tolist()
+        prev_ended_sentence = True
+        for pos, tok_str in enumerate(token_strings):
+            H_t = H_list[pos]
+            clean_tok = tok_str.strip(" \t\n\r\u2581\u0120")
+            if any(ch.isdigit() for ch in clean_tok):
+                numeric_entropies.append(H_t)
+            elif (
+                len(clean_tok) >= 2
+                and clean_tok[0].isupper()
+                and clean_tok[1:].islower()
+                and not prev_ended_sentence
+                and clean_tok.lower() not in _SENTENCE_START_SKIP_WORDS
+            ):
+                entity_entropies.append(H_t)
+            if clean_tok:
+                prev_ended_sentence = any(ch in tok_str for ch in (".", "!", "?", "\n", ":", "*"))
+            elif "\n" in tok_str:
+                prev_ended_sentence = True
+            if H_t >= 0.85:
+                top_list = tops[pos]
+                alts = [
+                    {
+                        "token": str(c.get("token", "")),
+                        "prob": round(float(math.exp(max(float(c.get("logprob", -20.0)), -50.0))), 3),
+                    }
+                    for c in top_list[:3]
+                ]
+                high_entropy_spans.append({"pos": pos, "token": tok_str, "entropy": round(H_t, 3), "top_alternatives": alts})
+
+    n_tokens = T
+    peak_idx = 0
+    peak_pos_ratio = 0.0
+    uncertain_para_idx = 0
+    first_para_max_h = 0.0
+    uncertain_span_txt = ""
+
+    if n_tokens > 0:
+        pe = float(np.mean(entropies))
+        max_h = float(np.max(entropies))
+        peak_idx = int(np.argmax(entropies))
+        peak_pos_ratio = round(float(peak_idx) / max(1, n_tokens), 4)
+        p95_h = float(np.percentile(entropies, 95))
+        mean_nll_val = float(np.mean(nlls))
+        deepconf_val = float(np.mean(deepconfs))
+        self_cert_val = float(np.mean(self_certs))
+        msp_val = float(-math.exp(max(-nlls[0], -50.0)))
+
+        z_neutral = basis.z_neutral if basis is not None else np.zeros(CONE_D, dtype=np.float64)
+        z_centered = z_mat - z_neutral[None, :]
+        weights = entropies + 0.05
+        weights = weights / np.sum(weights)
+        z_trace = (weights[:, None] * z_centered).sum(axis=0)
+        ac_raw, sh_raw = a_cone(z_trace)
+        ac_val = float(ac_raw)
+        pos_cone = np.maximum(0.0, z_centered).mean(axis=0)
+        uncertain_para_idx, uncertain_span_txt, first_para_max_h = _localize_peak(
+            response_text, token_strings, entropies, peak_idx, n_tokens, max_h
+        )
+    else:
+        pe = 0.0
+        max_h = 0.0
+        p95_h = 0.0
+        mean_nll_val = 0.0
+        deepconf_val = 0.0
+        self_cert_val = 0.0
+        msp_val = -1.0
+        ac_val = float(math.sqrt(CONE_D) * math.log(2.0))
+        sh_raw = np.full(CONE_D, 1.0 / CONE_D, dtype=np.float64)
+        pos_cone = np.zeros(CONE_D, dtype=np.float64)
+        paragraphs = [p.strip() for p in (response_text or "").split("\n\n") if p.strip()]
+        if paragraphs:
+            uncertain_span_txt = paragraphs[0][:280]
+
+    centered_scores: Dict[str, float] = {cat: round(float(pos_cone[idx] * 100.0), 4) for idx, cat in enumerate(USPACE_CATEGORIES)}
+    shares_dict = {cat: round(float(sh_raw[idx]), 4) for idx, cat in enumerate(USPACE_CATEGORIES)}
+    if max(centered_scores.values(), default=0.0) > 0.0:
+        dominant_cat = max(USPACE_CATEGORIES, key=lambda c: centered_scores[c])
+    else:
+        dominant_cat = max(USPACE_CATEGORIES, key=lambda c: shares_dict[c])
+
+    ulens_val = float(ac_val * pe)
+    length_factor = 1.0 + 0.15 * max(0.0, math.log(max(n_tokens, 1)) - math.log(32.0))
+    ulens_debiased_val = float(ulens_val / length_factor)
+
+    focal_num_max = float(max(numeric_entropies)) if numeric_entropies else 0.0
+    focal_num_mean = float(np.mean(numeric_entropies)) if numeric_entropies else 0.0
+    focal_ent_max = float(max(entity_entropies)) if entity_entropies else 0.0
+
+    anomaly_flags, recommended_action, risk_level, quality_score = _text_anomaly_block(
+        response_text, prompt_text, finish_reason, n_tokens, token_strings, max_h, focal_num_max, deepconf_val,
+        ulens_debiased_val, centered_scores,
+    )
     high_entropy_spans.sort(key=lambda x: -float(x["entropy"]))
 
     return USpaceSignals(
@@ -955,4 +1124,72 @@ def compute_uspace_signals(
         risk_level=risk_level,
         recommended_action=recommended_action,
         basis_source=basis_source,
+    )
+
+
+def _signals_from_precomputed(
+    pre: Dict[str, Any], response_text: str, prompt_text: str, finish_reason: Optional[str]
+) -> USpaceSignals:
+    """Bloc `uspace` natif de llama-server-rs (sans logprobs côté client) + signaux textuels Python."""
+    n_tokens = int(pre.get("n_tokens") or 0)
+    max_h = float(pre.get("max_entropy") or 0.0)
+    deepconf_val = float(pre.get("deepconf") or 0.0)
+    ulens_debiased_val = float(pre.get("ulens_debiased") or 0.0)
+    focal_num_max = float(pre.get("focal_numeric_max_entropy") or 0.0)
+    centered_scores = {cat: float((pre.get("centered_cone_scores") or {}).get(cat, 0.0)) for cat in USPACE_CATEGORIES}
+    shares_dict = {cat: float((pre.get("shares") or {}).get(cat, 0.25)) for cat in USPACE_CATEGORIES}
+    anomaly_flags, recommended_action, risk_level, quality_score = _text_anomaly_block(
+        response_text, prompt_text, finish_reason, n_tokens, [], max_h, focal_num_max, deepconf_val, ulens_debiased_val,
+        centered_scores,
+    )
+    paragraphs = [p.strip() for p in (response_text or "").split("\n\n") if p.strip()]
+    peak_idx = int(pre.get("peak_entropy_token_idx") or 0)
+    uncertain_para_idx = 0
+    uncertain_span_txt = paragraphs[0][:280] if paragraphs else ""
+    if paragraphs and n_tokens > 0:
+        target_char = int((peak_idx / max(1, n_tokens)) * max(1, sum(len(p) for p in paragraphs)))
+        cum_chars = 0
+        for p_i, para in enumerate(paragraphs):
+            cum_chars += len(para)
+            if cum_chars >= target_char or p_i == len(paragraphs) - 1:
+                uncertain_para_idx = p_i
+                uncertain_span_txt = para[:280]
+                break
+    spans = []
+    for sp in pre.get("high_entropy_spans") or []:
+        spans.append({
+            "pos": int(sp.get("pos", 0)),
+            "token": str(sp.get("token", "")),
+            "entropy": float(sp.get("entropy", 0.0)),
+            "top_alternatives": [{"token": str(a.get("token", "")), "prob": float(a.get("prob", 0.0))} for a in sp.get("top_alternatives") or []],
+        })
+    return USpaceSignals(
+        a_cone=round(float(pre.get("a_cone") or 0.0), 4),
+        ulens=round(float(pre.get("ulens") or 0.0), 4),
+        ulens_debiased=round(ulens_debiased_val, 4),
+        predictive_entropy=round(float(pre.get("predictive_entropy") or 0.0), 4),
+        max_entropy=round(max_h, 4),
+        p95_entropy=round(float(pre.get("p95_entropy") or 0.0), 4),
+        mean_nll=round(float(pre.get("mean_nll") or 0.0), 4),
+        deepconf=round(deepconf_val, 4),
+        self_certainty=round(float(pre.get("self_certainty") or 0.0), 4),
+        msp=round(float(pre.get("msp") if pre.get("msp") is not None else -1.0), 4),
+        shares=shares_dict,
+        centered_cone_scores=centered_scores,
+        dominant_category=str(pre.get("dominant_category") or "general_uncertainty"),
+        n_tokens=n_tokens,
+        focal_numeric_max_entropy=round(focal_num_max, 4),
+        focal_numeric_mean_entropy=round(float(pre.get("focal_numeric_mean_entropy") or 0.0), 4),
+        focal_entity_max_entropy=0.0,
+        peak_entropy_token_idx=peak_idx,
+        peak_entropy_position_ratio=round(float(pre.get("peak_entropy_position_ratio") or 0.0), 4),
+        uncertain_paragraph_idx=uncertain_para_idx,
+        first_paragraph_max_entropy=round(max_h, 4),
+        uncertain_span_text=uncertain_span_txt,
+        high_entropy_spans=spans[:8],
+        anomaly_flags=anomaly_flags,
+        prediction_quality_score=quality_score,
+        risk_level=risk_level,
+        recommended_action=recommended_action,
+        basis_source=f"server:{pre.get('basis_source', 'gguf_lowdin')}",
     )

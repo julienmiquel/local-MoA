@@ -1,0 +1,61 @@
+{
+  "title": "llamaserver.rust v9 — vérification de la trace visuelle des états du modèle",
+  "date": "2026-10-28 18:40",
+  "server": {
+    "version": "1.7.0-v9",
+    "command": "llama-server-rs --port 8099 --models-dir models/gguf -np 2 -c 4096 --preload qwen2.5_0.5b --trace on [--spec-type ngram-simple --draft-max 8]",
+    "model": "qwen2.5_0.5b (Qwen25, V=151936, H=896, uspace basis built + cached in 78 ms)",
+    "hardware": "Apple Silicon Metal, gpu_working_set 38339 MiB"
+  },
+  "smoke_test": {
+    "script": "rust_llama_server/scripts/trace_smoke.py",
+    "checks_passed": 18,
+    "checks_total": 18,
+    "session": {
+      "id": "smoke-208769",
+      "completion_tokens": 47,
+      "events": {"start": 1, "prefill": 1, "tok": 47, "step": 47, "end": 1},
+      "indices_consecutive": true,
+      "kv_positions_increasing": true,
+      "pieces_rebuild_content": true,
+      "prompt_tokens_kept_for_fork": 43
+    },
+    "live": {"hello": true, "events_for_session": 35, "first": "start", "last": "end"},
+    "fork": {"at": 10, "prompt_tokens": 53, "n_cached": 52, "kv_reset": "none"},
+    "save": true,
+    "viz_bytes": 51774,
+    "unknown_session_status": 404
+  },
+  "concurrency": {
+    "requests": ["par-A", "par-B"],
+    "steps_shared_by_both": "31 / 32",
+    "sample_step": {
+      "step": 91, "ms": 17.258, "n_tok": 40, "n_decode": 1, "n_prefill": 39,
+      "slots": [[0, "par-A", "decode", 38, 1], [1, "par-B", "prefill", 0, 39]]
+    }
+  },
+  "speculative": {
+    "config": "ngram-simple, ngram_size_n=4, n_max=8, phrase répétée 5 fois",
+    "drafted": 72, "accepted": 59, "accept_rate": 0.819, "spec_steps": 9, "tokens_with_j_gt_0": 59
+  },
+  "browser_devtools_test": {
+    "script": "scratch/browser_live_test.js (Chrome headless --remote-debugging-port, WebSocket natif Node 25)",
+    "initial_live_events": 1,
+    "mid_generation_after_2_5_s": {"events": 1111, "tokens_displayed": 554, "follow": true, "ended": false},
+    "end": {"events": 1174, "tokens": 585, "finish": "stop", "tok_s": 223.88},
+    "keyboard_replay": {"shift_left_x4": "cur 585 -> 545", "mode": "relecture"},
+    "fork_from_ui": {"at": 545, "n_prompt": 614, "n_cached": 613, "tokens": 24, "finish": "stop", "prefill_ms": 12}
+  },
+  "overhead_greedy_256_tokens": {
+    "method": "médiane de 3 runs (décomposition) et 5 runs (A/B), cache_prompt=false, seed=1, temperature=0",
+    "variants": {
+      "off": {"tok_s": 247.7, "ms_per_tok": 4.037, "delta_pct": 0.0, "extra_us_per_tok": 0.0},
+      "logprobs10": {"tok_s": 232.8, "ms_per_tok": 4.296, "delta_pct": -6.0, "extra_us_per_tok": 259.1},
+      "uspace": {"tok_s": 232.1, "ms_per_tok": 4.309, "delta_pct": -6.3, "extra_us_per_tok": 272.3},
+      "trace_k1": {"tok_s": 232.1, "ms_per_tok": 4.309, "delta_pct": -6.3, "extra_us_per_tok": 271.7},
+      "trace_k10": {"tok_s": 230.1, "ms_per_tok": 4.347, "delta_pct": -7.1, "extra_us_per_tok": 309.4}
+    },
+    "ab_5_runs": {"off_median_tok_s": 248.2, "trace_on_median_tok_s": 229.8, "delta_pct": -7.4},
+    "interpretation": "les requêtes non tracées sont inchangées ; ~85 % du surcoût d'une requête tracée est le coût v8 du sampler dès que des logprobs sont demandés ; la trace elle-même (pièces, JSON, concentrateur) coûte ≈ 40 µs/token, soit ≈ 0,2 % sur gemma4 à 20 ms/token"
+  }
+}

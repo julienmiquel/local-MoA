@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>llamaserver.rust — Visual Trace Documentation</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
+<script>
+(function(){
+  var k = 'viz.lang.v1', q = new URLSearchParams(location.search).get('lang'), s = null;
+  try { s = localStorage.getItem(k); } catch (_) {}
+  var l = (q === 'fr' || q === 'en') ? q : ((s === 'fr' || s === 'en') ? s : 'en');
+  if (q === 'fr' || q === 'en') { try { localStorage.setItem(k, l); } catch (_) {} }
+  document.documentElement.lang = l;
+})();
+</script>
+<style>
+:root{--bg:#0b0f17;--bg2:#111827;--card:#151d2c;--card2:#1b2538;--line:#243049;--txt:#e6ebf5;--muted:#8b97b1;--acc:#4cc9f0;--acc2:#f72585;--ok:#2dd4bf;--warn:#fbbf24;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+html[lang="fr"] [data-en],html:not([lang="fr"]) [data-fr]{display:none !important}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:650}header h1 span{color:var(--muted);font-weight:400}
+header .sp{flex:1}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:5px 10px;color:var(--txt);font-size:13px;cursor:pointer}.btn:hover{border-color:var(--acc);text-decoration:none}
+.lang-switch{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--bg)}
+.lang-switch button{border:0;background:transparent;color:var(--muted);padding:5px 9px;font:600 11.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+.lang-switch button:hover{color:var(--txt)}
+.lang-switch button.on{background:var(--card2);color:var(--acc)}
+.layout{display:grid;grid-template-columns:265px minmax(0,1fr);gap:0}
+nav{position:sticky;top:49px;max-height:calc(100vh - 49px);overflow:auto;padding:14px 12px;border-right:1px solid var(--line);font-size:13px}
+nav a{display:block;padding:3px 8px;border-radius:6px;color:var(--muted)}nav a:hover{background:var(--card);color:var(--txt);text-decoration:none}
+nav .l2{padding-left:20px;font-size:12px}
+main{padding:18px 32px 60px;max-width:1100px}
+h2{font-size:20px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line);scroll-margin-top:64px}
+h3{font-size:15px;margin:22px 0 6px;color:var(--acc);scroll-margin-top:64px}
+p,li{color:#cdd5e5}
+code,kbd{font-family:var(--mono);font-size:12.5px;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.45}
+pre code{border:0;padding:0;background:none}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.note{border-left:3px solid var(--acc);background:var(--card);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0}
+.warn{border-left-color:var(--warn)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📖 llamaserver.rust <span data-en>— visual trace documentation (v9.4)</span><span data-fr>— documentation de la trace visuelle (v9.4)</span></h1>
+  <span class="sp"></span>
+  <span class="lang-switch" id="lang-switch" title="Language / Langue">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="fr">FR</button>
+  </span>
+  <a class="btn" id="back-viz" href="/viz"><span data-en>← back to visualizer</span><span data-fr>← retour à l'interface</span></a>
+  <a class="btn" href="/v1/trace/stats" target="_blank">stats</a>
+  <a class="btn" href="/v1/trace/archive" target="_blank">archive</a>
+</header>
+<div class="layout">
+<nav>
+  <div data-en>
+    <a href="#demarrage">1. Quick start</a>
+    <a href="#concepts">2. Core concepts</a>
+    <a class="l2" href="#session">session, engine step, token</a>
+    <a class="l2" href="#signaux">per-token signals</a>
+    <a class="l2" href="#uspace">U-Space</a>
+    <a class="l2" href="#moe">MoE experts</a>
+    <a class="l2" href="#fourche">fork, lineage, divergence</a>
+    <a href="#interface">3. Visual interface &amp; popups</a>
+    <a class="l2" href="#transport">transport &amp; shortcuts</a>
+    <a class="l2" href="#tokens">generated tokens</a>
+    <a class="l2" href="#distribution">step distribution</a>
+    <a class="l2" href="#signaux-panneau">per-step signals</a>
+    <a class="l2" href="#cone">step U-Space</a>
+    <a class="l2" href="#moteur">engine &amp; KV slots</a>
+    <a class="l2" href="#texte">text</a>
+    <a class="l2" href="#udyn">dynamic U-Space</a>
+    <a class="l2" href="#experts">MoE experts</a>
+    <a class="l2" href="#comparaison">session comparison</a>
+    <a class="l2" href="#journal">event log</a>
+    <a class="l2" href="#panneaux">panels, indicators, popups</a>
+    <a href="#persistance">4. Persistence &amp; model-less replay</a>
+    <a href="#formats">5. Formats (archive &amp; events)</a>
+    <a href="#api">6. HTTP API</a>
+    <a href="#analyse">7. Offline CLI analysis</a>
+    <a href="#couts">8. Overhead &amp; limits</a>
+  </div>
+  <div data-fr>
+    <a href="#demarrage">1. Démarrage rapide</a>
+    <a href="#concepts">2. Concepts</a>
+    <a class="l2" href="#session">session, pas, token</a>
+    <a class="l2" href="#signaux">signaux par token</a>
+    <a class="l2" href="#uspace">U-Space</a>
+    <a class="l2" href="#moe">experts MoE</a>
+    <a class="l2" href="#fourche">fourche, lignée, divergence</a>
+    <a href="#interface">3. Interface &amp; popups</a>
+    <a class="l2" href="#transport">transport &amp; raccourcis</a>
+    <a class="l2" href="#tokens">tokens générés</a>
+    <a class="l2" href="#distribution">distribution du pas</a>
+    <a class="l2" href="#signaux-panneau">signaux par pas</a>
+    <a class="l2" href="#cone">U-Space du pas</a>
+    <a class="l2" href="#moteur">moteur &amp; slots KV</a>
+    <a class="l2" href="#texte">texte</a>
+    <a class="l2" href="#udyn">U-Space dynamique</a>
+    <a class="l2" href="#experts">experts MoE</a>
+    <a class="l2" href="#comparaison">comparaison de sessions</a>
+    <a class="l2" href="#journal">journal</a>
+    <a class="l2" href="#panneaux">panneaux, indicateurs, popups</a>
+    <a href="#persistance">4. Persistance &amp; relecture sans modèle</a>
+    <a href="#formats">5. Formats (fichier, événements)</a>
+    <a href="#api">6. API HTTP</a>
+    <a href="#analyse">7. Analyse hors ligne</a>
+    <a href="#couts">8. Coûts &amp; limites</a>
+  </div>
+</nav>
+<main>
+
+<div data-en>
+  <p>The <b>visual trace</b> records the internal state of <code>llama-server-rs</code> at every generated token — top-K candidate distribution, entropies, 4-axis semantic U-Space projection, active MoE experts, and continuous-batching KV slot occupancy — and renders it in <a href="/viz?lang=en"><code>/viz</code></a> in <b>real time</b> (SSE stream), <b>step-by-step replay</b>, <b>causal fork</b> (branching generation from any step), and <b>multi-session comparison</b>. Every completed session is <b>persisted to disk</b> and can be replayed later without loading any model. Hovering any indicator or clicking <code>?</code> in <code>/viz</code> opens an in-app contextual popup (available in <b>English</b> by default and <b>French</b>).</p>
+</div>
+<div data-fr>
+  <p>La <b>trace visuelle</b> enregistre, pour chaque génération, l'état interne du serveur à chaque token — distribution des candidats, entropies, projection U-Space, experts MoE activés, état des slots KV — et le restitue dans <a href="/viz?lang=fr"><code>/viz</code></a> en <b>temps réel</b> (flux SSE), en <b>relecture pas à pas</b>, en <b>fourche</b> (reprendre la génération depuis une étape) et en <b>comparaison</b> entre sessions. Chaque session terminée est <b>archivée sur disque</b> et reste consultable sans le modèle. Survoler n'importe quel élément ou cliquer <code>?</code> dans <code>/viz</code> affiche une popup contextuelle expliquant ce que l'on observe (en <b>anglais</b> par défaut ou en <b>français</b>).</p>
+</div>
+
+<h2 id="demarrage"><span data-en>1. Quick start</span><span data-fr>1. Démarrage rapide</span></h2>
+<div data-en>
+<pre><code># start server with on-demand tracing (default) and automatic disk persistence
+./target/release/llama-server-rs --port 8088 --models-dir ../models/gguf --preload gemma4 --trace on
+# open the visual inspector (English by default; ?lang=fr for French)
+open http://127.0.0.1:8088/viz</code></pre>
+<p>In the UI, the <b>New traced generation</b> form sends a <code>/v1/chat/completions</code> request with <code>"trace": {"id": …, "topk": K, "experts": true}</code>. Any OpenAI-compatible API call can opt into tracing in the exact same way:</p>
+<pre><code>curl -s http://127.0.0.1:8088/v1/chat/completions -d '{
+  "model": "gemma4", "messages": [{"role": "user", "content": "Explain photosynthesis concisely."}],
+  "max_tokens": 200, "trace": {"id": "photo-1", "topk": 10, "experts": true}, "uspace_gate": true }'</code></pre>
+<table>
+<tr><th>CLI flag</th><th>env</th><th>purpose</th></tr>
+<tr><td><code>--trace on|all|off</code></td><td><code>LLAMA_TRACE</code></td><td><code>on</code>: trace requests that ask for it · <code>all</code>: trace every request · <code>off</code>: disable tracing (<code>/v1/trace/*</code> returns 503).</td></tr>
+<tr><td><code>--trace-dir D</code></td><td><code>LLAMA_TRACE_DIR</code></td><td>disk archive directory (default <code>output/traces/llama_server_rs</code>, relative to working directory).</td></tr>
+<tr><td><code>--trace-persist on|off</code>, <code>--no-trace-persist</code></td><td><code>LLAMA_TRACE_PERSIST</code></td><td>automatically persist every finished session to disk (default <b>on</b>).</td></tr>
+<tr><td><code>--trace-experts on|off</code>, <code>--trace-experts-keep N</code></td><td><code>LLAMA_TRACE_EXPERTS</code></td><td>MoE router capture (default on; <code>N</code> = candidates retained per layer, raised to at least <code>n_used</code>).</td></tr>
+<tr><td><code>--trace-sessions N</code>, <code>--trace-events N</code>, <code>--trace-mib N</code></td><td></td><td>in-memory ring bounds: retained sessions (32), events per session (16,384), total RAM budget (96 MiB). Older finished sessions are evicted from RAM while staying on disk.</td></tr>
+<tr><td><code>--viewer</code></td><td></td><td>model-less replay mode: starts the HTTP server &amp; <code>/viz</code> without scanning or loading any GGUF model.</td></tr>
+</table>
+<table>
+<tr><th>request field</th><th>effect</th></tr>
+<tr><td><code>"trace": true | "id" | {"id", "topk", "experts": true|N|{"keep":K}, "enabled"}</code></td><td>enables tracing on this request; <code>topk</code> (1–20, default 10) = pre-sampling candidates stored per token; <code>experts</code> = per-token MoE routing.</td></tr>
+<tr><td><code>"trace_experts": true</code></td><td>top-level shorthand for <code>trace.experts</code> (also enables tracing).</td></tr>
+<tr><td><code>"trace_fork": {"id": S, "at": N}</code></td><td>causal fork: prompt becomes <i>prompt of S + its first N generated tokens</i> (from RAM or disk archive); <code>messages</code> may be empty.</td></tr>
+<tr><td><code>"uspace_gate": true | {…}</code></td><td>U-Space epistemic gate at checkpoints 32/64/128/256: emits <code>gate</code> events and may trigger early stop.</td></tr>
+<tr><td><code>"speculative": true</code></td><td>speculative decoding: emits <code>spec</code> events and marks draft-verified tokens with <code>j &gt; 0</code>.</td></tr>
+</table>
+<p>The completion response includes <code>rust_engine.trace_id</code> (the assigned session ID, suffixed automatically if the requested ID already existed).</p>
+</div>
+<div data-fr>
+<pre><code># serveur avec trace à la demande (défaut) et archivage automatique
+./target/release/llama-server-rs --port 8088 --models-dir ../models/gguf --preload gemma4 --trace on
+# ouvrir l'interface (anglais par défaut ; ?lang=fr pour le français)
+open http://127.0.0.1:8088/viz</code></pre>
+<p>Dans l'interface, le formulaire <b>Nouvelle génération tracée</b> envoie une requête <code>/v1/chat/completions</code> avec <code>"trace": {"id": …, "topk": K, "experts": true}</code>. Toute requête API peut être tracée de la même façon :</p>
+<pre><code>curl -s http://127.0.0.1:8088/v1/chat/completions -d '{
+  "model": "gemma4", "messages": [{"role": "user", "content": "Explique la photosynthèse."}],
+  "max_tokens": 200, "trace": {"id": "photo-1", "topk": 10, "experts": true}, "uspace_gate": true }'</code></pre>
+<table>
+<tr><th>option CLI</th><th>env</th><th>rôle</th></tr>
+<tr><td><code>--trace on|all|off</code></td><td><code>LLAMA_TRACE</code></td><td><code>on</code> : seules les requêtes qui le demandent sont tracées · <code>all</code> : toutes · <code>off</code> : rien (les routes <code>/v1/trace/*</code> répondent 503).</td></tr>
+<tr><td><code>--trace-dir D</code></td><td><code>LLAMA_TRACE_DIR</code></td><td>répertoire d'archive (défaut <code>output/traces/llama_server_rs</code>, relatif au répertoire de lancement).</td></tr>
+<tr><td><code>--trace-persist on|off</code>, <code>--no-trace-persist</code></td><td><code>LLAMA_TRACE_PERSIST</code></td><td>archivage automatique de chaque session terminée (défaut <b>on</b>).</td></tr>
+<tr><td><code>--trace-experts on|off</code>, <code>--trace-experts-keep N</code></td><td><code>LLAMA_TRACE_EXPERTS</code></td><td>capture du routage MoE (défaut on, N = candidats conservés par couche, porté à <code>n_used</code>).</td></tr>
+<tr><td><code>--trace-sessions N</code>, <code>--trace-events N</code>, <code>--trace-mib N</code></td><td></td><td>bornes de la mémoire : sessions conservées (32), événements par session (16 384), total (96 MiB). Au-delà, les sessions terminées les plus anciennes sont évincées de la RAM (elles restent sur disque).</td></tr>
+<tr><td><code>--viewer</code></td><td></td><td>mode relecture sans modèle : démarre le serveur HTTP et <code>/viz</code> sans scanner ni charger de fichier GGUF.</td></tr>
+</table>
+<table>
+<tr><th>champ de requête</th><th>effet</th></tr>
+<tr><td><code>"trace": true | "id" | {"id", "topk", "experts": true|N|{"keep":K}, "enabled"}</code></td><td>active la trace de cette requête ; <code>topk</code> (1–20, défaut 10) = candidats conservés par token ; <code>experts</code> = routage MoE par token.</td></tr>
+<tr><td><code>"trace_experts": true</code></td><td>équivalent racine de <code>trace.experts</code> (active aussi la trace).</td></tr>
+<tr><td><code>"trace_fork": {"id": S, "at": N}</code></td><td>fourche : le prompt devient <i>prompt de S + ses N premiers tokens générés</i> (session en mémoire ou archivée) ; <code>messages</code> peut être vide.</td></tr>
+<tr><td><code>"uspace_gate": true | {…}</code></td><td>porte U-Space (points de contrôle 32/64/128/256) : événements <code>gate</code> et arrêt anticipé éventuel.</td></tr>
+<tr><td><code>"speculative": true</code></td><td>décodage spéculatif : événements <code>spec</code>, tokens vérifiés marqués <code>j&gt;0</code>.</td></tr>
+</table>
+<p>La réponse porte <code>rust_engine.trace_id</code> (identifiant réellement attribué, suffixé si l'id demandé existait déjà).</p>
+</div>
+
+<h2 id="concepts"><span data-en>2. Core concepts</span><span data-fr>2. Concepts</span></h2>
+
+<h3 id="session"><span data-en>Session, engine step, token</span><span data-fr>Session, pas moteur, token</span></h3>
+<div data-en>
+<ul>
+<li><b>Session</b>: a single traced generation (prompt + generated tokens), identified by <code>id</code>, bound to a <b>model</b> and a KV <b>slot</b>. Starts with <code>start</code> and ends with <code>end</code> (or <code>error</code>).</li>
+<li><b>Engine step</b> (<code>step</code>): one continuous-batching <code>llama_decode</code> invocation; a single step can batch decode tokens from multiple concurrent slots, prefill chunks, and speculative drafts. The <code>step</code> event is shared across all sessions participating in that batch.</li>
+<li><b>Token</b> (<code>tok</code>): one <i>sampled</i> token for the session at index <code>i</code> (<code>0, 1, 2…</code>), carrying its text piece <code>p</code>, vocab <code>id</code>, KV position <code>pos</code>, timestamp <code>t</code> (ms since admission), engine <code>step</code>, and uncertainty signals. The replay cursor moves across <code>0 … N</code>, where <code>0</code> means "before the first generated token" (prefill).</li>
+<li><b>Prefill</b>: chunked prompt ingestion (<code>prefill</code>) with prefix KV cache reuse (<code>n_cached</code>, <code>kv_reset</code>); <b>SWA checkpoints</b> (<code>ckpt</code>): in-RAM snapshots of Sliding-Window Attention caches allowing token rollback without recomputing evicted context.</li>
+</ul>
+</div>
+<div data-fr>
+<ul>
+<li><b>Session</b> : une génération tracée (prompt + tokens générés), identifiée par <code>id</code>, rattachée à un <b>modèle</b> et à un <b>slot</b> KV. Elle commence par l'événement <code>start</code> et se termine par <code>end</code> (ou <code>error</code>).</li>
+<li><b>Pas moteur</b> (<code>step</code>) : un appel <code>llama_decode</code> du moteur à batching continu ; un pas peut contenir des tokens de plusieurs sessions (slots), des morceaux de prefill et des drafts spéculatifs. L'événement <code>step</code> est partagé par toutes les sessions présentes dans le batch.</li>
+<li><b>Token</b> (<code>tok</code>) : un token <i>échantillonné</i> pour la session, d'indice <code>i</code> (0, 1, 2…), avec sa pièce de texte <code>p</code>, son id, sa position KV <code>pos</code>, son horodatage <code>t</code> (ms depuis l'admission), le numéro de pas et ses signaux. Le curseur de l'interface se déplace sur ces indices ; la position 0 correspond à « avant le premier token » (prefill).</li>
+<li><b>Prefill</b> : traitement du prompt par morceaux (<code>prefill</code>), avec réutilisation du cache KV (<code>n_cached</code>, <code>kv_reset</code>) ; <b>checkpoints SWA</b> (<code>ckpt</code>) : instantanés du cache à fenêtre glissante qui permettent de retirer des tokens sans tout recalculer.</li>
+</ul>
+</div>
+
+<h3 id="signaux"><span data-en>Per-token signals</span><span data-fr>Signaux par token</span></h3>
+<div data-en>
+<table>
+<tr><th>signal</th><th>definition</th><th>how to read it</th></tr>
+<tr><td><b>top-K</b> (<code>top</code>)</td><td>the K highest-logit candidates <code>[id, piece, log p]</code> prior to sampling.</td><td>the magenta/orange bar marks the chosen token (occasionally outside top-K under high temperature).</td></tr>
+<tr><td><b>top-K entropy</b> (<code>h</code>, nats)</td><td>Shannon entropy of the renormalized top-K distribution (identical to U-Space).</td><td><code>0</code> = full certainty; <code>ln K</code> = uniform tie across K candidates (<code>2.30</code> for <code>K = 10</code>).</td></tr>
+<tr><td><b>vocab entropy</b> (<code>hf</code>)</td><td>exact Shannon entropy across the entire vocabulary softmax.</td><td>always <code>≥ h</code>; a wide gap <code>hf − h</code> indicates heavy probability mass spread in the tail outside top-K.</td></tr>
+<tr><td><b>surprise</b> (<code>−lp</code>)</td><td><code>−log p</code> of the sampled token.</td><td>spikes whenever temperature samples an unlikely candidate, even at moderate entropy.</td></tr>
+<tr><td><b>z</b> (4 floats)</td><td>centered 4D U-Space semantic projection at this step (see below).</td><td>positive = candidates pull toward that uncertainty category; negative = below neutral baseline.</td></tr>
+<tr><td><b>xe / xp / xh / xs</b></td><td>per-layer MoE routing at this step (see <a href="#moe">MoE experts</a>).</td><td>active expert IDs, router probabilities, layer router entropy, and biased-selection exact IDs.</td></tr>
+</table>
+</div>
+<div data-fr>
+<table>
+<tr><th>signal</th><th>définition</th><th>lecture</th></tr>
+<tr><td><b>top-K</b> (<code>top</code>)</td><td>les K meilleurs candidats <code>[id, pièce, log p]</code> avant échantillonnage.</td><td>la barre magenta est le token réellement choisi (parfois hors top-K).</td></tr>
+<tr><td><b>entropie top-K</b> (<code>h</code>, nats)</td><td>entropie de la distribution top-K renormalisée (même formule que U-Space).</td><td>0 = certitude ; ln K = indécision totale entre K candidats (2,3 pour K = 10).</td></tr>
+<tr><td><b>entropie vocab.</b> (<code>hf</code>)</td><td>entropie sur tout le vocabulaire (softmax complet).</td><td>≥ entropie top-K ; l'écart mesure la masse hors top-K.</td></tr>
+<tr><td><b>surprise</b> (<code>−lp</code>)</td><td>−log p du token échantillonné.</td><td>grande quand la température a choisi un candidat improbable.</td></tr>
+<tr><td><b>z</b> (4 nombres)</td><td>projection U-Space centrée du pas (voir ci-dessous).</td><td>positif = les candidats tirent vers cette catégorie ; négatif = sous le point neutre.</td></tr>
+<tr><td><b>xe / xp / xh / xs</b></td><td>routage MoE du pas (voir <a href="#moe">experts</a>).</td><td>identifiants actifs, probabilités, entropie par couche et sélection biaisée.</td></tr>
+</table>
+</div>
+
+<h3 id="uspace">U-Space</h3>
+<div data-en>
+<p>U-Space projects every token step onto 4 semantic axes of epistemic uncertainty: <span class="sw" style="background:#4cc9f0"></span><b>ambiguity</b>, <span class="sw" style="background:#f72585"></span><b>incompleteness</b>, <span class="sw" style="background:#fbbf24"></span><b>conflicting_evidence</b>, <span class="sw" style="background:#a78bfa"></span><b>general_uncertainty</b>. The orthonormal basis is built once per model from its GGUF token embeddings (Löwdin symmetric orthogonalization of anchor terms, cached in <code>.uspace_cache</code>); if disabled via <code>--uspace off</code>, U-Space panels remain empty.</p>
+<ul>
+<li><b>z_t</b>: probability-weighted mean projection of the top-K candidate embeddings minus the neutral baseline vector. A positive axis means competing candidates pull toward that semantic uncertainty type.</li>
+<li><b>weighted trace</b>: cumulative average of <code>z_t</code> weighted by <code>H_t + 0.05</code> — uncertain steps dominate over deterministic syntax tokens.</li>
+<li><b>cone+ / centered scores</b>: per-axis mean of <code>max(0, z_t) × 100</code>; the <b>dominant</b> category is the axis with the highest positive centered score (or highest share if all are zero).</li>
+<li><b>a_cone shares</b>: softplus cone mapping <code>g_c = log1p(exp(2 z_c / ‖z‖))</code> on the weighted trace, normalized to sum to <code>1</code>; <b>a_cone</b> = <code>‖g‖</code> (<code>≈ 1.39</code> for a neutral trace).</li>
+<li><b>ulens</b> = <code>a_cone × mean_entropy</code>; <b>debiased ulens</b> = <code>ulens / (1 + 0.15 · max(0, ln n − ln 32))</code> removes mechanical log-length drift so generations of different lengths remain comparable.</li>
+<li><b>epistemic gate</b>: at checkpoints (<code>n = 32, 64, 128, 256</code> tokens), the server evaluates debiased ulens, window-32 entropy, incompleteness, and lexical external-knowledge cues; it emits a <code>gate</code> event with <code>decision</code> (<code>continue</code> or stop reason) and can halt generation early (<code>finish = uspace_early_stop</code>).</li>
+</ul>
+<div class="note">Panels recompute U-Space trajectories incrementally client-side from per-token <code>z</code> and <code>h</code> (matching <code>uspace.rs</code>); exact <b>server</b> values arrive in <code>gate</code> and <code>end.uspace</code>, which the comparison table uses preferentially.</div>
+</div>
+<div data-fr>
+<p>U-Space projette chaque pas dans un espace à 4 axes sémantiques d'incertitude : <span class="sw" style="background:#4cc9f0"></span><b>ambiguity</b>, <span class="sw" style="background:#f72585"></span><b>incompleteness</b>, <span class="sw" style="background:#fbbf24"></span><b>conflicting_evidence</b>, <span class="sw" style="background:#a78bfa"></span><b>general_uncertainty</b>. La base est construite une fois par modèle à partir des embeddings du GGUF (projection de Löwdin de termes de référence, mise en cache dans <code>.uspace_cache</code>) ; sans base (<code>--uspace off</code>) les panneaux U-Space sont vides.</p>
+<ul>
+<li><b>z_t</b> : moyenne des projections des K candidats pondérée par leurs probabilités, moins le point neutre. Un axe positif signifie que les candidats « tirent » vers cette catégorie.</li>
+<li><b>trace pondérée</b> : moyenne des z_t pondérée par <code>H_t + 0,05</code> — les pas incertains pèsent plus.</li>
+<li><b>cône+ / scores centrés</b> : moyenne par axe des parties positives de z_t, × 100 ; la <b>dominante</b> est l'axe au score centré maximal (sinon, l'axe à la plus grande part).</li>
+<li><b>parts a_cone</b> : <code>g_c = log1p(exp(2 z_c / ‖z‖))</code> sur la trace, normalisées (somme = 1) ; <b>a_cone</b> = ‖g‖ (1,39 pour une trace neutre).</li>
+<li><b>ulens</b> = a_cone × entropie moyenne ; <b>ulens débiaisé</b> = ulens / (1 + 0,15·max(0, ln n − ln 32)) corrige la croissance mécanique avec la longueur.</li>
+<li><b>porte</b> : aux points de contrôle (n = 32, 64, 128, 256 tokens), le serveur évalue ulens débiaisé, l'entropie de la fenêtre 32, l'incomplétude et un indice textuel de « besoin d'information externe » ; il émet <code>gate</code> avec la <b>décision</b> (<code>continue</code> ou raison d'arrêt) et peut terminer la génération (<code>finish = uspace_early_stop</code>).</li>
+</ul>
+<div class="note">Les panneaux recalculent ces quantités côté client à partir des <code>z</code> et <code>h</code> de chaque token (formules identiques à <code>uspace.rs</code>) ; les valeurs <b>serveur</b> exactes arrivent dans les événements <code>gate</code> et dans <code>end.uspace</code>, utilisées en priorité par la comparaison.</div>
+</div>
+
+<h3 id="moe"><span data-en>MoE experts</span><span data-fr>Experts MoE</span></h3>
+<div data-en>
+<p>In a Mixture-of-Experts model (e.g. Gemma-4: 30 layers × 128 experts, 8 active per token), a per-layer <b>router</b> scores every expert and executes only the top <code>n_used</code> slices. Tracing intercepts these router probabilities inside the compute graph (<code>cb_eval</code> on <code>ffn_moe_probs-&lt;layer&gt;</code>) and records the top <code>keep</code> candidates per layer and token:</p>
+<ul>
+<li><code>xe[l]</code> candidate expert IDs in layer <code>l</code> (sorted by descending probability) — the first <code>n_used</code> are the <b>active experts</b>; <code>xp[l]</code> their router probabilities; <code>xh[l]</code> the <b>router entropy</b> (nats, bounded by <code>ln n_expert</code>); <code>xs[l]</code> exact selected IDs when biased routing is used (e.g. DeepSeek-V3 <code>exp_probs_b</code>).</li>
+<li><b>coverage</b>: fraction of all <code>(layer, expert)</code> pairs activated at least once since session start; <b>turnover</b>: fraction of active experts that change between consecutive tokens; <b>router entropy / ln(n_expert)</b>: ~90% on Gemma-4 (broad routing) vs lower values when layers specialize sharply.</li>
+<li><b>RAM residency</b>: for every expert, fraction of OS memory pages of its weight tensor slice (<code>ffn_*_exps</code>) currently resident in RAM (queried via <code>mincore</code> on the GGUF file) — reveals what the OS actually paged in, especially informative with <code>--lazy-experts</code> or under memory pressure; <b>hot path</b> = non-expert dense tensors.</li>
+<li><b>cross-session</b>: an expert pair counts as "used" in a session if its activation share reaches the selected <b>threshold</b> (<code>≥ 1 token</code>, <code>1%</code>, <code>5%</code>, <code>10%</code>); <b>core / common</b> = used by *all* compared sessions, <b>specific</b> = used by *only one*; <b>Jaccard</b> = <code>|A ∩ B| / |A ∪ B|</code> similarity between sessions' active expert sets.</li>
+</ul>
+</div>
+<div data-fr>
+<p>Dans un modèle à mélange d'experts (gemma4 : 30 couches × 128 experts, 8 actifs par token), un <b>routeur</b> par couche attribue à chaque token une probabilité par expert et n'exécute que les <code>n_used</code> meilleurs. La trace lit ces probabilités dans le graphe de calcul (<code>cb_eval</code> sur <code>ffn_moe_probs-&lt;couche&gt;</code>) et conserve par token et par couche les <code>keep</code> meilleurs candidats :</p>
+<ul>
+<li><code>xe[l]</code> ids des candidats de la couche l (ordre décroissant de probabilité) — les <code>n_used</code> premiers sont les <b>experts actifs</b> ; <code>xp[l]</code> leurs probabilités ; <code>xh[l]</code> l'<b>entropie du routeur</b> (nats, maximum ln n_expert) ; <code>xs[l]</code> ids exacts quand la sélection est biaisée (DeepSeek-V3 : <code>exp_probs_b</code>).</li>
+<li><b>couverture</b> : part des paires (couche, expert) activées au moins une fois depuis le début de la session ; <b>renouvellement</b> : part des experts actifs qui changent d'un token au suivant ; <b>entropie du routeur</b> rapportée à ln n_expert : ≈ 90 % sur gemma4, routage très plat.</li>
+<li><b>résidence</b> : pour chaque expert, fraction des pages de ses tenseurs (<code>ffn_*_exps</code>, tranche de la dimension expert) présentes en RAM (<code>mincore</code> sur le GGUF) — ce que le système a réellement chargé, utile en mode <code>--lazy-experts</code> ou après éviction ; <b>chemin chaud</b> = tenseurs non-experts.</li>
+<li><b>inter-sessions</b> : un expert est « utilisé » par une session s'il dépasse le <b>seuil</b> (≥ 1 token, 1 %, 5 %, 10 % des tokens) ; <b>communs</b> = utilisés par toutes les sessions comparées, <b>spécifiques</b> = par une seule ; <b>Jaccard</b> = |A∩B| / |A∪B| des ensembles d'experts utilisés.</li>
+</ul>
+</div>
+
+<h3 id="fourche"><span data-en>Fork, lineage, divergence</span><span data-fr>Fourche, lignée, divergence</span></h3>
+<div data-en>
+<ul>
+<li><b>Fork</b>: a new session whose prompt equals the source session's prompt + its first <code>at</code> generated tokens, run under altered parameters (`T°`, `seed`, `speculative`, `uspace_gate`…). The slot's prefix KV cache is reused automatically; <code>start.fork</code> records <code>{id, at}</code>.</li>
+<li><b>Lineage</b>: the ancestor chain `fork → parent → … → root`, resolved automatically across both RAM and the disk archive. Two sessions belong to the <i>same lineage</i> if and only if their fork chains share a common session ID; a fork descended from a separate root session that happened to share the same initial prompt is reported as <i>other branch of same prompt</i>.</li>
+<li><b>Divergence</b>: the first position where sampled token IDs differ — reported in the shared lineage coordinate system when a common ancestor exists (e.g. <i>"same lineage (A inherits 40 tokens, B inherits 0) · diverges at lineage token #61 (A #21 / B #61)"</i>), or directly from `#0` across independent runs sharing the same prompt.</li>
+</ul>
+</div>
+<div data-fr>
+<ul>
+<li><b>Fourche</b> : nouvelle session dont le prompt est le prompt d'une session source + ses <code>at</code> premiers tokens générés, avec d'autres paramètres (T°, seed, spéculatif…). Le cache KV du slot est réutilisé (prefix) ; l'événement <code>start.fork</code> porte <code>{id, at}</code>.</li>
+<li><b>Lignée</b> : chaîne fourche → parent → … → racine (chargée automatiquement depuis la mémoire ou l'archive disque). Deux sessions n'appartiennent à la <i>même lignée</i> que si leurs chaînes de fourches partagent un ancêtre commun ; une fourche issue d'une autre racine ayant le même prompt initial est signalée comme <i>autre branche du même prompt</i>.</li>
+<li><b>Divergence</b> : premier indice où les ids de tokens diffèrent — dans le repère de la lignée lorsqu'un ancêtre commun existe (« même lignée (A hérite de 40 tokens, B de 0) · divergence au token #61 de la lignée (A #21 / B #61) »), ou entre racines sur le prompt commun.</li>
+</ul>
+</div>
+
+<h2 id="interface"><span data-en>3. Visual interface &amp; contextual popups</span><span data-fr>3. Interface &amp; popups contextuelles</span></h2>
+<div data-en>
+<p>Left sidebar: generation/fork form, in-memory sessions, disk archive, panel layout manager, keyboard shortcuts. Main workspace: transport bar + session summary chips, followed by 10 reorderable, collapsible panels. Top header: live SSE state, engine configuration, global actions (<b>Live</b>, <b>Follow</b>, <b>Import…</b>, <b>Export</b>, <b>Archive</b>, <b>Delete</b>), <b>EN | FR</b> language switcher, and <b>? Help</b>.</p>
+<p><b>Contextual documentation popups</b>: Hovering any control, chip, metric row, legend item, axis, token, candidate bar, or chart opens a rich popup explaining <i>what you are observing</i> and <i>how to read its values</i>. Clicking a panel's <code>?</code> button (or clicking a metric/chip label) <b>pins</b> the popup open so you can inspect it or follow its deep link to this manual.</p>
+</div>
+<div data-fr>
+<p>Colonne de gauche : formulaire, sessions en mémoire, archive sur disque, panneaux, raccourcis. Colonne principale : transport et puces de résumé, puis les 10 panneaux (déplaçables, repliables, masquables). L'en-tête affiche l'état du flux live, la configuration du moteur, les actions globales (<b>Live</b>, <b>Suivre</b>, <b>Importer…</b>, <b>Exporter</b>, <b>Archiver</b>, <b>Supprimer</b>), le sélecteur de langue <b>EN | FR</b> et <b>? Aide</b>.</p>
+<p><b>Popups de documentation contextuelle</b> : Survoler n'importe quel contrôle, puce, ligne de métrique, élément de légende, axe, token, barre candidate ou graphique ouvre une popup expliquant <i>ce que vous observez</i> et <i>comment interpréter les valeurs</i>. Cliquer sur le bouton <code>?</code> d'un panneau (ou sur une étiquette de métrique/puce) <b>épingle</b> la popup afin de la garder ouverte ou d'ouvrir la section correspondante de ce manuel.</p>
+</div>
+
+<h3 id="transport"><span data-en>Transport &amp; shortcuts</span><span data-fr>Transport et raccourcis</span></h3>
+<div data-en>
+<p>⏮ ◀ ▶ ▶| ⏭ and the range slider move the <b>cursor</b> (<code>0 … N</code> = number of visible tokens). <b>real-time</b> replays using exact recorded inter-token intervals divided by speed; unchecking it steps at a uniform pace. <b>Follow</b> keeps the cursor locked to the newest token of a live generation. State badge: <i>real-time</i>, <i>replay (live)</i>, <i>replay</i>, <i>error</i>.</p>
+<p><kbd>space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> ±1 step (<kbd>⇧</kbd>: ±10) · <kbd>home</kbd>/<kbd>end</kbd> · <kbd>f</kbd> follow · <kbd>+</kbd>/<kbd>−</kbd> speed · <kbd>esc</kbd> close pinned popup. Summary chips below transport show session ID, model, slot, prompt &amp; KV reuse, T°/seed, speculative mode, completion/live throughput, fork origin, and collapsible prompt tail.</p>
+</div>
+<div data-fr>
+<p>⏮ ◀ ▶ ▶| ⏭ et la glissière déplacent le <b>curseur</b> (position = nombre de tokens visibles). <b>temps réel</b> rejoue avec les délais mesurés (× vitesse), sinon à cadence fixe. <b>Suivre</b> colle le curseur au dernier token d'une session en cours. Badge : <i>temps réel</i>, <i>relecture (live)</i>, <i>relecture</i>, <i>erreur</i>.</p>
+<p><kbd>espace</kbd> lecture/pause · <kbd>←</kbd>/<kbd>→</kbd> ± 1 pas (<kbd>⇧</kbd> : ± 10) · <kbd>home</kbd>/<kbd>end</kbd> · <kbd>f</kbd> suivre · <kbd>+</kbd>/<kbd>−</kbd> vitesse · <kbd>échap</kbd> fermer une popup épinglée. Les chips sous le transport résument la session (prompt, cache, T°/seed, spéculatif, fin, fourche) ; « fin du prompt » déplie les derniers caractères du prompt.</p>
+</div>
+
+<h3 id="tokens"><span data-en>Generated tokens</span><span data-fr>Tokens générés</span></h3>
+<div data-en>
+<p>One chip per generated token, colored by top-K entropy, full-vocab entropy, or surprise <code>−log p</code> (selector); dashed border = token accepted inside a speculative draft (<code>j &gt; 0</code>); slate/amber = end-of-turn token. Click any chip to jump the cursor; future tokens beyond the cursor are dimmed; hovering any token opens a popup with its exact probability, entropies, KV position, and engine step. The ribbon scrolls internally without jumping the page.</p>
+</div>
+<div data-fr>
+<p>Un chip par token, couleur = entropie top-K, entropie vocabulaire ou surprise (sélecteur) ; bord pointillé = token vérifié dans un draft spéculatif ; tokens de fin de tour surlignés. Clic = placer le curseur ; les tokens futurs sont estompés ; le survol détaille les probabilités, entropies, position KV et pas moteur du token. Le ruban défile en interne pour garder le token courant visible sans déplacer la page.</p>
+</div>
+
+<h3 id="distribution"><span data-en>Step distribution</span><span data-fr>Distribution du pas</span></h3>
+<div data-en>
+<p>Horizontal probability bars for the K top candidates before sampling (scaled to the highest probability), with the actually sampled token highlighted in magenta/orange (plus an <i>outside top-K</i> row if temperature picked a tail token). Below the bars: exact token piece/ID, KV position, <code>log p / p</code>, top-K and full-vocab entropies, timestamp since admission, and speculative draft rank.</p>
+</div>
+<div data-fr>
+<p>Barres des K candidats (largeur relative à la meilleure probabilité), barre magenta = token échantillonné ; ligne « hors top-K » si le token choisi n'y figure pas. Sous les barres : id, position KV, log p, entropies, horodatage, rang spéculatif.</p>
+</div>
+
+<h3 id="signaux-panneau"><span data-en>Per-step signals</span><span data-fr>Signaux par pas</span></h3>
+<div data-en>
+<p>Full-session curves: <span class="sw" style="background:#4cc9f0"></span>top-K entropy, <span class="sw" style="background:#a78bfa"></span>full-vocab entropy, <span class="sw" style="background:#fb7185"></span>surprise <code>−log p</code>; markers: ▲ SWA checkpoint, ● speculative draft (radius = accepted count), ¦ U-Space gate (teal = continue, rose = stop). Click to seek the cursor; future region is shaded; click any legend item to toggle that signal.</p>
+</div>
+<div data-fr>
+<p>Courbes sur tout l'historique : <span class="sw" style="background:#4cc9f0"></span>entropie top-K, <span class="sw" style="background:#a78bfa"></span>entropie vocabulaire, <span class="sw" style="background:#fb7185"></span>surprise ; marqueurs : ▲ checkpoint SWA, ● draft (taille = acceptés), ¦ porte U-Space (vert = continue, rouge = arrêt). Clic = déplacer le curseur ; zone future assombrie. Chaque élément de légende se masque d'un clic.</p>
+</div>
+
+<h3 id="cone"><span data-en>Step U-Space</span><span data-fr>U-Space du pas</span></h3>
+<div data-en>
+<p>For the current token: cyan bar = centered <code>z_t</code> per axis (left = negative, right = positive pull), amber vertical tick = entropy-weighted trace up to the cursor, ★ = cumulative dominant category. Header shows dominant axis and cumulative <code>cone+</code> scores.</p>
+</div>
+<div data-fr>
+<p>Pour le token courant : barre cyan = z_t centré par axe (gauche négatif, droite positif), trait ambre = trace pondérée jusqu'au pas, ★ = dominante. En-tête : dominante et scores cône+.</p>
+</div>
+
+<h3 id="moteur"><span data-en>Engine &amp; KV slots</span><span data-fr>Moteur &amp; slots KV</span></h3>
+<div data-en>
+<p>State of the continuous-batching engine step that produced the current token: step latency, batch composition (decode, drafts, prefill), RAM footprint, and per-slot KV bars (retained KV cells in slate, <code>n_past / n_ctx</code> in cyan, current step chunk in magenta, <code>◀</code> = displayed session). Lower chart plots per-step latency (blue), batch tokens (slate), and drafts (violet).</p>
+</div>
+<div data-fr>
+<p>État du pas moteur du token courant : durée, composition du batch (décodage, drafts, prefill), empreinte mémoire ; pour chaque slot : tokens en cache, n_past / n_ctx, morceau traité à ce pas (magenta), session servie (◀ = la session affichée). Dessous : ms par pas (bleu), taille du batch (gris), drafts (violet) sur l'historique des pas.</p>
+</div>
+
+<h3 id="texte"><span data-en>Text</span><span data-fr>Texte</span></h3>
+<div data-en>
+<p>Reconstructed token stream up to the cursor (including reasoning blocks during step-by-step inspection); when positioned at the end of a completed session, displays the final API output with reasoning blocks stripped.</p>
+</div>
+<div data-fr>
+<p>Texte reconstitué jusqu'au curseur ; à la fin, contenu final tel que renvoyé par l'API (blocs de raisonnement retirés).</p>
+</div>
+
+<h3 id="udyn"><span data-en>Dynamic U-Space</span><span data-fr>U-Space dynamique</span></h3>
+<div data-en>
+<table>
+<tr><th>view</th><th>what you observe</th></tr>
+<tr><td><b>2D trajectory</b></td><td><code>z_t</code> over the last <i>trail</i> steps in the chosen <code>(X, Y)</code> plane, faded by age; dots colored by the step's most positive axis (radius = entropy), entropy-weighted trace as dashed amber path (◆ = current trace), crosshair = neutral origin <code>(0, 0)</code>.</td></tr>
+<tr><td><b>time series</b></td><td>all 4 <code>z_t</code> axes across the session, bottom color band = dominant category after each step, dashed white curve = debiased ulens (auto-scaled), vertical dashed lines = gate checkpoints &amp; decisions; click to seek.</td></tr>
+<tr><td><b>radar</b></td><td>4-axis polygon of current <code>z_t</code> (cyan), cumulative weighted trace (amber), faded recent trail; middle ring = neutral <code>z = 0</code>.</td></tr>
+<tr><td><b>cone shares</b></td><td>100% stacked area of normalized <code>a_cone</code> category shares, overlaid with debiased ulens and gate markers; click to seek.</td></tr>
+</table>
+</div>
+<div data-fr>
+<table>
+<tr><th>vue</th><th>contenu</th></tr>
+<tr><td><b>trajectoire 2D</b></td><td>z_t des <i>traîne</i> derniers pas dans le plan (X, Y) choisi, fondu par âge, point coloré par l'axe le plus positif (taille = entropie), trace pondérée en pointillé ambre (◆ = valeur courante), croix = point neutre.</td></tr>
+<tr><td><b>séries temporelles</b></td><td>les 4 axes de z_t sur tout l'historique, bande basse = dominante après chaque pas, pointillé blanc = ulens débiaisé (échelle propre), lignes verticales = points de contrôle de la porte avec décision ; clic = curseur.</td></tr>
+<tr><td><b>radar</b></td><td>polygone z_t courant (cyan), trace pondérée (ambre), traîne estompée ; cercle médian = neutre.</td></tr>
+<tr><td><b>parts du cône</b></td><td>aires empilées des parts a_cone (somme = 1), ulens débiaisé, portes.</td></tr>
+</table>
+</div>
+
+<h3 id="experts"><span data-en>MoE experts</span><span data-fr>Experts MoE</span></h3>
+<div data-en>
+<table>
+<tr><th>view</th><th>what you observe</th></tr>
+<tr><td><b>current step</b></td><td><code>layers × experts</code> matrix: active experts at the current token (bright warm = high router probability), dim gray = unchosen top candidates.</td></tr>
+<tr><td><b>session cumulative</b></td><td>log-scaled activation count of every <code>(layer, expert)</code> pair up to the cursor; black = never routed so far.</td></tr>
+<tr><td><b>RAM residency</b></td><td>OS page-cache residency fraction per expert (red <code>0%</code> → green <code>100%</code>); click ↻ to run <code>mincore</code>, or enable <code>auto</code> (every 10 s).</td></tr>
+<tr><td><b>residency + step</b></td><td>RAM residency heatmap in the background with white outlines marking active experts at the current token.</td></tr>
+<tr><td><b>cross-session</b></td><td>across sessions selected in Session comparison (same model): amber = common to all, cyan = shared by some, magenta = unique to one session; configurable token-share threshold.</td></tr>
+</table>
+<p>Hover = per-cell tooltip (router probability, rank, layer entropy, cumulative count, RAM residency, per-session usage); click a row = isolate one layer (switches lower timeline from aggregate turnover bars to a barcode of active expert IDs). Lower strip: cumulative pair coverage (cyan) and mean router entropy / <code>ln n_expert</code> (amber). Chips below summarize coverage, active count, turnover, entropy, top-5 pairs, residency, and cross-session core/specific/Jaccard metrics.</p>
+</div>
+<div data-fr>
+<table>
+<tr><th>vue</th><th>contenu</th></tr>
+<tr><td><b>pas courant</b></td><td>carte couches × experts : experts actifs du token courant (clair = forte probabilité du routeur), gris = candidats non retenus.</td></tr>
+<tr><td><b>cumul session</b></td><td>nombre d'activations de chaque paire jusqu'au curseur (échelle log) ; noir = jamais routé.</td></tr>
+<tr><td><b>résidence RAM</b></td><td>fraction résidente de chaque expert (rouge → vert), ↻ pour relancer <code>mincore</code>, « auto » toutes les 10 s.</td></tr>
+<tr><td><b>résidence + pas courant</b></td><td>résidence en fond, contour blanc = experts actifs du pas.</td></tr>
+<tr><td><b>inter-sessions</b></td><td>sur les sessions du panneau de comparaison (même modèle) : ambre = commun à toutes, cyan = partagé par certaines, magenta = spécifique ; seuil réglable.</td></tr>
+</table>
+<p>Survol = infobulle (probabilité, rang, entropie de la couche, utilisations, résidence, part par session) ; clic = isoler une couche (bandeau temporel en code-barres des experts actifs de cette couche ; sinon barres de renouvellement). Bandeau : couverture cumulée (cyan), entropie moyenne du routeur / ln n_expert (ambre). Puces : couverture, actifs au pas, renouvellement, entropie, top-5 paires, résidence, et en inter-sessions : communes, spécifiques, Jaccard, top communs/spécifiques.</p>
+</div>
+
+<h3 id="comparaison"><span data-en>Session comparison</span><span data-fr>Comparaison de sessions</span></h3>
+<div data-en>
+<p>Reference session <b>A</b> (currently selected) + up to 5 additional sessions (<b>B–F</b>, toggled via chips). <b>Metrics table</b> with absolute &amp; relative deltas vs A across generation performance, token entropies/surprise, U-Space (server values when finished, client otherwise), gate decisions, and MoE routing. <b>Chart</b> plots any signal with X = <b>token index (0…N)</b> (default: each session on its own generated tokens <code>0…N−1</code>), <b>lineage / position</b> (forks shifted by inherited tokens with dashed ancestral prefix), or <b>time (ms)</b>, optional moving-average smoothing, or 30-bin <b>histogram</b>. Sessions from different models can be compared freely; MoE rows appear automatically whenever at least one session has MoE data.</p>
+</div>
+<div data-fr>
+<p>Sessions A (courante) + jusqu'à 5 autres (puces). <b>Table</b> des métriques par session avec écart vs A : génération (tok/s, premier token, prefill, pas, ms/pas, drafts, empreinte, caractères), signaux (moyennes, p95, max, tokens incertains H ≥ 0,85), U-Space (serveur si disponible), porte, experts. <b>Courbes</b> d'un signal au choix, X = <b>index du token (0…N)</b> (par défaut : chaque session sur ses propres tokens générés <code>0…N−1</code>), <b>lignée / position</b> (fourches décalées de leurs tokens hérités, avec préfixe ancestral tracé en pointillés) ou <b>temps (ms)</b>, lissage, ou <b>histogramme</b> (part des tokens par classe). Les modèles peuvent différer ; les lignes experts n'apparaissent que si un modèle MoE est présent.</p>
+</div>
+
+<h3 id="journal"><span data-en>Event log</span><span data-fr>Journal des événements</span></h3>
+<div data-en>
+<p>Chronological list of lifecycle events outside <code>tok</code>/<code>step</code> (<code>start</code>, <code>prefill</code>, <code>ckpt</code>, <code>spec</code>, <code>gate</code>, <code>end</code>, <code>error</code>) with timestamps; events after the cursor are dimmed.</p>
+</div>
+<div data-fr>
+<p>Tous les événements hors <code>tok</code>/<code>step</code> (start, prefill, ckpt, spec, gate, end, error) avec horodatage ; les événements postérieurs au curseur sont estompés.</p>
+</div>
+
+<h3 id="panneaux"><span data-en>Panels, indicators &amp; popups</span><span data-fr>Panneaux, indicateurs &amp; popups</span></h3>
+<div data-en>
+<ul>
+<li><b>Panels</b> sidebar card: checkbox = show/hide, ▲▼ = reorder, ⇔ = full-width toggle, click title = fold/unfold, <b>reset</b> restores defaults.</li>
+<li>Every panel header includes: drag grip ⠿ (drag-and-drop with cyan drop indicator), <code>?</code> (contextual popup — hover to preview, click to pin), ⇔ width, ▾ fold, × hide.</li>
+<li>Legends: click any toggleable legend item to hide/show that <b>indicator</b> (strikethrough when hidden).</li>
+<li>Layout, hidden indicators, and language preference (<code>viz.lang.v1</code>) are persisted in <code>localStorage</code>; hidden or collapsed panels skip rendering.</li>
+</ul>
+</div>
+<div data-fr>
+<ul>
+<li>Section <b>Panneaux</b> : case = afficher/masquer, ▲▼ = ordre, ⇔ = pleine largeur, clic sur le nom = replier, <b>réinitialiser</b>.</li>
+<li>En-tête de chaque panneau : poignée ⠿ (glisser-déposer, repère bleu avant/après la cible), <code>?</code> (popup contextuelle — survol pour prévisualiser, clic pour épingler), ⇔, ▾ replier, × masquer.</li>
+<li>Légendes : un clic sur un élément masque/réaffiche cet <b>indicateur</b> (barré).</li>
+<li>Disposition, indicateurs et langue (<code>viz.lang.v1</code>) sont mémorisés dans le navigateur (<code>localStorage</code>) ; les panneaux masqués ou repliés ne sont pas rendus.</li>
+</ul>
+</div>
+
+<h2 id="persistance"><span data-en>4. Persistence &amp; model-less replay</span><span data-fr>4. Persistance et relecture sans modèle</span></h2>
+<div data-en>
+<ul>
+<li>Every finished session (normal stop, early gate stop, or error) is written atomically to <code>&lt;trace-dir&gt;/&lt;id&gt;.json</code> off the engine thread. <b>Archive</b> / <code>POST /v1/trace/archive</code> snapshots an in-progress session immediately.</li>
+<li>The <b>Disk archive</b> card lists persisted files (<code>GET /v1/trace/archive</code>); clicking an entry loads it on demand (<code>GET /v1/trace/session?id=</code> falls back to disk if evicted from RAM); ✕ deletes the file from disk.</li>
+<li><b>Model-less replay mode</b>: run <code>llama-server-rs --port 8088 --viewer --trace-dir &lt;archive&gt;</code> (or point <code>--models-dir</code> at an empty directory): <code>/viz</code>, the archive, step-by-step replay, U-Space trajectories, MoE routing heatmaps (stored inside the trace), and multi-session comparison all work without any GGUF file; only live generation, forking, and <code>mincore</code> RAM residency are disabled.</li>
+<li><b>Import / Export</b>: standalone JSON files can be exported from the browser, dragged onto the window, or analyzed offline on another machine.</li>
+</ul>
+<div class="note warn">In-memory sessions obey ring limits (<code>--trace-sessions</code>, <code>--trace-events</code>, <code>--trace-mib</code>); ultra-long generations exceeding <code>--trace-events</code> drop excess events (recorded in <code>dropped</code>) — raise the cap for very long reasoning traces.</div>
+</div>
+<div data-fr>
+<ul>
+<li>Chaque session terminée (fin normale, arrêt anticipé ou erreur) est écrite dans <code>&lt;trace-dir&gt;/&lt;id&gt;.json</code> (écriture atomique, hors du thread moteur). <b>Archiver</b> / <code>POST /v1/trace/archive</code> force l'écriture d'une session en cours.</li>
+<li>La section <b>Archive (disque)</b> liste les fichiers (<code>GET /v1/trace/archive</code>) ; un clic charge la session (<code>GET /v1/trace/session?id=</code> sert le fichier si la session n'est plus en mémoire) ; ✕ supprime le fichier.</li>
+<li><b>Mode relecture</b> : lancez le serveur sans modèle disponible (<code>llama-server-rs --port 8088 --viewer --trace-dir &lt;archive&gt;</code> ou répertoire de modèles vide) : l'interface, l'archive, la relecture, les panneaux U-Space/experts (données contenues dans la trace) et la comparaison fonctionnent ; seules la génération, la fourche et la résidence RAM (qui lisent le GGUF) sont indisponibles — le formulaire l'indique.</li>
+<li><b>Importer / Exporter</b> : le même fichier JSON peut être exporté depuis le navigateur, glissé-déposé sur la page, ou copié entre machines.</li>
+</ul>
+<div class="note warn">Les sessions sont bornées en mémoire (<code>--trace-sessions</code>, <code>--trace-events</code>, <code>--trace-mib</code>) ; une session très longue au-delà de <code>--trace-events</code> perd ses événements excédentaires (champ <code>dropped</code>) — augmentez la borne pour les analyses longues.</div>
+</div>
+
+<h2 id="formats"><span data-en>5. Formats</span><span data-fr>5. Formats</span></h2>
+<h3><span data-en>Session archive file</span><span data-fr>Fichier de session</span></h3>
+<pre><code>{ "session": { "id", "model", "slot", "started_unix_ms", "finished", "n_tokens", "n_prompt", "n_events", "dropped", "bytes", "archived_unix_ms" },
+  "prompt_tokens": [ids…],
+  "events": [ {event}, … ] }</code></pre>
+<h3><span data-en>Events</span><span data-fr>Événements</span></h3>
+<table>
+<tr><th>ev</th><th><span data-en>fields</span><span data-fr>champs</span></th></tr>
+<tr><td><code>start</code></td><td><code>ts, model, slot, n_prompt, n_cached, kv_reset, cache_restored, temp, seed, max_tokens, spec, topk, experts, moe{n_expert,n_used,n_layer,n_layers_moe,layers,biased_selection}, uspace_cats, uspace_gate, fork{id,at}, prompt_preview</code></td></tr>
+<tr><td><code>prefill</code></td><td><code>t, step, n_past, n_prompt, chunk</code></td></tr>
+<tr><td><code>ckpt</code></td><td><code>t, step, at, bytes</code></td></tr>
+<tr><td><code>tok</code></td><td><code>i, t, step, pos, id, p, lp, h, hf, top[[id,piece,lp]…], z[4], j, xe[l][k], xp[l][k], xh[l], xs[l][k]</code></td></tr>
+<tr><td><code>spec</code></td><td><code>t, step, d (proposed), a (accepted), ok</code></td></tr>
+<tr><td><code>step</code></td><td><code>sids, ts, step, ms, n_tok, n_decode, n_draft, n_prefill, n_ctx, footprint_mib, slots[{slot,sid,phase,n_past,n_prompt,n_kv,chunk}]</code></td></tr>
+<tr><td><code>gate</code></td><td><code>t, step, i, n, ulens_debiased, window32_entropy, max_entropy, incompleteness, dominant, cue, decision</code></td></tr>
+<tr><td><code>end</code></td><td><code>t, finish, early_stop, n_gen, prompt_ms, predicted_ms, tok_s, decode_steps, spec{drafted,accepted}, text, uspace{…}</code></td></tr>
+<tr><td><code>error</code></td><td><code>t, message</code></td></tr>
+</table>
+
+<h2 id="api"><span data-en>6. HTTP API</span><span data-fr>6. API HTTP</span></h2>
+<div data-en>
+<table>
+<tr><th>route</th><th>purpose</th></tr>
+<tr><td><code>GET /viz</code>, <code>GET /viz/doc</code></td><td>visual inspector and bilingual online manual.</td></tr>
+<tr><td><code>GET /v1/trace/live[?id=S]</code></td><td>SSE stream: initial <code>hello</code> (in-memory sessions + engine) followed by live events; 15 s keepalive.</td></tr>
+<tr><td><code>GET /v1/trace/sessions</code></td><td>in-memory session summaries (+ <code>start</code>/<code>end</code>).</td></tr>
+<tr><td><code>GET /v1/trace/session?id=S</code></td><td>full session payload (served from RAM, falling back to disk archive); 404 if missing.</td></tr>
+<tr><td><code>GET /v1/trace/archive</code></td><td>persisted archive index: ID, model, tokens, timestamps, byte size, <code>in_memory</code>.</td></tr>
+<tr><td><code>POST /v1/trace/archive {id}</code>, <code>POST /v1/trace/save {id, path?}</code></td><td>persist session to archive directory or custom path.</td></tr>
+<tr><td><code>DELETE /v1/trace/session?id=S[&amp;disk=1]</code></td><td>remove session from RAM (and from disk when <code>disk=1</code>).</td></tr>
+<tr><td><code>DELETE /v1/trace/archive?id=S</code></td><td>delete persisted archive file on disk.</td></tr>
+<tr><td><code>POST /v1/trace/clear</code></td><td>evict finished sessions from RAM (disk files untouched).</td></tr>
+<tr><td><code>GET /v1/trace/stats</code></td><td>trace mode, memory bounds, archive directory, event &amp; byte counters.</td></tr>
+<tr><td><code>GET /v1/experts/info?model=M</code></td><td>MoE topology parsed directly from GGUF headers (without loading the model).</td></tr>
+<tr><td><code>GET /v1/experts/residency?model=M</code></td><td>per-<code>(layer, expert)</code> RAM page residency, hot path, and whole-file residency.</td></tr>
+</table>
+<p>All endpoints include CORS headers; <code>OPTIONS</code> returns 204.</p>
+</div>
+<div data-fr>
+<table>
+<tr><th>route</th><th>rôle</th></tr>
+<tr><td><code>GET /viz</code>, <code>GET /viz/doc</code></td><td>interface et documentation bilingue.</td></tr>
+<tr><td><code>GET /v1/trace/live[?id=S]</code></td><td>flux SSE : <code>hello</code> (sessions en mémoire, moteur) puis chaque événement ; keepalive 15 s.</td></tr>
+<tr><td><code>GET /v1/trace/sessions</code></td><td>sessions en mémoire (résumé + start/end).</td></tr>
+<tr><td><code>GET /v1/trace/session?id=S</code></td><td>session complète (mémoire, sinon archive) ; 404 sinon.</td></tr>
+<tr><td><code>GET /v1/trace/archive</code></td><td>fichiers d'archive : id, modèle, tokens, dates, taille, <code>in_memory</code>.</td></tr>
+<tr><td><code>POST /v1/trace/archive {id}</code>, <code>POST /v1/trace/save {id, path?}</code></td><td>écrit la session (archive ou chemin donné).</td></tr>
+<tr><td><code>DELETE /v1/trace/session?id=S[&amp;disk=1]</code></td><td>retire la session de la mémoire (et du disque avec <code>disk=1</code>).</td></tr>
+<tr><td><code>DELETE /v1/trace/archive?id=S</code></td><td>supprime le fichier d'archive.</td></tr>
+<tr><td><code>POST /v1/trace/clear</code></td><td>retire de la mémoire les sessions terminées (le disque n'est pas touché).</td></tr>
+<tr><td><code>GET /v1/trace/stats</code></td><td>mode, bornes, répertoire, archivage, compteurs.</td></tr>
+<tr><td><code>GET /v1/experts/info?model=M</code></td><td>description MoE lue dans le GGUF (sans charger le modèle).</td></tr>
+<tr><td><code>GET /v1/experts/residency?model=M</code></td><td>résidence RAM par (couche, expert), chemin chaud, fichier.</td></tr>
+</table>
+<p>Toutes les réponses portent les en-têtes CORS ; <code>OPTIONS</code> répond 204.</p>
+</div>
+
+<h2 id="analyse"><span data-en>7. Offline CLI analysis</span><span data-fr>7. Analyse hors ligne</span></h2>
+<div data-en>
+<p><code>scripts/trace_analyze.py</code> (Python 3 standard library only) computes the comparison metrics directly from persisted JSON files without a running server or model:</p>
+<pre><code>python3 scripts/trace_analyze.py output/traces/llama_server_rs            # Markdown summary table of all sessions
+python3 scripts/trace_analyze.py a.json b.json --experts --thr 0.05        # + core/specific MoE experts &amp; Jaccard
+python3 scripts/trace_analyze.py DIR --csv metrics.csv --json summary.json</code></pre>
+<p>Browser-exported JSON files share the exact same schema and work identically.</p>
+</div>
+<div data-fr>
+<p><code>scripts/trace_analyze.py</code> (Python 3, bibliothèque standard) calcule les métriques de la comparaison à partir des fichiers d'archive, sans serveur ni modèle :</p>
+<pre><code>python3 scripts/trace_analyze.py output/traces/llama_server_rs            # table Markdown de toutes les sessions
+python3 scripts/trace_analyze.py a.json b.json --experts --thr 0.05        # + experts communs / spécifiques, Jaccard
+python3 scripts/trace_analyze.py DIR --csv metriques.csv --json resume.json</code></pre>
+<p>Les fichiers exportés depuis l'interface ont le même format et s'analysent de la même façon.</p>
+</div>
+
+<h2 id="couts"><span data-en>8. Overhead &amp; limits</span><span data-fr>8. Coûts et limites</span></h2>
+<div data-en>
+<ul>
+<li>Base trace (top-K, U-Space, lifecycle events): zero measurable decode overhead (Gemma-4: 49.57 vs 49.53 tok/s).</li>
+<li>MoE expert routing capture: ≈ +4.5 ms/token on Gemma-4 (−18%), caused by per-layer GPU synchronization in <code>cb_eval</code>; paid strictly by requests that enable <code>experts</code>.</li>
+<li>Payload size: ≈ 1 KiB/token without experts, ≈ 3.3 KiB/token with MoE capture (30 layers × 10 candidates).</li>
+<li>"Active" experts are the top <code>n_used</code> candidates by router probability (exact for unbiased softmax routing); <code>xs</code> carries exact selected IDs on models with routing bias.</li>
+<li>RAM page residency requires local access to the GGUF file; all other views rely solely on the recorded trace JSON.</li>
+</ul>
+</div>
+<div data-fr>
+<ul>
+<li>Trace seule (top-K, U-Space, événements) : coût nul mesurable (gemma4 : 49,57 vs 49,53 tok/s).</li>
+<li>Capture des experts : ≈ +4,5 ms/token sur gemma4 (−18 %), dû aux synchronisations GPU imposées par <code>cb_eval</code> à chaque couche ; payée uniquement par les requêtes qui la demandent.</li>
+<li>Taille : ≈ 1 Kio/token sans experts, ≈ 3,3 Kio/token avec (30 couches × 10 candidats).</li>
+<li>Les experts « actifs » sont les <code>n_used</code> premiers candidats par probabilité (exact pour une sélection softmax non biaisée) ; <code>xs</code> porte les ids exacts pour les modèles à biais de sélection.</li>
+<li>La résidence RAM nécessite le fichier GGUF ; les autres vues ne dépendent que de la trace.</li>
+</ul>
+</div>
+
+</main>
+</div>
+<script>
+'use strict';
+(function(){
+  const KEY = 'viz.lang.v1';
+  const TITLES = {
+    en: 'llamaserver.rust — Visual Trace Documentation',
+    fr: 'llamaserver.rust — documentation de la trace visuelle'
+  };
+  function applyLang(l, pushUrl) {
+    const lang = l === 'fr' ? 'fr' : 'en';
+    document.documentElement.lang = lang;
+    document.title = TITLES[lang];
+    try { localStorage.setItem(KEY, lang); } catch (_) {}
+    document.querySelectorAll('#lang-switch button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+    const back = document.getElementById('back-viz');
+    if (back) back.href = '/viz?lang=' + lang;
+    if (pushUrl) {
+      const u = new URL(location.href);
+      u.searchParams.set('lang', lang);
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+  }
+  document.getElementById('lang-switch').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-lang]');
+    if (b) applyLang(b.dataset.lang, true);
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY && (e.newValue === 'en' || e.newValue === 'fr')) applyLang(e.newValue, false);
+  });
+  applyLang(document.documentElement.lang, false);
+})();
+</script>
+</body>
+</html>

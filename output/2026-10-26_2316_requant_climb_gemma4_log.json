@@ -1,0 +1,630 @@
+{
+ "meta": {
+  "started": "2026-10-26T23:16:07",
+  "updated": "2026-10-26T23:41:31",
+  "base": "/Users/julienmiquel/.cache/huggingface/hub/models--unsloth--gemma-4-26B-A4B-it-GGUF/blobs/34c746b1d50ab813e29cd46c4796e3f43c741901a582f93a67b55b9fc9687b35",
+  "tau": 0.02,
+  "min_top1": 0.97,
+  "ctx": 512,
+  "chunks_dev": 32,
+  "chunks_holdout": 32,
+  "coords": [
+   {
+    "key": "E",
+    "label": "token_embd (LM head, 262k vocab)",
+    "pattern": null,
+    "ladder": [
+     "q8_0",
+     "q6_k",
+     "q5_k",
+     "q4_k"
+    ],
+    "optional": false
+   },
+   {
+    "key": "A",
+    "label": "attn_q + attn_output",
+    "pattern": "attn_(q|output)\\.weight",
+    "ladder": [
+     "q8_0",
+     "q6_k",
+     "q5_k",
+     "q4_k"
+    ],
+    "optional": false
+   },
+   {
+    "key": "K",
+    "label": "attn_k + attn_v",
+    "pattern": "attn_(k|v)\\.weight",
+    "ladder": [
+     "q8_0",
+     "q6_k",
+     "q5_k",
+     "q4_k"
+    ],
+    "optional": false
+   },
+   {
+    "key": "F",
+    "label": "dense ffn_gate + ffn_up",
+    "pattern": "ffn_(gate|up)\\.weight",
+    "ladder": [
+     "q8_0",
+     "q6_k",
+     "q5_k",
+     "q4_k"
+    ],
+    "optional": false
+   },
+   {
+    "key": "D",
+    "label": "dense ffn_down (ne0=2112, block-32 types only)",
+    "pattern": "ffn_down\\.weight",
+    "ladder": [
+     "q8_0",
+     "q5_1",
+     "q5_0",
+     "iq4_nl"
+    ],
+    "optional": false
+   },
+   {
+    "key": "X",
+    "label": "ffn_down_exps (ne0=704; blk.29 pinned q8_0)",
+    "pattern": "ffn_down_exps",
+    "ladder": [
+     "q5_1",
+     "q5_0",
+     "iq4_nl"
+    ],
+    "optional": false
+   },
+   {
+    "key": "G",
+    "label": "ffn_gate_up_exps (85 % of file; opt-in, lossy-on-lossy)",
+    "pattern": "ffn_gate_up_exps",
+    "ladder": [
+     "q4_k",
+     "iq4_xs",
+     "q3_k"
+    ],
+    "optional": true
+   }
+  ],
+  "allow_expert_requant": false
+ },
+ "order": [
+  "E",
+  "A",
+  "F",
+  "K",
+  "D",
+  "X"
+ ],
+ "blocked": [
+  "E",
+  "A",
+  "K",
+  "F",
+  "D",
+  "X"
+ ],
+ "accepted_moves": [],
+ "current": {
+  "E": "q8_0",
+  "A": "q8_0",
+  "K": "q8_0",
+  "F": "q8_0",
+  "D": "q8_0",
+  "X": "q5_1",
+  "G": "q4_k"
+ },
+ "evals": [
+  {
+   "id": "E8-A8-K8-F8-D8-X51-G4k",
+   "tag": "START",
+   "types": {
+    "E": "q8_0",
+    "A": "q8_0",
+    "K": "q8_0",
+    "F": "q8_0",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 0,
+    "K": 0,
+    "F": 0,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 16147.34,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3314.8,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q8_0": 2672.4,
+    "f32": 44.0
+   },
+   "kld_mean": 0.0,
+   "top1": 100.0,
+   "ppl_ratio": 1.0,
+   "pass": true,
+   "tg64": null,
+   "at": "2026-10-26T23:16:45"
+  },
+  {
+   "id": "E6k-A8-K8-F8-D8-X51-G4k",
+   "tag": "probe:E",
+   "types": {
+    "E": "q6_k",
+    "A": "q8_0",
+    "K": "q8_0",
+    "F": "q8_0",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 1,
+    "A": 0,
+    "K": 0,
+    "F": 0,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 15976.84,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3144.3,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q8_0": 1924.4,
+    "q6_k": 577.5,
+    "f32": 44.0
+   },
+   "kld_mean": 0.036714,
+   "kld_mean_sem": 0.002979,
+   "kld_p99": 0.826966,
+   "kld_max": 6.588753,
+   "top1": 96.225,
+   "top1_sem": 0.211,
+   "ppl_ratio": 1.163781,
+   "ppl_ratio_sem": 0.01504,
+   "ppl_q": 14.68211,
+   "ppl_base": 12.615867,
+   "rms_dp": 4.329,
+   "pass": false,
+   "quantize_s": 82.5,
+   "kld_s": 60.0,
+   "tg64": null,
+   "elapsed_s": 142.6,
+   "at": "2026-10-26T23:19:07",
+   "probe_saved_mib_tok": 170.5,
+   "probe_efficiency": 4644.0
+  },
+  {
+   "id": "E8-A6k-K8-F8-D8-X51-G4k",
+   "tag": "probe:A",
+   "types": {
+    "E": "q8_0",
+    "A": "q6_k",
+    "K": "q8_0",
+    "F": "q8_0",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 1,
+    "K": 0,
+    "F": 0,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 15960.86,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3128.1,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q8_0": 1854.3,
+    "q6_k": 631.5,
+    "f32": 44.0
+   },
+   "kld_mean": 0.058576,
+   "kld_mean_sem": 0.00494,
+   "kld_p99": 1.24432,
+   "kld_max": 14.853885,
+   "top1": 94.988,
+   "top1_sem": 0.242,
+   "ppl_ratio": 1.169247,
+   "ppl_ratio_sem": 0.0155,
+   "ppl_q": 14.751064,
+   "ppl_base": 12.615867,
+   "rms_dp": 5.263,
+   "pass": false,
+   "quantize_s": 123.7,
+   "kld_s": 62.3,
+   "tg64": null,
+   "elapsed_s": 186.2,
+   "at": "2026-10-26T23:22:13",
+   "probe_saved_mib_tok": 186.7,
+   "probe_efficiency": 3187.3
+  },
+  {
+   "id": "E8-A8-K6k-F8-D8-X51-G4k",
+   "tag": "probe:K",
+   "types": {
+    "E": "q8_0",
+    "A": "q8_0",
+    "K": "q6_k",
+    "F": "q8_0",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 0,
+    "K": 1,
+    "F": 0,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 16077.41,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3244.8,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q8_0": 2365.6,
+    "q6_k": 236.8,
+    "f32": 44.0
+   },
+   "kld_mean": 0.074557,
+   "kld_mean_sem": 0.006784,
+   "kld_p99": 1.536549,
+   "kld_max": 26.180002,
+   "top1": 94.228,
+   "top1_sem": 0.258,
+   "ppl_ratio": 1.185316,
+   "ppl_ratio_sem": 0.016638,
+   "ppl_q": 14.953786,
+   "ppl_base": 12.615867,
+   "rms_dp": 5.696,
+   "pass": false,
+   "quantize_s": 94.8,
+   "kld_s": 62.5,
+   "tg64": null,
+   "elapsed_s": 157.5,
+   "at": "2026-10-26T23:24:51",
+   "probe_saved_mib_tok": 70.0,
+   "probe_efficiency": 938.9
+  },
+  {
+   "id": "E8-A8-K8-F6k-D8-X51-G4k",
+   "tag": "probe:F",
+   "types": {
+    "E": "q8_0",
+    "A": "q8_0",
+    "K": "q8_0",
+    "F": "q6_k",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 0,
+    "K": 0,
+    "F": 1,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 16064.92,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3232.2,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q8_0": 2310.9,
+    "q6_k": 279.0,
+    "f32": 44.0
+   },
+   "kld_mean": 0.041366,
+   "kld_mean_sem": 0.003392,
+   "kld_p99": 0.884456,
+   "kld_max": 10.520392,
+   "top1": 95.907,
+   "top1_sem": 0.219,
+   "ppl_ratio": 1.185528,
+   "ppl_ratio_sem": 0.015626,
+   "ppl_q": 14.95646,
+   "ppl_base": 12.615867,
+   "rms_dp": 4.584,
+   "pass": false,
+   "quantize_s": 92.8,
+   "kld_s": 62.8,
+   "tg64": null,
+   "elapsed_s": 155.8,
+   "at": "2026-10-26T23:27:27",
+   "probe_saved_mib_tok": 82.6,
+   "probe_efficiency": 1996.8
+  },
+  {
+   "id": "E8-A8-K8-F8-D51-X51-G4k",
+   "tag": "probe:D",
+   "types": {
+    "E": "q8_0",
+    "A": "q8_0",
+    "K": "q8_0",
+    "F": "q8_0",
+    "D": "q5_1",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 0,
+    "K": 0,
+    "F": 0,
+    "D": 1,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 16094.17,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3261.5,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5391.0,
+    "q8_0": 2491.6,
+    "f32": 44.0
+   },
+   "kld_mean": 0.067352,
+   "kld_mean_sem": 0.005535,
+   "kld_p99": 1.369018,
+   "kld_max": 15.704431,
+   "top1": 94.449,
+   "top1_sem": 0.254,
+   "ppl_ratio": 1.175026,
+   "ppl_ratio_sem": 0.016487,
+   "ppl_q": 14.823971,
+   "ppl_base": 12.615867,
+   "rms_dp": 5.816,
+   "pass": false,
+   "quantize_s": 92.5,
+   "kld_s": 63.0,
+   "tg64": null,
+   "elapsed_s": 155.7,
+   "at": "2026-10-26T23:30:02",
+   "probe_saved_mib_tok": 53.3,
+   "probe_efficiency": 791.4
+  },
+  {
+   "id": "E8-A8-K8-F8-D8-X50-G4k",
+   "tag": "probe:X",
+   "types": {
+    "E": "q8_0",
+    "A": "q8_0",
+    "K": "q8_0",
+    "F": "q8_0",
+    "D": "q8_0",
+    "X": "q5_0",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 0,
+    "A": 0,
+    "K": 0,
+    "F": 0,
+    "D": 0,
+    "X": 1,
+    "G": 0
+   },
+   "file_mib": 15708.72,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 3287.4,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_0": 4825.0,
+    "q8_0": 2672.4,
+    "f32": 44.0
+   },
+   "kld_mean": 0.057511,
+   "kld_mean_sem": 0.004656,
+   "kld_p99": 1.135706,
+   "kld_max": 13.162622,
+   "top1": 94.669,
+   "top1_sem": 0.249,
+   "ppl_ratio": 1.16031,
+   "ppl_ratio_sem": 0.015296,
+   "ppl_q": 14.638317,
+   "ppl_base": 12.615867,
+   "rms_dp": 5.144,
+   "pass": false,
+   "quantize_s": 84.3,
+   "kld_s": 62.1,
+   "tg64": null,
+   "elapsed_s": 146.7,
+   "at": "2026-10-26T23:32:29",
+   "probe_saved_mib_tok": 27.4,
+   "probe_efficiency": 476.4
+  },
+  {
+   "id": "E6k-A6k-K6k-F6k-D8-X51-G4k",
+   "tag": "ref:A",
+   "types": {
+    "E": "q6_k",
+    "A": "q6_k",
+    "K": "q6_k",
+    "F": "q6_k",
+    "D": "q8_0",
+    "X": "q5_1",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 1,
+    "A": 1,
+    "K": 1,
+    "F": 1,
+    "D": 0,
+    "X": 0,
+    "G": 0
+   },
+   "file_mib": 15638.01,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 2805.1,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "q5_1": 5263.5,
+    "q6_k": 1724.8,
+    "q8_0": 437.9,
+    "f32": 44.0
+   },
+   "kld_mean": 0.08125,
+   "kld_mean_sem": 0.005878,
+   "kld_p99": 1.699216,
+   "kld_max": 24.604841,
+   "top1": 93.346,
+   "top1_sem": 0.276,
+   "ppl_ratio": 1.185581,
+   "ppl_ratio_sem": 0.017044,
+   "ppl_q": 14.957133,
+   "ppl_base": 12.615867,
+   "rms_dp": 6.723,
+   "pass": false,
+   "quantize_s": 90.1,
+   "kld_s": 61.4,
+   "tg64": null,
+   "elapsed_s": 151.7,
+   "at": "2026-10-26T23:35:01"
+  },
+  {
+   "id": "E6k-A5k-K5k-F5k-D51-X4nl-G4k",
+   "tag": "ref:B",
+   "types": {
+    "E": "q6_k",
+    "A": "q5_k",
+    "K": "q5_k",
+    "F": "q5_k",
+    "D": "q5_1",
+    "X": "iq4_nl",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 1,
+    "A": 2,
+    "K": 2,
+    "F": 2,
+    "D": 1,
+    "X": 2,
+    "G": 0
+   },
+   "file_mib": 14083.15,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 2483.9,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8167.5,
+    "iq4_nl": 3947.5,
+    "q5_k": 961.6,
+    "q6_k": 577.5,
+    "q8_0": 257.1,
+    "q5_1": 127.5,
+    "f32": 44.0
+   },
+   "kld_mean": 0.207505,
+   "kld_mean_sem": 0.010535,
+   "kld_p99": 4.098231,
+   "kld_max": 26.325653,
+   "top1": 88.75,
+   "top1_sem": 0.35,
+   "ppl_ratio": 1.20244,
+   "ppl_ratio_sem": 0.019319,
+   "ppl_q": 15.16982,
+   "ppl_base": 12.615867,
+   "rms_dp": 10.39,
+   "pass": false,
+   "quantize_s": 123.1,
+   "kld_s": 51.4,
+   "tg64": null,
+   "elapsed_s": 174.7,
+   "at": "2026-10-26T23:37:56"
+  },
+  {
+   "id": "E5k-A4k-K4k-F4k-D4nl-X4nl-G4k",
+   "tag": "ref:C",
+   "types": {
+    "E": "q5_k",
+    "A": "q4_k",
+    "K": "q4_k",
+    "F": "q4_k",
+    "D": "iq4_nl",
+    "X": "iq4_nl",
+    "G": "q4_k"
+   },
+   "state": {
+    "E": 2,
+    "A": 3,
+    "K": 3,
+    "F": 3,
+    "D": 3,
+    "X": 2,
+    "G": 0
+   },
+   "file_mib": 13782.86,
+   "source_file_mib": 16147.34,
+   "mib_per_token": 2183.9,
+   "n_tensors": 658,
+   "by_type_mib": {
+    "q4_k": 8954.4,
+    "iq4_nl": 4043.2,
+    "q5_k": 484.0,
+    "q8_0": 257.1,
+    "f32": 44.0
+   },
+   "kld_mean": 0.435309,
+   "kld_mean_sem": 0.016108,
+   "kld_p99": 7.051353,
+   "kld_max": 31.947407,
+   "top1": 83.946,
+   "top1_sem": 0.406,
+   "ppl_ratio": 1.233964,
+   "ppl_ratio_sem": 0.023091,
+   "ppl_q": 15.56752,
+   "ppl_base": 12.615867,
+   "rms_dp": 15.787,
+   "pass": false,
+   "quantize_s": 129.3,
+   "kld_s": 50.4,
+   "tg64": null,
+   "elapsed_s": 179.9,
+   "at": "2026-10-26T23:40:55"
+  }
+ ],
+ "final": {
+  "id": "E8-A8-K8-F8-D8-X51-G4k",
+  "installed": null,
+  "holdout": null
+ }
+}

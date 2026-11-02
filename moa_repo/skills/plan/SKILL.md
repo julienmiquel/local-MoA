@@ -37,19 +37,22 @@ How to plan:
      prompt (put a short folder name in `deliver.export_dir` instead).
    - Any application, game, or multi-subsystem program (especially browser HTML5/Canvas/WebGL/WebAudio apps)
      MUST be split into 4 to 6 modular files (`index.html`, `style.css`, and 3 to 4 focused `.js` files such as
-     `audio.js`, `logic.js`, `renderer.js`, `main.js`), each written by its own `code-writer` step in parallel
-     (`depends_on: []`), even if the prompt mentions "in one shot" or "inside a ```html code block" (the system
-     bundles and exports the files automatically). Never put the JavaScript of an application inline inside
-     `index.html`, and keep each file concise (at most 220 lines, budget 1800 to 3600 tokens) so it never
-     truncates.
+     `audio.js`, `logic.js`, `renderer.js`, `main.js`), each written by its own `code-writer` step, even if the
+     prompt mentions "in one shot" or "inside a ```html code block" (the system bundles and exports the files
+     automatically). Never put the JavaScript of an application inline inside `index.html`, and keep each file
+     concise (at most 180 lines, budget 2200 to 4000 tokens) so it never truncates.
    - A single code file (plus a separate test file) is appropriate only for a single-module library/algorithm
      task in Python, Node.js, or Rust.
    - Every file is written by exactly one step whose `writes` lists it. Write the `contract` first: the exact
-     shared interfaces every file must respect (global objects/classes/functions with exact method names and
-     signatures, state fields, DOM element ids, `<canvas>` id and dimensions, script load order in `index.html`,
-     and how the program starts automatically on load without waiting for user input). Steps that write different
-     files MUST NOT depend on each other (`depends_on: []`) when the contract defines their shared interface:
-     independent steps run in parallel on separate GPU slots.
+     shared interfaces every file must respect (global objects/classes/functions with exact constructor and
+     method signatures, state fields, DOM element ids, `<canvas>` id and dimensions, script load order in
+     `index.html`, and how the program starts automatically on load without waiting for user input).
+   - Organize multi-file code projects into **at most 2 DAG levels** matching the 4 parallel GPU slots:
+     * **Level 0 (`depends_on: []`, up to 4 parallel steps)**: independent core modules and stylesheets (e.g.
+       `style.css`, `audio.js`, `logic.js`, `renderer.js`, or library modules).
+     * **Level 1 (`depends_on`: IDs of the Level 0 module steps)**: entry/wiring files (`main.js`, `index.html`,
+       or unit test files) so they automatically receive `dependency_files` containing the exact implemented
+       classes, constructors, and DOM IDs of the Level 0 modules.
 3. Programs must terminate or render immediately on their own: CLI/library programs run without arguments must
    finish quickly and never wait for stdin; browser applications must initialize and start their `requestAnimationFrame`
    render loop immediately on `DOMContentLoaded` / script load (rendering visible graphics on the `<canvas>` on frame 1,

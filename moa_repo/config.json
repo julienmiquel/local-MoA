@@ -67,14 +67,15 @@
     "max_spawn": 4
   },
   "jtms": {
-    "kind": "doyle",
-    "persistent": false,
-    "persistent_kind": null,
+    "kind": "disjunctive",
+    "persistent": true,
+    "persistent_kind": "disjunctive",
     "snapshot_dir": "jtms"
   },
   "loop": {
     "max_iterations": 3,
     "simple_max_iterations": 2,
+    "early_stop_ratio": 0.85,
     "round_reserve_s": 150,
     "step_reserve_s": 60
   },
@@ -155,6 +156,8 @@
   "workspace_root": "output/traces/skillforge",
   "deliver": {
     "export_root": "output/generated_apps",
+    "include_bundled_html": true,
+    "bundled_html_title": "### Self-Contained HTML Bundle (all project files inlined)",
     "fence_languages": {
       ".py": "python",
       ".js": "javascript",
@@ -184,6 +187,7 @@
     "registry": "tools/registry.json",
     "run_timeout_s": 12,
     "max_source_chars": 20000,
+    "protect_valid_syntax_on_overwrite": true,
     "write_check_languages": [
       "python",
       "javascript",
@@ -237,7 +241,7 @@
     ]
   },
   "limits": {
-    "files_digest_chars": 16000,
+    "files_digest_chars": 24000,
     "file_context_chars": 6000,
     "current_file_chars": 16000,
     "dep_files_chars": 14000,
@@ -257,7 +261,7 @@
     "answer_eval_chars": 14000,
     "previous_answer_chars": 12000,
     "previous_plan_chars": 6000,
-    "repair_digest_chars": 10000,
+    "repair_digest_chars": 20000,
     "continuation_tail_chars": 1500,
     "got_candidate_chars": 5000,
     "max_requirements": 12,

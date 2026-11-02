@@ -168,8 +168,10 @@ def run_python_project(root: Path, timeout_s: float = DEFAULT_TIMEOUT_S) -> Dict
     tests = [f for f in py_files if re.match(r"(?:.*/)?(?:test_[^/]*|[^/]*_test)\.py$", f)]
     if tests:
         rc, out = _run([sys.executable, "-m", "unittest", "discover", "-s", ".", "-p", "test*.py", "-t", "."], root, timeout_s)
-        if rc == 0 and re.search(r"\bRan 0 tests?\b", out):
+        if re.search(r"\bRan 0 tests?\b", out):
             rc, out = _run([sys.executable, "-m", "unittest", "discover", "-s", ".", "-p", "*_test.py", "-t", "."], root, timeout_s)
+        if re.search(r"\bRan 0 tests?\b", out):
+            rc, out = _run([sys.executable, "-m", "unittest", *tests], root, timeout_s)
         return {"ok": rc == 0 and not re.search(r"\bRan 0 tests?\b", out), "stage": "tests", "log": out[-2500:]}
     entry = next((f for f in ("main.py", "__main__.py", "app.py") if f in py_files), None)
     if entry is None:

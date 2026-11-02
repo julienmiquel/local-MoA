@@ -18,8 +18,17 @@
 //!   défauts que llama.cpp) : les tokens proposés par l'historique sont vérifiés dans le même `llama_decode`
 //!   que le token courant ; les drafts rejetés sont retirés du KV (`llama_memory_seq_rm`). Chaque token est
 //!   échantillonné exactement comme en décodage normal (même graine, mêmes pénalités).
+//!
+//! v9 :
+//! - **trace visuelle des états** ([`crate::trace`]) : une séquence tracée (`"trace": true`, `--trace all`) publie
+//!   à chaque pas son état (token, K candidats, entropies, projection U-Space, drafts, checkpoints, prefill) et le
+//!   moteur publie l'état de ses slots KV et la durée de chaque `llama_decode` (`step`) ; flux temps réel SSE,
+//!   relecture et fourche depuis une étape (`trace_fork` : le prompt et les N premiers tokens générés d'une
+//!   session sont rejoués tels quels, le cache de préfixe du slot rend la fourche quasi gratuite).
 
 use super::*;
+use crate::trace::{SeqTrace, TraceReq};
+use crate::uspace::{USpaceAcc, USpaceGateCfg, USPACE_TOPK};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
@@ -34,15 +43,18 @@ extern "C" {
     fn rs_llama_sync(ctx: *mut c_void);
 }
 
-/// Taille maximale d'un morceau de prefill quand des séquences sont en cours de décodage :
-/// borne la latence par token des autres requêtes (un morceau de 2 048 tokens coûte ~3.4 s sur gemma4).
-const PREFILL_CHUNK_WHEN_DECODING: usize = 512;
+/// Taille maximale d'un morceau de prefill quand des séquences sont en cours de décodage : borne la latence
+/// par token des autres requêtes (un morceau de 2 048 tokens coûte ~3.4 s sur gemma4). v7 : configurable par
+/// `--prefill-chunk` (défaut 512), lue dans `LoadedModel::prefill_chunk`.
 
 /// État complet (toutes les couches) / partiel (couches SWA seulement), cf. llama.h.
 const STATE_FULL: u32 = 0;
 const STATE_PARTIAL_ONLY: u32 = 1;
 /// Checkpoints de fin de prompt, comme llama-server (PR #20288) : 4 + n_ubatch et 4 tokens avant la fin.
-const CKPT_TAIL_OFFSETS: [usize; 2] = [4 + 512, 4];
+/// v7 : dérivés du n_ubatch effectif (`-ub`) au lieu de la constante 512.
+fn ckpt_tail_offsets(n_ubatch: usize) -> [usize; 2] {
+    [4 + n_ubatch, 4]
+}
 /// Écart minimal entre deux checkpoints d'une même séquence ; taille minimale d'un préfixe checkpointé
 /// (en dessous, recalculer coûte < 0,4 s et couper le prefill ajouterait des passes à chaque requête courte).
 const CKPT_MIN_STEP: usize = 64;
@@ -642,12 +654,12 @@ fn reusable(tokens: &[i32], pos_min: i32, ckpts: &[Ckpt], prompt: &[i32], pol: K
 
 /// Frontières où couper le prefill pour y prendre un checkpoint : début du dernier message utilisateur,
 /// puis 4 + n_ubatch et 4 tokens avant la fin du prompt (écart minimal CKPT_MIN_STEP, la plus tardive gagne).
-fn checkpoint_bounds(n_prompt: usize, n_past: usize, user_start: usize) -> Vec<usize> {
+fn checkpoint_bounds(n_prompt: usize, n_past: usize, user_start: usize, n_ubatch: usize) -> Vec<usize> {
     let mut cand: Vec<usize> = Vec::new();
     if user_start > 0 {
         cand.push(user_start);
     }
-    for off in CKPT_TAIL_OFFSETS {
+    for off in ckpt_tail_offsets(n_ubatch) {
         if n_prompt > off {
             cand.push(n_prompt - off);
         }
@@ -685,7 +697,12 @@ pub(crate) enum JobKind {
 
 pub(crate) enum JobEvent {
     Started,
-    Delta(String),
+    /// Morceau de flux : texte (peut être vide à une frontière UTF-8) et logprobs du/des token(s) produits
+    /// par ce pas quand la requête demande `logprobs` (v8 : auparavant absents des morceaux SSE).
+    Delta {
+        text: String,
+        logprobs: Vec<TokenLogprobInfo>,
+    },
     Done(Result<GenerationResult, String>),
 }
 
@@ -1060,6 +1077,10 @@ struct Seq {
     // --- v6 : équité FIFO du prefill + préparation HTTP ---
     admit_order: u64,
     prep_ms: f64,
+    // --- v8 : U-Space natif (accumulateur + porte d'arrêt anticipé) ---
+    uspace: Option<USpaceAcc>,
+    // --- v9 : trace visuelle des états (session ouverte à l'admission, close dans finish_seq) ---
+    trace: Option<SeqTrace>,
 }
 
 fn random_seed() -> u32 {
@@ -1088,6 +1109,40 @@ pub(crate) struct Prepared {
     reasoning_default: bool,
     spec_p: SpecParams,
     prep_ms: f64,
+    /// v8 : `"uspace": true` (bloc de signaux dans la réponse) et/ou `"uspace_gate": true|{…}` (arrêt anticipé).
+    uspace: bool,
+    uspace_gate: Option<USpaceGateCfg>,
+    /// v9 : capture de la séquence (`"trace": true | {...}` ou `--trace all`), fourche `(session, n_gen repris)`,
+    /// aperçu textuel de la fin du prompt (événement `start`).
+    trace: Option<TraceReq>,
+    fork: Option<(String, usize)>,
+    prompt_preview: String,
+}
+
+/// Derniers `PROMPT_PREVIEW_BYTES` octets du prompt détokenisé (événement `start` de la trace), coupés sur une
+/// frontière de caractère.
+fn prompt_preview(model_ptr: *const c_void, toks: &[i32]) -> String {
+    let mut pieces: Vec<Vec<u8>> = Vec::new();
+    let mut total = 0usize;
+    for &t in toks.iter().rev() {
+        let p = token_piece_with(model_ptr, t, true);
+        total += p.len();
+        pieces.push(p);
+        if total >= crate::trace::PROMPT_PREVIEW_BYTES + 16 {
+            break;
+        }
+    }
+    pieces.reverse();
+    let bytes: Vec<u8> = pieces.concat();
+    let s = String::from_utf8_lossy(&bytes).into_owned();
+    if s.len() <= crate::trace::PROMPT_PREVIEW_BYTES {
+        return s;
+    }
+    let mut cut = s.len() - crate::trace::PROMPT_PREVIEW_BYTES;
+    while !s.is_char_boundary(cut) {
+        cut += 1;
+    }
+    format!("…{}", &s[cut..])
 }
 
 /// Prépare la requête (extraction JSON, formatage du template chat et tokenisation via le vocabulaire en
@@ -1105,7 +1160,9 @@ pub(crate) fn prepare_in_http(
 ) -> Result<Prepared, String> {
     let t_prep = Instant::now();
     let messages = extract_messages(req_json);
-    if messages.is_empty() {
+    // v9 : fourche depuis une session tracée — le prompt n'est pas reconstruit, les tokens sont rejoués tels quels.
+    let fork = crate::trace::request_fork(req_json);
+    if messages.is_empty() && fork.is_none() {
         return Err("messages array is empty".to_string());
     }
     let temperature = req_json.get("temperature").and_then(|v| v.as_f64()).unwrap_or(0.2) as f32;
@@ -1134,6 +1191,23 @@ pub(crate) fn prepare_in_http(
         Some(_) => random_seed(),
         None => 42,
     };
+    // v8 : U-Space natif. `uspace_gate` implique `uspace` ; `"uspace": {"gate": …}` accepté aussi.
+    let uspace_gate = req_json
+        .get("uspace_gate")
+        .and_then(USpaceGateCfg::from_json)
+        .or_else(|| req_json.get("uspace").and_then(|u| u.get("gate")).and_then(USpaceGateCfg::from_json));
+    let uspace = uspace_gate.is_some()
+        || match req_json.get("uspace") {
+            Some(JsonVal::Bool(b)) => *b,
+            Some(JsonVal::Obj(_)) => true,
+            _ => false,
+        };
+    // v9 : trace. Une fourche est tracée par défaut (sauf `"trace": false` explicite) ; `--trace all` trace tout.
+    let hub = crate::trace::hub();
+    let mut trace = hub.and_then(|h| crate::trace::request_trace(req_json, h.mode));
+    if trace.is_none() && fork.is_some() && hub.is_some() && !matches!(req_json.get("trace"), Some(JsonVal::Bool(false))) {
+        trace = Some(TraceReq { id: None, topk: crate::trace::TRACE_TOPK_DEFAULT, experts: None });
+    }
     let mut custom_stops = Vec::new();
     if let Some(stop_val) = req_json.get("stop") {
         match stop_val {
@@ -1148,34 +1222,63 @@ pub(crate) fn prepare_in_http(
             _ => {}
         }
     }
-    let continue_final_message = req_json.get("continue_final_message").and_then(|v| v.as_bool()).unwrap_or(false)
-        || messages.last().map(|m| m.role == "assistant").unwrap_or(false);
-    let has_assistant_history = messages.iter().any(|m| m.role == "assistant");
-    let mut prompt_std = format_chat_prompt(family, &messages, reasoning_default, false);
-    if continue_final_message && family == ModelFamily::Gemma4 {
-        let open_suffix = if reasoning_default {
-            "<turn|>\n<|turn>model\n<|channel>thought\n"
-        } else {
-            "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
-        };
-        if prompt_std.ends_with(open_suffix) {
-            prompt_std.truncate(prompt_std.len() - open_suffix.len());
+    let n_ctx_usize = n_ctx as usize;
+    let (prompt_tokens, tokens_aligned, user_start_toks, continue_final_message, fork) = if let Some((fid, at)) = fork {
+        let h = hub.ok_or_else(|| "trace_fork: tracing is disabled (--trace off)".to_string())?;
+        // v9.3 : session en mémoire, sinon archive sur disque
+        let (prompt, gen) = h.session_tokens(&fid).or_else(|| h.archive_tokens(&fid)).ok_or_else(|| format!("trace_fork: session '{}' not found (memory or archive)", fid))?;
+        let at = at.min(gen.len());
+        let mut toks = prompt;
+        toks.extend_from_slice(&gen[..at]);
+        if toks.is_empty() {
+            return Err(format!("trace_fork: session '{}' has no tokens", fid));
         }
-    }
-    let prompt_tokens = tokenize_with(model_ptr, &prompt_std, true, true);
-    let tokens_aligned = if cache_prompt && family == ModelFamily::Gemma4 && has_assistant_history && !reasoning_default {
-        let mut prompt_aligned = format_chat_prompt(family, &messages, reasoning_default, true);
-        if continue_final_message {
-            let open_suffix = "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>";
-            if prompt_aligned.ends_with(open_suffix) {
-                prompt_aligned.truncate(prompt_aligned.len() - open_suffix.len());
+        // la fourche continue un texte déjà produit par le modèle : le contenu « pensée » éventuel est conservé
+        (toks, None, None, true, Some((fid, at)))
+    } else {
+        let continue_final_message = req_json.get("continue_final_message").and_then(|v| v.as_bool()).unwrap_or(false)
+            || messages.last().map(|m| m.role == "assistant").unwrap_or(false);
+        let has_assistant_history = messages.iter().any(|m| m.role == "assistant");
+        let mut prompt_std = format_chat_prompt(family, &messages, reasoning_default, false);
+        if continue_final_message && family == ModelFamily::Gemma4 {
+            let open_suffix = if reasoning_default {
+                "<turn|>\n<|turn>model\n<|channel>thought\n"
+            } else {
+                "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+            };
+            if prompt_std.ends_with(open_suffix) {
+                prompt_std.truncate(prompt_std.len() - open_suffix.len());
             }
         }
-        Some(tokenize_with(model_ptr, &prompt_aligned, true, true))
-    } else {
-        None
+        let prompt_tokens = tokenize_with(model_ptr, &prompt_std, true, true);
+        let tokens_aligned = if cache_prompt && family == ModelFamily::Gemma4 && has_assistant_history && !reasoning_default {
+            let mut prompt_aligned = format_chat_prompt(family, &messages, reasoning_default, true);
+            if continue_final_message {
+                let open_suffix = "<turn|>\n<|turn>model\n<|channel>thought\n<channel|>";
+                if prompt_aligned.ends_with(open_suffix) {
+                    prompt_aligned.truncate(prompt_aligned.len() - open_suffix.len());
+                }
+            }
+            Some(tokenize_with(model_ptr, &prompt_aligned, true, true))
+        } else {
+            None
+        };
+        let mut user_start_toks = None;
+        if want_user_start {
+            if let Some(lu) = messages.iter().rposition(|x| x.role == "user") {
+                if lu > 0 {
+                    const SENTINEL: &str = "\u{E000}\u{E001}\u{E002}";
+                    let mut ms = messages.clone();
+                    ms[lu].content = SENTINEL.to_string();
+                    let s = format_chat_prompt(family, &ms, reasoning_default, false);
+                    if let Some(off) = s.find(SENTINEL) {
+                        user_start_toks = Some(tokenize_with(model_ptr, &s[..off], true, true));
+                    }
+                }
+            }
+        }
+        (prompt_tokens, tokens_aligned, user_start_toks, continue_final_message, None)
     };
-    let n_ctx_usize = n_ctx as usize;
     if prompt_tokens.len() + 1 > n_ctx_usize {
         return Err(format!(
             "exceed_context_size_error: the request exceeds the available context size ({} prompt tokens, n_ctx = {})",
@@ -1183,20 +1286,7 @@ pub(crate) fn prepare_in_http(
             n_ctx_usize
         ));
     }
-    let mut user_start_toks = None;
-    if want_user_start {
-        if let Some(lu) = messages.iter().rposition(|x| x.role == "user") {
-            if lu > 0 {
-                const SENTINEL: &str = "\u{E000}\u{E001}\u{E002}";
-                let mut ms = messages.clone();
-                ms[lu].content = SENTINEL.to_string();
-                let s = format_chat_prompt(family, &ms, reasoning_default, false);
-                if let Some(off) = s.find(SENTINEL) {
-                    user_start_toks = Some(tokenize_with(model_ptr, &s[..off], true, true));
-                }
-            }
-        }
-    }
+    let prompt_preview = if trace.is_some() { prompt_preview(model_ptr, &prompt_tokens) } else { String::new() };
     let spec_p = request_spec(req_json, spec_default, spec_capacity);
     let prep_ms = t_prep.elapsed().as_secs_f64() * 1000.0;
     Ok(Prepared {
@@ -1215,6 +1305,11 @@ pub(crate) fn prepare_in_http(
         reasoning_default,
         spec_p,
         prep_ms,
+        uspace,
+        uspace_gate,
+        trace,
+        fork,
+        prompt_preview,
     })
 }
 
@@ -1389,9 +1484,55 @@ fn admit(
         }
         reuse
     };
-    let ckpt_bounds = if use_ckpt { checkpoint_bounds(p.prompt_tokens.len(), n_resume, user_start) } else { Vec::new() };
+    let ckpt_bounds = if use_ckpt { checkpoint_bounds(p.prompt_tokens.len(), n_resume, user_start, m.n_ubatch as usize) } else { Vec::new() };
 
     let concurrent = seqs.iter().filter(|s| s.is_some()).count() + 1;
+    // v9 : ouverture de la session de trace (événement `start` : état KV réutilisé, paramètres, fourche, aperçu).
+    let trace = match (p.trace.take(), crate::trace::hub()) {
+        (Some(tr), Some(h)) => {
+            let cats = if m.uspace_basis.is_some() {
+                format!(
+                    "[{}]",
+                    crate::uspace_terms::USPACE_CATEGORIES.iter().map(|c| json_str(c)).collect::<Vec<_>>().join(",")
+                )
+            } else {
+                "null".to_string()
+            };
+            let fork_json = match &p.fork {
+                Some((fid, at)) => format!("{{\"id\":{},\"at\":{}}}", json_str(fid), at),
+                None => "null".to_string(),
+            };
+            // v9 : routage MoE si demandé et si le modèle a une capture configurée
+            let experts = tr.experts.filter(|_| m.moe.is_some());
+            let moe_json = m.moe.as_ref().map(|x| x.json()).unwrap_or_else(|| "null".to_string());
+            let fields = format!(
+                "\"n_ctx\":{},\"n_prompt\":{},\"n_cached\":{},\"kv_reset\":{},\"cache_restored\":{},\"temp\":{:.3},\"seed\":{},\"max_tokens\":{},\"spec\":{},\"topk\":{},\"stream\":{},\"concurrent\":{},\"queue_ms\":{:.1},\"prep_ms\":{:.2},\"uspace_cats\":{},\"uspace_gate\":{},\"moe\":{},\"experts\":{},\"fork\":{},\"prompt_preview\":{}",
+                n_ctx,
+                p.prompt_tokens.len(),
+                n_resume,
+                json_str(kv_reset_reason),
+                cache_restored,
+                p.temperature,
+                p.seed,
+                p.max_tokens,
+                json_str(p.spec_p.kind.name()),
+                tr.topk,
+                stream,
+                concurrent,
+                queue_ms,
+                p.prep_ms,
+                cats,
+                p.uspace_gate.as_ref().map(|g| format!("[{}]", g.checkpoints.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(","))).unwrap_or_else(|| "null".to_string()),
+                moe_json,
+                experts.map(|k| k.to_string()).unwrap_or_else(|| "null".to_string()),
+                fork_json,
+                json_str(&p.prompt_preview)
+            );
+            let id = h.start_session(tr.id.as_deref(), &m.model_id, seq_id, p.prompt_tokens.clone(), &fields);
+            Some(SeqTrace { id, topk: tr.topk, experts })
+        }
+        _ => None,
+    };
     let seq = Seq {
         reply,
         stream,
@@ -1429,6 +1570,8 @@ fn admit(
         decode_steps: 0,
         admit_order: tick,
         prep_ms: p.prep_ms,
+        uspace: if p.uspace { Some(USpaceAcc::new(m.uspace_basis.clone(), p.uspace_gate)) } else { None },
+        trace,
     };
     if seq.stream {
         let _ = seq.reply.send(JobEvent::Started);
@@ -1437,12 +1580,65 @@ fn admit(
     stats.max_concurrent.fetch_max(concurrent, Ordering::Relaxed);
 }
 
+/// v9 : routage MoE du token `batch_idx` dans la capture du contexte (dernier `llama_decode`).
+fn read_expert_routing(ctx: *mut c_void, batch_idx: i32, n_layers_hint: usize) -> Option<crate::trace::ExpertRouting> {
+    if batch_idx < 0 {
+        return None;
+    }
+    let (mut n_expert, mut n_used, mut keep) = (0i32, 0i32, 0i32);
+    let mut layers = vec![0i32; n_layers_hint.max(1) + 8];
+    let n_layers = unsafe { rs_llama_moe_info(ctx, layers.as_mut_ptr(), layers.len() as i32, &mut n_expert, &mut n_used, &mut keep) };
+    if n_layers <= 0 || keep <= 0 {
+        return None;
+    }
+    let (nl, k) = (n_layers as usize, keep as usize);
+    let mut ids = vec![-1i32; nl * k];
+    let mut p = vec![0f32; nl * k];
+    let mut h = vec![0f32; nl];
+    let mut sel = vec![-1i32; nl * k];
+    let n = unsafe { rs_llama_moe_token(ctx, batch_idx, nl as i32, ids.as_mut_ptr(), p.as_mut_ptr(), h.as_mut_ptr(), sel.as_mut_ptr()) };
+    if n <= 0 {
+        return None;
+    }
+    let n = n as usize;
+    ids.truncate(n * k);
+    p.truncate(n * k);
+    h.truncate(n);
+    sel.truncate(n * k);
+    Some(crate::trace::ExpertRouting { n_layers: n, keep: k, ids, p, h, sel })
+}
+
+/// v9 : avant un `llama_decode`, active la capture du routage si une séquence tracée active la demande
+/// (sinon la désactive : coût nul) et réinitialise le recollement des micro-batches.
+fn moe_prepare(m: &LoadedModel, seqs: &[Option<Seq>]) {
+    if m.moe.is_none() {
+        return;
+    }
+    let want = seqs.iter().any(|s| s.as_ref().map(|s| s.trace.as_ref().map(|t| t.experts.is_some()).unwrap_or(false)).unwrap_or(false));
+    unsafe {
+        rs_llama_moe_set(m.ctx_ptr, if want { 1 } else { 0 });
+        if want {
+            rs_llama_moe_begin(m.ctx_ptr);
+        }
+    }
+}
+
 /// Échantillonne le token suivant d'une séquence (logits de `s.batch_idx`) et l'intègre au texte ;
 /// retourne true si terminée, sinon `s.last_token` reçoit le token échantillonné.
-fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq) -> bool {
+/// v9 : `step` = numéro du pas moteur, `spec_j` = rang dans la vérification d'un draft (0 = token courant).
+fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq, step: u64, spec_j: usize) -> bool {
     let mut top_ids = [0i32; 20];
     let mut top_lps = [0.0f32; 20];
     let mut sampled_lp = 0.0f32;
+    let mut full_entropy = 0.0f32;
+    let want_uspace = s.uspace.is_some();
+    // v9 : une séquence tracée demande ses K candidats et l'entropie du vocabulaire complet.
+    let trace_k = s.trace.as_ref().map(|t| t.topk as i32).unwrap_or(0);
+    let want_full = want_uspace || trace_k > 0;
+    // v8 : les signaux U-Space exigent les 20 meilleurs logprobs bruts, même si le client n'en demande pas
+    // (ou en demande moins) ; `k_emit` = ce que le client reçoit.
+    let k_emit = s.top_logprobs.max(0) as usize;
+    let k_call = if want_uspace { s.top_logprobs.max(USPACE_TOPK) } else { s.top_logprobs }.max(trace_k);
     let recent = &m.slots[si].tokens;
     let tok = unsafe {
         rs_llama_sample_fast(
@@ -1454,31 +1650,74 @@ fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq) -> bool {
             recent.as_ptr(),
             recent.len() as i32,
             s.seed.wrapping_add(s.gen_tokens.len() as u32),
-            s.top_logprobs,
-            if s.top_logprobs > 0 { top_ids.as_mut_ptr() } else { std::ptr::null_mut() },
-            if s.top_logprobs > 0 { top_lps.as_mut_ptr() } else { std::ptr::null_mut() },
+            k_call,
+            if k_call > 0 { top_ids.as_mut_ptr() } else { std::ptr::null_mut() },
+            if k_call > 0 { top_lps.as_mut_ptr() } else { std::ptr::null_mut() },
             &mut sampled_lp,
             s.batch_idx,
+            if want_full { &mut full_entropy } else { std::ptr::null_mut() },
         )
     };
     let is_eog = unsafe { rs_llama_is_eog(m.model_ptr, tok) != 0 };
     let piece_bytes = if is_eog { Vec::new() } else { m.token_to_piece_bytes(tok, false) };
-    if s.top_logprobs > 0 {
-        let k = s.top_logprobs as usize;
-        let mut cands = Vec::with_capacity(k);
-        for j in 0..k {
+    if let Some(acc) = s.uspace.as_mut() {
+        let kc = (k_call.max(0) as usize).min(20);
+        acc.push(&top_ids[..kc], &top_lps[..kc], sampled_lp, full_entropy, tok, &String::from_utf8_lossy(&piece_bytes));
+    }
+    // v9 : événement `tok` de la trace (avant l'ajout à gen_tokens : `i` = rang du token généré).
+    if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+        let k = (tr.topk).min(k_call.max(0) as usize).min(20);
+        let piece_viz = if is_eog { m.token_to_piece_lossy(tok, true) } else { String::from_utf8_lossy(&piece_bytes).into_owned() };
+        let top: Vec<(i32, String, f32)> = (0..k).map(|j| (top_ids[j], m.token_to_piece_lossy(top_ids[j], true), top_lps[j])).collect();
+        let h_topk = crate::trace::topk_entropy(&top_lps[..k]);
+        let z = m.uspace_basis.as_ref().map(|b| b.project_topk_centered(&top_ids[..k], &top_lps[..k]));
+        let t_ms = s.t_admit.elapsed().as_secs_f64() * 1000.0;
+        let mut fields = crate::trace::tok_fields(
+            s.gen_tokens.len(),
+            t_ms,
+            step,
+            s.n_past,
+            tok,
+            &piece_viz,
+            sampled_lp,
+            h_topk,
+            Some(full_entropy),
+            &top,
+            z,
+            spec_j,
+        );
+        // v9 : routage des experts MoE pour ce token (indice du token dans le batch = `s.batch_idx`)
+        if let (Some(emit), Some(moe)) = (tr.experts, m.moe.as_ref()) {
+            if let Some(r) = read_expert_routing(m.ctx_ptr, s.batch_idx, moe.layers.len()) {
+                fields.push_str(&crate::trace::experts_fields(&r, emit));
+            }
+        }
+        h.push(&tr.id, crate::trace::event("tok", &tr.id, &fields), Some(tok));
+    }
+    let mut delta_logprobs: Vec<TokenLogprobInfo> = Vec::new();
+    if k_emit > 0 {
+        let mut cands = Vec::with_capacity(k_emit);
+        for j in 0..k_emit.min(20) {
             let cid = top_ids[j];
             cands.push((cid, m.token_to_piece_lossy(cid, false), top_lps[j]));
         }
-        s.logprobs.push(TokenLogprobInfo {
+        let info = TokenLogprobInfo {
             token_id: tok,
             piece: String::from_utf8_lossy(&piece_bytes).into_owned(),
             logprob: sampled_lp,
             top_candidates: cands,
-        });
+        };
+        if s.stream {
+            delta_logprobs.push(info);
+        } else {
+            s.logprobs.push(info);
+        }
     }
     s.gen_tokens.push(tok);
     if is_eog {
+        if s.stream && !delta_logprobs.is_empty() {
+            let _ = s.reply.send(JobEvent::Delta { text: String::new(), logprobs: delta_logprobs });
+        }
         s.finish = Some("stop");
         return true;
     }
@@ -1511,10 +1750,31 @@ fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq) -> bool {
             s.finish = Some("stop");
             return true;
         }
-        if s.stream && s.reply.send(JobEvent::Delta(valid_delta)).is_err() {
+    }
+    if s.stream && (!valid_delta.is_empty() || !delta_logprobs.is_empty()) {
+        if s.reply.send(JobEvent::Delta { text: valid_delta, logprobs: delta_logprobs }).is_err() {
             // client déconnecté : libère le slot au lieu de générer pour personne
             s.finish = Some("cancelled");
             return true;
+        }
+    }
+    // v8 : porte U-Space évaluée dans le pas de décodage (points de contrôle 32/64/128/256 par défaut) ;
+    // en cas d'arrêt, le GPU est libéré immédiatement, sans attendre la fermeture de la connexion HTTP.
+    if let Some(acc) = s.uspace.as_mut() {
+        if acc.gate.is_some() {
+            let before = acc.n_checkpoints();
+            let stop = acc.check_gate(&s.assembled_text).is_some();
+            // v9 : trace du point de contrôle (décision continue / arrêt)
+            if acc.n_checkpoints() > before {
+                if let (Some(tr), Some(h), Some(cp)) = (s.trace.as_ref(), crate::trace::hub(), acc.last_checkpoint_json()) {
+                    let fields = format!("\"t\":{:.2},\"step\":{},\"i\":{},{}", s.t_admit.elapsed().as_secs_f64() * 1000.0, step, s.gen_tokens.len(), cp);
+                    h.push(&tr.id, crate::trace::event("gate", &tr.id, &fields), None);
+                }
+            }
+            if stop {
+                s.finish = Some("uspace_early_stop");
+                return true;
+            }
         }
     }
     if s.gen_tokens.len() >= s.max_tokens {
@@ -1530,7 +1790,7 @@ fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq) -> bool {
 /// décodage normal (même graine, même fenêtre de pénalités) ; on accepte tant qu'il égale le token proposé.
 /// Les positions des drafts rejetés (ou postérieures à la fin) sont retirées du KV.
 /// Retourne (séquence terminée, retrait KV réussi).
-fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats, mod_table: &mut Option<NgramMod>) -> (bool, bool) {
+fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats, mod_table: &mut Option<NgramMod>, step: u64) -> (bool, bool) {
     let draft = std::mem::take(&mut s.spec.draft);
     let d = draft.len();
     let base = s.batch_idx;
@@ -1539,7 +1799,7 @@ fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats
     let mut finished = false;
     for j in 0..=d {
         s.batch_idx = base + j as i32;
-        if sample_and_process(m, si, s) {
+        if sample_and_process(m, si, s, step, j) {
             finished = true;
             break;
         }
@@ -1565,6 +1825,18 @@ fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats
     stats.spec_drafted.fetch_add(d as u64, Ordering::Relaxed);
     stats.spec_accepted.fetch_add(accepted as u64, Ordering::Relaxed);
     spec_feedback(&mut s.spec, mod_table.as_mut(), d, accepted);
+    // v9 : bilan spéculatif du pas dans la trace
+    if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+        let fields = format!(
+            "\"t\":{:.2},\"step\":{},\"d\":{},\"a\":{},\"ok\":{}",
+            s.t_admit.elapsed().as_secs_f64() * 1000.0,
+            step,
+            d,
+            accepted,
+            ok
+        );
+        h.push(&tr.id, crate::trace::event("spec", &tr.id, &fields), None);
+    }
     let mut draft = draft;
     draft.clear();
     s.spec.draft = draft; // réutilise l'allocation
@@ -1586,11 +1858,48 @@ fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick:
     let vocab_size = unsafe { rs_llama_vocab_size(m.model_ptr) };
     let ps_end = proc_stats();
     m.slots[si].last_used = tick;
+    // v8 : bloc U-Space (≤ 8 pics d'entropie à convertir en texte, le reste est déjà agrégé).
+    let (uspace_json, early_stop_reason) = match s.uspace.as_ref() {
+        Some(acc) => {
+            let piece_of = |id: i32| m.token_to_piece_lossy(id, false);
+            (Some(acc.to_json(&piece_of)), acc.early_stop)
+        }
+        None => (None, None),
+    };
+    let finish_reason = s.finish.unwrap_or("length");
+    // v9 : clôture de la session de trace (événement `end` : bilan + texte final).
+    let trace_id = s.trace.as_ref().map(|t| t.id.clone());
+    if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+        let t_ms = (t_end - s.t_admit).as_secs_f64() * 1000.0;
+        let tok_s = if predicted_ms > 0.0 { s.gen_tokens.len() as f64 / (predicted_ms / 1000.0) } else { 0.0 };
+        let fields = format!(
+            "\"t\":{:.2},\"ts\":{},\"finish\":{},\"n_gen\":{},\"n_prompt\":{},\"n_cached\":{},\"prompt_ms\":{:.1},\"predicted_ms\":{:.1},\"tok_s\":{:.2},\"decode_steps\":{},\"spec\":{{\"type\":\"{}\",\"drafted\":{},\"accepted\":{},\"steps\":{}}},\"early_stop\":{},\"footprint_mib\":{:.1},\"uspace\":{},\"text\":{}",
+            t_ms,
+            crate::trace::unix_ms(),
+            json_str(finish_reason),
+            s.gen_tokens.len(),
+            s.prompt_tokens.len(),
+            s.cached_tokens,
+            s.prompt_ms,
+            predicted_ms,
+            tok_s,
+            s.decode_steps,
+            s.spec.p.kind.name(),
+            s.spec.drafted,
+            s.spec.accepted,
+            s.spec.steps,
+            early_stop_reason.map(json_str).unwrap_or_else(|| "null".to_string()),
+            ps_end.phys_footprint as f64 / MIB,
+            uspace_json.as_deref().unwrap_or("null"),
+            json_str(&content)
+        );
+        h.finish(&tr.id, crate::trace::event("end", &tr.id, &fields));
+    }
     let res = GenerationResult {
         loaded_model_id: m.model_id.clone(),
         vocab_size,
         content,
-        finish_reason: s.finish.unwrap_or("length").to_string(),
+        finish_reason: finish_reason.to_string(),
         prompt_tokens: s.prompt_tokens.len(),
         cached_tokens: s.cached_tokens,
         evaluated_prompt_tokens: s.prompt_tokens.len() - s.cached_tokens,
@@ -1615,6 +1924,10 @@ fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick:
         decode_steps: s.decode_steps,
         prep_ms: s.prep_ms,
         admit_order: s.admit_order,
+        wired_mib: ps_end.wired_size as f64 / MIB,
+        uspace_json,
+        early_stop_reason,
+        trace_id,
     };
     if s.finish == Some("cancelled") {
         stats.cancelled.fetch_add(1, Ordering::Relaxed);
@@ -1694,7 +2007,7 @@ fn build_batch(
             }
         }
     }
-    let prefill_cap = if info.n_decode > 0 { PREFILL_CHUNK_WHEN_DECODING.min(n_batch) } else { n_batch };
+    let prefill_cap = if info.n_decode > 0 { m.prefill_chunk.min(n_batch) } else { n_batch };
     let mut budget = prefill_cap.min(n_batch.saturating_sub(info.n_tok));
     // v6 (point 4) : équité FIFO du prefill entre slots — tri par `admit_order` croissant
     // au lieu de l'indice de slot `0..n_slots`.
@@ -1724,6 +2037,7 @@ fn build_batch(
                     if take > 0 && s.ckpt_bounds.contains(&s.n_past) {
                         let at = s.n_past;
                         if let Some(c) = make_checkpoint(m.ctx_ptr, m.slots[si].seq_id, at) {
+                            let bytes = c.data.len();
                             let list = &mut slot_ckpts[si];
                             list.retain(|x| x.n_tokens != at);
                             list.push(Arc::new(c));
@@ -1732,6 +2046,17 @@ fn build_batch(
                             }
                             stats.ckpt_created.fetch_add(1, Ordering::Relaxed);
                             info.ckpt_changed = true;
+                            // v9 : checkpoint SWA visible dans la trace
+                            if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+                                let fields = format!(
+                                    "\"t\":{:.2},\"step\":{},\"at\":{},\"bytes\":{}",
+                                    s.t_admit.elapsed().as_secs_f64() * 1000.0,
+                                    stats.steps.load(Ordering::Relaxed) + 1,
+                                    at,
+                                    bytes
+                                );
+                                h.push(&tr.id, crate::trace::event("ckpt", &tr.id, &fields), None);
+                            }
                         }
                         s.ckpt_bounds.retain(|&b| b != at);
                     }
@@ -1858,6 +2183,7 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
         }
 
         // 3) Construction du batch : 1 token (+ draft) par séquence en décodage, puis morceaux de prefill
+        let t_step = Instant::now();
         let mut info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, spec_capacity > 0, &mut mod_table, &stats, max_ckpts, use_ckpt);
         let sb = mod_table.as_ref().map(|t| t.bytes()).unwrap_or(0);
         if info.ckpt_changed || sb != stats.spec_bytes.load(Ordering::Relaxed) {
@@ -1868,12 +2194,33 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
         if info.n_tok == 0 {
             continue;
         }
+        // v9 : séquences tracées participant à ce pas (événement `step` partagé) et état des slots avant
+        // l'échantillonnage (phase, n_past, morceau de ce pas).
+        let traced_sids: Vec<String> =
+            seqs.iter().filter_map(|s| s.as_ref().and_then(|s| s.trace.as_ref().map(|t| t.id.clone()))).collect();
+        let slot_states: Vec<crate::trace::SlotState> = if traced_sids.is_empty() {
+            Vec::new()
+        } else {
+            (0..n_slots)
+                .map(|si| crate::trace::SlotState {
+                    slot: m.slots[si].seq_id,
+                    sid: seqs[si].as_ref().and_then(|s| s.trace.as_ref().map(|t| t.id.clone())),
+                    phase: seqs[si].as_ref().map(|s| if s.phase == Phase::Prefill { "prefill" } else { "decode" }),
+                    n_past: seqs[si].as_ref().map(|s| s.n_past).unwrap_or(0),
+                    n_prompt: seqs[si].as_ref().map(|s| s.prompt_tokens.len()).unwrap_or(0),
+                    n_kv: m.slots[si].tokens.len(),
+                    chunk: seqs[si].as_ref().map(|s| s.chunk).unwrap_or(0),
+                })
+                .collect()
+        };
 
         // 4) Décodage ; KV plein : nouvel essai sans drafts, puis en libérant les slots inactifs
+        moe_prepare(&m, &seqs);
         let mut rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
         if rc == 1 && info.n_draft > 0 {
             stats.spec_fallbacks.fetch_add(1, Ordering::Relaxed);
             info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, false, &mut mod_table, &stats, max_ckpts, use_ckpt);
+            moe_prepare(&m, &seqs);
             rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
         }
         if rc != 0 {
@@ -1888,6 +2235,7 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
             }
             if freed {
                 account(&cache, &slot_ckpts, &stats, &mem);
+                moe_prepare(&m, &seqs);
                 rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
             }
         }
@@ -1900,17 +2248,29 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
                         unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
                         m.slots[si].tokens.clear();
                         slot_ckpts[si].clear();
-                        let _ = s.reply.send(JobEvent::Done(Err(format!(
+                        let msg = format!(
                             "llama_decode failed with code {} ({} concurrent sequences, KV cache full?)",
                             rc, n_active
-                        ))));
+                        );
+                        // v9 : la trace est close par un événement `error`
+                        if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+                            let fields = format!(
+                                "\"t\":{:.2},\"ts\":{},\"message\":{},\"n_gen\":{}",
+                                s.t_admit.elapsed().as_secs_f64() * 1000.0,
+                                crate::trace::unix_ms(),
+                                json_str(&msg),
+                                s.gen_tokens.len()
+                            );
+                            h.finish(&tr.id, crate::trace::event("error", &tr.id, &fields));
+                        }
+                        let _ = s.reply.send(JobEvent::Done(Err(msg)));
                     }
                 }
             }
             account(&cache, &slot_ckpts, &stats, &mem);
             continue;
         }
-        stats.steps.fetch_add(1, Ordering::Relaxed);
+        let step = stats.steps.fetch_add(1, Ordering::Relaxed) + 1;
         stats.batch_tokens.fetch_add(info.n_tok as u64, Ordering::Relaxed);
         stats.decode_tokens.fetch_add(info.n_decode as u64, Ordering::Relaxed);
 
@@ -1924,6 +2284,8 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
         } else {
             None
         };
+        // séquences terminées dans ce pas : (slot, terminée normalement, retrait KV des drafts échoué)
+        let mut done: Vec<(usize, bool, bool)> = Vec::new();
         for si in 0..n_slots {
             let mut rollback_failed = false;
             let finished = match seqs[si].as_mut() {
@@ -1936,9 +2298,9 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
                         s.n_past += 1;
                         s.decode_steps += 1;
                         if s.spec.draft.is_empty() {
-                            sample_and_process(&m, si, s)
+                            sample_and_process(&m, si, s, step, 0)
                         } else {
-                            let (fin, ok) = verify_draft(&mut m, si, s, &stats, &mut mod_table);
+                            let (fin, ok) = verify_draft(&mut m, si, s, &stats, &mut mod_table, step);
                             rollback_failed = !ok;
                             fin
                         }
@@ -1946,12 +2308,24 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
                         let start = s.n_past;
                         m.slots[si].tokens.extend_from_slice(&s.prompt_tokens[start..start + s.chunk]);
                         s.n_past += s.chunk;
+                        // v9 : progression du prefill dans la trace
+                        if let (Some(tr), Some(h)) = (s.trace.as_ref(), crate::trace::hub()) {
+                            let fields = format!(
+                                "\"t\":{:.2},\"step\":{},\"n_past\":{},\"n_prompt\":{},\"chunk\":{}",
+                                s.t_admit.elapsed().as_secs_f64() * 1000.0,
+                                step,
+                                s.n_past,
+                                s.prompt_tokens.len(),
+                                s.chunk
+                            );
+                            h.push(&tr.id, crate::trace::event("prefill", &tr.id, &fields), None);
+                        }
                         if s.batch_idx >= 0 {
                             s.phase = Phase::Decode;
                             let now = t_sync.unwrap_or_else(Instant::now);
                             s.prompt_ms = (now - s.t_admit).as_secs_f64() * 1000.0;
                             s.t_first = Some(now);
-                            sample_and_process(&m, si, s)
+                            sample_and_process(&m, si, s, step, 0)
                         } else {
                             false
                         }
@@ -1966,19 +2340,44 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
                 spec_capacity = 0;
             }
             if finished || rollback_failed {
-                if let Some(mut s) = seqs[si].take() {
-                    if rollback_failed && !finished {
-                        s.finish = Some("error_spec_rollback");
-                    }
-                    tick += 1;
-                    finish_seq(&mut m, si, s, &stats, tick);
-                    if rollback_failed {
-                        // KV incohérent : le slot repart de zéro
-                        unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
-                        m.slots[si].tokens.clear();
-                        slot_ckpts[si].clear();
-                        account(&cache, &slot_ckpts, &stats, &mem);
-                    }
+                done.push((si, finished, rollback_failed));
+            }
+        }
+        // v9 : événement `step` (durée du pas GPU compris — l'échantillonnage a synchronisé —, composition du
+        // batch, état des slots avant le pas, empreinte mémoire), partagé par les séquences tracées du pas.
+        // Publié avant la clôture des séquences terminées : `end` reste le dernier événement d'une session.
+        if !traced_sids.is_empty() {
+            if let Some(h) = crate::trace::hub() {
+                let n_prefill = info.n_tok.saturating_sub(info.n_decode + info.n_draft);
+                let ps = proc_stats();
+                let ev = crate::trace::step_event(
+                    &traced_sids,
+                    step,
+                    t_step.elapsed().as_secs_f64() * 1000.0,
+                    info.n_tok,
+                    info.n_decode,
+                    info.n_draft,
+                    n_prefill,
+                    m.n_ctx as usize,
+                    &slot_states,
+                    ps.phys_footprint as f64 / MIB,
+                );
+                h.push_step(&traced_sids, ev);
+            }
+        }
+        for (si, finished, rollback_failed) in done {
+            if let Some(mut s) = seqs[si].take() {
+                if rollback_failed && !finished {
+                    s.finish = Some("error_spec_rollback");
+                }
+                tick += 1;
+                finish_seq(&mut m, si, s, &stats, tick);
+                if rollback_failed {
+                    // KV incohérent : le slot repart de zéro
+                    unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
+                    m.slots[si].tokens.clear();
+                    slot_ckpts[si].clear();
+                    account(&cache, &slot_ckpts, &stats, &mem);
                 }
             }
         }

@@ -460,7 +460,11 @@ class DisjunctiveAdapter:
                 "unstable": []}
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"kind": self.kind, "ops": self.ops}
+        nodes = [
+            {"key": k, "label": self.label(k), "kind": r["kind"], "datum": r["datum"], "meta": r["meta"]}
+            for k, r in self.reg.items()
+        ]
+        return {"kind": self.kind, "ops": self.ops, "nodes": nodes}
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "DisjunctiveAdapter":

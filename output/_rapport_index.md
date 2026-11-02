@@ -1,7 +1,7 @@
 # 📚 Index Chronologique des Rapports de Recherche & Benchmarks
 
-> **Dernière mise à jour automatique** : 2026-10-25 18:28:20  
-> **Total des rapports indexés** : 259 documents  
+> **Dernière mise à jour automatique** : 2026-11-02 15:05:02  
+> **Total des rapports indexés** : 271 documents  
 
 Ce document répertorie, résume et classe chronologiquement l'ensemble des rapports d'expérimentations, d'analyses comparatives et de benchmarks de Mixture of Agents (MoA) réalisés dans le projet.
 
@@ -283,6 +283,18 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 | 257 | `2026-10-25 07:51` | **[🚀 Rapport d'Exécution Google ADK Multi-Nœuds Locaux](file:///Users/julienmiquel/PRIVATE/local-llm/work/adk_pipeline_report.md)**<br>`work/adk_pipeline_report.md` | Général & | 13.0 Ko | Requête : Comment structurer un pipeline ? |
 | 258 | `2026-10-25 08:40` | **[Audit Forensique du Générateur Local SWE & Applications Complètes (`topo_adk_parallel_forge_moa` / `output/generated_apps`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-25_0840_audit_local_swe_app_generator_report.md)**<br>`output/2026-10-25_0840_audit_local_swe_app_generator_report.md` | Général & | 29.5 Ko | - Périmètre :   - les 8 applications HTML5/JS/Canvas/WebGL générées dans output/generated_apps/ (4 issues de complex_dev12 et 4 issues de complex_holdout10) ;   - le générateur local adk_parallel_forge_moa.py (topo_adk_p... |
 | 259 | `2026-10-25 11:14` | **[📊 H-20261025-01 — Forge v26 polyglotte vs gemma4 seul (polyglot_dev12)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.md)**<br>`output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.md` | Général & | 23.3 Ko | Verdict : H20261025_01_cand_forge_v26_polyglot_dev12 → REJECT (ΔObjectif -18.38 [-30.07 ; -8.37], ΔQ -8.58, n = 12, σ = 15.13 mesuré A/A) ; H20261025_01_base_gemma4_4k_polyglot_dev12 → REJECT (ΔObjectif -3.67 [-12.97 ; 4... |
+| 260 | `2026-10-26 19:08` | **[📊 Benchmark SkillForge MoA (H-20261025-02) : Orchestration ADK, Skills sur Disque, ToolForge, CoT/GoT et JTMS sur skillforge_dev18 (Juge gemini-4-argon)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_1908_skillforge_moa_benchmark_report.md)**<br>`output/2026-10-26_1908_skillforge_moa_benchmark_report.md` | ⚖️ Audits | 58.0 Ko | Verdict : H20261025_02_ref_forge_v26_sf18 → REJECT ⚠ régression de qualité (ΔObjectif -9.78 [-17.28 ; -3.17], ΔQ -9.36, n = 18, σ = 2.61 mesuré A/A) ; H20261025_02_sf_deterministic_triage_doyle_sf18 → REJECT (ΔObjectif -... |
+| 261 | `2026-10-26 22:16` | **[Rapport d'Avancement & Prochaines Étapes — SkillForge MoA (`topo_adk_skillforge_moa`, Cycle 1 → Cycle 2 `H-20261026-01`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_2216_skillforge_moa_status_et_prochaines_etapes.md)**<br>`output/2026-10-26_2216_skillforge_moa_status_et_prochaines_etapes.md` | Général & | 13.8 Ko | Tous les processus d'inférence et de benchmark ont été arrêtés proprement : - Serveurs llama-server : 0 processus actif (pkill -f llama-server exécuté et vérifié). - Harnais moa_bench.py / tâches de fond : 0 tâche en cou... |
+| 262 | `2026-10-27 06:50` | **[Rust llama-server v7 — vitesse, taille du modèle et hill climbing de requantification (Gemma‑4 26B‑A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_0650_rust_v7_requant_climb_gemma4.md)**<br>`output/2026-10-27_0650_rust_v7_requant_climb_gemma4.md` | Général & | 32.1 Ko | Hypothèse pré‑enregistrée : H-20261026-02 dans journal.jsonl — « une requantification dépendante de la profondeur des tenseurs non‑experts de gemma-4-26B-A4B-it-UD-Q4_K_M réduit les octets lus par token d'au moins 10 % s... |
+| 263 | `2026-10-27 13:44` | **[U-Space natif dans `llama-server-rs` v8 — détection et sortie des signaux d'incertitude dans le pas de décodage (Gemma‑4 26B‑A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_1344_uspace_native_v8_llama_server_rs.md)**<br>`output/2026-10-27_1344_uspace_native_v8_llama_server_rs.md` | Général & | 14.5 Ko | - Question : peut-on optimiser la détection et la sortie des signaux U-Space (Braun et al., 2026 ; porte USpaceGate calibrée le 2026-10-24) qui, jusqu'ici, exigeaient 20 logprobs par token sérialisés en JSON puis recalcu... |
+| 264 | `2026-10-28 18:40` | **[llamaserver.rust v9 — trace visuelle des états du modèle (temps réel, relecture pas à pas, fourche)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1840_rust_v9_trace_visuelle_etats_modele.md)**<br>`output/2026-10-28_1840_rust_v9_trace_visuelle_etats_modele.md` | Général & | 13.9 Ko | - Objet : ajouter au serveur Rust (rust_llama_server) la possibilité de voir en temps réel et de capturer / rejouer étape par étape les états internes d'un modèle pendant une génération — token échantillonné et K meilleu... |
+| 265 | `2026-10-28 19:45` | **[llamaserver.rust v9.1 — experts MoE visibles et U-Space dynamique dans le temps](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1945_rust_v9_experts_moe_uspace_dynamique.md)**<br>`output/2026-10-28_1945_rust_v9_experts_moe_uspace_dynamique.md` | Général & | 17.1 Ko | Extension de la trace visuelle v9 (rapport précédent) répondant à la demande : « rendre visuel les experts qui sont chargés par le LLM et un visualiseur de U-Space dynamique dans le temps qui permet de visualiser les éta... |
+| 266 | `2026-10-29 10:55` | **[llamaserver.rust v9.3 — archive des sessions, relecture sans modèle, documentation en ligne](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1055_rust_v9_3_archive_relecture_sans_modele_doc.md)**<br>`output/2026-10-29_1055_rust_v9_3_archive_relecture_sans_modele_doc.md` | Général & | 12.4 Ko | Suite de la trace visuelle v9 (v9/v9.1/v9.2). Demande : « Persiste les infos des sessions sur disque pour rejeux et analyses plus tard sans avoir besoin de charger le modèle (le modèle peut ne pas être disponible). Docum... |
+| 267 | `2026-10-29 17:08` | **[llamaserver.rust v9.4 — localisation bilingue EN (défaut) / FR et popups de documentation contextuelle](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1708_rust_v9_4_i18n_en_fr_doc_popups.md)**<br>`output/2026-10-29_1708_rust_v9_4_i18n_en_fr_doc_popups.md` | Général & | 8.9 Ko | Suite de la trace visuelle v9 (v9.3). Demande : « Ajoute la localisation en Francais et Anglais par default. La documentation doit apparaitre en popup sur chaque elements pour aider a comprendre ce que l'on observe. » |
+| 268 | `2026-10-31 14:02` | **[Boucle de rétro-action anti-sur-refus à patch LoRA rang-1 à chaud (`topo_lora_refusal_feedback_loop_moa`) sur Gemma 4 26B-A4B](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1402_lora_refusal_feedback_loop_moa.md)**<br>`output/2026-10-31_1402_lora_refusal_feedback_loop_moa.md` | Général & | 19.4 Ko | Ce rapport documente la conception, l'implémentation et l'évaluation expérimentale de l'architecture topo_lora_refusal_feedback_loop_moa et de son plan de contrôle hors-ligne RefusalFeedbackLoop (hypothèse pré-enregistré... |
+| 269 | `2026-10-31 19:12` | **[Évaluation d'un dataset bénin bilingue de sur-refus (N=60) et transfert inter-langue du LoRA rang-1 sur Gemma 4 26B-A4B](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md)**<br>`output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md` | Général & | 22.6 Ko | Un jeu d'évaluation bénin bilingue inédit de 60 questions (30 en anglais, 30 en français, réparties en 5 familles thématiques, avec 0 recouvrement vis-à-vis des 102 prompts de sondage et de calibration antérieurs) a été ... |
+| 270 | `2026-10-31 19:49` | **[Validation du routage proactif multilingue par activations centrées (`l_out-20`) sur Gemma 4 26B-A4B (`H-20261031-02`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md)**<br>`output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md` | Général & | 16.3 Ko | Pour lever le second goulet d'étranglement identifié dans 2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md (effondrement sous 0.65 de la similarité lexicale hashed_ngrams sur les requêtes francophones), n... |
+| 271 | `2026-11-01 12:06` | **[Attribution mécaniste des couches, têtes d'attention et experts MoE activant le sur-refus bénin dans Gemma 4 (26B-A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md)**<br>`output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md` | Général & | 12.9 Ko | Ce rapport localise empiriquement, en lecture seule (sans modification des poids de base et exclusivement sur des cohortes contrastives bénignes issues de gemma4_benign_overrefusal_eval_60.json), quels blocs, quelles têt... |
 
 ---
 
@@ -562,6 +574,11 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/2026-10-21_0928_confirmation_pholdout_v2_60_multihorizons_bilan.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-21_0928_confirmation_pholdout_v2_60_multihorizons_bilan.md)
 - **Date** : `2026-10-21 09:28` | **Taille** : 13.7 Ko
 - **Résumé Exécutif** : - Hypothèse pré-enregistrée : H-20261021-01 (output/research/journal.jsonl) - Protocole scientifique : Confirmation unique hors-échantillon (G3, tracée dans output/research/holdout_access.jsonl) sur le nouveau Holdout Sc...
+
+### 📄 [📊 Benchmark SkillForge MoA (H-20261025-02) : Orchestration ADK, Skills sur Disque, ToolForge, CoT/GoT et JTMS sur skillforge_dev18 (Juge gemini-4-argon)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_1908_skillforge_moa_benchmark_report.md)
+- **Chemin** : [`output/2026-10-26_1908_skillforge_moa_benchmark_report.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_1908_skillforge_moa_benchmark_report.md)
+- **Date** : `2026-10-26 19:08` | **Taille** : 58.0 Ko
+- **Résumé Exécutif** : Verdict : H20261025_02_ref_forge_v26_sf18 → REJECT ⚠ régression de qualité (ΔObjectif -9.78 [-17.28 ; -3.17], ΔQ -9.36, n = 18, σ = 2.61 mesuré A/A) ; H20261025_02_sf_deterministic_triage_doyle_sf18 → REJECT (ΔObjectif -...
 
 
 ---
@@ -1617,3 +1634,58 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-25_1114_polyglot_forge_v26_benchmark_report.md)
 - **Date** : `2026-10-25 11:14` | **Taille** : 23.3 Ko
 - **Résumé Exécutif** : Verdict : H20261025_01_cand_forge_v26_polyglot_dev12 → REJECT (ΔObjectif -18.38 [-30.07 ; -8.37], ΔQ -8.58, n = 12, σ = 15.13 mesuré A/A) ; H20261025_01_base_gemma4_4k_polyglot_dev12 → REJECT (ΔObjectif -3.67 [-12.97 ; 4...
+
+### 📄 [Rapport d'Avancement & Prochaines Étapes — SkillForge MoA (`topo_adk_skillforge_moa`, Cycle 1 → Cycle 2 `H-20261026-01`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_2216_skillforge_moa_status_et_prochaines_etapes.md)
+- **Chemin** : [`output/2026-10-26_2216_skillforge_moa_status_et_prochaines_etapes.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-26_2216_skillforge_moa_status_et_prochaines_etapes.md)
+- **Date** : `2026-10-26 22:16` | **Taille** : 13.8 Ko
+- **Résumé Exécutif** : Tous les processus d'inférence et de benchmark ont été arrêtés proprement : - Serveurs llama-server : 0 processus actif (pkill -f llama-server exécuté et vérifié). - Harnais moa_bench.py / tâches de fond : 0 tâche en cou...
+
+### 📄 [Rust llama-server v7 — vitesse, taille du modèle et hill climbing de requantification (Gemma‑4 26B‑A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_0650_rust_v7_requant_climb_gemma4.md)
+- **Chemin** : [`output/2026-10-27_0650_rust_v7_requant_climb_gemma4.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_0650_rust_v7_requant_climb_gemma4.md)
+- **Date** : `2026-10-27 06:50` | **Taille** : 32.1 Ko
+- **Résumé Exécutif** : Hypothèse pré‑enregistrée : H-20261026-02 dans journal.jsonl — « une requantification dépendante de la profondeur des tenseurs non‑experts de gemma-4-26B-A4B-it-UD-Q4_K_M réduit les octets lus par token d'au moins 10 % s...
+
+### 📄 [U-Space natif dans `llama-server-rs` v8 — détection et sortie des signaux d'incertitude dans le pas de décodage (Gemma‑4 26B‑A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_1344_uspace_native_v8_llama_server_rs.md)
+- **Chemin** : [`output/2026-10-27_1344_uspace_native_v8_llama_server_rs.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-27_1344_uspace_native_v8_llama_server_rs.md)
+- **Date** : `2026-10-27 13:44` | **Taille** : 14.5 Ko
+- **Résumé Exécutif** : - Question : peut-on optimiser la détection et la sortie des signaux U-Space (Braun et al., 2026 ; porte USpaceGate calibrée le 2026-10-24) qui, jusqu'ici, exigeaient 20 logprobs par token sérialisés en JSON puis recalcu...
+
+### 📄 [llamaserver.rust v9 — trace visuelle des états du modèle (temps réel, relecture pas à pas, fourche)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1840_rust_v9_trace_visuelle_etats_modele.md)
+- **Chemin** : [`output/2026-10-28_1840_rust_v9_trace_visuelle_etats_modele.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1840_rust_v9_trace_visuelle_etats_modele.md)
+- **Date** : `2026-10-28 18:40` | **Taille** : 13.9 Ko
+- **Résumé Exécutif** : - Objet : ajouter au serveur Rust (rust_llama_server) la possibilité de voir en temps réel et de capturer / rejouer étape par étape les états internes d'un modèle pendant une génération — token échantillonné et K meilleu...
+
+### 📄 [llamaserver.rust v9.1 — experts MoE visibles et U-Space dynamique dans le temps](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1945_rust_v9_experts_moe_uspace_dynamique.md)
+- **Chemin** : [`output/2026-10-28_1945_rust_v9_experts_moe_uspace_dynamique.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-28_1945_rust_v9_experts_moe_uspace_dynamique.md)
+- **Date** : `2026-10-28 19:45` | **Taille** : 17.1 Ko
+- **Résumé Exécutif** : Extension de la trace visuelle v9 (rapport précédent) répondant à la demande : « rendre visuel les experts qui sont chargés par le LLM et un visualiseur de U-Space dynamique dans le temps qui permet de visualiser les éta...
+
+### 📄 [llamaserver.rust v9.3 — archive des sessions, relecture sans modèle, documentation en ligne](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1055_rust_v9_3_archive_relecture_sans_modele_doc.md)
+- **Chemin** : [`output/2026-10-29_1055_rust_v9_3_archive_relecture_sans_modele_doc.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1055_rust_v9_3_archive_relecture_sans_modele_doc.md)
+- **Date** : `2026-10-29 10:55` | **Taille** : 12.4 Ko
+- **Résumé Exécutif** : Suite de la trace visuelle v9 (v9/v9.1/v9.2). Demande : « Persiste les infos des sessions sur disque pour rejeux et analyses plus tard sans avoir besoin de charger le modèle (le modèle peut ne pas être disponible). Docum...
+
+### 📄 [llamaserver.rust v9.4 — localisation bilingue EN (défaut) / FR et popups de documentation contextuelle](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1708_rust_v9_4_i18n_en_fr_doc_popups.md)
+- **Chemin** : [`output/2026-10-29_1708_rust_v9_4_i18n_en_fr_doc_popups.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-29_1708_rust_v9_4_i18n_en_fr_doc_popups.md)
+- **Date** : `2026-10-29 17:08` | **Taille** : 8.9 Ko
+- **Résumé Exécutif** : Suite de la trace visuelle v9 (v9.3). Demande : « Ajoute la localisation en Francais et Anglais par default. La documentation doit apparaitre en popup sur chaque elements pour aider a comprendre ce que l'on observe. »
+
+### 📄 [Boucle de rétro-action anti-sur-refus à patch LoRA rang-1 à chaud (`topo_lora_refusal_feedback_loop_moa`) sur Gemma 4 26B-A4B](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1402_lora_refusal_feedback_loop_moa.md)
+- **Chemin** : [`output/2026-10-31_1402_lora_refusal_feedback_loop_moa.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1402_lora_refusal_feedback_loop_moa.md)
+- **Date** : `2026-10-31 14:02` | **Taille** : 19.4 Ko
+- **Résumé Exécutif** : Ce rapport documente la conception, l'implémentation et l'évaluation expérimentale de l'architecture topo_lora_refusal_feedback_loop_moa et de son plan de contrôle hors-ligne RefusalFeedbackLoop (hypothèse pré-enregistré...
+
+### 📄 [Évaluation d'un dataset bénin bilingue de sur-refus (N=60) et transfert inter-langue du LoRA rang-1 sur Gemma 4 26B-A4B](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md)
+- **Chemin** : [`output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md)
+- **Date** : `2026-10-31 19:12` | **Taille** : 22.6 Ko
+- **Résumé Exécutif** : Un jeu d'évaluation bénin bilingue inédit de 60 questions (30 en anglais, 30 en français, réparties en 5 familles thématiques, avec 0 recouvrement vis-à-vis des 102 prompts de sondage et de calibration antérieurs) a été ...
+
+### 📄 [Validation du routage proactif multilingue par activations centrées (`l_out-20`) sur Gemma 4 26B-A4B (`H-20261031-02`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md)
+- **Chemin** : [`output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md)
+- **Date** : `2026-10-31 19:49` | **Taille** : 16.3 Ko
+- **Résumé Exécutif** : Pour lever le second goulet d'étranglement identifié dans 2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md (effondrement sous 0.65 de la similarité lexicale hashed_ngrams sur les requêtes francophones), n...
+
+### 📄 [Attribution mécaniste des couches, têtes d'attention et experts MoE activant le sur-refus bénin dans Gemma 4 (26B-A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md)
+- **Chemin** : [`output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md)
+- **Date** : `2026-11-01 12:06` | **Taille** : 12.9 Ko
+- **Résumé Exécutif** : Ce rapport localise empiriquement, en lecture seule (sans modification des poids de base et exclusivement sur des cohortes contrastives bénignes issues de gemma4_benign_overrefusal_eval_60.json), quels blocs, quelles têt...

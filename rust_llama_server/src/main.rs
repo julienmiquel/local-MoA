@@ -10,11 +10,20 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod engine;
+mod trace;
+mod uspace;
+mod uspace_terms;
 use engine::{parse_spec_type, EngineCfg, EngineStats, Job, JobEvent, JobKind, MemBudget, PromptCache, SpecParams, SpecType};
+use trace::TraceMode;
+
+/// Interface de visualisation embarquée (`GET /viz`) : temps réel, relecture pas à pas, fourche.
+const VIZ_HTML: &str = include_str!("viz.html");
+/// Documentation en ligne de l'interface et des concepts (`GET /viz/doc`).
+const VIZ_DOC_HTML: &str = include_str!("viz_doc.html");
 
 extern "C" {
     fn rs_llama_set_thread_qos();
-    fn rs_llama_init_backend(quiet: i32);
+    fn rs_llama_init_backend(quiet: i32, metal_residency: i32, residency_keep_alive_s: i32);
     fn rs_llama_free_model(model: *mut c_void);
     fn rs_llama_create_context(
         model: *mut c_void,
@@ -28,7 +37,15 @@ extern "C" {
         kv_q8: i32,
         swa_full: i32,
         n_outputs_max: u32,
+        moe_capture: i32,
     ) -> *mut c_void;
+    // v9 : routage MoE (capture par cb_eval) et carte de résidence des pages
+    fn rs_llama_moe_configure(ctx: *mut c_void, mode: i32, keep: i32) -> i32;
+    fn rs_llama_moe_set(ctx: *mut c_void, enabled: i32) -> i32;
+    fn rs_llama_moe_begin(ctx: *mut c_void);
+    fn rs_llama_moe_info(ctx: *mut c_void, layers: *mut i32, layers_cap: i32, n_expert: *mut i32, n_used: *mut i32, keep: *mut i32) -> i32;
+    fn rs_llama_moe_token(ctx: *mut c_void, tok_idx: i32, layers_cap: i32, out_ids: *mut i32, out_p: *mut f32, out_h: *mut f32, out_sel: *mut i32) -> i32;
+    fn rs_file_resident_map(path: *const c_char, out: *mut u8, cap: i64, out_page_size: *mut u64) -> i64;
     fn rs_llama_seq_rm_type(ctx: *mut c_void) -> i32;
     fn llama_model_is_recurrent(model: *const c_void) -> bool;
     fn llama_model_is_hybrid(model: *const c_void) -> bool;
@@ -71,6 +88,7 @@ extern "C" {
         out_top_logprobs: *mut f32,
         out_sampled_logprob: *mut f32,
         logits_idx: i32,
+        out_full_entropy: *mut f32,
     ) -> i32;
     fn rs_llama_load_model_ex(
         path: *const c_char,
@@ -237,8 +255,22 @@ fn gguf_read_value(r: &mut impl Read, vtype: u32) -> std::io::Result<Option<u64>
     }
 }
 
+/// v9 : résultat du scan d'un GGUF — plages des tenseurs et métadonnées MoE.
+struct GgufScan {
+    spans: Vec<GgufTensorSpan>,
+    expert_count: u32,
+    expert_used_count: u32,
+    block_count: u32,
+}
+
 /// Retourne les tenseurs triés par offset absolu, avec une taille déduite de l'offset suivant.
 fn gguf_tensor_spans(path: &Path) -> std::io::Result<Vec<GgufTensorSpan>> {
+    gguf_scan(path).map(|s| s.spans)
+}
+
+/// Lit l'en-tête GGUF : tenseurs (triés, tailles déduites) et clés entières `*.expert_count`,
+/// `*.expert_used_count`, `*.block_count` (0 si absentes).
+fn gguf_scan(path: &Path) -> std::io::Result<GgufScan> {
     let f = fs::File::open(path)?;
     let file_size = f.metadata()?.len();
     let mut r = BufReader::with_capacity(1 << 20, f);
@@ -255,17 +287,22 @@ fn gguf_tensor_spans(path: &Path) -> std::io::Result<Vec<GgufTensorSpan>> {
     let n_kv = gguf_read_u64(&mut r)?;
     let mut pos: u64 = 4 + 4 + 8 + 8;
     let mut alignment: u64 = 32;
+    let (mut expert_count, mut expert_used_count, mut block_count) = (0u32, 0u32, 0u32);
     {
         let mut counted = CountingReader { inner: &mut r, n: 0 };
         for _ in 0..n_kv {
             let key = gguf_read_string(&mut counted)?;
             let vtype = gguf_read_u32(&mut counted)?;
             let v = gguf_read_value(&mut counted, vtype)?;
-            if key == "general.alignment" {
-                if let Some(a) = v {
-                    if a > 0 {
-                        alignment = a;
-                    }
+            if let Some(v) = v {
+                if key == "general.alignment" && v > 0 {
+                    alignment = v;
+                } else if key.ends_with(".expert_count") {
+                    expert_count = v as u32;
+                } else if key.ends_with(".expert_used_count") {
+                    expert_used_count = v as u32;
+                } else if key.ends_with(".block_count") {
+                    block_count = v as u32;
                 }
             }
         }
@@ -291,8 +328,161 @@ fn gguf_tensor_spans(path: &Path) -> std::io::Result<Vec<GgufTensorSpan>> {
                 size: end.saturating_sub(start),
             });
         }
-        Ok(spans)
+        Ok(GgufScan { spans, expert_count, expert_used_count, block_count })
     }
+}
+
+/// Couche `N` d'un nom de tenseur `blk.N.…`.
+fn tensor_layer(name: &str) -> Option<u32> {
+    name.strip_prefix("blk.")?.split('.').next()?.parse().ok()
+}
+
+/// v9 : description MoE d'un modèle (depuis le GGUF) : couches à experts, nombre d'experts, experts actifs,
+/// sélection biaisée (`exp_probs_b`, DeepSeek-V3 et dérivés : ids exacts à lire dans `ffn_moe_topk`).
+#[derive(Clone, Debug)]
+struct MoeInfo {
+    n_expert: u32,
+    n_used: u32,
+    n_layer: u32,
+    layers: Vec<u32>,
+    biased_selection: bool,
+}
+
+fn moe_info_from_scan(scan: &GgufScan) -> Option<MoeInfo> {
+    let mut layers: Vec<u32> = scan
+        .spans
+        .iter()
+        .filter(|s| is_routed_expert_tensor(&s.name))
+        .filter_map(|s| tensor_layer(&s.name))
+        .collect();
+    layers.sort_unstable();
+    layers.dedup();
+    if layers.is_empty() || scan.expert_count == 0 {
+        return None;
+    }
+    Some(MoeInfo {
+        n_expert: scan.expert_count,
+        n_used: scan.expert_used_count,
+        n_layer: scan.block_count.max(*layers.last().unwrap_or(&0) + 1),
+        layers,
+        biased_selection: scan.spans.iter().any(|s| s.name.contains("exp_probs_b")),
+    })
+}
+
+impl MoeInfo {
+    fn json(&self) -> String {
+        format!(
+            "{{\"n_expert\":{},\"n_used\":{},\"n_layer\":{},\"n_layers_moe\":{},\"layers\":[{}],\"biased_selection\":{}}}",
+            self.n_expert,
+            self.n_used,
+            self.n_layer,
+            self.layers.len(),
+            self.layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(","),
+            self.biased_selection
+        )
+    }
+}
+
+/// v9 : résidence en RAM (cache de pages unifié) de chaque expert d'un GGUF MoE : pour chaque couche, la fraction
+/// des pages de la tranche de chaque expert (sur l'ensemble des tenseurs `*_exps`) présentes en mémoire ; plus
+/// la résidence des tenseurs non-experts (chemin chaud) et du fichier entier. `None` si le modèle n'est pas MoE.
+fn expert_residency_json(model_id: &str, path: &Path) -> Result<String, String> {
+    let scan = gguf_scan(path).map_err(|e| format!("GGUF parse: {}", e))?;
+    let moe = moe_info_from_scan(&scan).ok_or_else(|| format!("'{}' is not a MoE model (no *_exps tensors)", model_id))?;
+    let file_size = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let c_path = CString::new(path.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
+    let mut page_size = 0u64;
+    let n_pages_guess = (file_size / 4096 + 1) as usize;
+    let mut map = vec![0u8; n_pages_guess];
+    let t0 = Instant::now();
+    let n_pages = unsafe { rs_file_resident_map(c_path.as_ptr(), map.as_mut_ptr(), map.len() as i64, &mut page_size) };
+    if n_pages < 0 || page_size == 0 {
+        return Err("mincore failed".to_string());
+    }
+    let n_pages = (n_pages as usize).min(map.len());
+    map.truncate(n_pages);
+    let ps = page_size;
+    let resident_in = |off: u64, len: u64| -> (u64, u64) {
+        if len == 0 {
+            return (0, 0);
+        }
+        let p0 = (off / ps) as usize;
+        let p1 = ((off + len - 1) / ps) as usize;
+        let p1 = p1.min(n_pages.saturating_sub(1));
+        if p0 > p1 {
+            return (0, 0);
+        }
+        let res = map[p0..=p1].iter().map(|b| *b as u64).sum::<u64>();
+        (res, (p1 - p0 + 1) as u64)
+    };
+    let e = moe.n_expert as u64;
+    // [couche][expert] = (pages résidentes, pages totales), cumulées sur les tenseurs d'experts de la couche
+    let mut acc: Vec<Vec<(u64, u64)>> = moe.layers.iter().map(|_| vec![(0u64, 0u64); moe.n_expert as usize]).collect();
+    let mut hot = (0u64, 0u64);
+    let mut total = (0u64, 0u64);
+    let mut expert_bytes = 0u64;
+    for s in &scan.spans {
+        if s.size == 0 {
+            continue;
+        }
+        let (r, t) = resident_in(s.offset, s.size);
+        total.0 += r;
+        total.1 += t;
+        if is_routed_expert_tensor(&s.name) {
+            expert_bytes += s.size;
+            if let Some(li) = tensor_layer(&s.name).and_then(|l| moe.layers.iter().position(|x| *x == l)) {
+                let slice = s.size / e;
+                for x in 0..e {
+                    let (r, t) = resident_in(s.offset + x * slice, slice);
+                    acc[li][x as usize].0 += r;
+                    acc[li][x as usize].1 += t;
+                }
+            }
+        } else {
+            hot.0 += r;
+            hot.1 += t;
+        }
+    }
+    let frac = |(r, t): (u64, u64)| if t > 0 { r as f64 / t as f64 } else { 0.0 };
+    let mut rows = String::with_capacity(moe.layers.len() * moe.n_expert as usize * 6);
+    let mut n_full = 0usize;
+    let mut n_partial = 0usize;
+    for (li, row) in acc.iter().enumerate() {
+        if li > 0 {
+            rows.push(',');
+        }
+        rows.push('[');
+        for (x, cell) in row.iter().enumerate() {
+            if x > 0 {
+                rows.push(',');
+            }
+            let f = frac(*cell);
+            if f >= 0.999 {
+                n_full += 1;
+            } else if f > 0.0 {
+                n_partial += 1;
+            }
+            rows.push_str(&format!("{:.3}", f));
+        }
+        rows.push(']');
+    }
+    Ok(format!(
+        "{{\"model\":{},\"path\":{},\"page_size\":{},\"n_pages\":{},\"moe\":{},\"expert_mib\":{:.0},\"file_resident\":{:.4},\"hot_resident\":{:.4},\"experts_full\":{},\"experts_partial\":{},\"experts_total\":{},\"scan_ms\":{:.1},\"ts\":{},\"resident\":[{}]}}",
+        json_str(model_id),
+        json_str(&path.to_string_lossy()),
+        ps,
+        n_pages,
+        moe.json(),
+        expert_bytes as f64 / MIB,
+        frac(total),
+        frac(hot),
+        n_full,
+        n_partial,
+        moe.layers.len() * moe.n_expert as usize,
+        t0.elapsed().as_secs_f64() * 1000.0,
+        trace::unix_ms(),
+        rows
+    ))
 }
 
 struct CountingReader<'a, R: Read> {
@@ -920,6 +1110,10 @@ struct LoadedModel {
     batch_ptr: *mut c_void,
     n_ctx: u32,
     n_batch: u32,
+    /// v7 : micro-batch Metal (-ub) et morceau de prefill max par pas quand d'autres séquences décodent
+    /// (--prefill-chunk) ; auparavant constants 512 dans engine.rs.
+    n_ubatch: u32,
+    prefill_chunk: usize,
     n_swa: i32,
     swa_full: bool,
     use_mmap: bool,
@@ -937,6 +1131,10 @@ struct LoadedModel {
     spec_capacity: usize,
     /// Retrait partiel du KV : 1 = possible, 2 = complet seulement (récurrent/hybride), -1 = non testé.
     seq_rm_type: i32,
+    // --- v8 : base U-Space (table V×4 projetée du désembedding, partagée par les séquences) ---
+    uspace_basis: Option<Arc<uspace::USpaceBasis>>,
+    // --- v9 : modèle MoE avec capture du routage configurée (None = dense, ou --trace-experts off) ---
+    moe: Option<MoeInfo>,
 }
 
 unsafe impl Send for LoadedModel {}
@@ -1006,8 +1204,10 @@ impl LoadedModel {
         let n_swa = unsafe { rs_llama_model_n_swa(model_ptr) };
 
         let n_slots = cfg.n_parallel.clamp(1, MAX_SEQ_SLOTS);
-        let n_batch = 2048u32.min(cfg.n_ctx);
-        let n_ubatch = 512u32.min(n_batch);
+        // v7 : -b / -ub configurables (défauts llama.cpp 2048 / 512) ; n_ubatch <= n_batch <= n_ctx.
+        let n_batch = cfg.n_batch.clamp(32, cfg.n_ctx.max(32));
+        let n_ubatch = cfg.n_ubatch.clamp(32, n_batch);
+        let prefill_chunk = cfg.prefill_chunk.max(32);
         // Capacité spéculative (v5) : 1 + draft sorties par slot, réservées seulement si un type n-gram est
         // configuré et si le KV est tronquable (les modèles récurrents / hybrides ne peuvent pas retirer les
         // drafts rejetés). Sinon 1 sortie par slot, comme la v4.
@@ -1015,6 +1215,9 @@ impl LoadedModel {
         let want_spec = cfg.spec_capacity_per_seq();
         let spec_cap = if recurrent { 0 } else { want_spec };
         let n_outputs_max = (n_slots * (1 + spec_cap)).min(n_batch as usize).max(n_slots);
+        // v9 : modèle MoE ? (tenseurs `*_exps` + expert_count) → capture du routage disponible pour la trace
+        let moe = gguf_scan(gguf_path).ok().and_then(|s| moe_info_from_scan(&s));
+        let moe_capture = cfg.trace_experts && moe.is_some() && cfg.trace_mode != TraceMode::Off;
         let ctx_ptr = unsafe {
             rs_llama_create_context(
                 model_ptr,
@@ -1028,12 +1231,27 @@ impl LoadedModel {
                 if cfg.kv_q8 { 1 } else { 0 },
                 if cfg.swa_full { 1 } else { 0 },
                 n_outputs_max as u32,
+                if moe_capture { 1 } else { 0 },
             )
         };
         if ctx_ptr.is_null() {
             unsafe { rs_llama_free_model(model_ptr) };
             return Err("Failed to initialize llama_context".to_string());
         }
+        let moe = if moe_capture {
+            let info = moe.clone().unwrap();
+            let mode = if info.biased_selection { 2 } else { 1 };
+            let keep = cfg.trace_experts_keep.clamp(1, 32).max(info.n_used as usize) as i32;
+            let rc = unsafe { rs_llama_moe_configure(ctx_ptr, mode, keep) };
+            if rc != 0 {
+                eprintln!("[llamaserver.rust] '{}' : capture du routage MoE indisponible (rc={})", model_id, rc);
+                None
+            } else {
+                moe
+            }
+        } else {
+            None
+        };
         let seq_rm_type = if spec_cap > 0 {
             unsafe { rs_llama_seq_rm_type(ctx_ptr) }
         } else if recurrent {
@@ -1100,12 +1318,15 @@ impl LoadedModel {
             .collect();
 
         eprintln!(
-            "[llamaserver.rust] Loaded model '{}' ({:?}) from {} in {:.1} ms (n_ctx={}, n_swa={}, swa_full={}, seq_slots={}, file={:.0} MiB, ctx_overhead={:.0} MiB, pageins={}, resident_before={}, n_outputs_max={}, spec_capacity={}, seq_rm_type={})",
+            "[llamaserver.rust] Loaded model '{}' ({:?}) from {} in {:.1} ms (n_ctx={}, n_batch={}, n_ubatch={}, prefill_chunk={}, n_swa={}, swa_full={}, seq_slots={}, file={:.0} MiB, ctx_overhead={:.0} MiB, pageins={}, resident_before={}, n_outputs_max={}, spec_capacity={}, seq_rm_type={}, moe={})",
             model_id,
             family,
             gguf_path.display(),
             load_ms,
             cfg.n_ctx,
+            n_batch,
+            n_ubatch,
+            prefill_chunk,
             n_swa,
             cfg.swa_full,
             n_slots,
@@ -1115,8 +1336,38 @@ impl LoadedModel {
             resident_before.map(|f| format!("{:.1}%", f * 100.0)).unwrap_or_else(|| "?".to_string()),
             n_outputs_max,
             spec_capacity,
-            seq_rm_type
+            seq_rm_type,
+            moe.as_ref()
+                .map(|m| format!("{}x{} experts/{} couches (capture routage {})", m.layers.len(), m.n_expert, m.n_layer, if m.biased_selection { "exacte" } else { "probs" }))
+                .unwrap_or_else(|| "dense/off".to_string())
         );
+
+        // v8 : base U-Space (cache disque `.uspace_cache/*.usp4`, sinon construction depuis le GGUF : lignes
+        // ancres/pôles déquantifiées, Löwdin, projection des V lignes sur `n_threads_batch` threads).
+        let uspace_basis = if cfg.uspace {
+            let cache_dir = cfg.uspace_cache_dir.clone().unwrap_or_else(|| cfg.models_dir.join(".uspace_cache"));
+            let threads = if cfg.n_threads_batch > 0 { cfg.n_threads_batch } else { 8 };
+            match uspace::USpaceBasis::load_or_build(gguf_path, model_ptr, &cache_dir, threads) {
+                Ok(b) => {
+                    eprintln!(
+                        "[llamaserver.rust] uspace: basis {} (V={}, H={}, anchors/poles={:?}, {} in {:.0} ms)",
+                        b.source,
+                        b.vocab,
+                        b.hidden,
+                        b.anchor_pole_stats,
+                        if b.from_cache { "cache hit" } else { "built + cached" },
+                        b.build_ms
+                    );
+                    Some(Arc::new(b))
+                }
+                Err(e) => {
+                    eprintln!("[llamaserver.rust] uspace: basis unavailable for '{}' ({}) — entropy-only signals", model_id, e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         Ok(Self {
             model_id: model_id.to_string(),
@@ -1127,6 +1378,8 @@ impl LoadedModel {
             batch_ptr,
             n_ctx: cfg.n_ctx,
             n_batch,
+            n_ubatch,
+            prefill_chunk,
             n_swa,
             swa_full: cfg.swa_full,
             use_mmap: cfg.use_mmap,
@@ -1143,6 +1396,8 @@ impl LoadedModel {
             n_outputs_max,
             spec_capacity,
             seq_rm_type,
+            uspace_basis,
+            moe,
         })
     }
 
@@ -1284,6 +1539,40 @@ struct ServerConfig {
     spec: SpecParams,
     /// --spec-reserve N : capacité spéculative réservée par slot même sans --spec-type (activation par requête).
     spec_reserve: usize,
+    // --- v7 ---
+    /// -b / --batch-size : tokens max par llama_decode (défaut 2048, borné par n_ctx).
+    n_batch: u32,
+    /// -ub / --ubatch-size : micro-batch Metal (défaut 512 ; 2048 = matmuls d'experts 4× plus larges en prefill).
+    n_ubatch: u32,
+    /// --prefill-chunk : morceau de prefill max par pas quand d'autres séquences décodent (défaut 512).
+    prefill_chunk: usize,
+    /// --metal-residency on|off : jeux de résidence Metal (défaut on = llama.cpp ; off = poids évincables).
+    metal_residency: bool,
+    /// --metal-residency-keep-alive S : inactivité avant d'arrêter d'épingler (0 = défaut llama.cpp, 180 s).
+    residency_keep_alive_s: i32,
+    // --- v8 ---
+    /// --uspace on|off : base U-Space construite/chargée au chargement du modèle (signaux `uspace` et porte
+    /// `uspace_gate` par requête). off = les requêtes `uspace` ne reçoivent que les signaux d'entropie.
+    uspace: bool,
+    /// --uspace-cache-dir : répertoire des tables projetées (défaut `<models_dir>/.uspace_cache`).
+    uspace_cache_dir: Option<PathBuf>,
+    // --- v9 ---
+    /// --trace off|on|all : capture des états (on = requêtes `"trace": true` seulement ; all = toutes).
+    trace_mode: TraceMode,
+    /// --trace-sessions / --trace-events / --trace-mib : bornes des sessions conservées en mémoire pour relecture.
+    trace_sessions: usize,
+    trace_events: usize,
+    trace_mib: usize,
+    /// --trace-dir : répertoire des exports `POST /v1/trace/save` (défaut `output/traces/llama_server_rs`).
+    trace_dir: PathBuf,
+    /// v9.3 --trace-persist : archive automatiquement chaque session terminée dans `trace_dir` (relecture sans modèle).
+    trace_persist: bool,
+    /// v9.3 --viewer : mode relecture pur — aucun modèle découvert ni chargeable, seules l'archive et l'interface servent.
+    viewer: bool,
+    /// --trace-experts on|off : callback ggml de capture du routage MoE posé à la création du contexte des modèles
+    /// MoE (inactif tant qu'aucune séquence tracée ne demande `experts`) ; --trace-experts-keep K candidats/couche.
+    trace_experts: bool,
+    trace_experts_keep: usize,
 }
 
 impl ServerConfig {
@@ -1484,19 +1773,44 @@ fn build_model_aliases(models_dir: &Path, single_path: &Option<PathBuf>, single_
     }
 
     if let Some(gemma4_blob) = discover_gemma4_hf_blob() {
-        for alias in [
-            "gemma4:26b-a4b",
-            "gemma4:26b",
-            "gemma4:latest",
-            "gemma4",
-            "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
-            "gemma-4-26B-A4B-it-Q4_K_M.gguf",
-        ] {
+        // Les alias explicites du dépôt HF désignent toujours le blob d'origine (comparaisons A/B).
+        for alias in ["unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M", "gemma-4-26B-A4B-it-Q4_K_M.gguf"] {
             map.insert(alias.to_string(), gemma4_blob.clone());
+        }
+    }
+    // v7 : un GGUF gemma4* dans models_dir (ex. gemma4_26b-a4b.gguf, requantifié) l'emporte sur le blob HF
+    // pour les alias de famille ; les alias dérivés du nom de fichier (déjà insérés) ne sont pas écrasés.
+    if let Some(target) = gemma4_default_path(models_dir) {
+        for alias in ["gemma4:26b-a4b", "gemma4:26b", "gemma4:latest", "gemma4"] {
+            map.entry(alias.to_string()).or_insert_with(|| target.clone());
         }
     }
 
     map
+}
+
+/// Premier GGUF `gemma4*.gguf` (ordre lexicographique) présent dans `models_dir`, liens symboliques résolus.
+fn gemma4_local_gguf(models_dir: &Path) -> Option<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    if let Ok(entries) = fs::read_dir(models_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = match path.file_name().and_then(|n| n.to_str()) {
+                Some(n) => n.to_ascii_lowercase(),
+                None => continue,
+            };
+            if name.starts_with("gemma4") && name.ends_with(".gguf") && path.exists() {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found.into_iter().next()
+}
+
+/// Cible des alias de famille gemma4 : fichier local de `models_dir` d'abord, blob du cache HF sinon.
+fn gemma4_default_path(models_dir: &Path) -> Option<PathBuf> {
+    gemma4_local_gguf(models_dir).or_else(discover_gemma4_hf_blob)
 }
 
 /// Données de résolution des modèles, immuables après le démarrage : utilisables sans le verrou global
@@ -1531,8 +1845,8 @@ fn resolve_model_path(
         return Some(in_dir);
     }
     if req_model.to_lowercase().contains("gemma-4") || req_model.to_lowercase().contains("gemma4") {
-        if let Some(blob) = discover_gemma4_hf_blob() {
-            return Some(blob);
+        if let Some(p) = gemma4_default_path(models_dir) {
+            return Some(p);
         }
     }
     single_model_path.clone()
@@ -1667,8 +1981,13 @@ impl ServerState {
             if i > 0 {
                 models.push(',');
             }
+            // v7 : résidence des pages du GGUF dans le cache unifié (mincore échantillonné, sub-ms) ; rend visible
+            // l'éviction des poids sous pression mémoire (option 1 : --metal-residency off).
+            let weights_resident = file_resident_fraction(&m.gguf_path)
+                .map(|f| format!("{:.1}", f * 100.0))
+                .unwrap_or_else(|| "null".to_string());
             models.push_str(&format!(
-                "{{\"id\":{},\"path\":{},\"file_mib\":{:.1},\"ctx_overhead_mib\":{:.1},\"static_mib\":{:.1},\"dyn_mib\":{:.1},\"est_mib\":{:.1},\"last_used\":{},\"n_swa\":{},\"swa_full\":{},\"seq_slots\":{},\"hot_locked_mib\":{:.1},\"n_outputs_max\":{},\"spec_capacity\":{},\"seq_rm_type\":{},\"engine\":{}}}",
+                "{{\"id\":{},\"path\":{},\"file_mib\":{:.1},\"ctx_overhead_mib\":{:.1},\"static_mib\":{:.1},\"dyn_mib\":{:.1},\"est_mib\":{:.1},\"last_used\":{},\"n_swa\":{},\"swa_full\":{},\"seq_slots\":{},\"hot_locked_mib\":{:.1},\"weights_resident_pct\":{},\"n_outputs_max\":{},\"spec_capacity\":{},\"seq_rm_type\":{},\"engine\":{}}}",
                 json_str(&m.model_id),
                 json_str(&m.gguf_path.to_string_lossy()),
                 m.file_bytes as f64 / MIB,
@@ -1681,6 +2000,7 @@ impl ServerState {
                 m.swa_full,
                 m.n_slots,
                 m.hot_locked_bytes as f64 / MIB,
+                weights_resident,
                 m.n_outputs_max,
                 m.spec_capacity,
                 m.seq_rm_type,
@@ -1712,8 +2032,12 @@ impl ServerState {
                 s.bytes as f64 / MIB
             ));
         }
+        let trace_json = trace::hub().map(|h| h.stats_json()).unwrap_or_else(|| "{\"mode\":\"off\"}".to_string());
         format!(
-            "{{\"engine\":\"llamaserver.rust\",\"version\":\"1.4.0-v6\",\"models_max\":{},\"budget_mib\":{:.0},\"loads\":{},\"evictions\":{},\"load_waits\":{},\"cache_trims_for_load\":{},\"max_concurrent_loads\":{},\"n_parallel\":{},\"swa_full\":{},\"mlock_hot\":{},\"use_mmap\":{},\"direct_io\":{},\"repack\":{},\"tensor_overrides\":{},\"cache_ram_mib\":{:.0},\"cache_min_tokens\":{},\"ctx_checkpoints\":{},\"spec\":{},\"spec_reserve\":{},\"mem\":{},\"loading\":[{}],\"stopping\":[{}],\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"resident_mib\":{:.1},\"wired_mib\":{:.1},\"pageins\":{},\"models\":[{}]}}",
+            "{{\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\",\"uspace\":{},\"uspace_cache_dir\":{},\"trace\":{},\"models_max\":{},\"budget_mib\":{:.0},\"loads\":{},\"evictions\":{},\"load_waits\":{},\"cache_trims_for_load\":{},\"max_concurrent_loads\":{},\"n_parallel\":{},\"n_batch\":{},\"n_ubatch\":{},\"prefill_chunk\":{},\"metal_residency\":{},\"residency_keep_alive_s\":{},\"swa_full\":{},\"mlock_hot\":{},\"use_mmap\":{},\"direct_io\":{},\"repack\":{},\"tensor_overrides\":{},\"cache_ram_mib\":{:.0},\"cache_min_tokens\":{},\"ctx_checkpoints\":{},\"spec\":{},\"spec_reserve\":{},\"mem\":{},\"loading\":[{}],\"stopping\":[{}],\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"resident_mib\":{:.1},\"wired_mib\":{:.1},\"pageins\":{},\"models\":[{}]}}",
+            self.cfg.uspace,
+            json_str(&self.cfg.uspace_cache_dir.clone().unwrap_or_else(|| self.cfg.models_dir.join(".uspace_cache")).display().to_string()),
+            trace_json,
             self.cfg.models_max,
             self.cfg.budget_bytes as f64 / MIB,
             self.loads,
@@ -1722,6 +2046,11 @@ impl ServerState {
             self.cache_trims_for_load,
             self.max_concurrent_loads,
             self.cfg.n_parallel,
+            self.cfg.n_batch,
+            self.cfg.n_ubatch,
+            self.cfg.prefill_chunk,
+            self.cfg.metal_residency,
+            if self.cfg.residency_keep_alive_s > 0 { self.cfg.residency_keep_alive_s } else { 180 },
             self.cfg.swa_full,
             self.cfg.mlock_hot,
             self.cfg.use_mmap,
@@ -1801,6 +2130,13 @@ struct GenerationResult {
     // --- v6 : préparation dans le thread HTTP & équité FIFO ---
     prep_ms: f64,
     admit_order: u64,
+    // --- v7 : mémoire épinglée du processus en fin de requête (résidence Metal) ---
+    wired_mib: f64,
+    // --- v8 : U-Space natif ---
+    uspace_json: Option<String>,
+    early_stop_reason: Option<&'static str>,
+    // --- v9 : session de trace (relecture `/v1/trace/session?id=…`, interface `/viz`) ---
+    trace_id: Option<String>,
 }
 
 fn extract_messages(root: &JsonVal) -> Vec<ChatMessage> {
@@ -1854,16 +2190,121 @@ fn is_stop_suffix(text: &str, custom_stops: &[String]) -> Option<usize> {
 // HTTP/1.1 Server & Endpoint Dispatch
 // ============================================================================
 
+const CORS_HEADERS: &str = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization\r\n";
+
 fn write_json_response(stream: &mut TcpStream, status_code: u16, status_text: &str, body: &str) {
     let header = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\n{}Connection: close\r\n\r\n",
         status_code,
         status_text,
-        body.len()
+        body.len(),
+        CORS_HEADERS
     );
     let _ = stream.write_all(header.as_bytes());
     let _ = stream.write_all(body.as_bytes());
     let _ = stream.flush();
+}
+
+/// v9 : réponse HTML (interface `/viz`).
+fn write_html_response(stream: &mut TcpStream, body: &str) {
+    let header = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\n{}Connection: close\r\n\r\n",
+        body.len(),
+        CORS_HEADERS
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(body.as_bytes());
+    let _ = stream.flush();
+}
+
+/// Décodage minimal d'une valeur de chaîne de requête (`%xx`, `+`).
+fn url_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => {
+                let hex = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
+                match hex {
+                    Some(v) => {
+                        out.push(v);
+                        i += 2;
+                    }
+                    None => out.push(b'%'),
+                }
+            }
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Paramètre `key` d'une chaîne de requête `a=1&b=2`.
+fn query_param(query: &str, key: &str) -> Option<String> {
+    query.split('&').find_map(|kv| {
+        let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
+        if k == key {
+            Some(url_decode(v))
+        } else {
+            None
+        }
+    })
+}
+
+/// v9 : flux SSE des événements de trace (toutes sessions ou `?id=…`) ; `hello` initial avec la liste des
+/// sessions, keepalive toutes les 15 s, fin quand le client ferme (l'abonné est alors retiré du concentrateur).
+fn serve_trace_live(stream: &mut TcpStream, hub: &'static trace::TraceHub, filter: Option<String>) {
+    let rx = hub.subscribe(filter.clone());
+    let header = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nX-Accel-Buffering: no\r\n{}Connection: close\r\n\r\n",
+        CORS_HEADERS
+    );
+    if stream.write_all(header.as_bytes()).is_err() {
+        return;
+    }
+    let hello = format!(
+        "data: {{\"ev\":\"hello\",\"sid\":null,\"filter\":{},\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\",\"ts\":{},\"sessions\":{}}}\n\n",
+        filter.as_deref().map(json_str).unwrap_or_else(|| "null".to_string()),
+        trace::unix_ms(),
+        hub.sessions_json()
+    );
+    if stream.write_all(hello.as_bytes()).is_err() {
+        return;
+    }
+    let _ = stream.flush();
+    loop {
+        match rx.recv_timeout(Duration::from_secs(15)) {
+            Ok(ev) => {
+                let mut buf = String::with_capacity(ev.len() + 8);
+                buf.push_str("data: ");
+                buf.push_str(&ev);
+                buf.push_str("\n\n");
+                // regroupe les événements déjà en attente dans la même écriture
+                while let Ok(more) = rx.try_recv() {
+                    buf.push_str("data: ");
+                    buf.push_str(&more);
+                    buf.push_str("\n\n");
+                    if buf.len() > 256 * 1024 {
+                        break;
+                    }
+                }
+                if stream.write_all(buf.as_bytes()).is_err() {
+                    return;
+                }
+                let _ = stream.flush();
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if stream.write_all(b": ping\n\n").is_err() {
+                    return;
+                }
+                let _ = stream.flush();
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+        }
+    }
 }
 
 static REQ_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -1943,6 +2384,10 @@ fn spawn_model(mut m: LoadedModel, cfg: &ServerConfig, mem: &Arc<MemBudget>) -> 
 /// résident n'attend jamais un chargement en cours ; une requête vers un modèle en cours de chargement attend
 /// ce chargement (STATE_CV) au lieu de le dupliquer ; l'arrêt des victimes et le chargement se font hors verrou.
 fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: bool) -> Result<Acquired, String> {
+    // v9.3 : mode relecture pur — aucun chargement, même si un GGUF est découvrable (répertoire, cache HF, alias).
+    if lock_state(state).cfg.viewer {
+        return Err(format!("viewer mode (--viewer): model '{}' cannot be loaded; only the trace archive and /viz are served", req_model));
+    }
     let resolved = resolve_path_unlocked(req_model).map(|p| fs::canonicalize(&p).unwrap_or(p));
     let mut guard = lock_state(state);
     let target_path = match resolved.or_else(|| guard.resolve_path(req_model).map(|p| fs::canonicalize(&p).unwrap_or(p))) {
@@ -2198,7 +2643,7 @@ fn rust_engine_json(gen: &GenerationResult, models_loaded: usize, load_json: &st
         if gen.decode_steps > 0 { gen.completion_tokens.saturating_sub(1) as f64 / gen.decode_steps as f64 } else { 0.0 }
     );
     format!(
-        "{{\"loaded_model\":{},\"vocab_size\":{},\"seq_slot_used\":{},\"n_seq_slots\":{},\"swa_full\":{},\"kv_reset_reason\":{},\"pageins\":{},\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"models_loaded\":{},\"load\":{},\"queue_ms\":{:.1},\"prep_ms\":{:.3},\"admit_order\":{},\"prompt_cache_restored\":{},\"concurrent_at_admit\":{},\"spec\":{},\"proxy_hops\":0}}",
+        "{{\"loaded_model\":{},\"vocab_size\":{},\"seq_slot_used\":{},\"n_seq_slots\":{},\"swa_full\":{},\"kv_reset_reason\":{},\"pageins\":{},\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"wired_mib\":{:.1},\"models_loaded\":{},\"load\":{},\"queue_ms\":{:.1},\"prep_ms\":{:.3},\"admit_order\":{},\"prompt_cache_restored\":{},\"concurrent_at_admit\":{},\"spec\":{},\"trace_id\":{},\"proxy_hops\":0}}",
         json_str(&gen.loaded_model_id),
         gen.vocab_size,
         gen.seq_slot_used,
@@ -2208,6 +2653,7 @@ fn rust_engine_json(gen: &GenerationResult, models_loaded: usize, load_json: &st
         gen.pageins,
         gen.footprint_mib,
         gen.peak_footprint_mib,
+        gen.wired_mib,
         models_loaded,
         load_json,
         gen.queue_ms,
@@ -2215,8 +2661,91 @@ fn rust_engine_json(gen: &GenerationResult, models_loaded: usize, load_json: &st
         gen.admit_order,
         gen.prompt_cache_restored,
         gen.concurrent_at_admit,
-        spec_json
+        spec_json,
+        gen.trace_id.as_deref().map(json_str).unwrap_or_else(|| "null".to_string())
     )
+}
+
+/// v9 : routes `/v1/trace/*` (503 si `--trace off`). `route` = chemin sans chaîne de requête.
+fn handle_trace_route(stream: &mut TcpStream, method: &str, route: &str, query: &str, body_str: &str) -> bool {
+    let is_trace = route == "/v1/trace" || route.starts_with("/v1/trace/") || route == "/trace" || route.starts_with("/trace/");
+    if !is_trace {
+        return false;
+    }
+    let sub = route.trim_start_matches("/v1").trim_start_matches("/trace").trim_matches('/');
+    let Some(hub) = trace::hub() else {
+        write_json_response(
+            stream,
+            503,
+            "Service Unavailable",
+            "{\"error\":{\"message\":\"tracing is disabled (start the server with --trace on|all)\",\"code\":503}}",
+        );
+        return true;
+    };
+    // identifiant : `?id=` ou segment de chemin (`/v1/trace/session/<id>`)
+    let (sub, path_id) = match sub.split_once('/') {
+        Some((a, b)) => (a, Some(url_decode(b))),
+        None => (sub, None),
+    };
+    let body_json = if body_str.trim().is_empty() { JsonVal::Null } else { JsonParser::new(body_str).parse_val().unwrap_or(JsonVal::Null) };
+    let id = query_param(query, "id")
+        .or(path_id)
+        .or_else(|| body_json.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()));
+    match (method, sub) {
+        ("GET", "live") | ("GET", "stream") | ("GET", "events") => {
+            serve_trace_live(stream, hub, id.filter(|s| !s.is_empty()));
+        }
+        ("GET", "sessions") | ("GET", "") => {
+            write_json_response(stream, 200, "OK", &hub.sessions_json());
+        }
+        // v9.3 : session en mémoire, sinon archive sur disque (relecture sans modèle)
+        ("GET", "session") => match id.as_deref().and_then(|i| hub.session_json(i).or_else(|| hub.archive_read(i))) {
+            Some(body) => write_json_response(stream, 200, "OK", &body),
+            None => write_json_response(
+                stream,
+                404,
+                "Not Found",
+                &format!("{{\"error\":{{\"message\":{},\"code\":404}}}}", json_str(&format!("trace session not found: '{}'", id.unwrap_or_default()))),
+            ),
+        },
+        ("DELETE", "session") | ("POST", "delete") | ("DELETE", "sessions") => {
+            let mem = id.as_deref().map(|i| hub.delete(i)).unwrap_or(false);
+            // `?disk=1` : supprime aussi le fichier d'archive
+            let disk = matches!(query_param(query, "disk").as_deref(), Some("1") | Some("true")) && id.as_deref().map(|i| hub.archive_delete(i)).unwrap_or(false);
+            let ok = mem || disk;
+            write_json_response(stream, if ok { 200 } else { 404 }, if ok { "OK" } else { "Not Found" }, &format!("{{\"deleted\":{},\"memory\":{},\"disk\":{}}}", ok, mem, disk));
+        }
+        // v9.3 : archive sur disque (liste, archivage immédiat, suppression d'un fichier)
+        ("GET", "archive") => {
+            write_json_response(stream, 200, "OK", &hub.archive_list_json());
+        }
+        ("POST", "archive") => match id.as_deref().ok_or_else(|| "missing 'id'".to_string()).and_then(|i| hub.save(i, None)) {
+            Ok(p) => write_json_response(stream, 200, "OK", &format!("{{\"saved\":true,\"path\":{}}}", json_str(&p.display().to_string()))),
+            Err(e) => write_json_response(stream, 400, "Bad Request", &format!("{{\"error\":{{\"message\":{},\"code\":400}}}}", json_str(&e))),
+        },
+        ("DELETE", "archive") => {
+            let ok = id.as_deref().map(|i| hub.archive_delete(i)).unwrap_or(false);
+            write_json_response(stream, if ok { 200 } else { 404 }, if ok { "OK" } else { "Not Found" }, &format!("{{\"deleted\":{}}}", ok));
+        }
+        ("POST", "clear") | ("DELETE", "") => {
+            let n = hub.clear();
+            write_json_response(stream, 200, "OK", &format!("{{\"cleared\":{}}}", n));
+        }
+        ("POST", "save") | ("POST", "export") => {
+            let path = body_json.get("path").and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| query_param(query, "path"));
+            match id.as_deref().ok_or_else(|| "missing 'id'".to_string()).and_then(|i| hub.save(i, path.as_deref())) {
+                Ok(p) => write_json_response(stream, 200, "OK", &format!("{{\"saved\":true,\"path\":{}}}", json_str(&p.display().to_string()))),
+                Err(e) => write_json_response(stream, 400, "Bad Request", &format!("{{\"error\":{{\"message\":{},\"code\":400}}}}", json_str(&e))),
+            }
+        }
+        ("GET", "stats") => {
+            write_json_response(stream, 200, "OK", &hub.stats_json());
+        }
+        _ => {
+            write_json_response(stream, 404, "Not Found", "{\"error\":\"Trace endpoint not found (live, sessions, session?id=, archive, save, clear, stats)\"}");
+        }
+    }
+    true
 }
 
 fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
@@ -2235,7 +2764,8 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
         return;
     }
     let method = parts[0];
-    let path = parts[1];
+    // v9 : chaîne de requête séparée du chemin (`/v1/trace/session?id=…`)
+    let (path, query) = parts[1].split_once('?').unwrap_or((parts[1], ""));
 
     let mut content_length = 0usize;
     loop {
@@ -2262,13 +2792,55 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
     }
     let body_str = String::from_utf8_lossy(&body_bytes);
 
+    // v9 : interface de visualisation, préflight CORS et routes de trace
+    if method == "OPTIONS" {
+        let header = format!("HTTP/1.1 204 No Content\r\n{}Access-Control-Max-Age: 86400\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", CORS_HEADERS);
+        let _ = stream.write_all(header.as_bytes());
+        let _ = stream.flush();
+        return;
+    }
+    if method == "GET" && matches!(path, "/viz/doc" | "/viz/doc/" | "/viz/doc.html" | "/doc" | "/help") {
+        write_html_response(&mut stream, VIZ_DOC_HTML);
+        return;
+    }
+    if method == "GET" && matches!(path, "/viz" | "/viz/" | "/viz/index.html" | "/trace/ui" | "/v1/trace/ui") {
+        write_html_response(&mut stream, VIZ_HTML);
+        return;
+    }
+    if handle_trace_route(&mut stream, method, path, query, &body_str) {
+        return;
+    }
+    // v9 : experts MoE — métadonnées et résidence en RAM par expert (depuis le GGUF, sans charger le modèle,
+    // hors verrou global : une génération en cours n'est pas retardée).
+    if method == "GET" && matches!(path, "/v1/experts/residency" | "/experts/residency" | "/v1/experts/info" | "/experts/info") {
+        let req_model = query_param(query, "model").unwrap_or_else(|| "gemma4:26b-a4b".to_string());
+        let Some(p) = resolve_path_unlocked(&req_model).map(|p| fs::canonicalize(&p).unwrap_or(p)) else {
+            write_json_response(&mut stream, 404, "Not Found", &format!("{{\"error\":{{\"message\":{},\"code\":404}}}}", json_str(&format!("Model not found: '{}'", req_model))));
+            return;
+        };
+        let res = if path.ends_with("/info") {
+            gguf_scan(&p).map_err(|e| format!("GGUF parse: {}", e)).and_then(|s| {
+                moe_info_from_scan(&s)
+                    .map(|m| format!("{{\"model\":{},\"path\":{},\"moe\":{}}}", json_str(&req_model), json_str(&p.to_string_lossy()), m.json()))
+                    .ok_or_else(|| format!("'{}' is not a MoE model (no *_exps tensors)", req_model))
+            })
+        } else {
+            expert_residency_json(&req_model, &p)
+        };
+        match res {
+            Ok(body) => write_json_response(&mut stream, 200, "OK", &body),
+            Err(e) => write_json_response(&mut stream, 400, "Bad Request", &format!("{{\"error\":{{\"message\":{},\"code\":400}}}}", json_str(&e))),
+        }
+        return;
+    }
+
     match (method, path) {
         ("GET", "/health") | ("GET", "/v1/health") => {
             write_json_response(
                 &mut stream,
                 200,
                 "OK",
-                "{\"status\":\"ok\",\"engine\":\"llamaserver.rust\",\"version\":\"1.4.0-v6\"}",
+                "{\"status\":\"ok\",\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\"}",
             );
         }
         ("GET", "/v1/models") | ("GET", "/models") => {
@@ -2555,13 +3127,17 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                             let _ = stream.flush();
                             headers_sent = true;
                         }
-                        JobEvent::Delta(text) => {
+                        JobEvent::Delta { text, logprobs } => {
+                            // v8 : `delta.content` absent quand le pas n'a produit qu'une frontière UTF-8 ; `logprobs`
+                            // (format OpenAI `choices[0].logprobs.content[]`) présent dès que la requête les demande.
+                            let delta_json = if text.is_empty() { "{}".to_string() } else { format!("{{\"content\":{}}}", json_str(&text)) };
                             let chunk_json = format!(
-                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{{\"content\":{}}},\"finish_reason\":null}}]}}\n\n",
+                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{},\"finish_reason\":null,\"logprobs\":{}}}]}}\n\n",
                                 json_str(&cmpl_id),
                                 created_ts,
                                 json_str(&req_model),
-                                json_str(&text)
+                                delta_json,
+                                logprobs_json(&logprobs)
                             );
                             if stream.write_all(chunk_json.as_bytes()).is_err() {
                                 return; // client parti : le prochain envoi du moteur échoue et libère le slot
@@ -2575,7 +3151,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                             }
                             let load_json = load_report_json(&load_report);
                             let final_chunk = format!(
-                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":{}}}],\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"predicted_n\":{},\"predicted_ms\":{:.3}}},\"rust_engine\":{}}}\n\ndata: [DONE]\n\n",
+                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":{}}}],\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"predicted_n\":{},\"predicted_ms\":{:.3}}},\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{}}},\"uspace\":{},\"early_stop_reason\":{},\"rust_engine\":{}}}\n\ndata: [DONE]\n\n",
                                 json_str(&cmpl_id),
                                 created_ts,
                                 json_str(&req_model),
@@ -2585,6 +3161,11 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                                 gen.prompt_ms,
                                 gen.completion_tokens,
                                 gen.predicted_ms,
+                                gen.prompt_tokens,
+                                gen.completion_tokens,
+                                gen.prompt_tokens + gen.completion_tokens,
+                                gen.uspace_json.as_deref().unwrap_or("null"),
+                                gen.early_stop_reason.map(json_str).unwrap_or_else(|| "null".to_string()),
                                 rust_engine_json(&gen, models_loaded, &load_json)
                             );
                             let _ = stream.write_all(final_chunk.as_bytes());
@@ -2649,7 +3230,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     let logprobs_field = logprobs_json(&gen.logprobs);
                     let load_json = load_report_json(&load_report);
                     let resp_body = format!(
-                        "{{\"id\":{},\"object\":\"chat.completion\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"message\":{{\"role\":\"assistant\",\"content\":{}}},\"finish_reason\":{},\"logprobs\":{}}}],\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{},\"prompt_tokens_details\":{{\"cached_tokens\":{}}}}},\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"prompt_per_second\":{:.2},\"predicted_n\":{},\"predicted_ms\":{:.3},\"predicted_per_second\":{:.2}}},\"rust_engine\":{}}}",
+                        "{{\"id\":{},\"object\":\"chat.completion\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"message\":{{\"role\":\"assistant\",\"content\":{}}},\"finish_reason\":{},\"logprobs\":{}}}],\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{},\"prompt_tokens_details\":{{\"cached_tokens\":{}}}}},\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"prompt_per_second\":{:.2},\"predicted_n\":{},\"predicted_ms\":{:.3},\"predicted_per_second\":{:.2}}},\"uspace\":{},\"early_stop_reason\":{},\"rust_engine\":{}}}",
                         json_str(&cmpl_id),
                         created_ts,
                         json_str(&req_model),
@@ -2667,6 +3248,8 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                         gen.completion_tokens,
                         gen.predicted_ms,
                         pred_per_sec,
+                        gen.uspace_json.as_deref().unwrap_or("null"),
+                        gen.early_stop_reason.map(json_str).unwrap_or_else(|| "null".to_string()),
                         rust_engine_json(&gen, models_loaded, &load_json)
                     );
                     write_json_response(&mut stream, 200, "OK", &resp_body);
@@ -2814,6 +3397,25 @@ fn parse_cli() -> ServerConfig {
         ctx_checkpoints: 8,
         spec: SpecParams::defaults(SpecType::Off),
         spec_reserve: 0,
+        // --- v7 : défauts llama.cpp ; la résidence Metal respecte un GGML_METAL_NO_RESIDENCY déjà posé ---
+        n_batch: 2048,
+        n_ubatch: 512,
+        prefill_chunk: 512,
+        metal_residency: env::var_os("GGML_METAL_NO_RESIDENCY").is_none(),
+        residency_keep_alive_s: env::var("GGML_METAL_RESIDENCY_KEEP_ALIVE_S").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
+        // --- v8 : U-Space natif activé (base en cache disque après le premier chargement) ---
+        uspace: !matches!(env::var("LLAMA_USPACE").as_deref(), Ok("0") | Ok("off") | Ok("false")),
+        uspace_cache_dir: env::var_os("LLAMA_USPACE_CACHE_DIR").map(PathBuf::from),
+        // --- v9 : trace visuelle des états (capture à la demande par défaut ; LLAMA_TRACE=off|on|all) ---
+        trace_mode: env::var("LLAMA_TRACE").ok().and_then(|v| TraceMode::parse(&v)).unwrap_or(TraceMode::OnDemand),
+        trace_sessions: 32,
+        trace_events: 16_384,
+        trace_mib: 96,
+        trace_dir: env::var_os("LLAMA_TRACE_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("output/traces/llama_server_rs")),
+        trace_persist: !matches!(env::var("LLAMA_TRACE_PERSIST").as_deref(), Ok("0") | Ok("off") | Ok("false") | Ok("no")),
+        viewer: matches!(env::var("LLAMA_VIEWER").as_deref(), Ok("1") | Ok("on") | Ok("true")),
+        trace_experts: !matches!(env::var("LLAMA_TRACE_EXPERTS").as_deref(), Ok("0") | Ok("off") | Ok("false")),
+        trace_experts_keep: 8,
     };
     // Défaut via l'environnement (même convention que local_llm_adk/inference/llama_server_manager.py) ;
     // --spec-type sur la ligne de commande l'emporte.
@@ -3024,6 +3626,109 @@ fn parse_cli() -> ServerConfig {
                 cfg.spec_reserve = args[i + 1].parse::<usize>().unwrap_or(0).min(1024);
                 i += 2;
             }
+            // --- v7 : tailles de batch (même orthographe que llama-server), résidence Metal (option 1) ---
+            "-b" | "--batch-size" if i + 1 < args.len() => {
+                cfg.n_batch = args[i + 1].parse::<u32>().unwrap_or(2048).clamp(32, 1 << 16);
+                i += 2;
+            }
+            "-ub" | "--ubatch-size" if i + 1 < args.len() => {
+                cfg.n_ubatch = args[i + 1].parse::<u32>().unwrap_or(512).clamp(32, 1 << 16);
+                i += 2;
+            }
+            "--prefill-chunk" if i + 1 < args.len() => {
+                cfg.prefill_chunk = args[i + 1].parse::<usize>().unwrap_or(512).clamp(32, 1 << 16);
+                i += 2;
+            }
+            "--metal-residency" => {
+                cfg.metal_residency = parse_on_off(&args, &mut i, true);
+            }
+            "--no-metal-residency" => {
+                cfg.metal_residency = false;
+                i += 1;
+            }
+            "--metal-residency-keep-alive" if i + 1 < args.len() => {
+                cfg.residency_keep_alive_s = args[i + 1].parse::<i32>().unwrap_or(0).clamp(0, 86_400);
+                i += 2;
+            }
+            // Mode « experts paresseux » : chemin chaud (attention, tête, FFN dense) épinglé par mlock, experts
+            // (pages mmap) évincables par macOS sous pression mémoire, rechargés par fautes de page.
+            "--lazy-experts" => {
+                cfg.metal_residency = false;
+                cfg.mlock_hot = true;
+                i += 1;
+            }
+            // v8 : U-Space natif
+            "--uspace" => {
+                cfg.uspace = parse_on_off(&args, &mut i, true);
+            }
+            "--no-uspace" => {
+                cfg.uspace = false;
+                i += 1;
+            }
+            "--uspace-cache-dir" if i + 1 < args.len() => {
+                cfg.uspace_cache_dir = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
+            // v9 : trace visuelle des états
+            "--trace" => {
+                if i + 1 < args.len() && !args[i + 1].starts_with('-') {
+                    match TraceMode::parse(&args[i + 1]) {
+                        Some(m) => cfg.trace_mode = m,
+                        None => eprintln!("[llamaserver.rust] --trace {} inconnu (off|on|all) ; valeur ignorée", args[i + 1]),
+                    }
+                    i += 2;
+                } else {
+                    cfg.trace_mode = TraceMode::OnDemand;
+                    i += 1;
+                }
+            }
+            "--no-trace" => {
+                cfg.trace_mode = TraceMode::Off;
+                i += 1;
+            }
+            "--trace-all" => {
+                cfg.trace_mode = TraceMode::All;
+                i += 1;
+            }
+            "--trace-sessions" if i + 1 < args.len() => {
+                cfg.trace_sessions = args[i + 1].parse::<usize>().unwrap_or(32).clamp(1, 4096);
+                i += 2;
+            }
+            "--trace-events" if i + 1 < args.len() => {
+                cfg.trace_events = args[i + 1].parse::<usize>().unwrap_or(16_384).clamp(64, 1 << 22);
+                i += 2;
+            }
+            "--trace-mib" if i + 1 < args.len() => {
+                cfg.trace_mib = args[i + 1].parse::<usize>().unwrap_or(96).clamp(1, 65_536);
+                i += 2;
+            }
+            "--trace-persist" if i + 1 < args.len() => {
+                cfg.trace_persist = !matches!(args[i + 1].as_str(), "0" | "off" | "false" | "no");
+                i += 2;
+            }
+            "--no-trace-persist" => {
+                cfg.trace_persist = false;
+                i += 1;
+            }
+            "--viewer" | "--replay-only" => {
+                cfg.viewer = true;
+                i += 1;
+            }
+            "--trace-dir" if i + 1 < args.len() => {
+                cfg.trace_dir = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--trace-experts" => {
+                cfg.trace_experts = parse_on_off(&args, &mut i, true);
+            }
+            "--no-trace-experts" => {
+                cfg.trace_experts = false;
+                i += 1;
+            }
+            "--trace-experts-keep" if i + 1 < args.len() => {
+                cfg.trace_experts_keep = args[i + 1].parse::<usize>().unwrap_or(8).clamp(1, 32);
+                i += 2;
+            }
             // Ignored compatibility flags from llama-server.cpp (with a value)
             "--models-preset" | "--chat-template-file" | "--reasoning-format" | "--reasoning-budget"
                 if i + 1 < args.len() =>
@@ -3055,19 +3760,31 @@ fn parse_cli() -> ServerConfig {
 fn main() {
     let cfg = parse_cli();
     unsafe {
-        rs_llama_init_backend(if cfg.quiet { 1 } else { 0 });
+        // v7 : la résidence Metal doit être décidée avant le premier accès au registre ggml (ici).
+        rs_llama_init_backend(
+            if cfg.quiet { 1 } else { 0 },
+            if cfg.metal_residency { 1 } else { 0 },
+            cfg.residency_keep_alive_s,
+        );
     }
 
-    let aliases = build_model_aliases(
-        &cfg.models_dir,
-        &cfg.single_model_path,
-        &cfg.single_model_alias,
-    );
+    // v9.3 : en mode --viewer, aucun modèle n'est découvert (ni répertoire, ni cache HF) : relecture de l'archive seulement.
+    let aliases = if cfg.viewer {
+        HashMap::new()
+    } else {
+        build_model_aliases(
+            &cfg.models_dir,
+            &cfg.single_model_path,
+            &cfg.single_model_alias,
+        )
+    };
     let _ = RESOLVER.set(Resolver {
         model_aliases: aliases.clone(),
         models_dir: cfg.models_dir.clone(),
         single_model_path: cfg.single_model_path.clone(),
     });
+    // v9 : concentrateur de trace (sessions bornées, abonnés SSE) ; inactif avec --trace off.
+    trace::init(cfg.trace_mode, cfg.trace_sessions, cfg.trace_events, cfg.trace_mib << 20, cfg.trace_dir.clone(), cfg.trace_persist);
 
     let n_aliases = aliases.len();
     let state = ServerState {
@@ -3087,7 +3804,7 @@ fn main() {
     };
     let shared_state = Arc::new(Mutex::new(state));
 
-    let preload = cfg.preload_model.clone().or_else(|| {
+    let preload = if cfg.viewer { None } else { cfg.preload_model.clone() }.or_else(|| {
         cfg.single_model_path.as_ref().map(|single_path| {
             cfg.single_model_alias.clone().unwrap_or_else(|| single_path.to_string_lossy().into_owned())
         })
@@ -3112,11 +3829,15 @@ fn main() {
         rs_gpu_memory(&mut gpu_free, &mut gpu_total);
     }
     eprintln!(
-        "[llamaserver.rust] v6 listening on http://{} (models_dir={}, aliases={}, n_ctx={}, seq_slots={} [batching continu + prefill FIFO + prep HTTP], engine=1 thread/modèle, chargement non bloquant, cache_ram={} MiB (min {} tokens), ctx_checkpoints={}, swa_full={}, models_max={}, budget={:.0} MiB (caches compris), spec={} (max_draft={}, reserve/slot={}), gpu_working_set={:.0} MiB, mmap={}, mlock={}, mlock_hot={}, direct_io={}, repack={}, overrides={:?})",
+        "[llamaserver.rust] v9 listening on http://{} ({}models_dir={}, aliases={}, n_ctx={}, n_batch={}, n_ubatch={}, prefill_chunk={}, seq_slots={} [batching continu + prefill FIFO + prep HTTP], engine=1 thread/modèle, chargement non bloquant, cache_ram={} MiB (min {} tokens), ctx_checkpoints={}, swa_full={}, models_max={}, budget={:.0} MiB (caches compris), spec={} (max_draft={}, reserve/slot={}), gpu_working_set={:.0} MiB, metal_residency={} (keep_alive={}s), mmap={}, mlock={}, mlock_hot={}, direct_io={}, repack={}, overrides={:?}, uspace={}, trace={} [viz: http://{}/viz, sessions={}, events/session={}, {} MiB])",
         addr,
+        if cfg.viewer { "VIEWER (relecture seule), " } else { "" },
         cfg.models_dir.display(),
         n_aliases,
         cfg.n_ctx,
+        cfg.n_batch,
+        cfg.n_ubatch,
+        cfg.prefill_chunk,
         cfg.n_parallel,
         cfg.cache_ram_bytes / (1024 * 1024),
         cfg.cache_min_tokens,
@@ -3128,12 +3849,20 @@ fn main() {
         cfg.spec.max_draft(),
         cfg.spec_capacity_per_seq(),
         gpu_total as f64 / MIB,
+        if cfg.metal_residency { "on" } else { "off" },
+        if cfg.residency_keep_alive_s > 0 { cfg.residency_keep_alive_s } else { 180 },
         cfg.use_mmap,
         cfg.use_mlock,
         cfg.mlock_hot,
         cfg.direct_io,
         cfg.repack,
-        cfg.tensor_overrides
+        cfg.tensor_overrides,
+        if cfg.uspace { "on" } else { "off" },
+        cfg.trace_mode.name(),
+        addr,
+        cfg.trace_sessions,
+        cfg.trace_events,
+        cfg.trace_mib
     );
 
     for incoming in listener.incoming() {

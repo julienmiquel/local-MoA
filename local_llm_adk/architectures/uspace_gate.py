@@ -114,6 +114,18 @@ class USpaceGateConfig:
             "consensus_min_similarity": self.consensus_min_similarity,
         }
 
+    def to_server_dict(self, allow_external: bool = True) -> Dict[str, Any]:
+        """Clés comprises par la porte native de `llama-server-rs` v8 (`uspace_gate`), mêmes seuils calibrés."""
+        return {
+            "checkpoints": list(self.checkpoints),
+            "ext_max_tokens": self.ext_max_tokens,
+            "ext_min_incompleteness": self.ext_min_incompleteness,
+            "unc_min_tokens": self.unc_min_tokens,
+            "unc_ulens_debiased_min": self.unc_ulens_debiased_min,
+            "unc_window_entropy_min": self.unc_window_entropy_min,
+            "allow_external": bool(allow_external),
+        }
+
 
 def window_mean_entropy(entries: Sequence[Dict[str, Any]], end: int, width: int = 32) -> float:
     """Entropie moyenne (top-K normalisé) des `width` derniers tokens avant `end`."""
@@ -211,6 +223,10 @@ class USpaceGate:
             )
             return decision
 
+        # v8 : la même configuration est transmise au serveur (`uspace_gate`) par `query_llama_server`, qui
+        # arrête alors le décodage dans le pas même du point de contrôle ; la garde Python reste évaluée sur le
+        # flux (filet de parité, trace `record["checkpoints"]`).
+        _guard.native_config = self.cfg.to_server_dict(allow_external=allow_external)  # type: ignore[attr-defined]
         return _guard
 
     # ------------------------------------------------------------------ réponses complètes

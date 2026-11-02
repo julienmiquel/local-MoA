@@ -378,6 +378,103 @@ class EngineIntegrationTests(unittest.TestCase):
         self.assertIn("conclusion:c1", keys)
         self.assertIn("conclusion:g1", keys)
 
+    def test_cycle2_root_cause_fixes(self):
+        from local_llm_adk.skillforge_moa.context import TaskContext
+        from local_llm_adk.skillforge_moa.engine import TaskRun
+        from local_llm_adk.skillforge_moa.project_runner import parse_files_from_response, run_python_project
+
+        # Fix 1: extract_file_body preserves Markdown prose around embedded code blocks
+        md_doc = (
+            "## Chapter 1: Architecture\n\n"
+            "Detailed theoretical explanation of the system architecture.\n\n"
+            "```python\nclass Engine:\n    pass\n```\n\n"
+            "Further mathematical analysis and conclusions."
+        )
+        extracted = textutil.extract_file_body(md_doc, "sections/01_arch.md", "markdown")
+        self.assertIn("## Chapter 1: Architecture", extracted)
+        self.assertIn("Detailed theoretical explanation", extracted)
+        self.assertIn("class Engine:", extracted)
+        self.assertIn("Further mathematical analysis", extracted)
+        wrapped_md = f"```markdown\n{md_doc}\n```"
+        extracted_w = textutil.extract_file_body(wrapped_md, "sections/01_arch.md", "markdown")
+        self.assertEqual(extracted_w, md_doc)
+
+        # Fix 2: files_digest never omits alphabetically-later files
+        cfg = load_config(ARCH_CFG)
+        ws = Workspace.create(Path(tempfile.mkdtemp(prefix="sf_ws_c2_")), "task")
+        tms = make_tms("disjunctive")
+        tools = ToolRepository(cfg, allow_quarantine=False)
+        forge = ToolForge(cfg, ws, tms, tools)
+        ctx = TaskContext(
+            prompt="task", cfg=cfg, skills=SkillRepository(cfg.repo_dir, allow_quarantine=False),
+            wf=load_workflow(cfg.repo_path(cfg.require("workflow"))), ws=ws, tms=tms, persist=None,
+            rt=None, tools=tools, forge=forge, t0=time.perf_counter(), deadline=time.perf_counter() + 600,
+        )
+        for name in ("audio.js", "index.html", "logic.js", "main.js", "renderer.js", "style.css"):
+            body = "var x = 1;\n" * 250 if name.endswith(".js") else ("body {}\n" if name.endswith(".css") else "<!DOCTYPE html><html><body><script src='main.js'></script></body></html>\n")
+            forge.write_file(name, body)
+        digest = ctx.files_digest(max_total=10000)
+        self.assertNotIn("(omitted: context limit)", digest)
+        for name in ("audio.js", "index.html", "logic.js", "main.js", "renderer.js", "style.css"):
+            self.assertIn(f"### `{name}`", digest)
+
+        # Fix 3: validate_plan preserves 2-level DAG for code-writer and maps repair step IDs
+        raw_2lvl = {
+            "deliverable": "files",
+            "summary": "app",
+            "contract": "shared contract",
+            "steps": [
+                {"id": "s1", "action": "skill", "skill": "code-writer", "inputs": {"goal": "logic"}, "writes": ["logic.js"]},
+                {"id": "s2", "action": "skill", "skill": "code-writer", "inputs": {"goal": "renderer"}, "writes": ["renderer.js"]},
+                {"id": "s3", "action": "skill", "skill": "code-writer", "inputs": {"goal": "main"}, "writes": ["main.js"], "depends_on": ["s1", "s2"]},
+                {"id": "s4", "action": "skill", "skill": "code-writer", "inputs": {"goal": "html"}, "writes": ["index.html"], "depends_on": ["s1", "s2"]},
+            ],
+        }
+        plan2, errs2 = validate_plan(raw_2lvl, ctx, mode="create")
+        self.assertEqual(errs2, [])
+        levels2 = [[s["id"] for s in lv] for lv in dependency_levels(plan2["steps"])]
+        self.assertEqual(levels2, [["s1", "s2"], ["s3", "s4"]])
+
+        raw_rep = {
+            "deliverable": "files",
+            "steps": [
+                {"id": "s1", "action": "skill", "skill": "code-writer", "inputs": {"goal": "fix logic"}, "writes": ["logic.js"]},
+                {"id": "s3", "action": "skill", "skill": "code-writer", "inputs": {"goal": "fix main"}, "writes": ["main.js"], "depends_on": ["s1"]},
+            ],
+        }
+        ctx.iteration = 1
+        plan_r, errs_r = validate_plan(raw_rep, ctx, mode="repair", existing_ids={"s1", "s2", "s3", "s4"})
+        self.assertEqual(errs_r, [])
+        self.assertEqual(plan_r["steps"][1]["depends_on"], ["r1_s1"])
+
+        # Fix 4b: write_file refuses to overwrite a syntax_ok file with syntax-invalid code
+        bad_write = forge.write_file("main.js", "function broken( {\n")
+        self.assertFalse(bad_write["ok"])
+        self.assertTrue(bad_write.get("rejected_overwrite"))
+        self.assertIn("var x = 1;", (ws.project / "main.js").read_text(encoding="utf-8"))
+
+        # Fix 5: run_python_project runs tests in tests/test_*.py without tests/__init__.py
+        py_root = Path(tempfile.mkdtemp(prefix="sf_py_subdir_"))
+        (py_root / "mod.py").write_text("def inc(x):\n    return x + 1\n", encoding="utf-8")
+        (py_root / "tests").mkdir()
+        (py_root / "tests" / "test_mod.py").write_text(
+            "import unittest\nfrom mod import inc\nclass T(unittest.TestCase):\n    def test_inc(self):\n        self.assertEqual(inc(2), 3)\n",
+            encoding="utf-8",
+        )
+        py_res = run_python_project(py_root)
+        self.assertTrue(py_res["ok"], py_res)
+        self.assertEqual(py_res["stage"], "tests")
+
+        # Fix 6: assemble_files appends Self-Contained HTML Bundle while parse_files_from_response keeps modular files
+        ctx.plan = plan2
+        tr = TaskRun(ctx)
+        assembled = tr.assemble_files({"template": {"tree_title": "### Project tree"}})
+        self.assertIn("### Self-Contained HTML Bundle (all project files inlined)", assembled)
+        parsed_files = parse_files_from_response(assembled)
+        self.assertIn("index.html", parsed_files)
+        self.assertIn("main.js", parsed_files)
+        self.assertEqual(len(parsed_files), 6)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,4 @@
+[build]
+# v7 : code natif Apple Silicon pour le binaire (le chemin chaud reste dans llama.cpp/Metal ; gain attendu nul,
+# option gratuite). Retirer si le binaire doit tourner sur une autre génération de puce.
+rustflags = ["-C", "target-cpu=native"]

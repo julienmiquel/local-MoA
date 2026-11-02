@@ -1,0 +1,36 @@
+{
+ "date": "2026-10-27 06:14",
+ "script": "rust_llama_server/scripts/server_ub_ab.py",
+ "server": "llama-server-rs 1.5.0-v7",
+ "model": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M (original UD-Q4_K_M blob)",
+ "ubs": "512,1024,2048",
+ "settings": "-ngl 99 -c 8192 -np 1 -fa on -ctk q8_0 -ctv q8_0 -b 2048; prompt 12000 chars wiki_test_prose (2833 tokens), max_tokens 64, temperature 0, cache_prompt false, median of 3 reps after 1 warm-up",
+ "stdout": [
+  "-ub   512: prompt_n=2833 prompt 4431 ms (639.4 tok/s), decode 45.2 tok/s, ctx_overhead 375.6 MiB",
+  "-ub  1024: prompt_n=2833 prompt 4101 ms (690.9 tok/s), decode 44.5 tok/s, ctx_overhead 428.8 MiB",
+  "-ub  2048: prompt_n=2833 prompt 4003 ms (707.7 tok/s), decode 45.3 tok/s, ctx_overhead 535.2 MiB"
+ ],
+ "results_by_ubatch": {
+  "512": {
+   "prompt_n": 2833,
+   "prompt_ms_median": 4430.713,
+   "prompt_tok_s_median": 639.4,
+   "predicted_tok_s_median": 45.18,
+   "ctx_overhead_mib": 375.6
+  },
+  "1024": {
+   "prompt_n": 2833,
+   "prompt_ms_median": 4100.58,
+   "prompt_tok_s_median": 690.88,
+   "predicted_tok_s_median": 44.54,
+   "ctx_overhead_mib": 428.8
+  },
+  "2048": {
+   "prompt_n": 2833,
+   "prompt_ms_median": 4003.336,
+   "prompt_tok_s_median": 707.66,
+   "predicted_tok_s_median": 45.33,
+   "ctx_overhead_mib": 535.2
+  }
+ }
+}

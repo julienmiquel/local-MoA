@@ -1,0 +1,2969 @@
+{
+ "kind": "disjunctive",
+ "ops": [
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:7cef394f",
+   "datum": "skill:code-writer: Efficiently generates complex dataclass structures and logic in a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:7cef394f"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:a7a25981",
+   "datum": "skill:test-writer: output truncated at a budget of 1500 tokens while writing a py file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:negative",
+   "datum": "skill:test-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:test-writer:a7a25981"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:03703e65",
+   "datum": "skill:test-writer: Large test suites can trigger token truncation, leading to incomplete output previews in logs.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:negative",
+   "datum": "skill:test-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:test-writer:03703e65"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:bb342ef8",
+   "datum": "tool:run_project: Test failures are reported with clear traceback and assertion error details.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:positive",
+   "datum": "tool:run_project has positive reliability evidence",
+   "in": [
+    "obs:tool:run_project:bb342ef8"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:4442d9d7",
+   "datum": "skill:code-writer: Can produce complex, type-hinted Python logic and corresponding test suites within budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:4442d9d7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:b95f4734",
+   "datum": "tool:run_project: Test failures in integration scenarios can be caused by subtle timing issues in asynchronous task lifecycle tracking.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:negative",
+   "datum": "tool:run_project has negative reliability evidence",
+   "in": [
+    "obs:tool:run_project:b95f4734"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:debugger:38638644",
+   "datum": "skill:debugger: The debugger skill can identify specific assertion failures and provide context for test fixes.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:debugger",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:debugger:positive",
+   "datum": "skill:debugger has positive reliability evidence",
+   "in": [
+    "obs:skill:debugger:38638644"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:debugger",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:debugging:897fa7dd",
+   "datum": "skill:debugging: Test failures in integration scenarios often point to edge cases in lifecycle state detection (e.g., task cleanup timing).",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:debugging",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:debugging:positive",
+   "datum": "skill:debugging has positive reliability evidence",
+   "in": [
+    "obs:skill:debugging:897fa7dd"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:debugging",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:5717ba1d",
+   "datum": "skill:code-writer: Large code blocks can be truncated if the output preview exceeds limits, requiring careful monitoring of token usage.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:5717ba1d"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:83910233",
+   "datum": "skill:test-writer: The skill can generate comprehensive integration test suites with multiple edge cases.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:positive",
+   "datum": "skill:test-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:test-writer:83910233"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:cot:9d3ba6b1",
+   "datum": "skill:cot: Complex design logic may exceed the token budget if not managed carefully.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:cot",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:cot:negative",
+   "datum": "skill:cot has negative reliability evidence",
+   "in": [
+    "obs:skill:cot:9d3ba6b1"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:cot",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_tests:797d9ed2",
+   "datum": "tool:run_tests: The tool may return a success-like error message even when zero tests are actually executed.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_tests",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_tests:negative",
+   "datum": "tool:run_tests has negative reliability evidence",
+   "in": [
+    "obs:tool:run_tests:797d9ed2"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_tests",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:505002fa",
+   "datum": "skill:test-writer: Can generate comprehensive test suites covering edge cases and error handling within budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:positive",
+   "datum": "skill:test-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:test-writer:505002fa"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:5502fce0",
+   "datum": "tool:run_project: The tool may return a successful exit code or 'ok' status even if the underlying test runner finds zero tests.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:negative",
+   "datum": "tool:run_project has negative reliability evidence",
+   "in": [
+    "obs:tool:run_project:5502fce0"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:5b0413b3",
+   "datum": "skill:code-writer: Large code blocks can be truncated in output previews, requiring careful verification of full file content.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:5b0413b3"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:ae2e8baa",
+   "datum": "skill:test-writer: Writing complex integration tests can consume a significant portion of the token budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:negative",
+   "datum": "skill:test-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:test-writer:ae2e8baa"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:022d6197",
+   "datum": "tool:write_file: File writing is reliable and provides syntax validation for Python files.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:022d6197"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:1ec91b7b",
+   "datum": "tool:run_project: The tool may return success/failure based on test execution, but 'Ran 0 tests' indicates a configuration or discovery issue rather than a code error.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:negative",
+   "datum": "tool:run_project has negative reliability evidence",
+   "in": [
+    "obs:tool:run_project:1ec91b7b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:debugger:32c67fea",
+   "datum": "skill:debugger: Debugging logic can successfully resolve environment/discovery issues by modifying test runner scripts.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:debugger",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:debugger:positive",
+   "datum": "skill:debugger has positive reliability evidence",
+   "in": [
+    "obs:skill:debugger:32c67fea"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:debugger",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:db40713d",
+   "datum": "tool:write_file: Writing files with correct syntax is essential for subsequent tool execution steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:db40713d"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:b230361e",
+   "datum": "tool:run_project: The tool may report success/failure based on test discovery rather than test execution results if no tests are found.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:negative",
+   "datum": "tool:run_project has negative reliability evidence",
+   "in": [
+    "obs:tool:run_project:b230361e"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:3db535fd",
+   "datum": "skill:code-writer: Implementation of complex logic can be achieved within a single step if the scope is well-defined.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:3db535fd"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:887dfcc8",
+   "datum": "skill:test-writer: The skill produces high-coverage test suites that map directly to requirements.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:positive",
+   "datum": "skill:test-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:test-writer:887dfcc8"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:b2ff5034",
+   "datum": "tool:run_project: Provides detailed traceback and diffs for failed tests, which is highly useful for debugging.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:positive",
+   "datum": "tool:run_project has positive reliability evidence",
+   "in": [
+    "obs:tool:run_project:b2ff5034"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:6fde0382",
+   "datum": "skill:code-writer: output truncated at a budget of 1000 tokens while writing a py file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:6fde0382"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:5ec25761",
+   "datum": "skill:code-writer: Output truncation can occur if the generated code/test suite is large, potentially losing parts of the implementation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:5ec25761"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:cb6ed3ab",
+   "datum": "tool:run_project: Provides clear log output and test pass/fail counts.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:positive",
+   "datum": "tool:run_project has positive reliability evidence",
+   "in": [
+    "obs:tool:run_project:cb6ed3ab"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:a924cbc8",
+   "datum": "skill:code-writer: The model can handle complex logic requirements and unit test generation within a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:a924cbc8"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:rust:b551cadb",
+   "datum": "skill:rust: Standard library is sufficient for complex logic involving data structures and time-based scoring.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:rust:positive",
+   "datum": "skill:rust has positive reliability evidence",
+   "in": [
+    "obs:skill:rust:b551cadb"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:68aef9f6",
+   "datum": "skill:code-writer: Can handle complex logic requirements and edge cases within a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:68aef9f6"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:rust:2a61afd7",
+   "datum": "skill:rust: Standard library is sufficient for complex data structure manipulation and testing.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:rust:positive",
+   "datum": "skill:rust has positive reliability evidence",
+   "in": [
+    "obs:skill:rust:2a61afd7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:e2344d0f",
+   "datum": "skill:code-writer: The model successfully adheres to complex multi-constraint logic requirements in a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:e2344d0f"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:rust:753a4a43",
+   "datum": "skill:rust: Standard library is sufficient for complex state management and validation logic.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:rust:positive",
+   "datum": "skill:rust has positive reliability evidence",
+   "in": [
+    "obs:skill:rust:753a4a43"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:rust",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:5623bea7",
+   "datum": "skill:code-writer: The model can handle complex logic requirements and self-testing within a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:5623bea7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:testing:d2d63fe5",
+   "datum": "skill:testing: Comprehensive self-tests ensure requirement coverage.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:testing:positive",
+   "datum": "skill:testing has positive reliability evidence",
+   "in": [
+    "obs:skill:testing:d2d63fe5"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:54b240aa",
+   "datum": "skill:code-writer: Large code generation tasks consume significant token budget relative to the total.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:54b240aa"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:testing:73ffe612",
+   "datum": "skill:testing: Writing comprehensive self-tests requires extreme precision as even a single incorrect assertion logic will fail the entire execution.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:testing:negative",
+   "datum": "skill:testing has negative reliability evidence",
+   "in": [
+    "obs:skill:testing:73ffe612"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:ae0795c5",
+   "datum": "skill:code-writer: Large code generation tasks can approach token limits, requiring careful management of output length.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:ae0795c5"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:ed4e4722",
+   "datum": "skill:code-writer: Can handle complex recursive logic and strict requirement adherence within token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:ed4e4722"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:e2af9565",
+   "datum": "skill:code-writer: The model can generate complex, self-contained logic with integrated test suites within a single pass.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:e2af9565"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:54122776",
+   "datum": "skill:code-writer: Can handle complex logic requirements and self-contained testing within a single block.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:54122776"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:e905965f",
+   "datum": "skill:code-writer: The model can generate complete, self-contained modules with integrated testing within a single turn.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:e905965f"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:testing:1a20eda7",
+   "datum": "skill:testing: Comprehensive self-tests ensure requirement coverage before finalization.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:testing:positive",
+   "datum": "skill:testing has positive reliability evidence",
+   "in": [
+    "obs:skill:testing:1a20eda7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:testing",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:5b0001b6",
+   "datum": "skill:code-writer: output truncated at a budget of 3000 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:5b0001b6"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:08714eb4",
+   "datum": "skill:code-writer: Large files (logic.js, renderer.js) require multiple steps or careful token management to avoid truncation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:08714eb4"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:22438d3f",
+   "datum": "skill:code-writer: Large files (e.g., renderer.js) are prone to truncation or syntax errors when approaching token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:22438d3f"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:bb571060",
+   "datum": "tool:write_file: Syntax checking is critical for large-scale multi-file generation to catch errors early.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:bb571060"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:e1cf847b",
+   "datum": "skill:code-writer: Large file generation can lead to trailing syntax errors or truncation issues if not carefully closed.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:e1cf847b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:06c3bdba",
+   "datum": "skill:code-writer: output truncated at a budget of 3266 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:06c3bdba"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:03d7af4b",
+   "datum": "skill:code-writer: Large files (logic.js, renderer.js) may require multiple steps or truncation management due to token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:03d7af4b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:45418c78",
+   "datum": "skill:code-writer: Large-scale logic implementation (e.g., Tetris engine) requires significant token budget to avoid truncation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:45418c78"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:headless_browser:5ffaf201",
+   "datum": "tool:headless_browser: A blank viewport error often indicates a timing issue where the canvas is not rendered or updated within the initial observation window.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:headless_browser",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:headless_browser:negative",
+   "datum": "tool:headless_browser has negative reliability evidence",
+   "in": [
+    "obs:tool:headless_browser:5ffaf201"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:headless_browser",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:8b671cc2",
+   "datum": "skill:code-writer: output truncated at a budget of 3500 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:8b671cc2"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:ac9a411b",
+   "datum": "skill:code-writer: Large-scale single-file or multi-file logic implementations (like physics engines) consume significant token budgets and may require multiple steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:ac9a411b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:3367c23c",
+   "datum": "skill:code-writer: Large code generation tasks (like the renderer) can exceed token budgets or introduce syntax errors when truncated or complex.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:3367c23c"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:d1a1cec3",
+   "datum": "skill:code-writer: Large, complex single-file or multi-file generation can introduce subtle syntax errors in deeply nested arrays or function calls.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:d1a1cec3"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:8b671cc2",
+   "datum": "skill:code-writer: output truncated at a budget of 3500 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:8b671cc2"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:8b671cc2",
+   "datum": "skill:code-writer: output truncated at a budget of 3500 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:8b671cc2"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:0dcc72f6",
+   "datum": "skill:code-writer: Large files (logic.js, renderer.js) are prone to truncation when approaching token limits, requiring careful chunking or modularity.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:0dcc72f6"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:2c6ec058",
+   "datum": "skill:code-writer: Large complex files are prone to truncation when the token budget is reached, leading to syntax errors.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:2c6ec058"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-generation:10ee48bb",
+   "datum": "skill:code-generation: Large, complex single-shot code generation tasks are prone to token truncation and syntax errors in multi-file outputs.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-generation",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-generation:negative",
+   "datum": "skill:code-generation has negative reliability evidence",
+   "in": [
+    "obs:skill:code-generation:10ee48bb"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-generation",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:dfa243bd",
+   "datum": "skill:code-writer: output truncated at a budget of 1200 tokens while writing a html file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:dfa243bd"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:60513355",
+   "datum": "skill:code-writer: output truncated at a budget of 1500 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:60513355"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:8186b66a",
+   "datum": "skill:code-writer: When generating multi-file projects, ensure the content of .js files does not include HTML <script> tags to avoid syntax errors during file writing.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:8186b66a"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:3f0d744d",
+   "datum": "skill:code-writer: Large, complex logic files require significant token budgets; splitting into modular files prevents truncation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:3f0d744d"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:6f4eb701",
+   "datum": "skill:code-writer: Large, complex single-file code generation tasks are highly susceptible to truncation and syntax errors when approaching token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:6f4eb701"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:f0aab2f1",
+   "datum": "tool:write_file: Syntax validation is critical immediately after writing large files to prevent cascading failures in the build process.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:f0aab2f1"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:complex-coding:86d4d114",
+   "datum": "skill:complex-coding: Large-scale multi-file generation risks syntax errors and integration failures when approaching token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:complex-coding",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:complex-coding:negative",
+   "datum": "skill:complex-coding has negative reliability evidence",
+   "in": [
+    "obs:skill:complex-coding:86d4d114"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:complex-coding",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:aea2b2e3",
+   "datum": "skill:code-writer: Large, complex single-file or multi-file code generation tasks may require multiple steps and can hit token limits, leading to truncation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:aea2b2e3"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:a0b1db90",
+   "datum": "skill:code-writer: output truncated at a budget of 1806 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:a0b1db90"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:82451bab",
+   "datum": "skill:code-writer: output truncated at a budget of 2258 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:82451bab"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:82451bab",
+   "datum": "skill:code-writer: output truncated at a budget of 2258 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:82451bab"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:82451bab",
+   "datum": "skill:code-writer: output truncated at a budget of 2258 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:82451bab"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:a0b1db90",
+   "datum": "skill:code-writer: output truncated at a budget of 1806 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:a0b1db90"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:93b576c3",
+   "datum": "skill:code-writer: output truncated at a budget of 1500 tokens while writing a html file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:93b576c3"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:37d86187",
+   "datum": "skill:code-writer: output truncated at a budget of 1500 tokens while writing a css file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:37d86187"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:29ad8ce4",
+   "datum": "skill:code-writer: output truncated at a budget of 1800 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:29ad8ce4"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:60513355",
+   "datum": "skill:code-writer: output truncated at a budget of 1500 tokens while writing a js file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:60513355"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:4ae809ec",
+   "datum": "skill:code-writer: Large, complex single-file outputs frequently hit token limits, requiring multi-step continuation strategies.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:4ae809ec"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:3748e490",
+   "datum": "skill:code-writer: Large code blocks are prone to truncation or syntax errors when attempting to implement complex, multi-module logic in single steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:3748e490"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:c690216b",
+   "datum": "skill:code-writer: Large-scale complex logic generation often requires multiple steps and can hit token limits, necessitating modular file writing.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:c690216b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:run_project:b8883547",
+   "datum": "tool:run_project: Running a web-based project through a Node.js runner will cause ReferenceErrors if the code assumes a browser global like 'window'.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:run_project:negative",
+   "datum": "tool:run_project has negative reliability evidence",
+   "in": [
+    "obs:tool:run_project:b8883547"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:run_project",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:ad754542",
+   "datum": "skill:doc-writer: The skill effectively maintains character and thematic consistency across multiple sequential steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:ad754542"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:288d9bc9",
+   "datum": "skill:doc-writer: The skill successfully manages long-form narrative generation across multiple steps within the token budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:288d9bc9"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:ab1da931",
+   "datum": "skill:doc-writer: The skill effectively handles complex narrative requirements and maintains character/thematic consistency across multiple steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:ab1da931"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:aa6dca41",
+   "datum": "tool:write_file: File writing is reliable and correctly reports path and syntax status.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:aa6dca41"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:822e729c",
+   "datum": "skill:doc-writer: The skill handles complex narrative constraints and multi-chapter structures effectively within token limits.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:822e729c"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:41ae6f3e",
+   "datum": "skill:doc-writer: The skill effectively handles complex, multi-part technical instructions by breaking them into discrete chapter-based steps.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:41ae6f3e"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:b9c3ab86",
+   "datum": "tool:write_file: File writing is reliable and preserves markdown syntax and mathematical notation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:b9c3ab86"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:d8e0910b",
+   "datum": "skill:doc-writer: The skill effectively handles complex mathematical notation and structural requirements within the token budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:d8e0910b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:3bfc0c66",
+   "datum": "tool:write_file: File writing is reliable and returns correct path/syntax validation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:3bfc0c66"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:486f20c0",
+   "datum": "skill:doc-writer: Token usage is consistent with high-depth technical generation, typically requiring >1000 tokens per chapter.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:486f20c0"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:3d8b35ab",
+   "datum": "skill:doc-writer: The skill handles large technical outputs effectively within the provided token budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:3d8b35ab"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:a5cae434",
+   "datum": "tool:write_file: File writing is reliable and returns correct path/line metadata.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:a5cae434"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:synthesizer:fa75f543",
+   "datum": "skill:synthesizer: The skill effectively handles large-scale document structuring and professional tone maintenance.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:synthesizer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:synthesizer:positive",
+   "datum": "skill:synthesizer has positive reliability evidence",
+   "in": [
+    "obs:skill:synthesizer:fa75f543"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:synthesizer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:a324c485",
+   "datum": "skill:doc-writer: output truncated at a budget of 600 tokens while writing a md file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:negative",
+   "datum": "skill:doc-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:a324c485"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:ccdbd2c6",
+   "datum": "skill:doc-writer: output truncated at a budget of 1500 tokens while writing a md file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:negative",
+   "datum": "skill:doc-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:ccdbd2c6"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:8816c6c7",
+   "datum": "skill:doc-writer: Large technical chapters can exceed token budgets, leading to truncation if not managed.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:negative",
+   "datum": "skill:doc-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:8816c6c7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:70bb37f7",
+   "datum": "skill:doc-writer: High token consumption per chapter (approx 1800-2300 tokens) is expected for deep technical content.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:70bb37f7"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:5245b5e1",
+   "datum": "skill:doc-writer: The skill successfully manages long-form content generation across multiple steps without losing context.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:5245b5e1"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:b03bc474",
+   "datum": "skill:doc-writer: Token usage is consistently high (1700-2000+), approaching the 2600 limit.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:negative",
+   "datum": "skill:doc-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:b03bc474"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:1329db65",
+   "datum": "skill:doc-writer: The skill handles large token outputs effectively for deep technical content without truncation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:1329db65"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:ad5e03f9",
+   "datum": "tool:write_file: Returns structured JSON results confirming line counts and syntax validity.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:ad5e03f9"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:b5464582",
+   "datum": "skill:doc-writer: Token usage is consistently high relative to budget, requiring careful monitoring of output length.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:negative",
+   "datum": "skill:doc-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:b5464582"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:doc-writer:3eeed0ed",
+   "datum": "skill:doc-writer: The skill handles large outputs effectively within the provided token budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:doc-writer:positive",
+   "datum": "skill:doc-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:doc-writer:3eeed0ed"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:doc-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:a8b898a1",
+   "datum": "skill:code-writer: Token usage for core engine implementation was well within the allocated budget.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:a8b898a1"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:test-writer:4e890e17",
+   "datum": "skill:test-writer: High token usage for comprehensive test coverage.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:test-writer:positive",
+   "datum": "skill:test-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:test-writer:4e890e17"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:test-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:tool:write_file:c8da5670",
+   "datum": "tool:write_file: Successfully handles multi-line Python files with syntax validation.",
+   "kind": "observation",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:tool:write_file:positive",
+   "datum": "tool:write_file has positive reliability evidence",
+   "in": [
+    "obs:tool:write_file:c8da5670"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "tool:write_file",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:python-testing:33479a8b",
+   "datum": "skill:python-testing: Assertion errors in tests can indicate logic flaws in recursion depth handling.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:python-testing",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:python-testing:positive",
+   "datum": "skill:python-testing has positive reliability evidence",
+   "in": [
+    "obs:skill:python-testing:33479a8b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:python-testing",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:a7a25981",
+   "datum": "skill:code-writer: output truncated at a budget of 1500 tokens while writing a py file",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "engine"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:a7a25981"
+   ],
+   "out": [],
+   "informant": "engine",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:03b45c96",
+   "datum": "skill:code-writer: The skill is effective at generating complete, multi-file project structures including tests and demos.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:positive",
+   "datum": "skill:code-writer has positive reliability evidence",
+   "in": [
+    "obs:skill:code-writer:03b45c96"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "positive"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:python-testing:5bf705a9",
+   "datum": "skill:python-testing: Syntax errors in test files (e.g., NameError) can invalidate the entire verification stage even if logic is correct.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:python-testing",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:python-testing:negative",
+   "datum": "skill:python-testing has negative reliability evidence",
+   "in": [
+    "obs:skill:python-testing:5bf705a9"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:python-testing",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:b1c92f9c",
+   "datum": "skill:code-writer: Code generation can introduce subtle scope errors (like NameError) even when the logic appears correct in preview.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:b1c92f9c"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  },
+  {
+   "op": "premise",
+   "key": "obs:skill:code-writer:2b3c871b",
+   "datum": "skill:code-writer: Can generate modular structures but may introduce logic or assertion errors in complex recursive scenarios.",
+   "kind": "observation",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   },
+   "informant": "skill:execution-analyst"
+  },
+  {
+   "op": "justify",
+   "key": "rel:skill:code-writer:negative",
+   "datum": "skill:code-writer has negative reliability evidence",
+   "in": [
+    "obs:skill:code-writer:2b3c871b"
+   ],
+   "out": [],
+   "informant": "skill:execution-analyst",
+   "kind": "reliability",
+   "meta": {
+    "subject": "skill:code-writer",
+    "polarity": "negative"
+   }
+  }
+ ]
+}

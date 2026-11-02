@@ -595,8 +595,14 @@ def _compute_uspace_dict(
     prompt: str,
     messages: Optional[List[Dict[str, Any]]],
     finish_reason: Optional[str],
+    precomputed: Optional[Dict[str, Any]] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Single-pass U-Space signals of one generation (shared by the batch and streaming paths)."""
+    """Single-pass U-Space signals of one generation (shared by the batch and streaming paths).
+
+    `precomputed` = bloc `uspace` natif renvoyé par `llama-server-rs` v8 (mêmes formules, calculé dans le pas
+    de décodage) : il remplace le recalcul quand la réponse ne contient pas de logprobs, et il est joint tel quel
+    sous `server` sinon (contrôle de parité).
+    """
     try:
         from local_llm_adk.inference.uspace_signals import compute_uspace_signals
 
@@ -606,13 +612,19 @@ def _compute_uspace_dict(
                 if m.get("role") == "user" and isinstance(m.get("content"), str):
                     user_prompt_txt = m["content"]
                     break
-        return compute_uspace_signals(
+        out = compute_uspace_signals(
             logprobs_payload,
             model=model_id,
             response_text=response_text,
             prompt_text=user_prompt_txt,
             finish_reason=finish_reason,
+            precomputed=precomputed,
         ).to_dict()
+        if isinstance(precomputed, dict):
+            out["server"] = precomputed
+            if precomputed.get("checkpoints"):
+                out["checkpoints"] = precomputed["checkpoints"]
+        return out
     except Exception as uspace_err:
         logger.debug(f"U-Space signal extraction skipped: {uspace_err}")
         return None
@@ -637,10 +649,18 @@ def query_llama_server(
     frequency_penalty: Optional[float] = None,
     grammar: Optional[str] = None,
     stop_check: Optional[Callable[[str, List[Dict[str, Any]]], Optional[str]]] = None,
+    uspace: bool = False,
+    uspace_gate: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a prompt against native llama-server using the OpenAI-compatible chat API.
     Returns a standardized dictionary matching the ADK base architecture contract.
+
+    v8 (`llama-server-rs`) : `uspace=True` demande le bloc de signaux U-Space calculé dans le moteur (sans
+    transférer 20 logprobs par token) ; `uspace_gate` (dict `USpaceGateConfig.to_dict()` ou `{}` pour les
+    défauts) active l'arrêt anticipé natif aux points de contrôle. Un `stop_check` portant un attribut
+    `native_config` (cf. `USpaceGate.make_guard`) active aussi la porte native : le serveur coupe le décodage
+    dès le point de contrôle, la garde Python reste évaluée sur le flux comme filet (parité).
     """
     LlamaServerManager.ensure_server_running(host=host, port=port)
     active_model_id = LlamaServerManager.resolve_model_id(model)
@@ -676,6 +696,16 @@ def query_llama_server(
         if top_logprobs is not None:
             payload["top_logprobs"] = int(top_logprobs)
             payload["n_probs"] = int(top_logprobs)
+    native_gate = uspace_gate
+    if native_gate is None and stop_check is not None:
+        cfg_attr = getattr(stop_check, "native_config", None)
+        if isinstance(cfg_attr, dict):
+            native_gate = cfg_attr
+    if uspace or native_gate is not None or logprobs:
+        # llama-server.cpp ignore les clés inconnues ; llama-server-rs v8 renvoie `uspace` (+ `early_stop_reason`).
+        payload["uspace"] = True
+    if native_gate is not None:
+        payload["uspace_gate"] = dict(native_gate) if native_gate else True
 
     url = f"http://{host}:{port}/v1/chat/completions"
     data_bytes = json.dumps(payload).encode("utf-8")
@@ -749,6 +779,10 @@ def query_llama_server(
                             final_meta["timings"] = chunk_obj["timings"]
                         if chunk_obj.get("usage"):
                             final_meta["usage"] = chunk_obj["usage"]
+                        if isinstance(chunk_obj.get("uspace"), dict):
+                            final_meta["uspace"] = chunk_obj["uspace"]
+                        if chunk_obj.get("early_stop_reason"):
+                            early_stop_reason = str(chunk_obj["early_stop_reason"])
                         # U-Space early stop: leaving the `with` block closes the connection, which makes
                         # llama-server cancel the remaining decoding of this request.
                         if stop_check is not None and (delta_content or chunk_lp) and not finish_reason:
@@ -788,14 +822,16 @@ def query_llama_server(
                 confidence = round(min(0.98, max(0.55, base_prior + length_bonus)), 3)
 
                 stream_uspace: Optional[Dict[str, Any]] = None
-                if logprobs and stream_lp_entries:
+                server_uspace = final_meta.get("uspace")
+                if (logprobs and stream_lp_entries) or isinstance(server_uspace, dict):
                     stream_uspace = _compute_uspace_dict(
-                        {"content": stream_lp_entries},
+                        {"content": stream_lp_entries} if stream_lp_entries else None,
                         active_model_id,
                         sanitized["clean_text"],
                         prompt,
                         messages,
                         finish_reason,
+                        precomputed=server_uspace if isinstance(server_uspace, dict) else None,
                     )
                     if stream_uspace is not None:
                         confidence = round(min(0.98, max(0.05, float(stream_uspace.get("prediction_quality_score", confidence)))), 3)
@@ -879,7 +915,8 @@ def query_llama_server(
                 confidence = round(min(0.98, max(0.55, base_prior + length_bonus)), 3)
 
                 uspace_dict: Optional[Dict[str, Any]] = None
-                if choice_logprobs is not None:
+                server_uspace = data.get("uspace")
+                if choice_logprobs is not None or isinstance(server_uspace, dict):
                     uspace_dict = _compute_uspace_dict(
                         choice_logprobs,
                         active_model_id,
@@ -887,9 +924,11 @@ def query_llama_server(
                         prompt,
                         messages,
                         finish_reason,
+                        precomputed=server_uspace if isinstance(server_uspace, dict) else None,
                     )
                     if uspace_dict is not None:
                         confidence = round(min(0.98, max(0.05, float(uspace_dict.get("prediction_quality_score", confidence)))), 3)
+                early_stop_reason_ns = data.get("early_stop_reason") or None
 
                 return {
                     "response": sanitized["clean_text"],
@@ -898,6 +937,7 @@ def query_llama_server(
                     "tool_calls": tool_calls,
                     "logprobs": choice_logprobs,
                     "uspace": uspace_dict,
+                    "early_stop_reason": early_stop_reason_ns,
                     "finish_reason": finish_reason,
                     "wall_time_s": dur,
                     "ttft_s": ttft_s,

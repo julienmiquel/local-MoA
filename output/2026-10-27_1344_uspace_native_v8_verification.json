@@ -1,0 +1,200 @@
+{
+  "python_anomaly_flags": [
+    "abrupt_truncation"
+  ],
+  "parity": {
+    "n_tokens": 160,
+    "max_abs_diff": 2.220446049250313e-16,
+    "fields": {
+      "a_cone": {
+        "server": 0.704,
+        "python": 0.704,
+        "abs_diff": 0.0
+      },
+      "ulens": {
+        "server": 0.1272,
+        "python": 0.1272,
+        "abs_diff": 0.0
+      },
+      "ulens_debiased": {
+        "server": 0.1025,
+        "python": 0.1025,
+        "abs_diff": 0.0
+      },
+      "predictive_entropy": {
+        "server": 0.1807,
+        "python": 0.1807,
+        "abs_diff": 0.0
+      },
+      "max_entropy": {
+        "server": 1.3875,
+        "python": 1.3875,
+        "abs_diff": 0.0
+      },
+      "p95_entropy": {
+        "server": 0.8726,
+        "python": 0.8726,
+        "abs_diff": 0.0
+      },
+      "mean_nll": {
+        "server": 0.0835,
+        "python": 0.0835,
+        "abs_diff": 0.0
+      },
+      "deepconf": {
+        "server": 16.3732,
+        "python": 16.3732,
+        "abs_diff": 0.0
+      },
+      "self_certainty": {
+        "server": 13.3395,
+        "python": 13.3395,
+        "abs_diff": 0.0
+      },
+      "msp": {
+        "server": -1.0,
+        "python": -1.0,
+        "abs_diff": 0.0
+      },
+      "focal_numeric_max_entropy": {
+        "server": 0.0,
+        "python": 0.0,
+        "abs_diff": 0.0
+      },
+      "focal_numeric_mean_entropy": {
+        "server": 0.0,
+        "python": 0.0,
+        "abs_diff": 0.0
+      },
+      "peak_entropy_token_idx": {
+        "server": 113.0,
+        "python": 113.0,
+        "abs_diff": 0.0
+      },
+      "shares.ambiguity": {
+        "server": 0.2072,
+        "python": 0.2072,
+        "abs_diff": 0.0
+      },
+      "centered.ambiguity": {
+        "server": 1.5852,
+        "python": 1.5852,
+        "abs_diff": 0.0
+      },
+      "shares.incompleteness": {
+        "server": 0.1744,
+        "python": 0.1744,
+        "abs_diff": 0.0
+      },
+      "centered.incompleteness": {
+        "server": 1.035,
+        "python": 1.0350000000000001,
+        "abs_diff": 2.220446049250313e-16
+      },
+      "shares.conflicting_evidence": {
+        "server": 0.2564,
+        "python": 0.2564,
+        "abs_diff": 0.0
+      },
+      "centered.conflicting_evidence": {
+        "server": 0.9142,
+        "python": 0.9142,
+        "abs_diff": 0.0
+      },
+      "shares.general_uncertainty": {
+        "server": 0.3619,
+        "python": 0.3619,
+        "abs_diff": 0.0
+      },
+      "centered.general_uncertainty": {
+        "server": 1.7272,
+        "python": 1.7272,
+        "abs_diff": 0.0
+      },
+      "dominant_category": {
+        "server": "general_uncertainty",
+        "python": "general_uncertainty",
+        "abs_diff": 0.0
+      }
+    },
+    "server_compute_us": 278.2,
+    "server_basis": "token_embd.weight@gemma-4-26B-A4B-it-RS-E8-Am18-Am26k-Al6k-Km28-Kl8-Fm6k-Fl6k-Dm28-Dl8-Xm251-Xl50-Gm24k-Gl14k-Gl24k.gguf",
+    "python_basis_source": "gguf_lowdin",
+    "wall_s": 4.307631417002995,
+    "logprobs_json_bytes": 194648
+  },
+  "python_basis": {
+    "gguf": "/Users/julienmiquel/PRIVATE/local-llm/models/gguf/gemma4_26b-a4b.gguf",
+    "source": "token_embd.weight@gemma-4-26B-A4B-it-RS-E8-Am18-Am26k-Al6k-Km28-Kl8-Fm6k-Fl6k-Dm28-Dl8-Xm251-Xl50-Gm24k-Gl14k-Gl24k.gguf",
+    "from_cache": true,
+    "build_ms": 0.7549590081907809,
+    "anchor_pole_stats": {
+      "ambiguity": [
+        12,
+        74
+      ],
+      "incompleteness": [
+        13,
+        79
+      ],
+      "conflicting_evidence": [
+        15,
+        77
+      ],
+      "general_uncertainty": [
+        14,
+        95
+      ]
+    }
+  },
+  "streaming": {
+    "chunks": 26,
+    "logprob_entries": 25,
+    "completion_tokens": 25,
+    "final_has_uspace": true
+  },
+  "gate": {
+    "finish_reason": "uspace_early_stop",
+    "early_stop_reason": "external_info_need",
+    "n_tokens": 32,
+    "checkpoints": [
+      {
+        "n": 32,
+        "ulens_debiased": 0.2123,
+        "window32_entropy": 0.3217,
+        "max_entropy": 1.372,
+        "incompleteness": 0.8199,
+        "dominant": "general_uncertainty",
+        "cue": "i do not have access",
+        "decision": "external_info_need"
+      }
+    ],
+    "wall_s": 0.7793940000119619
+  },
+  "throughput": {
+    "plain": {
+      "predicted_per_second": 49.37,
+      "predicted_n": 256,
+      "compute_us": null
+    },
+    "logprobs20_uspace": {
+      "predicted_per_second": 49.19,
+      "predicted_n": 256,
+      "compute_us": 130.0
+    },
+    "uspace_only": {
+      "predicted_per_second": 49.2,
+      "predicted_n": 256,
+      "compute_us": 138.2
+    }
+  },
+  "python_bench": {
+    "tokens": 160,
+    "v0_ms": 1.9280416498077102,
+    "v8_ms": 0.9228104492649436,
+    "speedup": 2.0893149306485146,
+    "max_abs_diff_v0_v8": 0.4787000000000001,
+    "basis_cold_v0_ms": 124.93354198522866,
+    "basis_cold_v8_ms": 0.6463330064434558
+  }
+}

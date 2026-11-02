@@ -20,6 +20,7 @@ OUTPUT_INDEX_PATH = os.path.join(OUTPUT_DIR, "_rapport_index.md")
 # Excluded paths / patterns
 EXCLUDED_PATTERNS = [
     ".git", ".venv", "llama.cpp", "node_modules", "skills",
+    "generated_apps", "traces", "moa_runs", "judge_cache",
     "_rapport_index.md", "README.md", "tutorial.md", "todo.md", "TODO.md"
 ]
 
@@ -65,8 +66,8 @@ def naming_issues(filepath: str, rel_path: str, content: str) -> List[str]:
 
 # JSON de résultats : même convention de nom (pas d'en-tête). Exemptés : internes des runs du harnais,
 # traces, états/checkpoints/configs, jeux de données (hors périmètre output/ work/ racine).
-JSON_EXEMPT_DIRS = {"moa_runs", "traces", "research", "configs", ".git", ".venv", "node_modules",
-                    "llama.cpp", "llama.cpp-upstream", "_version", "models", "data", "skills", ".agents"}
+JSON_EXEMPT_DIRS = {"moa_runs", "traces", "generated_apps", "judge_cache", "research", "configs", ".git", ".venv",
+                    "node_modules", "llama.cpp", "llama.cpp-upstream", "_version", "models", "data", "skills", ".agents"}
 JSON_EXEMPT_RE = re.compile(r"(state|checkpoint|config|lock|package(-lock)?|tsconfig|request)\b.*\.json$|^\.", re.I)
 FILENAME_DATE_JSON_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_.+\.json$")
 

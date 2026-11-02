@@ -47,9 +47,11 @@ def validate_plan(raw: Any, ctx: Any, mode: str = "create", existing_ids: Iterab
         if not isinstance(st, dict):
             errors.append(f"step #{i + 1} is not an object")
             continue
-        sid = re.sub(r"[^A-Za-z0-9_.\-]", "_", str(st.get("id") or f"s{i + 1}").strip())[:40]
+        raw_sid = re.sub(r"[^A-Za-z0-9_.\-]", "_", str(st.get("id") or f"s{i + 1}").strip())[:40]
+        sid = raw_sid
         if mode == "repair" and sid in existing:
             sid = f"r{ctx.iteration}_{sid}"
+            expanded_map[raw_sid] = [sid]
         if sid in ids:
             errors.append(f"duplicate step id {sid!r}")
         action = str(st.get("action") or ("skill" if st.get("skill") else ("tool" if st.get("tool") else ""))).lower()
@@ -97,6 +99,7 @@ def validate_plan(raw: Any, ctx: Any, mode: str = "create", existing_ids: Iterab
                              "budget": st.get("budget"), "mode": step_mode, "reasoning": reason})
                 ids.append(sub_id)
                 sub_ids.append(sub_id)
+            expanded_map[raw_sid] = sub_ids
             expanded_map[sid] = sub_ids
         else:
             norm.append({"id": sid, "action": action, "skill": skill_name or None, "tool": tool_name or None,
@@ -107,7 +110,7 @@ def validate_plan(raw: Any, ctx: Any, mode: str = "create", existing_ids: Iterab
         rewritten: List[str] = []
         for d in st["depends_on"]:
             rewritten.extend(expanded_map.get(d, [d]))
-        st["depends_on"] = list(dict.fromkeys(rewritten))
+        st["depends_on"] = [d for d in dict.fromkeys(rewritten) if d != st["id"]]
     known = set(ids) | existing
     for st in norm:
         unknown = [d for d in st["depends_on"] if d not in known]
@@ -118,8 +121,15 @@ def validate_plan(raw: Any, ctx: Any, mode: str = "create", existing_ids: Iterab
     contract_str = str(raw.get("contract") or "").strip()
     if not errors and mode == "create" and contract_str:
         by_id = {s["id"]: s for s in norm}
+        code_levels = len(dependency_levels([s for s in norm if s.get("skill") == "code-writer"]))
         for st in norm:
             if not st["writes"]:
+                continue
+            if st.get("skill") == "code-writer" and code_levels <= 2:
+                continue
+            w0 = st["writes"][0].lower().rsplit("/", 1)[-1]
+            is_entry = bool(re.match(r"^(?:main|index|app|__main__|test_|.*_test)\.", w0))
+            if st.get("skill") == "code-writer" and is_entry:
                 continue
             explicit_reads = set(_as_list(st["inputs"].get("read")))
             kept: List[str] = []

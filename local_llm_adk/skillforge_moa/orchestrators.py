@@ -28,7 +28,14 @@ from local_llm_adk.skillforge_moa.context import TaskContext
 from local_llm_adk.skillforge_moa.forging import handle_forge_output
 from local_llm_adk.skillforge_moa.planning import _as_list, dependency_levels
 from local_llm_adk.skillforge_moa.project_runner import parse_files_from_response
-from local_llm_adk.skillforge_moa.textutil import compact_json, largest_block, sha8, truncate_head, truncate_middle
+from local_llm_adk.skillforge_moa.textutil import (
+    compact_json,
+    extract_file_body,
+    largest_block,
+    sha8,
+    truncate_head,
+    truncate_middle,
+)
 
 _FENCE_LINE_RE = re.compile(r"^\s*(```|~~~)")
 
@@ -120,13 +127,19 @@ class StepExecutor:
     def apply_writes(self, s: Dict[str, Any], text: str, author: str) -> Tuple[List[str], List[Dict[str, Any]]]:
         ctx = self.ctx
         n0 = len(ctx.tool_events)
-        files = parse_files_from_response(text)
-        planned = {str(f.get("path")) for f in (ctx.plan or {}).get("files", []) if isinstance(f, dict) and f.get("path")}
-        allowed = set(s["writes"]) | planned
-        chosen = {p: c for p, c in files.items() if p in allowed}
-        if not chosen and len(s["writes"]) == 1:
-            body = largest_block(text)
-            chosen = {s["writes"][0]: body if body is not None else (text or "")}
+        out_kind = ctx.skills.get(s["skill"]).output if s.get("skill") and ctx.skills.has(s["skill"]) else ""
+        if len(s["writes"]) == 1 and (
+            s["writes"][0].lower().endswith((".md", ".markdown", ".txt", ".rst", ".adoc"))
+            or out_kind in ("markdown", "text")
+        ):
+            chosen = {s["writes"][0]: extract_file_body(text, s["writes"][0], out_kind)}
+        else:
+            files = parse_files_from_response(text)
+            planned = {str(f.get("path")) for f in (ctx.plan or {}).get("files", []) if isinstance(f, dict) and f.get("path")}
+            allowed = set(s["writes"]) | planned
+            chosen = {p: c for p, c in files.items() if p in allowed}
+            if not chosen and len(s["writes"]) == 1:
+                chosen = {s["writes"][0]: extract_file_body(text, s["writes"][0], out_kind)}
         for p in s["writes"]:
             if p not in chosen:
                 ctx.tms.justify(f"missing_output:{s['id']}:{p}", f"step {s['id']} did not produce {p}",
@@ -137,6 +150,8 @@ class StepExecutor:
                 r = ctx.forge.write_file(p, c, author=author)
                 if r.get("ok"):
                     written.append(r.get("path", p))
+                elif r.get("rejected_overwrite") and p in ctx.ws.project_files():
+                    written.append(p)
         self.writes_by_step[s["id"]] = written
         return written, ctx.tool_events[n0:]
 
@@ -150,7 +165,7 @@ class StepExecutor:
         for part in range(1, max_parts + 1):
             if ctx.time_left() < float(ctx.cfg.get("loop.step_reserve_s", 60)):
                 break
-            head = text[:ctx.lim("continuation_head_chars", 1500)]
+            head = truncate_middle(text, ctx.lim("current_file_chars", 16000))
             tail = text[-ctx.lim("continuation_tail_chars", 1500):]
             spec = ctx.spec_for(skill, {**vars_, "mode": "continue", "current_content": head, "partial_tail": tail},
                                 s["budget"], name=f"{s['id']}.cont{part}")
