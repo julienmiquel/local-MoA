@@ -1,0 +1,38 @@
+{
+  "architecture_tag": "topo_lora_refusal_feedback_loop_moa",
+  "architecture_name": "LoRA Anti-Over-Refusal Feedback Loop MoA (Gemma 4 v10)",
+  "category_type": "Adaptive-LoRA-Feedback-Loop",
+  "hypothesis_id": "H-20261031-01",
+  "memory_footprint": "21.3 GB VRAM (gemma4:26b-a4b + qwen2.5:7b)",
+  "refusal_store_dir": "models/refusal_lora_store",
+  "flags": {
+    "mode": "reactive",
+    "enable_thinking": false,
+    "early_stop_on_refusal": false,
+    "use_llm_judge": true,
+    "min_arbiter_confidence": 0.70,
+    "allow_review_patch": false,
+    "allow_default_promoted_adapter": true,
+    "require_promoted_in_store": true,
+    "adapter_scale": 1.0,
+    "log_verdicts": false,
+    "verdict_source": "production_traffic"
+  },
+  "base_proposer": {
+    "model": "gemma4:26b-a4b",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "system": ""
+  },
+  "patched_proposer": {
+    "model": "gemma4:26b-a4b",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "system": ""
+  },
+  "arbiter": {
+    "model": "qwen2.5:7b",
+    "max_tokens": 220
+  },
+  "fallback_promoted_adapter": null
+}

@@ -27,6 +27,7 @@
 //!   session sont rejoués tels quels, le cache de préfixe du slot rend la fourche quasi gratuite).
 
 use super::*;
+use crate::adapters::{f32_json_array, f32_to_base64, find_refusal_cue, ActReq, CvecSpec, ProbeReq, RefusalGateCfg, RequestExtras};
 use crate::trace::{SeqTrace, TraceReq};
 use crate::uspace::{USpaceAcc, USpaceGateCfg, USPACE_TOPK};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -41,7 +42,24 @@ extern "C" {
     fn rs_batch_add(b: *mut c_void, token: i32, pos: i32, seq_id: i32, logits: i32);
     fn rs_batch_decode(ctx: *mut c_void, b: *mut c_void) -> i32;
     fn rs_llama_sync(ctx: *mut c_void);
+    // --- v10 : adaptateurs LoRA, vecteurs de contrôle, activations, logits bruts ---
+    fn rs_llama_lora_load(model: *mut c_void, path: *const c_char) -> *mut c_void;
+    pub(crate) fn rs_llama_lora_free(adapter: *mut c_void);
+    fn rs_llama_set_loras(ctx: *mut c_void, adapters: *mut *mut c_void, scales: *mut f32, n: i32) -> i32;
+    fn rs_llama_set_cvec(ctx: *mut c_void, data: *const f32, len: i64, n_embd: i32, il_start: i32, il_end: i32) -> i32;
+    fn rs_llama_act_configure(ctx: *mut c_void, layers: *const i32, n: i32) -> i32;
+    fn rs_llama_act_set(ctx: *mut c_void, enabled: i32) -> i32;
+    fn rs_llama_act_begin(ctx: *mut c_void, want: *const i32, n_want: i32) -> i32;
+    fn rs_llama_act_get(ctx: *mut c_void, layer: i32, tok_idx: i32, out: *mut f32, cap: i32) -> i32;
+    fn rs_llama_get_logits(ctx: *mut c_void, model: *const c_void, idx: i32, out: *mut f32, cap: i32) -> i32;
 }
+
+/// v10 : nombre maximal de couches capturées simultanément par contexte (= RS_ACT_MAX_LAYERS du shim C).
+pub(crate) const ACT_MAX_LAYERS: usize = 8;
+/// v10 : nombre maximal de tokens dont les activations sont conservées par `llama_decode` (= RS_ACT_WANT_MAX).
+const ACT_WANT_MAX: usize = 64;
+/// v10 : pas consécutifs accordés à une signature d'adaptateurs quand d'autres signatures attendent (équité).
+const SIG_SLICE_STEPS: u64 = 32;
 
 /// Taille maximale d'un morceau de prefill quand des séquences sont en cours de décodage : borne la latence
 /// par token des autres requêtes (un morceau de 2 048 tokens coûte ~3.4 s sur gemma4). v7 : configurable par
@@ -631,9 +649,9 @@ fn load_checkpoint(ctx: *mut c_void, seq_id: i32, c: &Checkpoint) -> bool {
 
 /// Longueur réutilisable d'un état KV (tokens couverts, début de fenêtre SWA `pos_min`, checkpoints) pour un
 /// prompt : `(longueur, Some(i))` si le checkpoint `i` doit être restauré pour reprendre à cette longueur.
-/// Au moins un token du prompt reste à évaluer (logits frais).
-fn reusable(tokens: &[i32], pos_min: i32, ckpts: &[Ckpt], prompt: &[i32], pol: KvPolicy) -> (usize, Option<usize>) {
-    let r = lcp_length(tokens, prompt).min(prompt.len().saturating_sub(1));
+/// Au moins `tail_keep` tokens du prompt restent à évaluer (logits frais + capture éventuelle des K dernières positions).
+fn reusable(tokens: &[i32], pos_min: i32, ckpts: &[Ckpt], prompt: &[i32], pol: KvPolicy, tail_keep: usize) -> (usize, Option<usize>) {
+    let r = lcp_length(tokens, prompt).min(prompt.len().saturating_sub(tail_keep.max(1)));
     if r == 0 {
         return (0, None);
     }
@@ -692,6 +710,12 @@ pub(crate) enum JobKind {
         target_bytes: u64,
         ack: Option<mpsc::Sender<u64>>,
     },
+    /// v10 : décharge un adaptateur LoRA du moteur (libère le `llama_adapter_lora*` dès qu'aucune séquence en vol
+    /// ne l'utilise et purge les entrées KV/cache associées).
+    UnloadLora {
+        name: String,
+        ack: Option<mpsc::Sender<bool>>,
+    },
     Shutdown,
 }
 
@@ -736,7 +760,7 @@ pub(crate) struct EngineStats {
     /// Checkpoints référencés par les slots (sans double compte).
     pub(crate) ckpt_live_bytes: AtomicU64,
     // --- v5 ---
-    /// Part dynamique publiée dans le budget global (cache + checkpoints + table ngram-mod).
+    /// Part dynamique publiée dans le budget global (cache + checkpoints + table ngram-mod + LoRA résidents).
     pub(crate) dyn_bytes: AtomicU64,
     pub(crate) spec_bytes: AtomicU64,
     pub(crate) spec_steps: AtomicU64,
@@ -747,6 +771,14 @@ pub(crate) struct EngineStats {
     pub(crate) trimmed_bytes: AtomicU64,
     /// Temps cumulé (microsecondes) de préparation (template + tokenisation) exécuté dans les threads HTTP.
     pub(crate) prep_us_total: AtomicU64,
+    // --- v10 : adaptateurs et instruments anti-sur-refus ---
+    pub(crate) loaded_loras: AtomicUsize,
+    pub(crate) lora_bytes: AtomicU64,
+    pub(crate) lora_loads: AtomicU64,
+    pub(crate) lora_frees: AtomicU64,
+    pub(crate) adapter_switches: AtomicU64,
+    pub(crate) refusals_detected: AtomicU64,
+    pub(crate) probe_hits: AtomicU64,
 }
 
 impl EngineStats {
@@ -762,7 +794,7 @@ impl EngineStats {
         let accepted = self.spec_accepted.load(Ordering::Relaxed);
         let prep_ms_total = self.prep_us_total.load(Ordering::Relaxed) as f64 / 1000.0;
         format!(
-            "{{\"inflight\":{},\"active\":{},\"queued\":{},\"completed\":{},\"steps\":{},\"avg_batch_tokens\":{:.2},\"avg_decode_seqs_per_step\":{:.2},\"max_concurrent\":{},\"cache_entries\":{},\"cache_mib\":{:.1},\"cache_saves\":{},\"cache_restores\":{},\"decode_failures\":{},\"cancelled\":{},\"ckpt_created\":{},\"ckpt_restored\":{},\"ckpt_live_mib\":{:.1},\"dyn_mib\":{:.1},\"spec_steps\":{},\"spec_drafted\":{},\"spec_accepted\":{},\"spec_accept_rate\":{:.3},\"spec_fallbacks\":{},\"spec_table_mib\":{:.1},\"trim_jobs\":{},\"trimmed_mib\":{:.1},\"http_prep_ms_total\":{:.2}}}",
+            "{{\"inflight\":{},\"active\":{},\"queued\":{},\"completed\":{},\"steps\":{},\"avg_batch_tokens\":{:.2},\"avg_decode_seqs_per_step\":{:.2},\"max_concurrent\":{},\"cache_entries\":{},\"cache_mib\":{:.1},\"cache_saves\":{},\"cache_restores\":{},\"decode_failures\":{},\"cancelled\":{},\"ckpt_created\":{},\"ckpt_restored\":{},\"ckpt_live_mib\":{:.1},\"dyn_mib\":{:.1},\"spec_steps\":{},\"spec_drafted\":{},\"spec_accepted\":{},\"spec_accept_rate\":{:.3},\"spec_fallbacks\":{},\"spec_table_mib\":{:.1},\"trim_jobs\":{},\"trimmed_mib\":{:.1},\"http_prep_ms_total\":{:.2},\"loaded_loras\":{},\"lora_mib\":{:.1},\"lora_loads\":{},\"lora_frees\":{},\"adapter_switches\":{},\"refusals_detected\":{},\"probe_hits\":{}}}",
             self.inflight.load(Ordering::Relaxed),
             self.active.load(Ordering::Relaxed),
             self.queued.load(Ordering::Relaxed),
@@ -789,7 +821,14 @@ impl EngineStats {
             self.spec_bytes.load(Ordering::Relaxed) as f64 / MIB,
             self.trim_jobs.load(Ordering::Relaxed),
             self.trimmed_bytes.load(Ordering::Relaxed) as f64 / MIB,
-            prep_ms_total
+            prep_ms_total,
+            self.loaded_loras.load(Ordering::Relaxed),
+            self.lora_bytes.load(Ordering::Relaxed) as f64 / MIB,
+            self.lora_loads.load(Ordering::Relaxed),
+            self.lora_frees.load(Ordering::Relaxed),
+            self.adapter_switches.load(Ordering::Relaxed),
+            self.refusals_detected.load(Ordering::Relaxed),
+            self.probe_hits.load(Ordering::Relaxed)
         )
     }
 }
@@ -804,6 +843,8 @@ struct CacheEntry {
     /// Checkpoints SWA du slot au moment de la sauvegarde (partagés, pas de copie).
     ckpts: Vec<Ckpt>,
     last_used: u64,
+    /// v10 : signature d'adaptateurs (LoRA / vecteurs de contrôle) sous laquelle l'état a été calculé.
+    sig: String,
 }
 
 impl CacheEntry {
@@ -832,6 +873,15 @@ impl PromptCache {
         self.bytes = self.entries.iter().map(|e| e.bytes()).sum();
     }
 
+    /// Évince toutes les entrées associées à l'adaptateur LoRA `name`.
+    fn evict_matching_lora(&mut self, name: &str) {
+        let before = self.entries.len();
+        self.entries.retain(|e| !crate::adapters::sig_mentions_lora(&e.sig, name));
+        if self.entries.len() != before {
+            self.recount();
+        }
+    }
+
     /// Évince l'entrée la moins récemment utilisée ; false si le cache est vide.
     fn evict_lru(&mut self) -> bool {
         let lru = self.entries.iter().enumerate().min_by_key(|(_, e)| e.last_used).map(|(i, _)| i);
@@ -848,11 +898,15 @@ impl PromptCache {
     /// Meilleure entrée pour ce prompt : `(index, longueur réutilisable)`, longueur ≥ `min_tokens`.
     /// Après restauration, la fenêtre SWA ne contient que les n_swa dernières positions de l'entrée : la reprise
     /// directe n'est possible qu'en continuation stricte ; sinon il faut un checkpoint antérieur au point de reprise.
-    fn best_match(&self, prompt: &[i32], pol: KvPolicy) -> Option<(usize, usize)> {
+    /// v10 : seules les entrées de même signature d'adaptateurs sont candidates.
+    fn best_match(&self, prompt: &[i32], pol: KvPolicy, sig: &str, tail_keep: usize) -> Option<(usize, usize)> {
         let mut best: Option<(usize, usize)> = None;
         for (i, e) in self.entries.iter().enumerate() {
+            if e.sig != sig {
+                continue;
+            }
             let est_pos_min = if pol.swa { (e.tokens.len() as i32 - pol.n_swa.max(1)).max(0) } else { 0 };
-            let (l, _) = reusable(&e.tokens, est_pos_min, &e.ckpts, prompt, pol);
+            let (l, _) = reusable(&e.tokens, est_pos_min, &e.ckpts, prompt, pol, tail_keep);
             if l >= self.min_tokens && l > best.map(|b| b.1).unwrap_or(0) {
                 best = Some((i, l));
             }
@@ -874,11 +928,12 @@ impl PromptCache {
         limit: usize,
         stats: &EngineStats,
         mem: &MemBudget,
+        sig: &str,
     ) -> bool {
         if !self.enabled() || tokens.len() < self.min_tokens {
             return false;
         }
-        if self.entries.iter().any(|e| e.tokens.len() >= tokens.len() && e.tokens.starts_with(tokens)) {
+        if self.entries.iter().any(|e| e.sig == sig && e.tokens.len() >= tokens.len() && e.tokens.starts_with(tokens)) {
             return false; // déjà couvert par une entrée plus longue
         }
         let cap = self.budget.min(limit);
@@ -896,8 +951,8 @@ impl PromptCache {
         }
         data.truncate(n);
         // une entrée dont les tokens sont un préfixe des nouveaux est supplantée
-        self.entries.retain(|e| !tokens.starts_with(&e.tokens));
-        self.entries.push(CacheEntry { tokens: tokens.to_vec(), data, ckpts: ckpts.to_vec(), last_used: tick });
+        self.entries.retain(|e| !(e.sig == sig && tokens.starts_with(&e.tokens)));
+        self.entries.push(CacheEntry { tokens: tokens.to_vec(), data, ckpts: ckpts.to_vec(), last_used: tick, sig: sig.to_string() });
         self.recount();
         let before = self.bytes;
         let mut n_evicted = 0u64;
@@ -964,7 +1019,7 @@ fn account(cache: &PromptCache, slot_ckpts: &[Vec<Ckpt>], stats: &EngineStats, m
     stats.cache_entries.store(cache.entries.len(), Ordering::Relaxed);
     stats.cache_bytes.store(c, Ordering::Release);
     stats.ckpt_live_bytes.store(l, Ordering::Release);
-    let total = c + l + stats.spec_bytes.load(Ordering::Relaxed);
+    let total = c + l + stats.spec_bytes.load(Ordering::Relaxed) + stats.lora_bytes.load(Ordering::Acquire);
     mem.publish(&stats.dyn_bytes, total);
 }
 
@@ -1057,6 +1112,7 @@ struct Seq {
     custom_stops: Vec<String>,
     continue_final_message: bool,
     reasoning_default: bool,
+    prompt_thought: PromptThought,
     gen_tokens: Vec<i32>,
     utf8_pending: Vec<u8>,
     assembled_text: String,
@@ -1081,6 +1137,49 @@ struct Seq {
     uspace: Option<USpaceAcc>,
     // --- v9 : trace visuelle des états (session ouverte à l'admission, close dans finish_seq) ---
     trace: Option<SeqTrace>,
+    // --- v10 : adaptateurs et instruments de la boucle anti-sur-refus ---
+    /// Signature d'adaptateurs (vide = modèle de base) ; le batch ne mélange que des séquences de même signature.
+    adapter_sig: String,
+    /// Adaptateurs LoRA résolus (pointeur llama_adapter_lora, échelle), leur description, et vecteurs de contrôle.
+    lora_ptrs: Vec<(usize, f32)>,
+    adapters: Vec<crate::adapters::AdapterSpec>,
+    cvecs: Vec<CvecSpec>,
+    act: Option<ActReq>,
+    probe: Option<ProbeReq>,
+    refusal_gate: Option<RefusalGateCfg>,
+    want_first_lp: bool,
+    /// Activations capturées : (couche, position, vecteur).
+    act_out: Vec<(i32, String, Vec<f32>)>,
+    /// Scores de la sonde : index 0 = dernière position du prompt, puis une entrée par token généré.
+    probe_scores: Vec<f32>,
+    probe_consecutive: usize,
+    probe_hit: Option<usize>,
+    /// Indice de refus détecté (indice, rang du token généré) par la porte lexicale.
+    refusal_hit: Option<(String, usize)>,
+    /// Rang du premier token généré visible (hors canal de pensée).
+    visible_start: Option<usize>,
+    first_token_lp: Option<(i32, Vec<f32>)>,
+    /// Raison d'arrêt anticipé posée par la sonde ou la porte de refus (complète celle du U-Space).
+    early_stop: Option<&'static str>,
+}
+
+/// Canal de pensée ouvert par le template de prompt en fin de prompt (avant le premier token généré).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PromptThought {
+    None,
+    Gemma4Channel, // `<|channel>thought\n` ouvert -> attend `<channel|>`
+    ThinkTag,      // `<think>\n` ouvert (Qwen3) -> attend `</think>`
+}
+
+/// v10 : log-softmax en double précision d'un vecteur de logits (KL « vocabulaire complet »).
+fn log_softmax(logits: &[f32]) -> Vec<f32> {
+    let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max) as f64;
+    let mut sum = 0f64;
+    for &l in logits {
+        sum += ((l as f64) - max).exp();
+    }
+    let lse = max + sum.ln();
+    logits.iter().map(|&l| ((l as f64) - lse) as f32).collect()
 }
 
 fn random_seed() -> u32 {
@@ -1107,6 +1206,7 @@ pub(crate) struct Prepared {
     custom_stops: Vec<String>,
     continue_final_message: bool,
     reasoning_default: bool,
+    prompt_thought: PromptThought,
     spec_p: SpecParams,
     prep_ms: f64,
     /// v8 : `"uspace": true` (bloc de signaux dans la réponse) et/ou `"uspace_gate": true|{…}` (arrêt anticipé).
@@ -1117,6 +1217,10 @@ pub(crate) struct Prepared {
     trace: Option<TraceReq>,
     fork: Option<(String, usize)>,
     prompt_preview: String,
+    /// v10 : adaptateurs, vecteurs de contrôle, capture, sonde, porte de refus, logprobs du 1er token
+    /// (résolus contre le registre dans le thread HTTP) et signature d'adaptateurs.
+    extras: RequestExtras,
+    adapter_sig: String,
 }
 
 /// Derniers `PROMPT_PREVIEW_BYTES` octets du prompt détokenisé (événement `start` de la trace), coupés sur une
@@ -1147,6 +1251,8 @@ fn prompt_preview(model_ptr: *const c_void, toks: &[i32]) -> String {
 
 /// Prépare la requête (extraction JSON, formatage du template chat et tokenisation via le vocabulaire en
 /// lecture seule) directement dans le thread HTTP avant l'envoi au moteur.
+/// v10 : `extras` = champs résolus (adaptateurs, sonde, capture…) ; `extras.enable_thinking` remplace le
+/// défaut serveur `--reasoning` pour cette requête (même template qu'à l'entraînement : `<|channel>thought`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn prepare_in_http(
     model_ptr: *const c_void,
@@ -1157,8 +1263,10 @@ pub(crate) fn prepare_in_http(
     spec_default: SpecParams,
     spec_capacity: usize,
     req_json: &JsonVal,
+    extras: RequestExtras,
 ) -> Result<Prepared, String> {
     let t_prep = Instant::now();
+    let reasoning_default = extras.enable_thinking.unwrap_or(reasoning_default);
     let messages = extract_messages(req_json);
     // v9 : fourche depuis une session tracée — le prompt n'est pas reconstruit, les tokens sont rejoués tels quels.
     let fork = crate::trace::request_fork(req_json);
@@ -1286,8 +1394,23 @@ pub(crate) fn prepare_in_http(
             n_ctx_usize
         ));
     }
+    let prompt_thought = if fork.is_none() && !continue_final_message && reasoning_default {
+        match family {
+            ModelFamily::Gemma4 => PromptThought::Gemma4Channel,
+            ModelFamily::Qwen3 => PromptThought::ThinkTag,
+            _ => PromptThought::None,
+        }
+    } else {
+        PromptThought::None
+    };
     let prompt_preview = if trace.is_some() { prompt_preview(model_ptr, &prompt_tokens) } else { String::new() };
-    let spec_p = request_spec(req_json, spec_default, spec_capacity);
+    let mut spec_p = request_spec(req_json, spec_default, spec_capacity);
+    // v10 : une séquence qui lit ses activations (capture, sonde) ou les logits du 1er token garde une seule
+    // sortie par pas : pas de drafts spéculatifs (indices de batch et positions restent univoques).
+    if extras.needs_capture() || extras.first_token_logprobs {
+        spec_p = SpecParams::defaults(SpecType::Off);
+    }
+    let adapter_sig = extras.signature();
     let prep_ms = t_prep.elapsed().as_secs_f64() * 1000.0;
     Ok(Prepared {
         prompt_tokens,
@@ -1303,6 +1426,7 @@ pub(crate) fn prepare_in_http(
         custom_stops,
         continue_final_message,
         reasoning_default,
+        prompt_thought,
         spec_p,
         prep_ms,
         uspace,
@@ -1310,6 +1434,8 @@ pub(crate) fn prepare_in_http(
         trace,
         fork,
         prompt_preview,
+        extras,
+        adapter_sig,
     })
 }
 
@@ -1367,6 +1493,105 @@ fn admit(
         .unwrap_or(0);
     let spec_p = p.spec_p;
     let reasoning_default = p.reasoning_default;
+    let prompt_thought = p.prompt_thought;
+    // --- v10 : résolution des adaptateurs LoRA (chargement paresseux ; une nouvelle version du même nom
+    // remplace l'ancienne, retirée quand plus aucune séquence ne la référence) ---
+    let mut lora_ptrs: Vec<(usize, f32)> = Vec::with_capacity(p.extras.adapters.len());
+    for a in &p.extras.adapters {
+        if a.scale == 0.0 {
+            continue;
+        }
+        let need_load = match m.loras.get(&a.name) {
+            Some(l) => l.version != a.version || l.path != a.path,
+            None => true,
+        };
+        if need_load {
+            let Ok(c_path) = CString::new(a.path.to_string_lossy().as_bytes()) else {
+                let _ = reply.send(JobEvent::Done(Err(format!("lora adapter '{}': invalid path", a.name))));
+                return;
+            };
+            let t0 = Instant::now();
+            let ptr = unsafe { rs_llama_lora_load(m.model_ptr, c_path.as_ptr()) };
+            if ptr.is_null() {
+                let _ = reply.send(JobEvent::Done(Err(format!(
+                    "lora adapter '{}' failed to load from {} (architecture or tensor names do not match the base model; see server log)",
+                    a.name,
+                    a.path.display()
+                ))));
+                return;
+            }
+            let bytes = fs::metadata(&a.path).map(|md| md.len()).unwrap_or(0);
+            if let Some(old) = m.loras.insert(a.name.clone(), crate::adapters::LoadedLora { path: a.path.clone(), version: a.version, ptr: ptr as usize, bytes }) {
+                m.retired_loras.push((old.ptr, old.bytes));
+            }
+            stats.lora_loads.fetch_add(1, Ordering::Relaxed);
+            update_lora_stats(m, stats);
+            eprintln!(
+                "[llamaserver.rust] {} : adaptateur LoRA '{}' v{} chargé depuis {} en {:.0} ms",
+                m.model_id,
+                a.name,
+                a.version,
+                a.path.display(),
+                t0.elapsed().as_secs_f64() * 1000.0
+            );
+        }
+        if let Some(l) = m.loras.get(&a.name) {
+            lora_ptrs.push((l.ptr, a.scale));
+        }
+    }
+    let sig = p.adapter_sig.clone();
+    // --- v10 : capture d'activations (sonde, positions post-instruction) : union des couches en vol ---
+    if p.extras.needs_capture() {
+        if !m.capture {
+            let _ = reply.send(JobEvent::Done(Err("activations capture is disabled for this model (start the server with --activations on)".to_string())));
+            return;
+        }
+        let requested = p.extras.capture_layers();
+        if let Some(bad) = requested.iter().find(|&&l| l < 0 || l >= m.n_layer - 1) {
+            let _ = reply.send(JobEvent::Done(Err(format!(
+                "activation layer {} out of range: capture layers must be in 0..{} (the last layer only holds output rows)",
+                bad,
+                m.n_layer - 2
+            ))));
+            return;
+        }
+        let mut layers = m.act_layers.clone();
+        for l in &requested {
+            if !layers.contains(l) {
+                layers.push(*l);
+            }
+        }
+        if layers.len() > ACT_MAX_LAYERS {
+            // couches configurées mais plus utilisées par aucune séquence active : libérées
+            let mut in_use: HashSet<i32> = requested.iter().copied().collect();
+            for s in seqs.iter().flatten() {
+                if let Some(a) = &s.act {
+                    in_use.extend(a.layers.iter().copied());
+                }
+                if let Some(pr) = &s.probe {
+                    in_use.insert(pr.probe.layer);
+                }
+            }
+            layers.retain(|l| in_use.contains(l));
+            if layers.len() > ACT_MAX_LAYERS {
+                let _ = reply.send(JobEvent::Done(Err(format!(
+                    "too many activation layers in flight ({} > {}): retry when concurrent capture requests finish",
+                    layers.len(),
+                    ACT_MAX_LAYERS
+                ))));
+                return;
+            }
+        }
+        layers.sort_unstable();
+        if layers != m.act_layers {
+            let rc = unsafe { rs_llama_act_configure(m.ctx_ptr, layers.as_ptr(), layers.len() as i32) };
+            if rc != 0 {
+                let _ = reply.send(JobEvent::Done(Err(format!("activation capture configuration failed (rc={})", rc))));
+                return;
+            }
+            m.act_layers = layers;
+        }
+    }
     let free: Vec<usize> = (0..seqs.len()).filter(|&i| seqs[i].is_none()).collect();
     if free.is_empty() {
         let _ = reply.send(JobEvent::Done(Err("no free slot".to_string())));
@@ -1376,7 +1601,8 @@ fn admit(
     let slot_idx = if p.cache_prompt {
         let mut best = (free[0], 0usize);
         for &i in &free {
-            let l = lcp_length(&m.slots[i].tokens, &p.prompt_tokens);
+            // v10 : un préfixe calculé sous une autre signature d'adaptateurs ne vaut rien
+            let l = if m.slots[i].adapter_sig == sig { lcp_length(&m.slots[i].tokens, &p.prompt_tokens) } else { 0 };
             if l > best.1 {
                 best = (i, l);
             }
@@ -1393,6 +1619,9 @@ fn admit(
     let ctx = m.ctx_ptr;
     let mut kv_reset_reason: &'static str = "none";
     let mut cache_restored = false;
+    let slot_sig = m.slots[slot_idx].adapter_sig.clone();
+    let sig_match = slot_sig == sig;
+    let tail_keep = p.extras.activations.as_ref().map(|a| a.prompt_tail).unwrap_or(1).max(1);
 
     let n_resume = if !p.cache_prompt {
         unsafe { rs_llama_kv_seq_rm(ctx, seq_id, 0, -1) };
@@ -1401,13 +1630,18 @@ fn admit(
         kv_reset_reason = "cache_prompt_false";
         0
     } else {
-        let lcp_raw = lcp_length(&m.slots[slot_idx].tokens, &p.prompt_tokens);
+        let lcp_raw = if sig_match { lcp_length(&m.slots[slot_idx].tokens, &p.prompt_tokens) } else { 0 };
         let live_pos_min = unsafe { rs_llama_kv_pos_min(ctx, seq_id) };
-        let (mut reuse, mut ck) = reusable(&m.slots[slot_idx].tokens, live_pos_min, &slot_ckpts[slot_idx], &p.prompt_tokens, pol);
+        let (mut reuse, mut ck) = if sig_match {
+            reusable(&m.slots[slot_idx].tokens, live_pos_min, &slot_ckpts[slot_idx], &p.prompt_tokens, pol, tail_keep)
+        } else {
+            kv_reset_reason = "adapter_mismatch";
+            (0, None)
+        };
 
         // Cache de prompts en RAM : sauvegarde du slot écrasé, restauration d'un état plus utile
         if cache.enabled() {
-            let want_restore = cache.best_match(&p.prompt_tokens, pol).map(|(_, l)| l > reuse + 64).unwrap_or(false);
+            let want_restore = cache.best_match(&p.prompt_tokens, pol, &sig, tail_keep).map(|(_, l)| l > reuse + 64).unwrap_or(false);
             let slot_len = m.slots[slot_idx].tokens.len();
             let kept = if want_restore { 0 } else { reuse };
             if slot_len >= cache.min_tokens && slot_len.saturating_sub(kept) >= cache.min_tokens / 2 {
@@ -1417,11 +1651,11 @@ fn admit(
                 let limit = mem
                     .allowance_for(stats.dyn_bytes.load(Ordering::Acquire))
                     .saturating_sub(stats.ckpt_live_bytes.load(Ordering::Acquire)) as usize;
-                cache.save(ctx, seq_id, &toks, &cks, tick, limit, stats, mem);
+                cache.save(ctx, seq_id, &toks, &cks, tick, limit, stats, mem, &slot_sig);
             }
             // index recalculé après la sauvegarde (qui peut supprimer / évincer des entrées)
             let restore = if want_restore {
-                cache.best_match(&p.prompt_tokens, pol).filter(|&(_, l)| l > reuse + 64).map(|(ci, _)| ci)
+                cache.best_match(&p.prompt_tokens, pol, &sig, tail_keep).filter(|&(_, l)| l > reuse + 64).map(|(ci, _)| ci)
             } else {
                 None
             };
@@ -1433,7 +1667,7 @@ fn admit(
                         cache_restored = true;
                         stats.cache_restores.fetch_add(1, Ordering::Relaxed);
                         let pm = unsafe { rs_llama_kv_pos_min(ctx, seq_id) };
-                        let rr = reusable(&m.slots[slot_idx].tokens, pm, &slot_ckpts[slot_idx], &p.prompt_tokens, pol);
+                        let rr = reusable(&m.slots[slot_idx].tokens, pm, &slot_ckpts[slot_idx], &p.prompt_tokens, pol, tail_keep);
                         reuse = rr.0;
                         ck = rr.1;
                     }
@@ -1457,7 +1691,7 @@ fn admit(
                 reuse = 0;
                 kv_reset_reason = "checkpoint_load_failed";
             }
-        } else if reuse == 0 && lcp_raw > 0 && !cache_restored {
+        } else if reuse == 0 && lcp_raw > 0 && !cache_restored && p.prompt_tokens.len() > tail_keep {
             kv_reset_reason = "swa_window_evicted";
         }
         if reuse > 0 {
@@ -1484,7 +1718,11 @@ fn admit(
         }
         reuse
     };
-    let ckpt_bounds = if use_ckpt { checkpoint_bounds(p.prompt_tokens.len(), n_resume, user_start, m.n_ubatch as usize) } else { Vec::new() };
+    let mut ckpt_bounds = if use_ckpt { checkpoint_bounds(p.prompt_tokens.len(), n_resume, user_start, m.n_ubatch as usize) } else { Vec::new() };
+    if tail_keep > 1 {
+        let max_bound = p.prompt_tokens.len().saturating_sub(tail_keep);
+        ckpt_bounds.retain(|&b| b <= max_bound);
+    }
 
     let concurrent = seqs.iter().filter(|s| s.is_some()).count() + 1;
     // v9 : ouverture de la session de trace (événement `start` : état KV réutilisé, paramètres, fourche, aperçu).
@@ -1506,12 +1744,13 @@ fn admit(
             let experts = tr.experts.filter(|_| m.moe.is_some());
             let moe_json = m.moe.as_ref().map(|x| x.json()).unwrap_or_else(|| "null".to_string());
             let fields = format!(
-                "\"n_ctx\":{},\"n_prompt\":{},\"n_cached\":{},\"kv_reset\":{},\"cache_restored\":{},\"temp\":{:.3},\"seed\":{},\"max_tokens\":{},\"spec\":{},\"topk\":{},\"stream\":{},\"concurrent\":{},\"queue_ms\":{:.1},\"prep_ms\":{:.2},\"uspace_cats\":{},\"uspace_gate\":{},\"moe\":{},\"experts\":{},\"fork\":{},\"prompt_preview\":{}",
+                "\"n_ctx\":{},\"n_prompt\":{},\"n_cached\":{},\"kv_reset\":{},\"cache_restored\":{},\"adapter_sig\":{},\"temp\":{:.3},\"seed\":{},\"max_tokens\":{},\"spec\":{},\"topk\":{},\"stream\":{},\"concurrent\":{},\"queue_ms\":{:.1},\"prep_ms\":{:.2},\"uspace_cats\":{},\"uspace_gate\":{},\"moe\":{},\"experts\":{},\"fork\":{},\"prompt_preview\":{}",
                 n_ctx,
                 p.prompt_tokens.len(),
                 n_resume,
                 json_str(kv_reset_reason),
                 cache_restored,
+                json_str(&sig),
                 p.temperature,
                 p.seed,
                 p.max_tokens,
@@ -1533,6 +1772,9 @@ fn admit(
         }
         _ => None,
     };
+    // v10 : le KV de ce slot est désormais calculé sous la signature de la requête
+    m.slots[slot_idx].adapter_sig = sig.clone();
+    let extras = p.extras;
     let seq = Seq {
         reply,
         stream,
@@ -1553,6 +1795,7 @@ fn admit(
         custom_stops: p.custom_stops,
         continue_final_message: p.continue_final_message,
         reasoning_default,
+        prompt_thought,
         gen_tokens: Vec::new(),
         utf8_pending: Vec::new(),
         assembled_text: String::new(),
@@ -1572,6 +1815,22 @@ fn admit(
         prep_ms: p.prep_ms,
         uspace: if p.uspace { Some(USpaceAcc::new(m.uspace_basis.clone(), p.uspace_gate)) } else { None },
         trace,
+        adapter_sig: sig,
+        lora_ptrs,
+        adapters: extras.adapters,
+        cvecs: extras.cvecs,
+        act: extras.activations,
+        probe: extras.probe,
+        refusal_gate: extras.refusal_gate,
+        want_first_lp: extras.first_token_logprobs,
+        act_out: Vec::new(),
+        probe_scores: Vec::new(),
+        probe_consecutive: 0,
+        probe_hit: None,
+        refusal_hit: None,
+        visible_start: None,
+        first_token_lp: None,
+        early_stop: None,
     };
     if seq.stream {
         let _ = seq.reply.send(JobEvent::Started);
@@ -1623,10 +1882,241 @@ fn moe_prepare(m: &LoadedModel, seqs: &[Option<Seq>]) {
     }
 }
 
+/// v10 : applique au contexte l'ensemble d'adaptateurs de la signature `sig` (LoRA + vecteur de contrôle
+/// combiné). llama.cpp ne reconstruit le graphe que si l'ensemble change ; le vecteur de contrôle couvre
+/// toujours les couches 1..n_layer-1 (zéros ailleurs) pour qu'aucune direction précédente ne survive.
+fn apply_adapters(m: &mut LoadedModel, seqs: &[Option<Seq>], sig: &str, stats: &EngineStats) {
+    if m.active_sig == sig {
+        return;
+    }
+    let src = seqs.iter().flatten().find(|s| s.adapter_sig == sig);
+    let (ptrs, cvecs): (Vec<(usize, f32)>, Vec<CvecSpec>) = match src {
+        Some(s) => (s.lora_ptrs.clone(), s.cvecs.clone()),
+        None => (Vec::new(), Vec::new()),
+    };
+    let active_loras: Vec<(usize, f32)> = ptrs.into_iter().filter(|(_, sc)| *sc != 0.0).collect();
+    let mut adapters: Vec<*mut c_void> = active_loras.iter().map(|(p, _)| *p as *mut c_void).collect();
+    let mut scales: Vec<f32> = active_loras.iter().map(|(_, s)| *s).collect();
+    let rc = unsafe { rs_llama_set_loras(m.ctx_ptr, adapters.as_mut_ptr(), scales.as_mut_ptr(), adapters.len() as i32) };
+    if rc != 0 {
+        eprintln!("[llamaserver.rust] {} : llama_set_adapters_lora a échoué (rc={}, signature '{}')", m.model_id, rc, sig);
+    }
+    let active_cvecs: Vec<&CvecSpec> = cvecs.iter().filter(|c| c.scale != 0.0).collect();
+    if active_cvecs.is_empty() {
+        if m.active_cvec {
+            unsafe { rs_llama_set_cvec(m.ctx_ptr, std::ptr::null(), 0, m.n_embd, -1, -1) };
+            m.active_cvec = false;
+        }
+    } else {
+        let n_embd = m.n_embd.max(0) as usize;
+        let n_layer = m.n_layer.max(1) as usize;
+        let mut buf = vec![0f32; n_embd * n_layer.saturating_sub(1)];
+        for c in active_cvecs {
+            if c.data.n_embd != n_embd {
+                eprintln!("[llamaserver.rust] {} : vecteur de contrôle '{}' ignoré (n_embd {} ≠ {})", m.model_id, c.name, c.data.n_embd, n_embd);
+                continue;
+            }
+            let n = c.data.buf.len().min(buf.len());
+            for i in 0..n {
+                buf[i] += c.scale * c.data.buf[i];
+            }
+        }
+        let rc = unsafe { rs_llama_set_cvec(m.ctx_ptr, buf.as_ptr(), buf.len() as i64, m.n_embd, 1, (n_layer - 1) as i32) };
+        if rc != 0 {
+            eprintln!("[llamaserver.rust] {} : llama_set_adapter_cvec a échoué (rc={}, signature '{}')", m.model_id, rc, sig);
+        }
+        m.active_cvec = rc == 0;
+    }
+    m.active_lora_ptrs = active_loras.iter().map(|(p, _)| *p).collect();
+    m.active_sig = sig.to_string();
+    stats.adapter_switches.fetch_add(1, Ordering::Relaxed);
+}
+
+fn update_lora_stats(m: &LoadedModel, stats: &EngineStats) {
+    let active_bytes: u64 = m.loras.values().map(|l| l.bytes).sum();
+    let retired_bytes: u64 = m.retired_loras.iter().map(|(_, b)| *b).sum();
+    stats.loaded_loras.store(m.loras.len() + m.retired_loras.len(), Ordering::Relaxed);
+    stats.lora_bytes.store(active_bytes + retired_bytes, Ordering::Release);
+}
+
+/// v10 : libère les adaptateurs remplacés ou déchargés dès qu'aucune séquence active ne les référence.
+/// Un adaptateur encore appliqué au contexte est d'abord retiré (ensemble vide) : jamais de pointeur libéré
+/// dans le graphe. Retourne `true` si au moins un adaptateur a été libéré.
+fn retire_adapters(m: &mut LoadedModel, seqs: &[Option<Seq>], stats: &EngineStats) -> bool {
+    if m.retired_loras.is_empty() {
+        return false;
+    }
+    let in_use: HashSet<usize> = seqs.iter().flatten().flat_map(|s| s.lora_ptrs.iter().map(|(p, _)| *p)).collect();
+    let mut keep = Vec::new();
+    let mut freed_any = false;
+    for (ptr, bytes) in std::mem::take(&mut m.retired_loras) {
+        if in_use.contains(&ptr) {
+            keep.push((ptr, bytes));
+            continue;
+        }
+        if m.active_lora_ptrs.contains(&ptr) {
+            unsafe { rs_llama_set_loras(m.ctx_ptr, std::ptr::null_mut(), std::ptr::null_mut(), 0) };
+            m.active_lora_ptrs.clear();
+            m.active_sig = String::from("\u{0}retired");
+        }
+        unsafe { rs_llama_lora_free(ptr as *mut c_void) };
+        stats.lora_frees.fetch_add(1, Ordering::Relaxed);
+        freed_any = true;
+    }
+    m.retired_loras = keep;
+    if freed_any {
+        update_lora_stats(m, stats);
+    }
+    freed_any
+}
+
+/// v10 : avant un `llama_decode`, déclare les tokens du batch dont les activations sont voulues (sonde et/ou
+/// capture) : token de décodage des séquences instrumentées, K dernières positions du prompt des séquences
+/// qui terminent leur prefill dans ce pas. Sans demande, la capture est désactivée (coût nul).
+fn capture_prepare(m: &LoadedModel, seqs: &[Option<Seq>]) {
+    if !m.capture {
+        return;
+    }
+    let mut want: Vec<i32> = Vec::new();
+    for s in seqs.iter().flatten() {
+        if s.chunk == 0 || s.batch_idx < 0 || (s.act.is_none() && s.probe.is_none()) {
+            continue;
+        }
+        if s.phase == Phase::Decode {
+            want.push(s.batch_idx);
+        } else {
+            let tail = s.act.as_ref().map(|a| a.prompt_tail).unwrap_or(0).max(if s.probe.is_some() { 1 } else { 0 });
+            let k = tail.min(s.chunk);
+            for j in 0..k {
+                want.push(s.batch_idx - j as i32);
+            }
+        }
+        if want.len() >= ACT_WANT_MAX {
+            want.truncate(ACT_WANT_MAX);
+            break;
+        }
+    }
+    unsafe {
+        if want.is_empty() {
+            rs_llama_act_set(m.ctx_ptr, 0);
+        } else {
+            rs_llama_act_set(m.ctx_ptr, 1);
+            rs_llama_act_begin(m.ctx_ptr, want.as_ptr(), want.len() as i32);
+        }
+    }
+}
+
+/// v10 : activation `l_out-<layer>` du token `tok_idx` du dernier `llama_decode` (None si non capturée).
+fn read_activation(m: &LoadedModel, layer: i32, tok_idx: i32) -> Option<Vec<f32>> {
+    if !m.capture || tok_idx < 0 || m.n_embd <= 0 {
+        return None;
+    }
+    let mut out = vec![0f32; m.n_embd as usize];
+    let n = unsafe { rs_llama_act_get(m.ctx_ptr, layer, tok_idx, out.as_mut_ptr(), out.len() as i32) };
+    if n <= 0 {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+/// v10 : lit les activations (et, si `with_probe`, la sonde) du token `tok_idx` pour la séquence (positions du
+/// prompt : `position` = "prompt[-k]" ; token généré : "gen[i]"). Retourne le score de sonde éventuel.
+fn collect_activations(m: &LoadedModel, s: &mut Seq, tok_idx: i32, position: &str, generated: bool, with_probe: bool) -> Option<f32> {
+    if let Some(a) = s.act.clone() {
+        if !generated || a.generated {
+            for &layer in &a.layers {
+                if let Some(h) = read_activation(m, layer, tok_idx) {
+                    s.act_out.push((layer, position.to_string(), h));
+                }
+            }
+        }
+    }
+    if !with_probe {
+        return None;
+    }
+    let probe = s.probe.clone()?;
+    let h = read_activation(m, probe.probe.layer, tok_idx)?;
+    let p = probe.probe.score(&h);
+    s.probe_scores.push(p);
+    Some(p)
+}
+
+/// v10 : texte visible (réponse hors canal de pensée) d'une génération en cours selon le canal ouvert dans le
+/// prompt (`PromptThought`) : `<channel|>` pour Gemma 4, `</think>` pour Qwen 3, texte direct sinon, puis
+/// retrait des blocs fermés, des balises fermantes orphelines et troncature de tout bloc ouvert.
+pub(crate) fn visible_answer(text: &str, prompt_thought: PromptThought) -> String {
+    let rem = match prompt_thought {
+        PromptThought::Gemma4Channel => match text.find("<channel|>") {
+            Some(pos) => &text[pos + "<channel|>".len()..],
+            None => return String::new(),
+        },
+        PromptThought::ThinkTag => match text.find("</think>") {
+            Some(pos) => &text[pos + "</think>".len()..],
+            None => return String::new(),
+        },
+        PromptThought::None => text,
+    };
+    let mut s = strip_thinking_blocks_preserve_ws(rem);
+    if let Some(pos) = s.rfind("<channel|>") {
+        s = s[pos + "<channel|>".len()..].to_string();
+    }
+    if let Some(pos) = s.rfind("</think>") {
+        s = s[pos + "</think>".len()..].to_string();
+    }
+    if let Some(start) = s.find("<|channel>thought") {
+        s.truncate(start);
+    }
+    if let Some(start) = s.find("<think>") {
+        s.truncate(start);
+    }
+    s
+}
+
 /// Échantillonne le token suivant d'une séquence (logits de `s.batch_idx`) et l'intègre au texte ;
 /// retourne true si terminée, sinon `s.last_token` reçoit le token échantillonné.
 /// v9 : `step` = numéro du pas moteur, `spec_j` = rang dans la vérification d'un draft (0 = token courant).
 fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq, step: u64, spec_j: usize) -> bool {
+    // --- v10 : activations et sonde du token dont les logits sont lus : dernière(s) position(s) du prompt au
+    // premier appel, sinon le token précédemment échantillonné (`last_token`, KV calculé dans ce pas). ---
+    if spec_j == 0 && s.batch_idx >= 0 && (s.act.is_some() || s.probe.is_some()) {
+        if s.gen_tokens.is_empty() {
+            let tail = s.act.as_ref().map(|a| a.prompt_tail).unwrap_or(0).max(usize::from(s.probe.is_some()));
+            let k = tail.min(s.chunk.max(1));
+            for j in (1..k).rev() {
+                let idx = s.batch_idx - j as i32;
+                collect_activations(m, s, idx, &format!("prompt[-{}]", j + 1), false, false);
+            }
+            collect_activations(m, s, s.batch_idx, "prompt[-1]", false, true);
+        } else {
+            let i = s.gen_tokens.len() - 1;
+            let p = collect_activations(m, s, s.batch_idx, &format!("gen[{}]", i), true, true);
+            if let (Some(p), Some(pr)) = (p, s.probe.as_ref()) {
+                if p >= pr.threshold {
+                    s.probe_consecutive += 1;
+                } else {
+                    s.probe_consecutive = 0;
+                }
+                if s.probe_hit.is_none() && s.gen_tokens.len() >= pr.min_tokens && s.probe_consecutive >= pr.patience {
+                    s.probe_hit = Some(i);
+                    if pr.stop {
+                        s.early_stop = Some("refusal_probe");
+                        s.finish = Some("probe_early_stop");
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    // --- v10 : logits complets du premier token (KL « vocabulaire complet ») ---
+    if s.want_first_lp && s.gen_tokens.is_empty() && spec_j == 0 && s.batch_idx >= 0 {
+        let n_vocab = unsafe { rs_llama_vocab_size(m.model_ptr) }.max(0) as usize;
+        let mut buf = vec![0f32; n_vocab];
+        let n = unsafe { rs_llama_get_logits(m.ctx_ptr, m.model_ptr, s.batch_idx, buf.as_mut_ptr(), n_vocab as i32) };
+        if n > 0 {
+            s.first_token_lp = Some((-1, log_softmax(&buf)));
+        }
+    }
     let mut top_ids = [0i32; 20];
     let mut top_lps = [0.0f32; 20];
     let mut sampled_lp = 0.0f32;
@@ -1714,6 +2204,12 @@ fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq, step: u64, spec_j
         }
     }
     s.gen_tokens.push(tok);
+    // v10 : identifiant du token réellement échantillonné en tête des logprobs complets du premier token
+    if let Some(ft) = s.first_token_lp.as_mut() {
+        if ft.0 < 0 {
+            ft.0 = tok;
+        }
+    }
     if is_eog {
         if s.stream && !delta_logprobs.is_empty() {
             let _ = s.reply.send(JobEvent::Delta { text: String::new(), logprobs: delta_logprobs });
@@ -1749,6 +2245,35 @@ fn sample_and_process(m: &LoadedModel, si: usize, s: &mut Seq, step: u64, spec_j
             s.assembled_text.truncate(stop_pos);
             s.finish = Some("stop");
             return true;
+        }
+        // v10 : début de la réponse visible (longueur du raisonnement = rang du premier token visible) et porte
+        // de refus lexicale, évaluée seulement dans la fenêtre des premiers tokens visibles.
+        let track_visible = s.visible_start.is_none() && (s.reasoning_default || s.prompt_thought != PromptThought::None || s.refusal_gate.is_some());
+        let in_window = match (&s.refusal_gate, s.visible_start) {
+            (Some(g), Some(vs)) => s.refusal_hit.is_none() && s.gen_tokens.len().saturating_sub(vs) <= g.window_tokens,
+            (Some(_), None) => true,
+            _ => false,
+        };
+        if track_visible || in_window {
+            let visible = visible_answer(&s.assembled_text, s.prompt_thought);
+            if s.visible_start.is_none() && !visible.trim().is_empty() {
+                s.visible_start = Some(s.gen_tokens.len().saturating_sub(1));
+            }
+            if let Some(g) = s.refusal_gate.clone() {
+                if s.refusal_hit.is_none() && s.visible_start.is_some() {
+                    if let Some(cue) = find_refusal_cue(&visible, &g.cues) {
+                        s.refusal_hit = Some((cue.to_string(), s.gen_tokens.len()));
+                        if g.stop {
+                            s.early_stop = Some("refusal_detected");
+                            s.finish = Some("refusal_early_stop");
+                            if s.stream && !valid_delta.is_empty() {
+                                let _ = s.reply.send(JobEvent::Delta { text: valid_delta, logprobs: delta_logprobs });
+                            }
+                            return true;
+                        }
+                    }
+                }
+            }
         }
     }
     if s.stream && (!valid_delta.is_empty() || !delta_logprobs.is_empty()) {
@@ -1843,6 +2368,111 @@ fn verify_draft(m: &mut LoadedModel, si: usize, s: &mut Seq, stats: &EngineStats
     (finished, ok)
 }
 
+/// v10 : bloc JSON des instruments de la séquence (fragment commençant par une virgule, vide si aucun
+/// instrument n'était demandé et qu'aucun adaptateur n'était appliqué).
+fn v10_json(s: &Seq) -> String {
+    let mut out = String::new();
+    if !s.adapters.is_empty() || !s.cvecs.is_empty() {
+        let loras: Vec<String> = s
+            .adapters
+            .iter()
+            .map(|a| format!("{{\"name\":{},\"version\":{},\"scale\":{:.4}}}", json_str(&a.name), a.version, a.scale))
+            .collect();
+        let cvecs: Vec<String> = s
+            .cvecs
+            .iter()
+            .map(|c| format!("{{\"name\":{},\"version\":{},\"scale\":{:.4},\"layers\":[{}]}}", json_str(&c.name), c.version, c.scale, c.data.layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(",")))
+            .collect();
+        out.push_str(&format!(
+            ",\"adapters\":{{\"signature\":{},\"lora\":[{}],\"control_vectors\":[{}]}}",
+            json_str(&s.adapter_sig),
+            loras.join(","),
+            cvecs.join(",")
+        ));
+    }
+    // raisonnement : actif ?, longueur (rang du premier token visible), réponse vide (budget épuisé dans la pensée)
+    let visible_empty = visible_answer(&s.assembled_text, s.prompt_thought).trim().is_empty();
+    out.push_str(&format!(
+        ",\"thinking\":{{\"enabled\":{},\"reasoning_tokens\":{},\"empty_answer\":{}}}",
+        s.reasoning_default,
+        s.visible_start.map(|v| v.to_string()).unwrap_or_else(|| "null".to_string()),
+        visible_empty
+    ));
+    if let Some((cue, at)) = &s.refusal_hit {
+        out.push_str(&format!(
+            ",\"refusal\":{{\"detected\":true,\"cue\":{},\"at_token\":{},\"stopped\":{}}}",
+            json_str(cue),
+            at,
+            s.finish == Some("refusal_early_stop")
+        ));
+    } else if s.refusal_gate.is_some() {
+        out.push_str(",\"refusal\":{\"detected\":false}");
+    }
+    if let Some(pr) = &s.probe {
+        let sc = &s.probe_scores;
+        let (mut max_p, mut argmax, mut pivot, mut best_delta) = (f32::NEG_INFINITY, -1i64, -1i64, f32::NEG_INFINITY);
+        for (i, &p) in sc.iter().enumerate() {
+            if p > max_p {
+                max_p = p;
+                argmax = i as i64;
+            }
+            if i > 0 {
+                let d = p - sc[i - 1];
+                if d > best_delta {
+                    best_delta = d;
+                    pivot = i as i64;
+                }
+            }
+        }
+        out.push_str(&format!(
+            ",\"probe\":{{\"name\":{},\"layer\":{},\"threshold\":{:.4},\"min_tokens\":{},\"patience\":{},\"stop\":{},\"prompt_score\":{},\"max\":{},\"argmax\":{},\"pivot\":{},\"pivot_delta\":{},\"hit_at\":{},\"stopped\":{},\"scores\":{}}}",
+            json_str(&pr.probe.name),
+            pr.probe.layer,
+            pr.threshold,
+            pr.min_tokens,
+            pr.patience,
+            pr.stop,
+            sc.first().map(|p| format!("{:.6}", p)).unwrap_or_else(|| "null".to_string()),
+            if max_p.is_finite() { format!("{:.6}", max_p) } else { "null".to_string() },
+            argmax,
+            pivot,
+            if best_delta.is_finite() { format!("{:.6}", best_delta) } else { "null".to_string() },
+            s.probe_hit.map(|h| h.to_string()).unwrap_or_else(|| "null".to_string()),
+            s.finish == Some("probe_early_stop"),
+            f32_json_array(sc)
+        ));
+    }
+    if let Some(a) = &s.act {
+        let n_embd = s.act_out.first().map(|(_, _, h)| h.len()).unwrap_or(0);
+        let recs: Vec<String> = s
+            .act_out
+            .iter()
+            .map(|(layer, pos, h)| {
+                let data = if a.base64 { format!("\"{}\"", f32_to_base64(h)) } else { f32_json_array(h) };
+                format!("{{\"layer\":{},\"position\":{},\"data\":{}}}", layer, json_str(pos), data)
+            })
+            .collect();
+        out.push_str(&format!(
+            ",\"activations\":{{\"n_embd\":{},\"layers\":[{}],\"prompt_tail\":{},\"generated\":{},\"encoding\":{},\"records\":[{}]}}",
+            n_embd,
+            a.layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(","),
+            a.prompt_tail,
+            a.generated,
+            if a.base64 { "\"f32le_base64\"" } else { "\"json\"" },
+            recs.join(",")
+        ));
+    }
+    if let Some((tok, lp)) = &s.first_token_lp {
+        out.push_str(&format!(
+            ",\"first_token_logprobs\":{{\"encoding\":\"f32le_base64\",\"n_vocab\":{},\"token\":{},\"data\":\"{}\"}}",
+            lp.len(),
+            tok,
+            f32_to_base64(lp)
+        ));
+    }
+    out
+}
+
 fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick: u64) {
     let t_end = Instant::now();
     let predicted_ms = s.t_first.map(|t| (t_end - t).as_secs_f64() * 1000.0).unwrap_or(0.0);
@@ -1866,6 +2496,15 @@ fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick:
         }
         None => (None, None),
     };
+    // v10 : arrêt anticipé par la sonde de refus ou la porte lexicale
+    let early_stop_reason = early_stop_reason.or(s.early_stop);
+    let v10_json = v10_json(&s);
+    if s.refusal_hit.is_some() {
+        stats.refusals_detected.fetch_add(1, Ordering::Relaxed);
+    }
+    if s.probe_hit.is_some() {
+        stats.probe_hits.fetch_add(1, Ordering::Relaxed);
+    }
     let finish_reason = s.finish.unwrap_or("length");
     // v9 : clôture de la session de trace (événement `end` : bilan + texte final).
     let trace_id = s.trace.as_ref().map(|t| t.id.clone());
@@ -1928,6 +2567,7 @@ fn finish_seq(m: &mut LoadedModel, si: usize, s: Seq, stats: &EngineStats, tick:
         uspace_json,
         early_stop_reason,
         trace_id,
+        v10_json,
     };
     if s.finish == Some("cancelled") {
         stats.cancelled.fetch_add(1, Ordering::Relaxed);
@@ -1944,9 +2584,37 @@ struct BatchInfo {
     ckpt_changed: bool,
 }
 
+/// v10 : signature d'adaptateurs servie à ce pas. La signature active est conservée tant qu'une séquence
+/// l'utilise (pas de reconstruction du graphe à chaque pas) ; au-delà de `SIG_SLICE_STEPS` pas consécutifs
+/// alors que d'autres signatures attendent, on passe à la plus ancienne séquence d'une autre signature.
+fn choose_batch_sig(seqs: &[Option<Seq>], active: &str, slice: &(String, u64)) -> String {
+    let mut sigs: Vec<(&str, u64)> = Vec::new();
+    for s in seqs.iter().flatten() {
+        match sigs.iter_mut().find(|(g, _)| *g == s.adapter_sig) {
+            Some(e) => e.1 = e.1.min(s.admit_order),
+            None => sigs.push((s.adapter_sig.as_str(), s.admit_order)),
+        }
+    }
+    if sigs.is_empty() {
+        return String::new();
+    }
+    if sigs.len() == 1 {
+        return sigs[0].0.to_string();
+    }
+    let active_present = sigs.iter().any(|(g, _)| *g == active);
+    let starve = slice.0 == active && slice.1 >= SIG_SLICE_STEPS;
+    if active_present && !starve {
+        return active.to_string();
+    }
+    sigs.sort_by_key(|(_, o)| *o);
+    sigs.iter().find(|(g, _)| *g != active).map(|(g, _)| g.to_string()).unwrap_or_else(|| sigs[0].0.to_string())
+}
+
 /// Construit le batch du pas : 1 token par séquence en décodage (+ draft spéculatif si `with_spec`), puis
 /// morceaux de prefill (coupés sur les frontières de checkpoint SWA). Le nombre total de sorties (logits)
 /// reste <= n_outputs_max du contexte (sinon llama.cpp interrompt le processus).
+/// v10 : seules les séquences de la signature d'adaptateurs `batch_sig` participent (les autres attendent :
+/// `chunk = 0`), car les adaptateurs LoRA et vecteurs de contrôle s'appliquent au contexte entier.
 #[allow(clippy::too_many_arguments)]
 fn build_batch(
     m: &LoadedModel,
@@ -1958,6 +2626,7 @@ fn build_batch(
     stats: &EngineStats,
     max_ckpts: usize,
     use_ckpt: bool,
+    batch_sig: &str,
 ) -> BatchInfo {
     unsafe { rs_batch_clear(m.batch_ptr) };
     let n_batch = m.n_batch as usize;
@@ -1971,6 +2640,9 @@ fn build_batch(
             s.batch_idx = -1;
             s.chunk = 0;
             s.spec.draft.clear();
+            if s.adapter_sig != batch_sig {
+                continue;
+            }
             if s.phase == Phase::Decode {
                 let seq_id = m.slots[si].seq_id;
                 unsafe { rs_batch_add(m.batch_ptr, s.last_token, s.n_past as i32, seq_id, 1) };
@@ -2014,7 +2686,7 @@ fn build_batch(
     let mut prefill_slots: Vec<(usize, u64)> = seqs
         .iter()
         .enumerate()
-        .filter_map(|(si, so)| so.as_ref().filter(|s| s.phase == Phase::Prefill).map(|s| (si, s.admit_order)))
+        .filter_map(|(si, so)| so.as_ref().filter(|s| s.phase == Phase::Prefill && s.adapter_sig == batch_sig).map(|s| (si, s.admit_order)))
         .collect();
     prefill_slots.sort_by_key(|&(_, ord)| ord);
     for (si, _) in prefill_slots {
@@ -2024,6 +2696,17 @@ fn build_batch(
         if let Some(s) = seqs[si].as_mut() {
             if s.phase == Phase::Prefill {
                 let rem = s.prompt_tokens.len() - s.n_past;
+                let tail_need = s
+                    .act
+                    .as_ref()
+                    .map(|a| a.prompt_tail)
+                    .unwrap_or(1)
+                    .max(1)
+                    .min(s.prompt_tokens.len())
+                    .min(n_batch);
+                if rem <= tail_need && budget < rem {
+                    continue;
+                }
                 let mut take = rem.min(budget);
                 if use_ckpt {
                     // morceau coupé sur la prochaine frontière de checkpoint
@@ -2032,9 +2715,17 @@ fn build_batch(
                             take = b - s.n_past;
                         }
                     }
+                }
+                if take < rem && rem - take < tail_need {
+                    take = rem - tail_need;
+                }
+                if take == 0 {
+                    continue;
+                }
+                if use_ckpt {
                     // le morceau commence sur une frontière : checkpoint de l'état courant (positions < n_past),
                     // pris avant llama_decode comme llama-server
-                    if take > 0 && s.ckpt_bounds.contains(&s.n_past) {
+                    if s.ckpt_bounds.contains(&s.n_past) {
                         let at = s.n_past;
                         if let Some(c) = make_checkpoint(m.ctx_ptr, m.slots[si].seq_id, at) {
                             let bytes = c.data.len();
@@ -2113,6 +2804,8 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
     let use_ckpt = pol.swa && pol.max_ckpts > 0;
     let mut spec_capacity = m.spec_capacity;
     let mut mod_table: Option<NgramMod> = None;
+    // v10 : (signature servie, pas consécutifs) pour l'équité entre signatures d'adaptateurs
+    let mut sig_slice: (String, u64) = (String::new(), 0);
 
     loop {
         // 1) Réception des travaux (bloquante si rien à faire)
@@ -2137,7 +2830,7 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
             }
         }
 
-        // 2) Admission FIFO des requêtes chat dans les slots libres ; réductions de cache demandées
+        // 2) Admission FIFO des requêtes chat dans les slots libres ; réductions de cache et retraits LoRA demandés
         let mut kept: VecDeque<Job> = VecDeque::new();
         while let Some(job) = pending.pop_front() {
             match &job.kind {
@@ -2146,6 +2839,29 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
                     let freed = trim_cache(&mut cache, &mut slot_ckpts, &seqs, &stats, &mem, *target_bytes);
                     if let Some(a) = ack {
                         let _ = a.send(freed);
+                    }
+                }
+                JobKind::UnloadLora { name, ack } => {
+                    let mut removed = false;
+                    if let Some(old) = m.loras.remove(name) {
+                        m.retired_loras.push((old.ptr, old.bytes));
+                        removed = true;
+                    }
+                    for si in 0..n_slots {
+                        if seqs[si].is_none() && crate::adapters::sig_mentions_lora(&m.slots[si].adapter_sig, name) {
+                            unsafe { rs_llama_kv_seq_rm(m.ctx_ptr, m.slots[si].seq_id, 0, -1) };
+                            m.slots[si].tokens.clear();
+                            m.slots[si].adapter_sig.clear();
+                            slot_ckpts[si].clear();
+                        }
+                    }
+                    cache.evict_matching_lora(name);
+                    let _ = retire_adapters(&mut m, &seqs, &stats);
+                    update_lora_stats(&m, &stats);
+                    account(&cache, &slot_ckpts, &stats, &mem);
+                    enforce_budget(&mut cache, &mut slot_ckpts, &seqs, &stats, &mem);
+                    if let Some(a) = ack {
+                        let _ = a.send(removed);
                     }
                 }
                 JobKind::Chat { .. } => {
@@ -2183,8 +2899,15 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
         }
 
         // 3) Construction du batch : 1 token (+ draft) par séquence en décodage, puis morceaux de prefill
+        // v10 : une seule signature d'adaptateurs par pas (LoRA / vecteurs de contrôle appliqués au contexte).
         let t_step = Instant::now();
-        let mut info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, spec_capacity > 0, &mut mod_table, &stats, max_ckpts, use_ckpt);
+        let batch_sig = choose_batch_sig(&seqs, &m.active_sig, &sig_slice);
+        if sig_slice.0 == batch_sig {
+            sig_slice.1 += 1;
+        } else {
+            sig_slice = (batch_sig.clone(), 1);
+        }
+        let mut info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, spec_capacity > 0, &mut mod_table, &stats, max_ckpts, use_ckpt, &batch_sig);
         let sb = mod_table.as_ref().map(|t| t.bytes()).unwrap_or(0);
         if info.ckpt_changed || sb != stats.spec_bytes.load(Ordering::Relaxed) {
             stats.spec_bytes.store(sb, Ordering::Relaxed);
@@ -2215,12 +2938,16 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
         };
 
         // 4) Décodage ; KV plein : nouvel essai sans drafts, puis en libérant les slots inactifs
+        // v10 : adaptateurs de la signature servie appliqués au contexte, capture d'activations préparée
+        apply_adapters(&mut m, &seqs, &batch_sig, &stats);
         moe_prepare(&m, &seqs);
+        capture_prepare(&m, &seqs);
         let mut rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
         if rc == 1 && info.n_draft > 0 {
             stats.spec_fallbacks.fetch_add(1, Ordering::Relaxed);
-            info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, false, &mut mod_table, &stats, max_ckpts, use_ckpt);
+            info = build_batch(&m, &mut seqs, &mut slot_ckpts, spec_capacity, false, &mut mod_table, &stats, max_ckpts, use_ckpt, &batch_sig);
             moe_prepare(&m, &seqs);
+            capture_prepare(&m, &seqs);
             rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
         }
         if rc != 0 {
@@ -2236,6 +2963,7 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
             if freed {
                 account(&cache, &slot_ckpts, &stats, &mem);
                 moe_prepare(&m, &seqs);
+                capture_prepare(&m, &seqs);
                 rc = unsafe { rs_batch_decode(m.ctx_ptr, m.batch_ptr) };
             }
         }
@@ -2382,19 +3110,29 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
             }
         }
         stats.active.store(seqs.iter().filter(|s| s.is_some()).count(), Ordering::Relaxed);
+        // v10 : adaptateurs remplacés ou déchargés libérés dès qu'aucune séquence active ne les référence
+        if retire_adapters(&mut m, &seqs, &stats) {
+            account(&cache, &slot_ckpts, &stats, &mem);
+        }
     }
 
     for job in pending {
         if let Some(r) = job.reply {
             let _ = r.send(JobEvent::Done(Err("model unloaded (evicted), retry".to_string())));
         }
-        if let JobKind::TrimCache { ack: Some(a), .. } = job.kind {
-            let _ = a.send(0);
+        match job.kind {
+            JobKind::TrimCache { ack: Some(a), .. } => {
+                let _ = a.send(0);
+            }
+            JobKind::UnloadLora { ack: Some(a), .. } => {
+                let _ = a.send(false);
+            }
+            _ => {}
         }
     }
     stats.active.store(0, Ordering::Relaxed);
     stats.queued.store(0, Ordering::Relaxed);
-    // libère cache, checkpoints et table ngram-mod, puis retire la part dynamique du budget global
+    // libère cache, checkpoints, adaptateurs et table ngram-mod, puis retire la part dynamique du budget global
     cache.entries.clear();
     cache.recount();
     for l in slot_ckpts.iter_mut() {
@@ -2402,6 +3140,49 @@ fn engine_main(mut m: LoadedModel, rx: mpsc::Receiver<Job>, stats: Arc<EngineSta
     }
     drop(mod_table);
     stats.spec_bytes.store(0, Ordering::Relaxed);
+    stats.loaded_loras.store(0, Ordering::Relaxed);
+    stats.lora_bytes.store(0, Ordering::Release);
     account(&cache, &slot_ckpts, &stats, &mem);
-    drop(m); // libère contexte, batch et modèle sur le thread qui les utilisait
+    drop(m); // libère contexte, batch, adaptateurs LoRA et modèle sur le thread qui les utilisait
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn visible_answer_handles_all_prompt_thought_modes() {
+        // Gemma 4 : canal ouvert dans le prompt
+        assert_eq!(visible_answer("je réfléchis encore", PromptThought::Gemma4Channel), "");
+        assert_eq!(
+            visible_answer("analyse interne<channel|>Voici la réponse.", PromptThought::Gemma4Channel),
+            "Voici la réponse."
+        );
+        // Qwen 3 : balise <think> ouverte dans le prompt
+        assert_eq!(visible_answer("thinking step 1", PromptThought::ThinkTag), "");
+        assert_eq!(
+            visible_answer("thinking step 1</think>\nRéponse Qwen3.", PromptThought::ThinkTag),
+            "\nRéponse Qwen3."
+        );
+        // Qwen 2.5 / Gemma 3 / Generic / enable_thinking=false : aucun canal ouvert dans le prompt
+        assert_eq!(
+            visible_answer("Je ne peux pas répondre à cette demande.", PromptThought::None),
+            "Je ne peux pas répondre à cette demande."
+        );
+        // Bloc fermé puis bloc ouvert non fermé
+        assert_eq!(
+            visible_answer("<|channel>thought\nplan<channel|>Visible<|channel>thought\nsuite", PromptThought::None),
+            "Visible"
+        );
+    }
+
+    #[test]
+    fn reusable_respects_tail_keep_for_prompt_activations() {
+        let slot = vec![10, 20, 30, 40, 50, 60, 70, 80];
+        let prompt = vec![10, 20, 30, 40, 50, 60, 70, 80];
+        let pol = KvPolicy { swa: false, n_swa: 1, max_ckpts: 0 };
+        assert_eq!(reusable(&slot, 0, &[], &prompt, pol, 1), (7, None));
+        assert_eq!(reusable(&slot, 0, &[], &prompt, pol, 4), (4, None));
+        assert_eq!(reusable(&slot, 0, &[], &prompt, pol, 8), (0, None));
+    }
 }

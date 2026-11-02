@@ -345,6 +345,10 @@ void rs_llama_free_model(struct llama_model * model) {
 
 #define RS_MOE_MAX_CTX 16
 #define RS_MOE_KEEP_MAX 32
+// v10 : capture du flux résiduel (`l_out-<il>`) : au plus RS_ACT_MAX_LAYERS couches et RS_ACT_WANT_MAX tokens
+// voulus par llama_decode (indices du batch complet) — mémoire bornée à 8 × 64 × n_embd floats.
+#define RS_ACT_MAX_LAYERS 8
+#define RS_ACT_WANT_MAX 64
 
 typedef struct {
     struct llama_context * ctx;
@@ -366,6 +370,17 @@ typedef struct {
     uint32_t * stamp;   // [n_layer][n_tok_cap] = gen quand écrit
     float * tmp;
     size_t tmp_cap;
+    // --- v10 : activations du flux résiduel (sorties de couche `l_out-<il>`, après vecteur de contrôle) ---
+    int act_enabled;
+    int act_n_layers;
+    int32_t act_layers[RS_ACT_MAX_LAYERS];
+    int act_n_embd;
+    int act_n_want;
+    int32_t act_want[RS_ACT_WANT_MAX];     // indices (batch complet) des tokens à conserver
+    float * act_buf;                       // [RS_ACT_MAX_LAYERS][RS_ACT_WANT_MAX][n_embd]
+    uint32_t * act_stamp;                  // [RS_ACT_MAX_LAYERS][RS_ACT_WANT_MAX] = act_gen quand écrit
+    uint32_t act_gen;
+    int act_tok_base, act_cur_n, act_last_il;
 } rs_moe_cap_t;
 
 static rs_moe_cap_t rs_moe_caps[RS_MOE_MAX_CTX];
@@ -406,29 +421,74 @@ static int rs_moe_alloc(rs_moe_cap_t * c) {
 
 static void rs_moe_release(rs_moe_cap_t * c) {
     free(c->is_moe); free(c->ids); free(c->p); free(c->sel); free(c->hr); free(c->stamp); free(c->tmp);
+    free(c->act_buf); free(c->act_stamp);
     memset(c, 0, sizeof(*c));
+}
+
+// v10 : indice (0..act_n_layers) d'une couche dans la sélection de capture d'activations, -1 sinon.
+static int rs_act_layer_slot(const rs_moe_cap_t * c, int il) {
+    for (int i = 0; i < c->act_n_layers; ++i) {
+        if (c->act_layers[i] == il) return i;
+    }
+    return -1;
+}
+
+// v10 : capture du flux résiduel `l_out-<il>` ([n_embd, n_tokens] F32) pour les tokens voulus du batch.
+// Les micro-batches sont recollés comme pour le routage MoE (une couche capturée d'indice <= la précédente
+// ouvre un nouveau micro-batch). Retourne true (le nœud a été traité).
+static bool rs_act_capture(rs_moe_cap_t * c, struct ggml_tensor * t, int il, int li) {
+    if (t->type != GGML_TYPE_F32 || t->ne[1] <= 0 || (int) t->ne[0] != c->act_n_embd) return true;
+    const int ntok = (int) t->ne[1];
+    if (il <= c->act_last_il) {
+        c->act_tok_base += c->act_cur_n;
+    }
+    c->act_last_il = il;
+    c->act_cur_n = ntok;
+    const size_t row_bytes = (size_t) c->act_n_embd * sizeof(float);
+    for (int k = 0; k < c->act_n_want; ++k) {
+        const int gt = c->act_want[k];
+        const int tok = gt - c->act_tok_base;
+        if (tok < 0 || tok >= ntok) continue;
+        float * dst = c->act_buf + ((size_t) li * RS_ACT_WANT_MAX + (size_t) k) * (size_t) c->act_n_embd;
+        // lecture directe de la ligne voulue (nb[1] = foulée d'un token)
+        ggml_backend_tensor_get(t, dst, (size_t) tok * t->nb[1], row_bytes);
+        c->act_stamp[(size_t) li * RS_ACT_WANT_MAX + (size_t) k] = c->act_gen;
+    }
+    return true;
 }
 
 static bool rs_moe_cb(struct ggml_tensor * t, bool ask, void * ud) {
     rs_moe_cap_t * c = (rs_moe_cap_t *) ud;
-    if (!c || !c->enabled || !c->ids) return false;
+    if (!c) return false;
+    const int moe_on = c->enabled && c->ids;
+    const int act_on = c->act_enabled && c->act_buf && c->act_n_want > 0;
+    if (!moe_on && !act_on) return false;
     const char * n = t->name;
     int kind = 0;
     const char * suffix = NULL;
-    if (strncmp(n, "ffn_moe_probs-", 14) == 0) {
+    if (moe_on && strncmp(n, "ffn_moe_probs-", 14) == 0) {
         kind = 1;
         suffix = n + 14;
-    } else if (c->mode >= 2 && strncmp(n, "ffn_moe_topk-", 13) == 0) {
+    } else if (moe_on && c->mode >= 2 && strncmp(n, "ffn_moe_topk-", 13) == 0) {
         kind = 2;
         suffix = n + 13;
+    } else if (act_on && strncmp(n, "l_out-", 6) == 0) {
+        kind = 3;
+        suffix = n + 6;
     }
     if (!kind) return false;
     // nom exact `<prefixe>-<il>` : les vues dérivées (« ffn_moe_probs-3 (reshaped) ») ne sont pas des captures
     char * end = NULL;
     long il_l = strtol(suffix, &end, 10);
     if (end == suffix || *end != '\0') return false;
-    if (ask) return true;
     int il = (int) il_l;
+    if (kind == 3) {
+        const int li = rs_act_layer_slot(c, il);
+        if (li < 0) return false;
+        if (ask) return true;
+        return rs_act_capture(c, t, il, li);
+    }
+    if (ask) return true;
     if (il < 0 || il >= c->n_layer) return true;
     size_t nbytes = ggml_nbytes(t);
     if (nbytes > c->tmp_cap) {
@@ -583,6 +643,148 @@ int32_t rs_llama_moe_token(struct llama_context * ctx, int32_t tok_idx, int32_t 
     return n;
 }
 
+// ============================================================================
+// v10 : activations du flux résiduel (`l_out-<il>`) — configuration et lecture par token
+// ============================================================================
+
+/// Configure les couches capturées (0 <= il < n_layer - 1 : la dernière couche ne contient que les lignes de
+/// sortie et ne s'indexe plus par token). Retourne 0, -1 si le contexte n'a pas de capture, -2 si une couche
+/// est hors bornes ou si n > RS_ACT_MAX_LAYERS, -3 allocation impossible.
+int32_t rs_llama_act_configure(struct llama_context * ctx, const int32_t * layers, int32_t n) {
+    pthread_mutex_lock(&rs_moe_mu);
+    rs_moe_cap_t * c = rs_moe_find_nolock(ctx);
+    int32_t rc = -1;
+    if (c) {
+        rc = 0;
+        if (n < 0 || n > RS_ACT_MAX_LAYERS) rc = -2;
+        for (int i = 0; rc == 0 && i < n; ++i) {
+            if (layers[i] < 0 || layers[i] >= c->n_layer - 1) rc = -2;
+        }
+        if (rc == 0 && !c->act_buf) {
+            size_t cells = (size_t) RS_ACT_MAX_LAYERS * (size_t) RS_ACT_WANT_MAX;
+            c->act_buf = (float *) calloc(cells * (size_t) c->act_n_embd, sizeof(float));
+            c->act_stamp = (uint32_t *) calloc(cells, sizeof(uint32_t));
+            if (!c->act_buf || !c->act_stamp) {
+                free(c->act_buf); free(c->act_stamp);
+                c->act_buf = NULL; c->act_stamp = NULL;
+                rc = -3;
+            }
+        }
+        if (rc == 0) {
+            c->act_n_layers = n;
+            for (int i = 0; i < n; ++i) c->act_layers[i] = layers[i];
+            c->act_last_il = -1;
+        }
+    }
+    pthread_mutex_unlock(&rs_moe_mu);
+    return rc;
+}
+
+/// Active/désactive la capture d'activations pour les prochains llama_decode (thread moteur).
+int32_t rs_llama_act_set(struct llama_context * ctx, int32_t enabled) {
+    rs_moe_cap_t * c = rs_moe_find(ctx);
+    if (!c || !c->act_buf) return -1;
+    c->act_enabled = enabled ? 1 : 0;
+    return 0;
+}
+
+/// Début d'un llama_decode : tokens voulus (indices du batch complet, <= RS_ACT_WANT_MAX), recollement remis
+/// à zéro, cellules précédentes invalidées. Retourne le nombre de tokens retenus.
+int32_t rs_llama_act_begin(struct llama_context * ctx, const int32_t * want, int32_t n_want) {
+    rs_moe_cap_t * c = rs_moe_find(ctx);
+    if (!c || !c->act_buf) return 0;
+    if (n_want < 0) n_want = 0;
+    if (n_want > RS_ACT_WANT_MAX) n_want = RS_ACT_WANT_MAX;
+    c->act_n_want = n_want;
+    for (int i = 0; i < n_want; ++i) c->act_want[i] = want[i];
+    c->act_tok_base = 0;
+    c->act_cur_n = 0;
+    c->act_last_il = -1;
+    c->act_gen++;
+    return n_want;
+}
+
+/// Activation du token `tok_idx` (indice dans le batch du dernier llama_decode) à la couche `layer` :
+/// copie n_embd floats dans `out` (cap >= n_embd). Retourne n_embd, 0 si aucune donnée valide.
+int32_t rs_llama_act_get(struct llama_context * ctx, int32_t layer, int32_t tok_idx, float * out, int32_t cap) {
+    rs_moe_cap_t * c = rs_moe_find(ctx);
+    if (!c || !c->act_buf || cap < c->act_n_embd) return 0;
+    const int li = rs_act_layer_slot(c, layer);
+    if (li < 0) return 0;
+    for (int k = 0; k < c->act_n_want; ++k) {
+        if (c->act_want[k] != tok_idx) continue;
+        const size_t cell = (size_t) li * RS_ACT_WANT_MAX + (size_t) k;
+        if (c->act_stamp[cell] != c->act_gen) return 0;
+        memcpy(out, c->act_buf + cell * (size_t) c->act_n_embd, (size_t) c->act_n_embd * sizeof(float));
+        return c->act_n_embd;
+    }
+    return 0;
+}
+
+/// Dimension du flux résiduel capturé (0 si le contexte n'a pas de capture).
+int32_t rs_llama_act_n_embd(struct llama_context * ctx) {
+    rs_moe_cap_t * c = rs_moe_find(ctx);
+    return c ? c->act_n_embd : 0;
+}
+
+// ============================================================================
+// v10 : adaptateurs LoRA, vecteurs de contrôle, dimensions du modèle, logits bruts
+// ============================================================================
+
+/// Charge un adaptateur LoRA GGUF pour `model` (valide tant que le modèle vit). NULL en cas d'échec.
+void * rs_llama_lora_load(struct llama_model * model, const char * path) {
+    return (void *) llama_adapter_lora_init(model, path);
+}
+
+void rs_llama_lora_free(void * adapter) {
+    if (adapter) llama_adapter_lora_free((struct llama_adapter_lora *) adapter);
+}
+
+/// Applique l'ensemble d'adaptateurs (n = 0 : aucun) au contexte ; llama.cpp ne reconstruit le graphe que si
+/// l'ensemble change. Retourne 0 en cas de succès.
+int32_t rs_llama_set_loras(struct llama_context * ctx, void ** adapters, float * scales, int32_t n) {
+    return llama_set_adapters_lora(ctx, (struct llama_adapter_lora **) adapters, (size_t) (n < 0 ? 0 : n), scales);
+}
+
+int32_t rs_llama_lora_meta_count(void * adapter) {
+    return adapter ? llama_adapter_meta_count((const struct llama_adapter_lora *) adapter) : 0;
+}
+
+int32_t rs_llama_lora_meta_key(void * adapter, int32_t i, char * buf, int32_t cap) {
+    if (!adapter || cap <= 0) return -1;
+    return llama_adapter_meta_key_by_index((const struct llama_adapter_lora *) adapter, i, buf, (size_t) cap);
+}
+
+int32_t rs_llama_lora_meta_val(void * adapter, int32_t i, char * buf, int32_t cap) {
+    if (!adapter || cap <= 0) return -1;
+    return llama_adapter_meta_val_str_by_index((const struct llama_adapter_lora *) adapter, i, buf, (size_t) cap);
+}
+
+/// Vecteur de contrôle : `data` = n_embd × n_layer floats (couche 1 en tête, cf. llama.h), NULL pour retirer.
+int32_t rs_llama_set_cvec(struct llama_context * ctx, const float * data, int64_t len, int32_t n_embd, int32_t il_start, int32_t il_end) {
+    return llama_set_adapter_cvec(ctx, data, (size_t) (len < 0 ? 0 : len), n_embd, il_start, il_end);
+}
+
+int32_t rs_llama_model_n_embd(const struct llama_model * model) {
+    return llama_model_n_embd(model);
+}
+
+int32_t rs_llama_model_n_layer(const struct llama_model * model) {
+    return llama_model_n_layer(model);
+}
+
+/// Copie les logits bruts (vocabulaire complet) de la sortie `idx` du dernier llama_decode. Retourne n_vocab,
+/// 0 si indisponibles ou si `cap` est insuffisant.
+int32_t rs_llama_get_logits(struct llama_context * ctx, const struct llama_model * model, int32_t idx, float * out, int32_t cap) {
+    const struct llama_vocab * vocab = llama_model_get_vocab(model);
+    const int32_t n_vocab = llama_vocab_n_tokens(vocab);
+    if (n_vocab <= 0 || cap < n_vocab) return 0;
+    const float * logits = llama_get_logits_ith(ctx, idx);
+    if (!logits) return 0;
+    memcpy(out, logits, (size_t) n_vocab * sizeof(float));
+    return n_vocab;
+}
+
 struct llama_context * rs_llama_create_context(
     struct llama_model * model,
     uint32_t n_ctx,
@@ -620,6 +822,8 @@ struct llama_context * rs_llama_create_context(
     cparams.offload_kqv = true;
     cparams.no_perf = false;
     // v9 : capture du routage MoE (cb_eval posé à la création ; inactif tant que rs_llama_moe_set(ctx, 1) n'est pas appelé)
+    // v10 : `moe_capture` est un masque : bit 1 = routage MoE, bit 2 = activations du flux résiduel. Le même
+    // callback sert aux deux ; sans demande active, il coûte un test d'entier par nœud.
     rs_moe_cap_t * cap = NULL;
     if (moe_capture) {
         pthread_mutex_lock(&rs_moe_mu);
@@ -633,6 +837,8 @@ struct llama_context * rs_llama_create_context(
                 cap->keep = 8;
                 cap->mode = 1;
                 cap->last_il = -1;
+                cap->act_n_embd = llama_model_n_embd(model);
+                cap->act_last_il = -1;
                 break;
             }
         }

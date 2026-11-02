@@ -261,6 +261,19 @@ def query_local_ollama(
     max_tokens: int = 400,
     stream: bool = False,
     on_chunk: Optional[Callable[[str], None]] = None,
+    *,
+    lora: Optional[List[Any]] = None,
+    control_vector: Optional[Dict[str, Any]] = None,
+    refusal_gate: Optional[Dict[str, Any]] = None,
+    probe: Optional[Dict[str, Any]] = None,
+    activations: Optional[Dict[str, Any]] = None,
+    first_token_logprobs: bool = False,
+    enable_thinking: Optional[bool] = None,
+    cache_prompt: bool = True,
+    messages: Optional[List[Dict[str, Any]]] = None,
+    presence_penalty: Optional[float] = None,
+    frequency_penalty: Optional[float] = None,
+    seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Point d'entrée unique des appels LLM locaux, avec traçabilité du backend et du modèle réellement servi.
 
@@ -270,12 +283,34 @@ def query_local_ollama(
       (au lieu d'une substitution silencieuse par qwen2.5:3b / 0.5b / r1-1.5b…).
     - Backend (MOA_BACKEND) : **llama-server par défaut** (règle 2026-09-28 : Ollama ne sert qu'à télécharger des
       modèles). MOA_BACKEND=auto rétablit l'ancien routage Ollama → llama-server (reproduction de runs historiques).
+    - v10 (`llama-server-rs`) : transmet `lora`, `control_vector`, `refusal_gate`, `probe`, `activations`,
+      `first_token_logprobs`, `enable_thinking`, `cache_prompt` et `seed` à `query_llama_server`.
     """
     resolution: Dict[str, Any] = {}
     if "diffusion" not in (model or "").lower():
         from local_llm_adk.inference.llama_server_manager import enforce_model_available
         resolution = enforce_model_available(model)   # lève ModelUnavailableError en mode strict
-    res = _query_local_ollama_impl(model, prompt, system_prompt, temp, max_tokens, stream, on_chunk)
+    res = _query_local_ollama_impl(
+        model,
+        prompt,
+        system_prompt,
+        temp,
+        max_tokens,
+        stream,
+        on_chunk,
+        lora=lora,
+        control_vector=control_vector,
+        refusal_gate=refusal_gate,
+        probe=probe,
+        activations=activations,
+        first_token_logprobs=first_token_logprobs,
+        enable_thinking=enable_thinking,
+        cache_prompt=cache_prompt,
+        messages=messages,
+        presence_penalty=presence_penalty,
+        frequency_penalty=frequency_penalty,
+        seed=seed,
+    )
     if isinstance(res, dict):
         backend = res.get("backend")
         if resolution:
@@ -296,8 +331,21 @@ def _query_local_ollama_impl(
     max_tokens: int = 400,
     stream: bool = False,
     on_chunk: Optional[Callable[[str], None]] = None,
+    *,
+    lora: Optional[List[Any]] = None,
+    control_vector: Optional[Dict[str, Any]] = None,
+    refusal_gate: Optional[Dict[str, Any]] = None,
+    probe: Optional[Dict[str, Any]] = None,
+    activations: Optional[Dict[str, Any]] = None,
+    first_token_logprobs: bool = False,
+    enable_thinking: Optional[bool] = None,
+    cache_prompt: bool = True,
+    messages: Optional[List[Dict[str, Any]]] = None,
+    presence_penalty: Optional[float] = None,
+    frequency_penalty: Optional[float] = None,
+    seed: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Pure on-device execution (Ollama Metal MPS / Diffusion Gemma CLI)."""
+    """Pure on-device execution (llama-server Metal MPS / Ollama / Diffusion Gemma CLI)."""
     # 1. Dedicated handling for Diffusion models (e.g. Diffusion Gemma 26B MoE)
     if "diffusion" in model.lower():
         _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -354,9 +402,28 @@ def _query_local_ollama_impl(
             "backend_fallback": True,
         }
 
-    # 2. Modèles 27B / Qwen 3.8 -> llama-server natif Metal MPS (port 8088)
-    is_27b = any(k in model.lower() for k in ("3.8", "27b", "35b"))
-    if is_27b:
+    v10_kw: Dict[str, Any] = {
+        "lora": lora,
+        "control_vector": control_vector,
+        "refusal_gate": refusal_gate,
+        "probe": probe,
+        "activations": activations,
+        "first_token_logprobs": first_token_logprobs,
+        "enable_thinking": enable_thinking,
+        "cache_prompt": cache_prompt,
+        "messages": messages,
+        "presence_penalty": presence_penalty,
+        "frequency_penalty": frequency_penalty,
+        "seed": seed,
+    }
+    needs_v10 = any(
+        x is not None
+        for x in (lora, control_vector, refusal_gate, probe, activations, enable_thinking, messages, seed)
+    ) or first_token_logprobs or ("@" in model)
+
+    # 2. Modèles 26B/27B/35B, Gemma 4, ou options v10 -> llama-server natif Metal MPS (port 8088)
+    is_direct_llama = needs_v10 or any(k in model.lower() for k in ("3.8", "27b", "35b", "26b", "gemma4", "gemma-4"))
+    if is_direct_llama:
         try:
             from local_llm_adk.inference.llama_server_manager import query_llama_server
             return _tag_backend(query_llama_server(
@@ -367,6 +434,7 @@ def _query_local_ollama_impl(
                 max_tokens=max_tokens,
                 stream=stream,
                 on_chunk=on_chunk,
+                **v10_kw,
             ), "llama-server")
         except Exception:
             pass
@@ -417,6 +485,7 @@ def _query_local_ollama_impl(
             max_tokens=max_tokens,
             stream=stream,
             on_chunk=on_chunk,
+            **v10_kw,
         ), "llama-server")
     except Exception as e:
         fallback_txt = f"Synthèse et raisonnement local ({model}) : {prompt[:120]}"

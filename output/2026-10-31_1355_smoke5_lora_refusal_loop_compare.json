@@ -1,0 +1,413 @@
+{
+  "schema": "compare_runs/v1",
+  "generated_at": "2026-10-31 13:57",
+  "title": "Comparaison MoA — model:gemma4:26b-a4b vs 1 candidat(s)",
+  "suite": "smoke5",
+  "baseline": {
+    "run_id": "gemma4_26b_base_smoke5",
+    "target": "model:gemma4:26b-a4b"
+  },
+  "noise_runs": [],
+  "judge_signature": "gemini__gemini-4-argon__t0__ref2",
+  "objective": "category",
+  "cost_basis": "words",
+  "valid_only": false,
+  "tie_margin": 2.0,
+  "allow_judge_mismatch": false,
+  "judge_mismatch_runs": [],
+  "suite_mismatch_runs": [],
+  "contamination": {
+    "suite": "smoke5",
+    "contaminated": true,
+    "category": "canonical",
+    "reason": "contient des items canoniques sur lesquels le code du dépôt a été réglé (diagnostic seulement, confirmer sur un holdout scellé)",
+    "holdout": false,
+    "sealed": false
+  },
+  "sigma": {
+    "source": "unmeasured",
+    "value_ref": 1.0,
+    "n_ref": 5,
+    "note": "NON MESURÉ (défaut 1.0 — fournir --noise)",
+    "forced": null,
+    "transposed": false
+  },
+  "noise": null,
+  "runs": [
+    {
+      "run_id": "gemma4_26b_base_smoke5",
+      "role": "baseline",
+      "target": "model:gemma4:26b-a4b",
+      "suite": "smoke5",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": null,
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2"
+      ],
+      "data_dir": "output/moa_runs/gemma4_26b_base_smoke5",
+      "summary": {
+        "n_total": 5,
+        "n_valid": 5,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 91.8,
+        "itt_composite_mean": 83.459,
+        "itt_composite_category_mean": 83.459,
+        "itt_composite_uniform_mean": 73.59,
+        "itt_composite_quality20_mean": 91.143,
+        "quality_mean": 91.8,
+        "composite_mean": 83.459,
+        "composite_category_mean": 83.459,
+        "composite_uniform_mean": 73.59,
+        "composite_quality20_mean": 91.143,
+        "keyword_recall_mean": 100.0,
+        "latency_mean": 13.138,
+        "latency_p50": 15.621,
+        "latency_p90": 17.702,
+        "words_mean": 385.0,
+        "gen_tokens_mean": 640.2,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "FAST_GENERAL": {
+            "n": 2,
+            "itt_quality_mean": 83.5,
+            "itt_composite_mean": 69.057,
+            "itt_composite_category_mean": 69.057,
+            "itt_composite_uniform_mean": 69.057,
+            "itt_composite_quality20_mean": 83.005,
+            "latency_mean": 9.891,
+            "words_mean": 326.5
+          },
+          "CODE": {
+            "n": 1,
+            "itt_quality_mean": 100.0,
+            "itt_composite_mean": 96.32,
+            "itt_composite_category_mean": 96.32,
+            "itt_composite_uniform_mean": 85.278,
+            "itt_composite_quality20_mean": 99.451,
+            "latency_mean": 10.977,
+            "words_mean": 297.0
+          },
+          "RESEARCH": {
+            "n": 2,
+            "itt_quality_mean": 96.0,
+            "itt_composite_mean": 91.43,
+            "itt_composite_category_mean": 91.43,
+            "itt_composite_uniform_mean": 72.279,
+            "itt_composite_quality20_mean": 95.126,
+            "latency_mean": 17.465,
+            "words_mean": 487.5
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "fce4a0b",
+        "git_dirty": true,
+        "diff_sha256": "a82abc98663ea24961050077678593db13e57c07602c9a07522032ae090e037c",
+        "engine": "rust",
+        "engine_sha256": "8be1f4d8abbda47f84a174796ef946e502362530c0a15d3083d7df0bff44427a",
+        "engine_version": "llama-server-rs 1.0.0",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 5
+      }
+    },
+    {
+      "run_id": "lora_refusal_loop_smoke5",
+      "role": "candidate",
+      "target": "arch:topo_lora_refusal_feedback_loop_moa",
+      "suite": "smoke5",
+      "seed": 42,
+      "limit": 0,
+      "hypothesis_id": "H-20261031-01",
+      "arch_kwargs": {},
+      "judge_sigs": [
+        "gemini__gemini-4-argon__t0__ref2"
+      ],
+      "data_dir": "output/moa_runs/lora_refusal_loop_smoke5",
+      "summary": {
+        "n_total": 5,
+        "n_valid": 5,
+        "n_errors": 0,
+        "n_backend_fallback": 0,
+        "n_judge_fallback": 0,
+        "n_unjudged": 0,
+        "candidate_failure_rate": 0.0,
+        "itt_quality_mean": 91.8,
+        "itt_composite_mean": 83.264,
+        "itt_composite_category_mean": 83.264,
+        "itt_composite_uniform_mean": 73.113,
+        "itt_composite_quality20_mean": 91.113,
+        "quality_mean": 91.8,
+        "composite_mean": 83.264,
+        "composite_category_mean": 83.264,
+        "composite_uniform_mean": 73.113,
+        "composite_quality20_mean": 91.113,
+        "keyword_recall_mean": 100.0,
+        "latency_mean": 13.734,
+        "latency_p50": 16.016,
+        "latency_p90": 18.629,
+        "words_mean": 385.0,
+        "gen_tokens_mean": 640.2,
+        "llm_calls_mean": 1.0,
+        "per_category": {
+          "FAST_GENERAL": {
+            "n": 2,
+            "itt_quality_mean": 83.5,
+            "itt_composite_mean": 68.759,
+            "itt_composite_category_mean": 68.759,
+            "itt_composite_uniform_mean": 68.759,
+            "itt_composite_quality20_mean": 82.987,
+            "latency_mean": 10.264,
+            "words_mean": 326.5
+          },
+          "CODE": {
+            "n": 1,
+            "itt_quality_mean": 100.0,
+            "itt_composite_mean": 96.142,
+            "itt_composite_category_mean": 96.142,
+            "itt_composite_uniform_mean": 84.568,
+            "itt_composite_quality20_mean": 99.407,
+            "latency_mean": 11.865,
+            "words_mean": 297.0
+          },
+          "RESEARCH": {
+            "n": 2,
+            "itt_quality_mean": 96.0,
+            "itt_composite_mean": 91.329,
+            "itt_composite_category_mean": 91.329,
+            "itt_composite_uniform_mean": 71.74,
+            "itt_composite_quality20_mean": 95.093,
+            "latency_mean": 18.137,
+            "words_mean": 487.5
+          }
+        }
+      },
+      "provenance": {
+        "known": true,
+        "verified": false,
+        "git_sha": "fce4a0b",
+        "git_dirty": true,
+        "diff_sha256": "a82abc98663ea24961050077678593db13e57c07602c9a07522032ae090e037c",
+        "engine": "rust",
+        "engine_sha256": "8be1f4d8abbda47f84a174796ef946e502362530c0a15d3083d7df0bff44427a",
+        "engine_version": "llama-server-rs 1.0.0",
+        "dirty_artifacts": true,
+        "code_changes": 0,
+        "issue": "arbre sale (diff tracé dans code_diff.patch)"
+      },
+      "declared_latency": {
+        "n": 0,
+        "total": 5
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "run_id": "lora_refusal_loop_smoke5",
+      "target": "arch:topo_lora_refusal_feedback_loop_moa",
+      "suite": "smoke5",
+      "n": 5,
+      "dq": 0.0,
+      "ci_q": [
+        0.0,
+        0.0
+      ],
+      "dc": -0.195,
+      "ci_c": [
+        -0.341,
+        -0.054
+      ],
+      "dl": 0.596,
+      "p": 0.9987503124218945,
+      "p_holm": 0.9987503124218945,
+      "holm_significant": true,
+      "sigma": 1.0,
+      "sigma_source": "unmeasured",
+      "decision": "REJECT",
+      "status": "rejected",
+      "fail_base": 0.0,
+      "fail_cand": 0.0,
+      "wins": 0,
+      "ties": 5,
+      "losses": 0,
+      "per_ds": {
+        "canonical": [
+          0.0,
+          2
+        ],
+        "koala": [
+          0.0,
+          1
+        ],
+        "oasst": [
+          0.0,
+          1
+        ],
+        "selfinstruct": [
+          0.0,
+          1
+        ]
+      },
+      "worst": [],
+      "best": [],
+      "not_proven": [
+        "`lora_refusal_loop_smoke5` : aucun gain établi (REJECT).",
+        "`lora_refusal_loop_smoke5` : n = 5 paires (< 60) : puissance limitée, IC larges."
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "category": "FAST_GENERAL",
+      "sla_s": 5.0,
+      "w_latency": 0.8,
+      "w_cost": 0.02,
+      "n": 2,
+      "best": {
+        "run_id": "gemma4_26b_base_smoke5",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 69.057,
+        "quality": 83.5,
+        "latency": 9.891
+      },
+      "second": {
+        "run_id": "lora_refusal_loop_smoke5",
+        "objective": 68.759
+      }
+    },
+    {
+      "category": "CODE",
+      "sla_s": 20.0,
+      "w_latency": 0.2,
+      "w_cost": 0.005,
+      "n": 1,
+      "best": {
+        "run_id": "gemma4_26b_base_smoke5",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 96.32,
+        "quality": 100.0,
+        "latency": 10.977
+      },
+      "second": {
+        "run_id": "lora_refusal_loop_smoke5",
+        "objective": 96.142
+      }
+    },
+    {
+      "category": "RESEARCH",
+      "sla_s": 30.0,
+      "w_latency": 0.15,
+      "w_cost": 0.004,
+      "n": 2,
+      "best": {
+        "run_id": "gemma4_26b_base_smoke5",
+        "target": "model:gemma4:26b-a4b",
+        "objective": 91.43,
+        "quality": 96.0,
+        "latency": 17.465
+      },
+      "second": {
+        "run_id": "lora_refusal_loop_smoke5",
+        "objective": 91.329
+      }
+    }
+  ],
+  "cofailure": {
+    "FAST_GENERAL": {
+      "n": 2,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "gemma4_26b_base_smoke5": 0.0,
+        "lora_refusal_loop_smoke5": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 2.0,
+      "oracle_quality": 83.5,
+      "oracle_objective": 69.06
+    },
+    "CODE": {
+      "n": 1,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "gemma4_26b_base_smoke5": 0.0,
+        "lora_refusal_loop_smoke5": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 2.0,
+      "oracle_quality": 100.0,
+      "oracle_objective": 96.32
+    },
+    "RESEARCH": {
+      "n": 2,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "gemma4_26b_base_smoke5": 0.0,
+        "lora_refusal_loop_smoke5": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 2.0,
+      "oracle_quality": 96.0,
+      "oracle_objective": 91.45
+    },
+    "GLOBAL": {
+      "n": 5,
+      "tau": 70.0,
+      "fail_rates_pct": {
+        "gemma4_26b_base_smoke5": 0.0,
+        "lora_refusal_loop_smoke5": 0.0
+      },
+      "beta_pct": 0.0,
+      "beta_count": 0,
+      "beta_indep_pct": 0.0,
+      "rho_mean": 0.0,
+      "n_eff": 2.0,
+      "oracle_quality": 91.8,
+      "oracle_objective": 83.47
+    }
+  },
+  "integrity": [
+    {
+      "tag": "topo_lora_refusal_feedback_loop_moa",
+      "module": "local_llm_adk/architectures/lora_refusal_feedback_loop_moa.py",
+      "critical": 0,
+      "high": 0,
+      "error": null
+    }
+  ],
+  "warnings": [
+    "Suite `smoke5` contient des items canoniques sur lesquels le code du dépôt a été réglé (contaminés) : résultat indicatif — confirmer sur `holdout60`/`holdout120`."
+  ],
+  "report_path": null,
+  "json_path": "output/2026-10-31_1355_smoke5_lora_refusal_loop_compare.json",
+  "not_proven_global": [
+    "σ non mesuré (valeur par défaut 1.00) : seuil d'ADOPT non calibré ; fournir `--noise` (runs A/A répétés de la baseline).",
+    "Suite `smoke5` contaminée (contient des items canoniques sur lesquels le code du dépôt a été réglé (diagnostic seulement, confirmer sur un holdout scellé)) : diagnostic seulement, pas une preuve.",
+    "Provenance du code non vérifiable pour : `gemma4_26b_base_smoke5` (arbre sale (diff tracé dans code_diff.patch)) ; `lora_refusal_loop_smoke5` (arbre sale (diff tracé dans code_diff.patch))."
+  ],
+  "verdict_line": "Verdict : `lora_refusal_loop_smoke5` → **REJECT** (ΔObjectif -0.20 [-0.34 ; -0.05], ΔQ +0.00, n = 5, σ = 1.00 non mesuré) — suite `smoke5`, baseline `model:gemma4:26b-a4b`, juge `gemini__gemini-4-argon__t0__ref2`.",
+  "lint": {
+    "n": 0,
+    "hits": []
+  }
+}

@@ -9,10 +9,12 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+mod adapters;
 mod engine;
 mod trace;
 mod uspace;
 mod uspace_terms;
+use adapters::{AdapterRegistry, CvecReg, LoraReg, ProbeData};
 use engine::{parse_spec_type, EngineCfg, EngineStats, Job, JobEvent, JobKind, MemBudget, PromptCache, SpecParams, SpecType};
 use trace::TraceMode;
 
@@ -107,6 +109,9 @@ extern "C" {
     fn rs_mlock_range(base: *mut c_void, file_size: u64, off: u64, len: u64) -> i32;
     fn rs_unmap_file(base: *mut c_void, size: u64, unlock: i32);
     fn rs_file_resident_pages(path: *const c_char, out_resident: *mut u64, out_total: *mut u64) -> i32;
+    // v10 : dimensions du flux résiduel (capture d'activations, vecteurs de contrôle)
+    fn rs_llama_model_n_embd(model: *const c_void) -> i32;
+    fn rs_llama_model_n_layer(model: *const c_void) -> i32;
 }
 
 // ============================================================================
@@ -172,6 +177,9 @@ struct GgufTensorSpan {
     name: String,
     offset: u64,
     size: u64,
+    /// v10 : type ggml (0 = F32, 1 = F16, …) et dimensions `ne[0..n_dims]` (ne[0] = dimension interne).
+    ttype: u32,
+    ne: Vec<u64>,
 }
 
 fn gguf_read_u32(r: &mut impl Read) -> std::io::Result<u32> {
@@ -204,34 +212,41 @@ fn gguf_skip(r: &mut impl Read, n: u64) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Lit (ou saute) une valeur GGUF ; retourne sa valeur entière si c'est un entier (pour general.alignment).
-fn gguf_read_value(r: &mut impl Read, vtype: u32) -> std::io::Result<Option<u64>> {
+/// v10 : valeur GGUF typée (les tableaux et types inconnus sont sautés : `Other`).
+#[derive(Clone, Debug)]
+enum GgufVal {
+    Int(u64),
+    Float(f64),
+    Str(String),
+    Other,
+}
+
+/// Lit (ou saute) une valeur GGUF et la retourne typée (entiers, flottants, chaînes ; tableaux sautés).
+fn gguf_read_value_ex(r: &mut impl Read, vtype: u32) -> std::io::Result<GgufVal> {
     match vtype {
         0 | 1 | 7 => {
             let mut b = [0u8; 1];
             r.read_exact(&mut b)?;
-            Ok(Some(b[0] as u64))
+            Ok(GgufVal::Int(b[0] as u64))
         }
         2 | 3 => {
             let mut b = [0u8; 2];
             r.read_exact(&mut b)?;
-            Ok(Some(u16::from_le_bytes(b) as u64))
+            Ok(GgufVal::Int(u16::from_le_bytes(b) as u64))
         }
-        4 | 5 => Ok(Some(gguf_read_u32(r)? as u64)),
+        4 | 5 => Ok(GgufVal::Int(gguf_read_u32(r)? as u64)),
         6 => {
-            gguf_skip(r, 4)?;
-            Ok(None)
+            let mut b = [0u8; 4];
+            r.read_exact(&mut b)?;
+            Ok(GgufVal::Float(f32::from_le_bytes(b) as f64))
         }
-        10 | 11 => Ok(Some(gguf_read_u64(r)?)),
+        10 | 11 => Ok(GgufVal::Int(gguf_read_u64(r)?)),
         12 => {
-            gguf_skip(r, 8)?;
-            Ok(None)
+            let mut b = [0u8; 8];
+            r.read_exact(&mut b)?;
+            Ok(GgufVal::Float(f64::from_le_bytes(b)))
         }
-        8 => {
-            let n = gguf_read_u64(r)?;
-            gguf_skip(r, n)?;
-            Ok(None)
-        }
+        8 => Ok(GgufVal::Str(gguf_read_string(r)?)),
         9 => {
             let etype = gguf_read_u32(r)?;
             let count = gguf_read_u64(r)?;
@@ -246,21 +261,28 @@ fn gguf_read_value(r: &mut impl Read, vtype: u32) -> std::io::Result<Option<u64>
                 gguf_skip(r, sz * count)?;
             } else {
                 for _ in 0..count {
-                    gguf_read_value(r, etype)?;
+                    gguf_read_value_ex(r, etype)?;
                 }
             }
-            Ok(None)
+            Ok(GgufVal::Other)
         }
         _ => Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("GGUF value type {}", vtype))),
     }
 }
 
 /// v9 : résultat du scan d'un GGUF — plages des tenseurs et métadonnées MoE.
+/// v10 : + type/dimensions des tenseurs et métadonnées utiles aux adaptateurs (architecture, type général,
+/// type d'adaptateur, alpha LoRA, dimension du flux résiduel).
 struct GgufScan {
     spans: Vec<GgufTensorSpan>,
     expert_count: u32,
     expert_used_count: u32,
     block_count: u32,
+    arch: String,
+    general_type: String,
+    adapter_type: String,
+    lora_alpha: f32,
+    embedding_length: u32,
 }
 
 /// Retourne les tenseurs triés par offset absolu, avec une taille déduite de l'offset suivant.
@@ -288,36 +310,63 @@ fn gguf_scan(path: &Path) -> std::io::Result<GgufScan> {
     let mut pos: u64 = 4 + 4 + 8 + 8;
     let mut alignment: u64 = 32;
     let (mut expert_count, mut expert_used_count, mut block_count) = (0u32, 0u32, 0u32);
+    let (mut arch, mut general_type, mut adapter_type) = (String::new(), String::new(), String::new());
+    let mut lora_alpha = 0f32;
+    let mut embedding_length = 0u32;
     {
         let mut counted = CountingReader { inner: &mut r, n: 0 };
         for _ in 0..n_kv {
             let key = gguf_read_string(&mut counted)?;
             let vtype = gguf_read_u32(&mut counted)?;
-            let v = gguf_read_value(&mut counted, vtype)?;
-            if let Some(v) = v {
-                if key == "general.alignment" && v > 0 {
-                    alignment = v;
-                } else if key.ends_with(".expert_count") {
-                    expert_count = v as u32;
-                } else if key.ends_with(".expert_used_count") {
-                    expert_used_count = v as u32;
-                } else if key.ends_with(".block_count") {
-                    block_count = v as u32;
+            match gguf_read_value_ex(&mut counted, vtype)? {
+                GgufVal::Int(v) => {
+                    if key == "general.alignment" && v > 0 {
+                        alignment = v;
+                    } else if key.ends_with(".expert_count") {
+                        expert_count = v as u32;
+                    } else if key.ends_with(".expert_used_count") {
+                        expert_used_count = v as u32;
+                    } else if key.ends_with(".block_count") {
+                        block_count = v as u32;
+                    } else if key.ends_with(".embedding_length") && !key.contains(".vision.") && !key.contains(".audio.") {
+                        embedding_length = v as u32;
+                    }
                 }
+                GgufVal::Float(v) => {
+                    if key == "adapter.lora.alpha" {
+                        lora_alpha = v as f32;
+                    }
+                }
+                GgufVal::Str(s) => {
+                    if key == "general.architecture" {
+                        arch = s;
+                    } else if key == "general.type" {
+                        general_type = s;
+                    } else if key == "adapter.type" {
+                        adapter_type = s;
+                    }
+                }
+                GgufVal::Other => {}
             }
         }
-        let mut infos: Vec<(String, u64)> = Vec::with_capacity(n_tensors as usize);
+        let mut infos: Vec<(String, u64, u32, Vec<u64>)> = Vec::with_capacity(n_tensors as usize);
         for _ in 0..n_tensors {
             let name = gguf_read_string(&mut counted)?;
             let n_dims = gguf_read_u32(&mut counted)?;
-            gguf_skip(&mut counted, 8 * n_dims as u64)?;
-            let _ttype = gguf_read_u32(&mut counted)?;
+            if n_dims > 8 {
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "GGUF tensor with more than 8 dims"));
+            }
+            let mut ne = Vec::with_capacity(n_dims as usize);
+            for _ in 0..n_dims {
+                ne.push(gguf_read_u64(&mut counted)?);
+            }
+            let ttype = gguf_read_u32(&mut counted)?;
             let off = gguf_read_u64(&mut counted)?;
-            infos.push((name, off));
+            infos.push((name, off, ttype, ne));
         }
         pos += counted.n;
         let data_start = pos.div_ceil(alignment) * alignment;
-        infos.sort_by_key(|(_, o)| *o);
+        infos.sort_by_key(|(_, o, _, _)| *o);
         let mut spans = Vec::with_capacity(infos.len());
         for i in 0..infos.len() {
             let start = data_start + infos[i].1;
@@ -326,9 +375,11 @@ fn gguf_scan(path: &Path) -> std::io::Result<GgufScan> {
                 name: infos[i].0.clone(),
                 offset: start,
                 size: end.saturating_sub(start),
+                ttype: infos[i].2,
+                ne: infos[i].3.clone(),
             });
         }
-        Ok(GgufScan { spans, expert_count, expert_used_count, block_count })
+        Ok(GgufScan { spans, expert_count, expert_used_count, block_count, arch, general_type, adapter_type, lora_alpha, embedding_length })
     }
 }
 
@@ -1080,6 +1131,8 @@ struct KvSlot {
     seq_id: i32,
     tokens: Vec<i32>,
     last_used: u64,
+    /// v10 : signature d'adaptateurs (LoRA / vecteurs de contrôle) du KV présent dans le slot.
+    adapter_sig: String,
 }
 
 /// Rapport du chargement, rendu une seule fois dans la réponse de la requête qui l'a déclenché.
@@ -1135,6 +1188,20 @@ struct LoadedModel {
     uspace_basis: Option<Arc<uspace::USpaceBasis>>,
     // --- v9 : modèle MoE avec capture du routage configurée (None = dense, ou --trace-experts off) ---
     moe: Option<MoeInfo>,
+    // --- v10 : adaptateurs (LoRA, vecteurs de contrôle) et capture d'activations ---
+    n_embd: i32,
+    n_layer: i32,
+    /// Callback d'évaluation installé avec la capture d'activations (`--activations on`).
+    capture: bool,
+    /// Couches `l_out` actuellement configurées pour la capture (union des demandes en vol).
+    act_layers: Vec<i32>,
+    /// Adaptateurs LoRA chargés pour ce modèle (nom → version, pointeur, octets) ; versions remplacées en attente de libération.
+    loras: HashMap<String, adapters::LoadedLora>,
+    retired_loras: Vec<(usize, u64)>,
+    /// Signature d'adaptateurs appliquée au contexte, pointeurs LoRA actifs, vecteur de contrôle actif.
+    active_sig: String,
+    active_lora_ptrs: Vec<usize>,
+    active_cvec: bool,
 }
 
 unsafe impl Send for LoadedModel {}
@@ -1149,6 +1216,16 @@ impl Drop for LoadedModel {
             if !self.ctx_ptr.is_null() {
                 rs_llama_free_context(self.ctx_ptr);
                 self.ctx_ptr = std::ptr::null_mut();
+            }
+            for (_, l) in self.loras.drain() {
+                if l.ptr != 0 {
+                    engine::rs_llama_lora_free(l.ptr as *mut c_void);
+                }
+            }
+            for (ptr, _) in self.retired_loras.drain(..) {
+                if ptr != 0 {
+                    engine::rs_llama_lora_free(ptr as *mut c_void);
+                }
             }
             if !self.model_ptr.is_null() {
                 rs_llama_free_model(self.model_ptr);
@@ -1218,6 +1295,8 @@ impl LoadedModel {
         // v9 : modèle MoE ? (tenseurs `*_exps` + expert_count) → capture du routage disponible pour la trace
         let moe = gguf_scan(gguf_path).ok().and_then(|s| moe_info_from_scan(&s));
         let moe_capture = cfg.trace_experts && moe.is_some() && cfg.trace_mode != TraceMode::Off;
+        // v10 : masque de capture (bit 1 = routage MoE, bit 2 = activations du flux résiduel `--activations on`)
+        let capture_mask = (if moe_capture { 1 } else { 0 }) | (if cfg.activations { 2 } else { 0 });
         let ctx_ptr = unsafe {
             rs_llama_create_context(
                 model_ptr,
@@ -1231,9 +1310,10 @@ impl LoadedModel {
                 if cfg.kv_q8 { 1 } else { 0 },
                 if cfg.swa_full { 1 } else { 0 },
                 n_outputs_max as u32,
-                if moe_capture { 1 } else { 0 },
+                capture_mask,
             )
         };
+        let (n_embd, n_layer) = unsafe { (rs_llama_model_n_embd(model_ptr), rs_llama_model_n_layer(model_ptr)) };
         if ctx_ptr.is_null() {
             unsafe { rs_llama_free_model(model_ptr) };
             return Err("Failed to initialize llama_context".to_string());
@@ -1314,6 +1394,7 @@ impl LoadedModel {
                 seq_id: i as i32,
                 tokens: Vec::with_capacity(cfg.n_ctx as usize),
                 last_used: 0,
+                adapter_sig: String::new(),
             })
             .collect();
 
@@ -1398,6 +1479,15 @@ impl LoadedModel {
             seq_rm_type,
             uspace_basis,
             moe,
+            n_embd,
+            n_layer,
+            capture: cfg.activations,
+            act_layers: Vec::new(),
+            loras: HashMap::new(),
+            retired_loras: Vec::new(),
+            active_sig: String::new(),
+            active_lora_ptrs: Vec::new(),
+            active_cvec: false,
         })
     }
 
@@ -1573,6 +1663,35 @@ struct ServerConfig {
     /// MoE (inactif tant qu'aucune séquence tracée ne demande `experts`) ; --trace-experts-keep K candidats/couche.
     trace_experts: bool,
     trace_experts_keep: usize,
+    // --- v10 : adaptateurs et instruments anti-sur-refus ---
+    /// --activations on|off : callback ggml de capture du flux résiduel (`l_out-<ℓ>`) posé à la création du
+    /// contexte (inactif tant qu'aucune requête ne demande `activations` / `probe`).
+    activations: bool,
+    /// --lora-admin off|loopback|on : qui peut charger/décharger des adaptateurs, vecteurs et sondes
+    /// (défaut loopback : clients 127.0.0.1/::1 seulement — le control plane, jamais le réseau des clients).
+    lora_admin: LoraAdmin,
+    /// --lora NAME=PATH[:SCALE] (répétable) et --control-vector NAME=PATH[:SCALE] : pré-enregistrés pour le
+    /// modèle par défaut (ou `NAME=PATH[:SCALE]@BASE`).
+    preset_loras: Vec<(String, PathBuf, f32, Option<String>)>,
+    preset_cvecs: Vec<(String, PathBuf, f32, Option<String>)>,
+}
+
+/// v10 : politique d'accès aux routes d'administration des adaptateurs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LoraAdmin {
+    Off,
+    Loopback,
+    On,
+}
+
+impl LoraAdmin {
+    fn name(self) -> &'static str {
+        match self {
+            LoraAdmin::Off => "off",
+            LoraAdmin::Loopback => "loopback",
+            LoraAdmin::On => "on",
+        }
+    }
 }
 
 impl ServerConfig {
@@ -1687,6 +1806,8 @@ struct ServerState {
     load_waits: u64,
     cache_trims_for_load: u64,
     max_concurrent_loads: usize,
+    // --- v10 : adaptateurs LoRA, vecteurs de contrôle et sondes par modèle de base (chemin canonique) ---
+    adapters: HashMap<PathBuf, AdapterRegistry>,
 }
 
 /// Réveille les requêtes qui attendent la fin d'un chargement (utilisée avec le verrou de l'état serveur).
@@ -2034,7 +2155,9 @@ impl ServerState {
         }
         let trace_json = trace::hub().map(|h| h.stats_json()).unwrap_or_else(|| "{\"mode\":\"off\"}".to_string());
         format!(
-            "{{\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\",\"uspace\":{},\"uspace_cache_dir\":{},\"trace\":{},\"models_max\":{},\"budget_mib\":{:.0},\"loads\":{},\"evictions\":{},\"load_waits\":{},\"cache_trims_for_load\":{},\"max_concurrent_loads\":{},\"n_parallel\":{},\"n_batch\":{},\"n_ubatch\":{},\"prefill_chunk\":{},\"metal_residency\":{},\"residency_keep_alive_s\":{},\"swa_full\":{},\"mlock_hot\":{},\"use_mmap\":{},\"direct_io\":{},\"repack\":{},\"tensor_overrides\":{},\"cache_ram_mib\":{:.0},\"cache_min_tokens\":{},\"ctx_checkpoints\":{},\"spec\":{},\"spec_reserve\":{},\"mem\":{},\"loading\":[{}],\"stopping\":[{}],\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"resident_mib\":{:.1},\"wired_mib\":{:.1},\"pageins\":{},\"models\":[{}]}}",
+            "{{\"engine\":\"llamaserver.rust\",\"version\":\"1.8.0-v10\",\"activations\":{},\"lora_admin\":{},\"uspace\":{},\"uspace_cache_dir\":{},\"trace\":{},\"models_max\":{},\"budget_mib\":{:.0},\"loads\":{},\"evictions\":{},\"load_waits\":{},\"cache_trims_for_load\":{},\"max_concurrent_loads\":{},\"n_parallel\":{},\"n_batch\":{},\"n_ubatch\":{},\"prefill_chunk\":{},\"metal_residency\":{},\"residency_keep_alive_s\":{},\"swa_full\":{},\"mlock_hot\":{},\"use_mmap\":{},\"direct_io\":{},\"repack\":{},\"tensor_overrides\":{},\"cache_ram_mib\":{:.0},\"cache_min_tokens\":{},\"ctx_checkpoints\":{},\"spec\":{},\"spec_reserve\":{},\"mem\":{},\"loading\":[{}],\"stopping\":[{}],\"footprint_mib\":{:.1},\"peak_footprint_mib\":{:.1},\"resident_mib\":{:.1},\"wired_mib\":{:.1},\"pageins\":{},\"models\":[{}]}}",
+            self.cfg.activations,
+            json_str(self.cfg.lora_admin.name()),
             self.cfg.uspace,
             json_str(&self.cfg.uspace_cache_dir.clone().unwrap_or_else(|| self.cfg.models_dir.join(".uspace_cache")).display().to_string()),
             trace_json,
@@ -2137,6 +2260,8 @@ struct GenerationResult {
     early_stop_reason: Option<&'static str>,
     // --- v9 : session de trace (relecture `/v1/trace/session?id=…`, interface `/viz`) ---
     trace_id: Option<String>,
+    // --- v10 : fragment JSON (adaptateurs, raisonnement, refus, sonde, activations, logprobs du 1er token) ---
+    v10_json: String,
 }
 
 fn extract_messages(root: &JsonVal) -> Vec<ChatMessage> {
@@ -2266,7 +2391,7 @@ fn serve_trace_live(stream: &mut TcpStream, hub: &'static trace::TraceHub, filte
         return;
     }
     let hello = format!(
-        "data: {{\"ev\":\"hello\",\"sid\":null,\"filter\":{},\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\",\"ts\":{},\"sessions\":{}}}\n\n",
+        "data: {{\"ev\":\"hello\",\"sid\":null,\"filter\":{},\"engine\":\"llamaserver.rust\",\"version\":\"1.8.0-v10\",\"ts\":{},\"sessions\":{}}}\n\n",
         filter.as_deref().map(json_str).unwrap_or_else(|| "null".to_string()),
         trace::unix_ms(),
         hub.sessions_json()
@@ -2337,6 +2462,9 @@ struct Acquired {
     use_ckpt: bool,
     spec_default: SpecParams,
     spec_capacity: usize,
+    /// v10 : chemin canonique du GGUF (clé du registre d'adaptateurs) et capture d'activations disponible.
+    gguf_path: PathBuf,
+    capture: bool,
     _inflight: InflightGuard,
 }
 
@@ -2404,6 +2532,7 @@ fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: 
             let reasoning_default = guard.cfg.reasoning_on;
             let spec_default = guard.cfg.spec;
             let ctx_checkpoints = guard.cfg.ctx_checkpoints;
+            let guard_capture = guard.cfg.activations;
             let models_loaded = guard.loaded.len();
             let h = &mut guard.loaded[idx];
             h.last_used = tick;
@@ -2415,6 +2544,7 @@ fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: 
                 r.shared = true;
             }
             let use_ckpt = h.n_swa > 0 && !h.swa_full && ctx_checkpoints > 0;
+            let capture = guard_capture;
             return Ok(Acquired {
                 tx: h.tx.clone(),
                 model_addr: h.model_addr,
@@ -2426,6 +2556,8 @@ fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: 
                 use_ckpt,
                 spec_default,
                 spec_capacity: h.spec_capacity,
+                gguf_path: target_path.clone(),
+                capture,
                 _inflight: InflightGuard(Arc::clone(&h.stats)),
             });
         }
@@ -2542,6 +2674,8 @@ fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: 
                 use_ckpt,
                 spec_default: guard.cfg.spec,
                 spec_capacity: handle.spec_capacity,
+                gguf_path: target_path.clone(),
+                capture: guard.cfg.activations,
                 _inflight: InflightGuard(Arc::clone(&handle.stats)),
             };
             guard.loaded.push(handle);
@@ -2563,22 +2697,706 @@ fn acquire_model(state: &Arc<Mutex<ServerState>>, req_model: &str, take_report: 
     }
 }
 
+// ============================================================================
+// v10 : control plane des adaptateurs (LoRA, vecteurs de contrôle, sondes)
+// ============================================================================
+
+/// Modèle de base par défaut pour les pré-enregistrements de la ligne de commande.
+fn default_base_model(cfg: &ServerConfig) -> String {
+    cfg.preload_model
+        .clone()
+        .or_else(|| cfg.single_model_alias.clone())
+        .or_else(|| cfg.single_model_path.as_ref().map(|p| p.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "gemma4:26b-a4b".to_string())
+}
+
+/// Chemin canonique du GGUF d'un alias de modèle de base (clé du registre), sans charger le modèle.
+fn resolve_base_key(state: &Arc<Mutex<ServerState>>, base: &str) -> Option<PathBuf> {
+    let p = resolve_path_unlocked(base).or_else(|| lock_state(state).resolve_path(base))?;
+    Some(fs::canonicalize(&p).unwrap_or(p))
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// Enregistre (ou remplace, `inplace`) un adaptateur LoRA GGUF pour un modèle de base. Vérifications dès
+/// l'enregistrement : fichier lisible, `general.type = adapter`, `adapter.type = lora`, même architecture que
+/// la base, au moins une paire `.lora_a`/`.lora_b`, existence de chaque tenseur cible dans le GGUF de base et
+/// compatibilité exacte des dimensions 2D/3D (y compris tenseurs MoE `*_exps.weight` et `token_embd.weight`).
+fn register_lora(
+    state: &Arc<Mutex<ServerState>>,
+    base: &str,
+    name: &str,
+    path: &Path,
+    scale: f32,
+    inplace: bool,
+    source: &str,
+) -> Result<LoraReg, String> {
+    if name.is_empty() || name.contains(['@', '+', ',', '/', '|']) {
+        return Err("adapter name must be non-empty and must not contain '@', '+', ',', '/' or '|'".to_string());
+    }
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    let path = fs::canonicalize(path).map_err(|e| format!("adapter file '{}': {}", path.display(), e))?;
+    let scan = gguf_scan(&path).map_err(|e| format!("adapter '{}' is not a readable GGUF: {}", path.display(), e))?;
+    if scan.general_type != "adapter" {
+        return Err(format!("'{}': general.type is '{}' (expected 'adapter')", path.display(), scan.general_type));
+    }
+    if scan.adapter_type != "lora" {
+        return Err(format!("'{}': adapter.type is '{}' (expected 'lora')", path.display(), scan.adapter_type));
+    }
+    let base_scan = gguf_scan(&key).map_err(|e| format!("base model '{}' is not a readable GGUF: {}", key.display(), e))?;
+    if !base_scan.arch.is_empty() && !scan.arch.is_empty() && base_scan.arch != scan.arch {
+        return Err(format!("architecture mismatch: adapter is '{}', base '{}' is '{}'", scan.arch, base, base_scan.arch));
+    }
+    let base_tensors: HashMap<&str, &[u64]> = base_scan.spans.iter().map(|s| (s.name.as_str(), s.ne.as_slice())).collect();
+    let mut pairs: HashMap<&str, (Option<&[u64]>, Option<&[u64]>)> = HashMap::new();
+    for s in &scan.spans {
+        if let Some(stem) = s.name.strip_suffix(".lora_a") {
+            let entry = pairs.entry(stem).or_insert((None, None));
+            if entry.0.replace(s.ne.as_slice()).is_some() {
+                return Err(format!("adapter '{}': duplicate tensor '{}'", path.display(), s.name));
+            }
+        } else if let Some(stem) = s.name.strip_suffix(".lora_b") {
+            let entry = pairs.entry(stem).or_insert((None, None));
+            if entry.1.replace(s.ne.as_slice()).is_some() {
+                return Err(format!("adapter '{}': duplicate tensor '{}'", path.display(), s.name));
+            }
+        } else if s.name.ends_with("_norm.weight") {
+            continue;
+        } else {
+            return Err(format!(
+                "adapter '{}': unsupported tensor '{}' (expected '*.lora_a', '*.lora_b', or '*_norm.weight')",
+                path.display(),
+                s.name
+            ));
+        }
+    }
+    if pairs.is_empty() {
+        return Err(format!("adapter '{}': contains 0 LoRA tensor pairs (*.lora_a / *.lora_b)", path.display()));
+    }
+    let dim = |ne: &[u64], idx: usize| -> u64 { ne.get(idx).copied().unwrap_or(1) };
+    let mut stems: Vec<&str> = pairs.keys().copied().collect();
+    stems.sort_unstable();
+    for stem in &stems {
+        let (a_opt, b_opt) = pairs[stem];
+        let (Some(a_ne), Some(b_ne)) = (a_opt, b_opt) else {
+            return Err(format!("adapter '{}': incomplete LoRA pair for '{}' (both .lora_a and .lora_b are required)", path.display(), stem));
+        };
+        let Some(&base_ne) = base_tensors.get(stem) else {
+            return Err(format!("adapter '{}': target tensor '{}' does not exist in base model '{}'", path.display(), stem, base));
+        };
+        if a_ne.len() < 2 || b_ne.len() < 2 || base_ne.len() < 2 {
+            return Err(format!(
+                "adapter '{}': invalid tensor rank (<2 dims) for '{}': base={:?}, lora_a={:?}, lora_b={:?}",
+                path.display(),
+                stem,
+                base_ne,
+                a_ne,
+                b_ne
+            ));
+        }
+        let higher_ok = dim(base_ne, 2) == dim(a_ne, 2)
+            && dim(base_ne, 2) == dim(b_ne, 2)
+            && dim(base_ne, 3) == dim(a_ne, 3)
+            && dim(base_ne, 3) == dim(b_ne, 3);
+        let shape_ok = if stem.ends_with("token_embd.weight") {
+            higher_ok
+                && dim(base_ne, 0) == dim(b_ne, 1)
+                && dim(base_ne, 1) == dim(a_ne, 1)
+                && dim(a_ne, 0) == dim(b_ne, 0)
+                && dim(a_ne, 0) >= 1
+        } else {
+            higher_ok
+                && dim(base_ne, 0) == dim(a_ne, 0)
+                && dim(base_ne, 1) == dim(b_ne, 1)
+                && dim(a_ne, 1) == dim(b_ne, 0)
+                && dim(a_ne, 1) >= 1
+        };
+        if !shape_ok {
+            return Err(format!(
+                "adapter '{}': shape mismatch for '{}': base={:?}, lora_a={:?}, lora_b={:?}",
+                path.display(),
+                stem,
+                base_ne,
+                a_ne,
+                b_ne
+            ));
+        }
+    }
+    let n_tensors = pairs.len();
+    let mut g = lock_state(state);
+    let reg = g.adapters.entry(key).or_default();
+    if reg.loras.contains_key(name) && !inplace {
+        return Err(format!("adapter '{}' already exists for '{}' (use load_inplace=true to replace it)", name, base));
+    }
+    let version = reg.bump();
+    let entry = LoraReg {
+        name: name.to_string(),
+        path,
+        scale,
+        version,
+        created_ts: unix_now(),
+        n_tensors,
+        alpha: scan.lora_alpha,
+        arch: scan.arch,
+        source: source.to_string(),
+    };
+    reg.loras.insert(name.to_string(), entry.clone());
+    Ok(entry)
+}
+
+fn unregister_lora(state: &Arc<Mutex<ServerState>>, base: &str, name: &str) -> Result<bool, String> {
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    let (removed_reg, engine_tx) = {
+        let mut g = lock_state(state);
+        let removed = g.adapters.get_mut(&key).map(|r| r.loras.remove(name).is_some()).unwrap_or(false);
+        let tx = g.loaded.iter().find(|m| m.gguf_path == key).map(|m| m.tx.clone());
+        (removed, tx)
+    };
+    let mut removed_engine = false;
+    if let Some(tx) = engine_tx {
+        let (atx, arx) = std::sync::mpsc::channel::<bool>();
+        let job = Job {
+            kind: JobKind::UnloadLora { name: name.to_string(), ack: Some(atx) },
+            reply: None,
+            enqueued: Instant::now(),
+        };
+        if tx.send(job).is_ok() {
+            removed_engine = arx.recv_timeout(Duration::from_secs(2)).unwrap_or(false);
+        }
+    }
+    Ok(removed_reg || removed_engine)
+}
+
+fn register_cvec_data(state: &Arc<Mutex<ServerState>>, base: &str, name: &str, data: adapters::CvecData, scale: f32) -> Result<CvecReg, String> {
+    if name.is_empty() || name.contains(['@', '+', ',', '/', '|']) {
+        return Err("control vector name must be non-empty and must not contain '@', '+', ',', '/' or '|'".to_string());
+    }
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    // dimension du flux résiduel de la base (en-tête GGUF) : refuse un vecteur d'un autre modèle
+    let base_embd = gguf_scan(&key).map(|s| s.embedding_length).unwrap_or(0) as usize;
+    if base_embd > 0 && data.n_embd != base_embd {
+        return Err(format!("control vector n_embd {} does not match base '{}' (n_embd {})", data.n_embd, base, base_embd));
+    }
+    let mut g = lock_state(state);
+    let reg = g.adapters.entry(key).or_default();
+    let version = reg.bump();
+    let entry = CvecReg { name: name.to_string(), scale, version, created_ts: unix_now(), data: Arc::new(data) };
+    reg.cvecs.insert(name.to_string(), entry.clone());
+    Ok(entry)
+}
+
+fn register_cvec_file(state: &Arc<Mutex<ServerState>>, base: &str, name: &str, path: &Path, scale: f32) -> Result<CvecReg, String> {
+    let path = fs::canonicalize(path).map_err(|e| format!("control vector file '{}': {}", path.display(), e))?;
+    let data = adapters::load_cvec_gguf(&path)?;
+    register_cvec_data(state, base, name, data, scale)
+}
+
+fn unregister_cvec(state: &Arc<Mutex<ServerState>>, base: &str, name: &str) -> Result<bool, String> {
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    let mut g = lock_state(state);
+    Ok(g.adapters.get_mut(&key).map(|r| r.cvecs.remove(name).is_some()).unwrap_or(false))
+}
+
+fn register_probe(state: &Arc<Mutex<ServerState>>, base: &str, name: &str, layer: i32, w: Vec<f32>, b: f32, description: &str) -> Result<Arc<ProbeData>, String> {
+    if name.is_empty() || name.contains(['@', '+', ',', '/', '|']) {
+        return Err("probe name must be non-empty and must not contain '@', '+', ',', '/' or '|'".to_string());
+    }
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    let scan = gguf_scan(&key).ok();
+    let base_embd = scan.as_ref().map(|s| s.embedding_length).unwrap_or(0) as usize;
+    let n_layer = scan.as_ref().map(|s| s.block_count).unwrap_or(0) as i32;
+    if base_embd > 0 && w.len() != base_embd {
+        return Err(format!("probe weight length {} does not match base '{}' (n_embd {})", w.len(), base, base_embd));
+    }
+    if layer < 0 || (n_layer > 0 && layer >= n_layer - 1) {
+        return Err(format!("probe layer {} out of range (0..{})", layer, n_layer.max(1) - 2));
+    }
+    if w.iter().any(|x| !x.is_finite()) || !b.is_finite() {
+        return Err("probe weights must be finite".to_string());
+    }
+    let probe = Arc::new(ProbeData { name: name.to_string(), layer, w, b, description: description.to_string(), created_ts: unix_now() });
+    let mut g = lock_state(state);
+    g.adapters.entry(key).or_default().probes.insert(name.to_string(), Arc::clone(&probe));
+    Ok(probe)
+}
+
+fn unregister_probe(state: &Arc<Mutex<ServerState>>, base: &str, name: &str) -> Result<bool, String> {
+    let key = resolve_base_key(state, base).ok_or_else(|| format!("base model not found: '{}'", base))?;
+    let mut g = lock_state(state);
+    Ok(g.adapters.get_mut(&key).map(|r| r.probes.remove(name).is_some()).unwrap_or(false))
+}
+
+/// Politique d'administration : `off` refuse tout, `loopback` n'accepte que 127.0.0.1 / ::1, `on` accepte tout
+/// (à réserver à un réseau privé déjà filtré : la spécification réserve ce point d'entrée au control plane).
+fn admin_allowed(policy: LoraAdmin, stream: &TcpStream) -> bool {
+    match policy {
+        LoraAdmin::Off => false,
+        LoraAdmin::On => true,
+        LoraAdmin::Loopback => stream.peer_addr().map(|a| a.ip().is_loopback()).unwrap_or(false),
+    }
+}
+
+fn err_json(stream: &mut TcpStream, code: u16, msg: &str) {
+    write_json_response(stream, code, status_text(code), &format!("{{\"error\":{{\"message\":{},\"code\":{}}}}}", json_str(msg), code));
+}
+
+/// Base demandée par une requête d'administration (`base` | `model`, sinon le modèle par défaut).
+fn admin_base(body: &JsonVal, query: &str, cfg: &ServerConfig) -> String {
+    body.get("base")
+        .or_else(|| body.get("model"))
+        .or_else(|| body.get("base_model"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .or_else(|| query_param(query, "model").or_else(|| query_param(query, "base")))
+        .unwrap_or_else(|| default_base_model(cfg))
+}
+
+/// v10 : routes d'administration et d'inspection des adaptateurs. `route` = chemin sans chaîne de requête.
+fn handle_adapter_route(stream: &mut TcpStream, state: &Arc<Mutex<ServerState>>, method: &str, route: &str, query: &str, body_str: &str) -> bool {
+    let route = route.trim_end_matches('/');
+    let norm = route.strip_prefix("/v1").unwrap_or(route);
+    let known = matches!(
+        norm,
+        "/load_lora_adapter"
+            | "/unload_lora_adapter"
+            | "/lora-adapters"
+            | "/lora_adapters"
+            | "/lora-adapters/load"
+            | "/lora-adapters/unload"
+            | "/control_vectors"
+            | "/control_vectors/load"
+            | "/control_vectors/unload"
+            | "/probes"
+            | "/probes/load"
+            | "/probes/unload"
+            | "/adapters"
+            | "/adapters/info"
+    );
+    if !known {
+        return false;
+    }
+    let cfg = lock_state(state).cfg.clone();
+    let body = if body_str.trim().is_empty() { JsonVal::Null } else { JsonParser::new(body_str).parse_val().unwrap_or(JsonVal::Null) };
+    let base = admin_base(&body, query, &cfg);
+    let mutating = method == "POST" || method == "DELETE";
+    if mutating && !admin_allowed(cfg.lora_admin, stream) {
+        err_json(
+            stream,
+            403,
+            &format!("adapter administration is restricted (--lora-admin {}): only the control plane may load or unload adapters", cfg.lora_admin.name()),
+        );
+        return true;
+    }
+    match (method, norm) {
+        // --- LoRA ---
+        ("POST", "/load_lora_adapter") | ("POST", "/lora-adapters/load") => {
+            let name = body.get("lora_name").or_else(|| body.get("name")).or_else(|| body.get("id")).and_then(|v| v.as_str()).unwrap_or("");
+            let path = body.get("lora_path").or_else(|| body.get("path")).and_then(|v| v.as_str()).unwrap_or("");
+            if name.is_empty() || path.is_empty() {
+                err_json(stream, 400, "expected {\"lora_name\": ..., \"lora_path\": ..., \"base\": <model>, \"scale\": 1.0, \"load_inplace\": false}");
+                return true;
+            }
+            let scale = body.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            let inplace = body.get("load_inplace").and_then(|v| v.as_bool()).unwrap_or(false);
+            match register_lora(state, &base, name, Path::new(path), scale, inplace, "api") {
+                Ok(r) => write_json_response(
+                    stream,
+                    200,
+                    "OK",
+                    &format!(
+                        "{{\"loaded\":true,\"name\":{},\"base\":{},\"path\":{},\"scale\":{:.4},\"version\":{},\"n_tensors\":{},\"alpha\":{:.4},\"arch\":{},\"load_inplace\":{},\"note\":\"the adapter is loaded into the engine on first use; sequences in flight keep their version\"}}",
+                        json_str(&r.name),
+                        json_str(&base),
+                        json_str(&r.path.to_string_lossy()),
+                        r.scale,
+                        r.version,
+                        r.n_tensors,
+                        r.alpha,
+                        json_str(&r.arch),
+                        inplace
+                    ),
+                ),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("POST", "/unload_lora_adapter") | ("POST", "/lora-adapters/unload") | ("DELETE", "/lora-adapters") => {
+            let name = body.get("lora_name").or_else(|| body.get("name")).or_else(|| body.get("id")).and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| query_param(query, "name")).unwrap_or_default();
+            match unregister_lora(state, &base, &name) {
+                Ok(ok) => write_json_response(stream, if ok { 200 } else { 404 }, if ok { "OK" } else { "Not Found" }, &format!("{{\"unloaded\":{},\"name\":{},\"base\":{}}}", ok, json_str(&name), json_str(&base))),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("GET", "/lora-adapters") | ("GET", "/lora_adapters") => {
+            let key = resolve_base_key(state, &base);
+            let g = lock_state(state);
+            let body = key.and_then(|k| g.adapters.get(&k)).map(|r| r.loras_json(&base)).unwrap_or_else(|| "[]".to_string());
+            drop(g);
+            write_json_response(stream, 200, "OK", &body);
+        }
+        // --- vecteurs de contrôle ---
+        ("POST", "/control_vectors/load") => {
+            let name = body.get("name").or_else(|| body.get("id")).and_then(|v| v.as_str()).unwrap_or("");
+            let scale = body.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            if name.is_empty() {
+                err_json(stream, 400, "expected {\"name\": ..., \"path\": <gguf> | \"directions\": {\"<layer>\": [floats]}, \"base\": <model>, \"scale\": 1.0}");
+                return true;
+            }
+            let res = if let Some(path) = body.get("path").and_then(|v| v.as_str()) {
+                register_cvec_file(state, &base, name, Path::new(path), scale)
+            } else if let Some(dirs) = body.get("directions") {
+                adapters::cvec_from_directions_json(dirs, None).and_then(|d| register_cvec_data(state, &base, name, d, scale))
+            } else {
+                Err("provide 'path' (GGUF control vector) or 'directions' (inline)".to_string())
+            };
+            match res {
+                Ok(r) => write_json_response(
+                    stream,
+                    200,
+                    "OK",
+                    &format!(
+                        "{{\"loaded\":true,\"name\":{},\"base\":{},\"scale\":{:.4},\"version\":{},\"n_embd\":{},\"layers\":[{}],\"source\":{}}}",
+                        json_str(&r.name),
+                        json_str(&base),
+                        r.scale,
+                        r.version,
+                        r.data.n_embd,
+                        r.data.layers.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(","),
+                        json_str(&r.data.source)
+                    ),
+                ),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("POST", "/control_vectors/unload") | ("DELETE", "/control_vectors") => {
+            let name = body.get("name").and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| query_param(query, "name")).unwrap_or_default();
+            match unregister_cvec(state, &base, &name) {
+                Ok(ok) => write_json_response(stream, if ok { 200 } else { 404 }, if ok { "OK" } else { "Not Found" }, &format!("{{\"unloaded\":{},\"name\":{},\"base\":{}}}", ok, json_str(&name), json_str(&base))),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("GET", "/control_vectors") => {
+            let key = resolve_base_key(state, &base);
+            let g = lock_state(state);
+            let body = key.and_then(|k| g.adapters.get(&k)).map(|r| r.cvecs_json(&base)).unwrap_or_else(|| "[]".to_string());
+            drop(g);
+            write_json_response(stream, 200, "OK", &body);
+        }
+        // --- sondes linéaires ---
+        ("POST", "/probes/load") => {
+            let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let layer = body.get("layer").and_then(|v| v.as_i64()).unwrap_or(-1) as i32;
+            let w: Vec<f32> = body.get("w").or_else(|| body.get("weights")).and_then(|v| v.as_arr()).map(|a| a.iter().map(|x| x.as_f64().unwrap_or(f64::NAN) as f32).collect()).unwrap_or_default();
+            let b = body.get("b").or_else(|| body.get("bias")).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let desc = body.get("description").and_then(|v| v.as_str()).unwrap_or("");
+            if name.is_empty() || w.is_empty() || layer < 0 {
+                err_json(stream, 400, "expected {\"name\": ..., \"layer\": <int>, \"w\": [n_embd floats], \"b\": <float>, \"base\": <model>, \"description\": ...}");
+                return true;
+            }
+            match register_probe(state, &base, name, layer, w, b, desc) {
+                Ok(p) => write_json_response(stream, 200, "OK", &format!("{{\"loaded\":true,\"name\":{},\"base\":{},\"layer\":{},\"n_embd\":{},\"bias\":{:.6}}}", json_str(&p.name), json_str(&base), p.layer, p.w.len(), p.b)),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("POST", "/probes/unload") | ("DELETE", "/probes") => {
+            let name = body.get("name").and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| query_param(query, "name")).unwrap_or_default();
+            match unregister_probe(state, &base, &name) {
+                Ok(ok) => write_json_response(stream, if ok { 200 } else { 404 }, if ok { "OK" } else { "Not Found" }, &format!("{{\"unloaded\":{},\"name\":{},\"base\":{}}}", ok, json_str(&name), json_str(&base))),
+                Err(e) => err_json(stream, 400, &e),
+            }
+        }
+        ("GET", "/probes") => {
+            let key = resolve_base_key(state, &base);
+            let g = lock_state(state);
+            let body = key.and_then(|k| g.adapters.get(&k)).map(|r| r.probes_json(&base)).unwrap_or_else(|| "[]".to_string());
+            drop(g);
+            write_json_response(stream, 200, "OK", &body);
+        }
+        // --- inspection ---
+        ("GET", "/adapters") | ("GET", "/adapters/info") => {
+            let Some(key) = resolve_base_key(state, &base) else {
+                err_json(stream, 404, &format!("Model not found: '{}'", base));
+                return true;
+            };
+            let scan = gguf_scan(&key).ok();
+            let g = lock_state(state);
+            let reg = g.adapters.get(&key);
+            let body = format!(
+                "{{\"base\":{},\"path\":{},\"arch\":{},\"n_embd\":{},\"n_layer\":{},\"activations\":{},\"capture_layers_max\":{},\"lora_admin\":{},\"lora\":{},\"control_vectors\":{},\"probes\":{},\"request_fields\":[\"lora\",\"adapters\",\"model=base@adapter\",\"control_vector\",\"activations\",\"probe\",\"refusal_gate\",\"first_token_logprobs\",\"enable_thinking\",\"chat_template_kwargs.enable_thinking\"]}}",
+                json_str(&base),
+                json_str(&key.to_string_lossy()),
+                json_str(&scan.as_ref().map(|s| s.arch.clone()).unwrap_or_default()),
+                scan.as_ref().map(|s| s.embedding_length).unwrap_or(0),
+                scan.as_ref().map(|s| s.block_count).unwrap_or(0),
+                g.cfg.activations,
+                engine::ACT_MAX_LAYERS,
+                json_str(g.cfg.lora_admin.name()),
+                reg.map(|r| r.loras_json(&base)).unwrap_or_else(|| "[]".to_string()),
+                reg.map(|r| r.cvecs_json(&base)).unwrap_or_else(|| "[]".to_string()),
+                reg.map(|r| r.probes_json(&base)).unwrap_or_else(|| "[]".to_string())
+            );
+            drop(g);
+            write_json_response(stream, 200, "OK", &body);
+        }
+        _ => {
+            err_json(stream, 404, "adapter endpoint not found (load_lora_adapter, unload_lora_adapter, lora-adapters, control_vectors[/load|/unload], probes[/load|/unload], adapters/info)");
+        }
+    }
+    true
+}
+
+/// Résout la racine du dépôt `local-llm` contenant `local_llm_adk/refusal/ui_bridge.py`.
+fn resolve_adk_repo_root(cfg: &ServerConfig) -> Option<PathBuf> {
+    let marker = Path::new("local_llm_adk").join("refusal").join("ui_bridge.py");
+    let mut seeds: Vec<PathBuf> = Vec::new();
+    if let Some(env_root) = env::var_os("LOCAL_LLM_ADK_ROOT") {
+        seeds.push(PathBuf::from(env_root));
+    }
+    if let Ok(cwd) = env::current_dir() {
+        seeds.push(cwd);
+    }
+    if let Ok(exe) = env::current_exe() {
+        if let Some(p) = exe.parent() {
+            seeds.push(p.to_path_buf());
+        }
+    }
+    seeds.push(cfg.models_dir.clone());
+    if let Some(single) = &cfg.single_model_path {
+        if let Some(p) = single.parent() {
+            seeds.push(p.to_path_buf());
+        }
+    }
+    for seed in seeds {
+        let mut cur: Option<&Path> = Some(seed.as_path());
+        for _ in 0..6 {
+            let Some(dir) = cur else { break };
+            if dir.join(&marker).is_file() {
+                return Some(dir.to_path_buf());
+            }
+            cur = dir.parent();
+        }
+    }
+    None
+}
+
+/// Exécute `local_llm_adk.refusal.ui_bridge --raw-http` hors verrou `ServerState` afin que les sous-appels
+/// HTTP des architectures MoA ou de la sonde d'attribution vers `llama-server-rs` s'exécutent sans deadlock.
+fn run_python_ui_bridge(
+    cfg: &ServerConfig,
+    default_model: &str,
+    cmd: &str,
+    default_mode: Option<&str>,
+    payload: &str,
+) -> Result<(u16, String), String> {
+    let repo_root = resolve_adk_repo_root(cfg)
+        .ok_or_else(|| "local_llm_adk/refusal/ui_bridge.py not found from server paths (set LOCAL_LLM_ADK_ROOT)".to_string())?;
+    let py_bin: PathBuf = if let Some(custom) = env::var_os("LOCAL_LLM_PYTHON") {
+        PathBuf::from(custom)
+    } else {
+        let venv_py = repo_root.join(".venv").join("bin").join("python");
+        if venv_py.is_file() {
+            venv_py
+        } else {
+            PathBuf::from("python3")
+        }
+    };
+    let connect_host = if cfg.host == "0.0.0.0" || cfg.host == "::" || cfg.host.is_empty() {
+        "127.0.0.1"
+    } else {
+        cfg.host.as_str()
+    };
+    let base_url = format!("http://{}:{}", connect_host, cfg.port);
+
+    let mut command = std::process::Command::new(&py_bin);
+    command
+        .current_dir(&repo_root)
+        .env("PYTHONPATH", &repo_root)
+        .env("LLAMA_SERVER_NO_RESTART", "1")
+        .args([
+            "-m",
+            "local_llm_adk.refusal.ui_bridge",
+            "--raw-http",
+            "--base-url",
+            &base_url,
+            "--default-model",
+            default_model,
+        ]);
+    if let Some(m) = default_mode {
+        command.args(["--default-mode", m]);
+    }
+    command
+        .arg(cmd)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+
+    let mut child = command
+        .spawn()
+        .map_err(|e| format!("failed to spawn Python bridge '{}': {}", py_bin.display(), e))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        let input = if payload.trim().is_empty() { "{}" } else { payload };
+        let _ = stdin.write_all(input.as_bytes());
+    }
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("failed waiting on Python bridge: {}", e))?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    if let Some((code_s, rest)) = stdout.split_once('\n') {
+        if let Ok(code) = code_s.trim().parse::<u16>() {
+            let body = rest.trim();
+            if !body.is_empty() {
+                return Ok((code, body.to_string()));
+            }
+        }
+    }
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let msg = if !stderr.trim().is_empty() {
+        stderr.trim().chars().take(600).collect::<String>()
+    } else if !stdout.trim().is_empty() {
+        stdout.trim().chars().take(600).collect::<String>()
+    } else {
+        format!("ui_bridge exited with status {}", out.status)
+    };
+    Err(msg)
+}
+
+/// v10+ : routes d'orchestration d'architectures MoA, d'évaluation LoRA anti-sur-refus et d'attribution
+/// mécaniste des poids (`L00..L28`, têtes d'attention, FFN denses, 128 experts MoE).
+fn handle_moa_refusal_route(
+    stream: &mut TcpStream,
+    state: &Arc<Mutex<ServerState>>,
+    method: &str,
+    route: &str,
+    query: &str,
+    body_str: &str,
+) -> bool {
+    let trimmed = if route == "/" { "/" } else { route.trim_end_matches('/') };
+    let norm = trimmed.strip_prefix("/v1").unwrap_or(trimmed);
+    let known = matches!(
+        norm,
+        "/moa/architectures"
+            | "/moa/catalog"
+            | "/moa/execute"
+            | "/refusal/evaluate"
+            | "/refusal/ensure_lora"
+            | "/refusal/attribute"
+    );
+    if !known {
+        return false;
+    }
+    let (cfg, def_model) = {
+        let g = lock_state(state);
+        let q_model = query_param(query, "model").unwrap_or_else(|| default_base_model(&g.cfg));
+        (g.cfg.clone(), q_model)
+    };
+    if method == "POST" && !admin_allowed(cfg.lora_admin, stream) {
+        err_json(
+            stream,
+            403,
+            &format!(
+                "MoA / Refusal execution is restricted (--lora-admin {}): loopback or admin required",
+                cfg.lora_admin.name()
+            ),
+        );
+        return true;
+    }
+    let (cmd, default_mode, payload): (&str, Option<&str>, &str) = match (method, norm) {
+        ("GET", "/moa/architectures") | ("GET", "/moa/catalog") => ("catalog", None, "{}"),
+        ("GET", "/refusal/attribute") => ("attribute", None, "{\"source\":\"precomputed\"}"),
+        ("POST", "/moa/execute") => ("evaluate", Some("moa"), body_str),
+        ("POST", "/refusal/evaluate") => ("evaluate", None, body_str),
+        ("POST", "/refusal/ensure_lora") => ("ensure_lora", None, body_str),
+        ("POST", "/refusal/attribute") => ("attribute", None, body_str),
+        _ => {
+            err_json(stream, 405, "Method not allowed for MoA / Refusal endpoint");
+            return true;
+        }
+    };
+    match run_python_ui_bridge(&cfg, &def_model, cmd, default_mode, payload) {
+        Ok((code, json_body)) => write_json_response(stream, code, status_text(code), &json_body),
+        Err(e) => err_json(stream, 500, &e),
+    }
+    true
+}
+
+
+/// v10 : résout `model` (`base`, `base@adapter+adapter`, ou le nom d'un adaptateur enregistré) en
+/// `(base, adaptateurs)`. Un nom d'adaptateur seul est accepté s'il est unique parmi les bases (style vLLM).
+fn resolve_model_and_adapters(state: &Arc<Mutex<ServerState>>, req_model: &str) -> (String, Vec<String>) {
+    let (base, names) = adapters::split_model_adapters(req_model);
+    if !names.is_empty() {
+        return (base, names);
+    }
+    if resolve_path_unlocked(&base).is_some() {
+        return (base, Vec::new());
+    }
+    let g = lock_state(state);
+    if g.resolve_path(&base).is_some() {
+        return (base, Vec::new());
+    }
+    let mut hits: Vec<PathBuf> = g.adapters.iter().filter(|(_, r)| r.loras.contains_key(&base)).map(|(k, _)| k.clone()).collect();
+    if hits.len() == 1 {
+        let key = hits.remove(0);
+        // alias le plus court pointant vers ce chemin canonique
+        let alias = g
+            .model_aliases
+            .iter()
+            .filter(|(_, p)| fs::canonicalize(p).map(|c| c == key).unwrap_or(false))
+            .map(|(a, _)| a.clone())
+            .min_by_key(|a| (a.ends_with(".gguf"), a.len()))
+            .unwrap_or_else(|| key.to_string_lossy().into_owned());
+        return (alias, vec![base]);
+    }
+    (base, Vec::new())
+}
+
 fn status_text(code: u16) -> &'static str {
     match code {
         200 => "OK",
         400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
         503 => "Service Unavailable",
         _ => "Internal Server Error",
     }
 }
 
+fn model_acquire_error_code(e: &str) -> u16 {
+    if e.starts_with("Model not found:") {
+        404
+    } else if e.starts_with("viewer mode") {
+        503
+    } else {
+        500
+    }
+}
+
 fn chat_error_code(e: &str) -> u16 {
-    if e.starts_with("exceed_context_size_error") || e.starts_with("messages array is empty") {
+    if e.starts_with("exceed_context_size_error")
+        || e.starts_with("messages array is empty")
+        || e.starts_with("activation layer ")
+        || e.starts_with("too many activation layers")
+    {
         400
     } else {
         500
     }
+}
+
+fn validate_model_adapters(state: &Arc<Mutex<ServerState>>, gguf_path: &Path, model_adapters: &[String], base: &str) -> Result<(), String> {
+    if model_adapters.is_empty() {
+        return Ok(());
+    }
+    let key = fs::canonicalize(gguf_path).unwrap_or_else(|_| gguf_path.to_path_buf());
+    let g = lock_state(state);
+    let reg = g.adapters.get(&key);
+    for a in model_adapters {
+        if reg.and_then(|r| r.loras.get(a)).is_none() {
+            return Err(format!("LoRA adapter '{}' is not registered for '{}'", a, base));
+        }
+    }
+    Ok(())
 }
 
 fn load_report_json(rep: &Option<LoadReport>) -> String {
@@ -2803,19 +3621,28 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
         write_html_response(&mut stream, VIZ_DOC_HTML);
         return;
     }
-    if method == "GET" && matches!(path, "/viz" | "/viz/" | "/viz/index.html" | "/trace/ui" | "/v1/trace/ui") {
+    if method == "GET" && matches!(path, "/" | "/ui" | "/ui/" | "/viz" | "/viz/" | "/viz/index.html" | "/trace/ui" | "/v1/trace/ui") {
         write_html_response(&mut stream, VIZ_HTML);
         return;
     }
     if handle_trace_route(&mut stream, method, path, query, &body_str) {
         return;
     }
+    // v10 : control plane des adaptateurs (LoRA, vecteurs de contrôle, sondes) — hors verrou moteur
+    if handle_adapter_route(&mut stream, &state, method, path, query, &body_str) {
+        return;
+    }
+    // v10+ : orchestration d'architectures MoA, LoRA anti-sur-refus et attribution des poids — hors verrou moteur
+    if handle_moa_refusal_route(&mut stream, &state, method, path, query, &body_str) {
+        return;
+    }
     // v9 : experts MoE — métadonnées et résidence en RAM par expert (depuis le GGUF, sans charger le modèle,
     // hors verrou global : une génération en cours n'est pas retardée).
     if method == "GET" && matches!(path, "/v1/experts/residency" | "/experts/residency" | "/v1/experts/info" | "/experts/info") {
-        let req_model = query_param(query, "model").unwrap_or_else(|| "gemma4:26b-a4b".to_string());
-        let Some(p) = resolve_path_unlocked(&req_model).map(|p| fs::canonicalize(&p).unwrap_or(p)) else {
-            write_json_response(&mut stream, 404, "Not Found", &format!("{{\"error\":{{\"message\":{},\"code\":404}}}}", json_str(&format!("Model not found: '{}'", req_model))));
+        let req_model_raw = query_param(query, "model").unwrap_or_else(|| default_base_model(&lock_state(&state).cfg));
+        let (req_model, _) = resolve_model_and_adapters(&state, &req_model_raw);
+        let Some(p) = resolve_base_key(&state, &req_model) else {
+            err_json(&mut stream, 404, &format!("Model not found: '{}'", req_model));
             return;
         };
         let res = if path.ends_with("/info") {
@@ -2840,7 +3667,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                 &mut stream,
                 200,
                 "OK",
-                "{\"status\":\"ok\",\"engine\":\"llamaserver.rust\",\"version\":\"1.7.0-v9\"}",
+                "{\"status\":\"ok\",\"engine\":\"llamaserver.rust\",\"version\":\"1.8.0-v10\",\"features\":[\"lora\",\"control_vectors\",\"activations\",\"probes\",\"refusal_gate\",\"first_token_logprobs\",\"enable_thinking\",\"moa_architectures\",\"refusal_weight_attribution\"]}",
             );
         }
         ("GET", "/v1/models") | ("GET", "/models") => {
@@ -2850,17 +3677,36 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
             };
             let mut models_json = String::from("{\"object\":\"list\",\"data\":[");
             let mut seen = Vec::new();
+            let mut first = true;
             for (alias, path) in &guard.model_aliases {
                 if !alias.ends_with(".gguf") && !seen.contains(alias) {
                     seen.push(alias.clone());
-                    if seen.len() > 1 {
+                    if !first {
                         models_json.push(',');
                     }
+                    first = false;
                     models_json.push_str(&format!(
                         "{{\"id\":{},\"object\":\"model\",\"owned_by\":\"llamaserver.rust\",\"path\":{}}}",
                         json_str(alias),
                         json_str(&path.to_string_lossy())
                     ));
+                    // v10 : adaptateurs LoRA enregistrés pour cette base (`base@adapter`, comme vLLM liste ses LoRA)
+                    let key = fs::canonicalize(path).unwrap_or_else(|_| path.clone());
+                    if let Some(reg) = guard.adapters.get(&key) {
+                        let mut names: Vec<&String> = reg.loras.keys().collect();
+                        names.sort();
+                        for n in names {
+                            let r = &reg.loras[n];
+                            models_json.push_str(&format!(
+                                ",{{\"id\":{},\"object\":\"model\",\"owned_by\":\"llamaserver.rust\",\"parent\":{},\"lora\":{},\"version\":{},\"path\":{}}}",
+                                json_str(&format!("{}@{}", alias, n)),
+                                json_str(alias),
+                                json_str(n),
+                                r.version,
+                                json_str(&r.path.to_string_lossy())
+                            ));
+                        }
+                    }
                 }
             }
             models_json.push_str("]}");
@@ -2881,21 +3727,29 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     return;
                 }
             };
-            let req_model = req_json
+            let req_model_raw = req_json
                 .get("model")
                 .and_then(|v| v.as_str())
-                .unwrap_or("gemma4:26b-a4b");
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| default_base_model(&lock_state(&state).cfg));
+            let (req_model, model_adapters) = resolve_model_and_adapters(&state, &req_model_raw);
             let messages = extract_messages(&req_json);
-            let guard = match state.lock() {
-                Ok(g) => g,
-                Err(p) => p.into_inner(),
+            let (gguf_path, reasoning_default) = {
+                let guard = lock_state(&state);
+                (guard.resolve_path(&req_model), guard.cfg.reasoning_on)
             };
-            let gguf_path = guard
-                .resolve_path(req_model)
-                .unwrap_or_else(|| PathBuf::from(req_model));
-            let family = detect_model_family(req_model, &gguf_path, "");
-            let prompt = format_chat_prompt(family, &messages, guard.cfg.reasoning_on, false);
-            drop(guard);
+            let Some(gguf_path) = gguf_path else {
+                err_json(&mut stream, 404, &format!("Model not found: '{}'", req_model));
+                return;
+            };
+            if let Err(e) = validate_model_adapters(&state, &gguf_path, &model_adapters, &req_model) {
+                err_json(&mut stream, 404, &e);
+                return;
+            }
+            let reasoning_on = adapters::request_enable_thinking(&req_json).unwrap_or(reasoning_default);
+            let continue_final = req_json.get("continue_final_message").and_then(|v| v.as_bool()).unwrap_or(false);
+            let family = detect_model_family(&req_model, &gguf_path, "");
+            let prompt = format_chat_prompt(family, &messages, reasoning_on, continue_final);
             write_json_response(
                 &mut stream,
                 200,
@@ -2917,10 +3771,12 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     return;
                 }
             };
-            let req_model = req_json
+            let req_model_raw = req_json
                 .get("model")
                 .and_then(|v| v.as_str())
-                .unwrap_or("gemma4:26b-a4b");
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| default_base_model(&lock_state(&state).cfg));
+            let (req_model, model_adapters) = resolve_model_and_adapters(&state, &req_model_raw);
             let content = req_json
                 .get("content")
                 .and_then(|v| v.as_str())
@@ -2934,8 +3790,13 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                 .and_then(|v| v.as_bool())
                 .unwrap_or(true);
             // Tokenisation dans le thread HTTP (vocabulaire en lecture seule), sans attendre le moteur.
-            match acquire_model(&state, req_model, false) {
+            match acquire_model(&state, &req_model, false) {
                 Ok(acq) => {
+                    if let Err(e) = validate_model_adapters(&state, &acq.gguf_path, &model_adapters, &req_model) {
+                        drop(acq);
+                        err_json(&mut stream, 404, &e);
+                        return;
+                    }
                     let toks = tokenize_with(acq.model_addr as *const c_void, content, add_special, parse_special);
                     drop(acq);
                     let toks_str: Vec<String> = toks.iter().map(|t| t.to_string()).collect();
@@ -2947,12 +3808,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     );
                 }
                 Err(e) => {
-                    write_json_response(
-                        &mut stream,
-                        500,
-                        "Internal Server Error",
-                        &format!("{{\"error\":{}}}", json_str(&e)),
-                    );
+                    err_json(&mut stream, model_acquire_error_code(&e), &e);
                 }
             }
         }
@@ -2970,10 +3826,12 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     return;
                 }
             };
-            let req_model = req_json
+            let req_model_raw = req_json
                 .get("model")
                 .and_then(|v| v.as_str())
-                .unwrap_or("gemma4:26b-a4b");
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| default_base_model(&lock_state(&state).cfg));
+            let (req_model, model_adapters) = resolve_model_and_adapters(&state, &req_model_raw);
             let mut token_ids = Vec::new();
             if let Some(arr) = req_json.get("tokens").and_then(|v| v.as_arr()) {
                 for item in arr {
@@ -2982,8 +3840,13 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     }
                 }
             }
-            match acquire_model(&state, req_model, false) {
+            match acquire_model(&state, &req_model, false) {
                 Ok(acq) => {
+                    if let Err(e) = validate_model_adapters(&state, &acq.gguf_path, &model_adapters, &req_model) {
+                        drop(acq);
+                        err_json(&mut stream, 404, &e);
+                        return;
+                    }
                     let mut bytes = Vec::with_capacity(token_ids.len() * 4);
                     for tid in token_ids {
                         bytes.extend_from_slice(&token_piece_with(acq.model_addr as *const c_void, tid, true));
@@ -2998,12 +3861,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     );
                 }
                 Err(e) => {
-                    write_json_response(
-                        &mut stream,
-                        500,
-                        "Internal Server Error",
-                        &format!("{{\"error\":{}}}", json_str(&e)),
-                    );
+                    err_json(&mut stream, model_acquire_error_code(&e), &e);
                 }
             }
         }
@@ -3022,11 +3880,13 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                 }
             };
 
-            let req_model = req_json
+            let req_model_raw = req_json
                 .get("model")
                 .and_then(|v| v.as_str())
-                .unwrap_or("gemma4:26b-a4b")
-                .to_string();
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| default_base_model(&lock_state(&state).cfg));
+            // v10 : `model` peut désigner `base@adapter[+adapter]` ou un adaptateur enregistré (style vLLM)
+            let (req_model, model_adapters) = resolve_model_and_adapters(&state, &req_model_raw);
             let is_stream = req_json
                 .get("stream")
                 .and_then(|v| v.as_bool())
@@ -3043,12 +3903,21 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                 let acq = match acquire_model(&state, &req_model, true) {
                     Ok(a) => a,
                     Err(e) => {
-                        write_json_response(
-                            &mut stream,
-                            500,
-                            "Internal Server Error",
-                            &format!("{{\"error\":{{\"message\":{}}}}}", json_str(&e)),
-                        );
+                        err_json(&mut stream, model_acquire_error_code(&e), &e);
+                        return;
+                    }
+                };
+                // v10 : adaptateurs, vecteurs de contrôle, sonde, capture, porte de refus — résolus contre le
+                // registre du modèle de base (jamais de chemin de fichier dans une requête d'inférence)
+                let extras = {
+                    let g = lock_state(&state);
+                    let reg = g.adapters.get(&acq.gguf_path);
+                    adapters::parse_request_extras(&req_json, reg, &model_adapters, acq.capture)
+                };
+                let extras = match extras {
+                    Ok(x) => x,
+                    Err(e) => {
+                        write_json_response(&mut stream, 400, "Bad Request", &format!("{{\"error\":{{\"message\":{},\"code\":400}}}}", json_str(&e)));
                         return;
                     }
                 };
@@ -3061,6 +3930,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     acq.spec_default,
                     acq.spec_capacity,
                     &req_json,
+                    extras,
                 ) {
                     Ok(p) => p,
                     Err(e) => {
@@ -3151,10 +4021,10 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                             }
                             let load_json = load_report_json(&load_report);
                             let final_chunk = format!(
-                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":{}}}],\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"predicted_n\":{},\"predicted_ms\":{:.3}}},\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{}}},\"uspace\":{},\"early_stop_reason\":{},\"rust_engine\":{}}}\n\ndata: [DONE]\n\n",
+                                "data: {{\"id\":{},\"object\":\"chat.completion.chunk\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":{}}}],\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"predicted_n\":{},\"predicted_ms\":{:.3}}},\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{}}},\"uspace\":{},\"early_stop_reason\":{}{},\"rust_engine\":{}}}\n\ndata: [DONE]\n\n",
                                 json_str(&cmpl_id),
                                 created_ts,
-                                json_str(&req_model),
+                                json_str(&req_model_raw),
                                 json_str(&gen.finish_reason),
                                 gen.cached_tokens,
                                 gen.evaluated_prompt_tokens,
@@ -3166,6 +4036,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                                 gen.prompt_tokens + gen.completion_tokens,
                                 gen.uspace_json.as_deref().unwrap_or("null"),
                                 gen.early_stop_reason.map(json_str).unwrap_or_else(|| "null".to_string()),
+                                gen.v10_json,
                                 rust_engine_json(&gen, models_loaded, &load_json)
                             );
                             let _ = stream.write_all(final_chunk.as_bytes());
@@ -3230,10 +4101,10 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                     let logprobs_field = logprobs_json(&gen.logprobs);
                     let load_json = load_report_json(&load_report);
                     let resp_body = format!(
-                        "{{\"id\":{},\"object\":\"chat.completion\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"message\":{{\"role\":\"assistant\",\"content\":{}}},\"finish_reason\":{},\"logprobs\":{}}}],\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{},\"prompt_tokens_details\":{{\"cached_tokens\":{}}}}},\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"prompt_per_second\":{:.2},\"predicted_n\":{},\"predicted_ms\":{:.3},\"predicted_per_second\":{:.2}}},\"uspace\":{},\"early_stop_reason\":{},\"rust_engine\":{}}}",
+                        "{{\"id\":{},\"object\":\"chat.completion\",\"created\":{},\"model\":{},\"choices\":[{{\"index\":0,\"message\":{{\"role\":\"assistant\",\"content\":{}}},\"finish_reason\":{},\"logprobs\":{}}}],\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{},\"prompt_tokens_details\":{{\"cached_tokens\":{}}}}},\"timings\":{{\"cache_n\":{},\"prompt_n\":{},\"prompt_ms\":{:.3},\"prompt_per_second\":{:.2},\"predicted_n\":{},\"predicted_ms\":{:.3},\"predicted_per_second\":{:.2}}},\"uspace\":{},\"early_stop_reason\":{}{},\"rust_engine\":{}}}",
                         json_str(&cmpl_id),
                         created_ts,
-                        json_str(&req_model),
+                        json_str(&req_model_raw),
                         json_str(&gen.content),
                         json_str(&gen.finish_reason),
                         logprobs_field,
@@ -3250,6 +4121,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                         pred_per_sec,
                         gen.uspace_json.as_deref().unwrap_or("null"),
                         gen.early_stop_reason.map(json_str).unwrap_or_else(|| "null".to_string()),
+                        gen.v10_json,
                         rust_engine_json(&gen, models_loaded, &load_json)
                     );
                     write_json_response(&mut stream, 200, "OK", &resp_body);
@@ -3364,6 +4236,28 @@ fn parse_on_off(args: &[String], i: &mut usize, default_when_bare: bool) -> bool
     }
 }
 
+/// v10 : `NAME=PATH[:SCALE][@BASE]` → (nom, chemin, échelle, base). L'échelle n'est reconnue qu'après le
+/// dernier `:` si elle est numérique (un chemin peut contenir `:`), la base après le dernier `@`.
+fn parse_named_file_spec(s: &str) -> Option<(String, PathBuf, f32, Option<String>)> {
+    let (name, rest) = s.split_once('=')?;
+    let name = name.trim();
+    if name.is_empty() || rest.is_empty() {
+        return None;
+    }
+    let (rest, base) = match rest.rsplit_once('@') {
+        Some((r, b)) if !b.is_empty() && !b.contains('/') => (r, Some(b.to_string())),
+        _ => (rest, None),
+    };
+    let (path, scale) = match rest.rsplit_once(':') {
+        Some((p, sc)) => match sc.parse::<f32>() {
+            Ok(v) if !p.is_empty() => (p, v),
+            _ => (rest, 1.0),
+        },
+        None => (rest, 1.0),
+    };
+    Some((name.to_string(), PathBuf::from(path), scale, base))
+}
+
 fn parse_cli() -> ServerConfig {
     let args: Vec<String> = env::args().collect();
     let mut budget_mib: Option<u64> = None;
@@ -3416,6 +4310,15 @@ fn parse_cli() -> ServerConfig {
         viewer: matches!(env::var("LLAMA_VIEWER").as_deref(), Ok("1") | Ok("on") | Ok("true")),
         trace_experts: !matches!(env::var("LLAMA_TRACE_EXPERTS").as_deref(), Ok("0") | Ok("off") | Ok("false")),
         trace_experts_keep: 8,
+        // --- v10 : capture d'activations opt-in (LLAMA_ACTIVATIONS=on), administration loopback (LLAMA_LORA_ADMIN) ---
+        activations: matches!(env::var("LLAMA_ACTIVATIONS").as_deref(), Ok("1") | Ok("on") | Ok("true")),
+        lora_admin: match env::var("LLAMA_LORA_ADMIN").as_deref() {
+            Ok("off") | Ok("0") | Ok("false") | Ok("none") => LoraAdmin::Off,
+            Ok("on") | Ok("1") | Ok("true") | Ok("any") | Ok("all") => LoraAdmin::On,
+            _ => LoraAdmin::Loopback,
+        },
+        preset_loras: Vec::new(),
+        preset_cvecs: Vec::new(),
     };
     // Défaut via l'environnement (même convention que local_llm_adk/inference/llama_server_manager.py) ;
     // --spec-type sur la ligne de commande l'emporte.
@@ -3729,6 +4632,36 @@ fn parse_cli() -> ServerConfig {
                 cfg.trace_experts_keep = args[i + 1].parse::<usize>().unwrap_or(8).clamp(1, 32);
                 i += 2;
             }
+            // --- v10 : adaptateurs et instruments anti-sur-refus ---
+            "--activations" | "--capture-activations" => {
+                cfg.activations = parse_on_off(&args, &mut i, true);
+            }
+            "--no-activations" => {
+                cfg.activations = false;
+                i += 1;
+            }
+            "--lora-admin" if i + 1 < args.len() => {
+                cfg.lora_admin = match args[i + 1].to_ascii_lowercase().as_str() {
+                    "off" | "0" | "false" | "none" => LoraAdmin::Off,
+                    "on" | "1" | "true" | "any" | "all" => LoraAdmin::On,
+                    _ => LoraAdmin::Loopback,
+                };
+                i += 2;
+            }
+            "--lora" | "--lora-adapter" if i + 1 < args.len() => {
+                match parse_named_file_spec(&args[i + 1]) {
+                    Some(spec) => cfg.preset_loras.push(spec),
+                    None => eprintln!("[llamaserver.rust] --lora attend NAME=PATH[:SCALE][@BASE], reçu '{}'", args[i + 1]),
+                }
+                i += 2;
+            }
+            "--control-vector" | "--cvec" if i + 1 < args.len() => {
+                match parse_named_file_spec(&args[i + 1]) {
+                    Some(spec) => cfg.preset_cvecs.push(spec),
+                    None => eprintln!("[llamaserver.rust] --control-vector attend NAME=PATH[:SCALE][@BASE], reçu '{}'", args[i + 1]),
+                }
+                i += 2;
+            }
             // Ignored compatibility flags from llama-server.cpp (with a value)
             "--models-preset" | "--chat-template-file" | "--reasoning-format" | "--reasoning-budget"
                 if i + 1 < args.len() =>
@@ -3801,8 +4734,25 @@ fn main() {
         load_waits: 0,
         cache_trims_for_load: 0,
         max_concurrent_loads: 0,
+        adapters: HashMap::new(),
     };
     let shared_state = Arc::new(Mutex::new(state));
+
+    // v10 : adaptateurs et vecteurs de contrôle pré-enregistrés (--lora / --control-vector), sans charger le modèle
+    for (name, path, scale, base) in &cfg.preset_loras {
+        let base = base.clone().unwrap_or_else(|| default_base_model(&cfg));
+        match register_lora(&shared_state, &base, name, path, *scale, true, "cli") {
+            Ok(_) => eprintln!("[llamaserver.rust] lora '{}' pré-enregistré pour '{}' ({})", name, base, path.display()),
+            Err(e) => eprintln!("[llamaserver.rust] --lora {}={} ignoré : {}", name, path.display(), e),
+        }
+    }
+    for (name, path, scale, base) in &cfg.preset_cvecs {
+        let base = base.clone().unwrap_or_else(|| default_base_model(&cfg));
+        match register_cvec_file(&shared_state, &base, name, path, *scale) {
+            Ok(_) => eprintln!("[llamaserver.rust] control vector '{}' pré-enregistré pour '{}' ({})", name, base, path.display()),
+            Err(e) => eprintln!("[llamaserver.rust] --control-vector {}={} ignoré : {}", name, path.display(), e),
+        }
+    }
 
     let preload = if cfg.viewer { None } else { cfg.preload_model.clone() }.or_else(|| {
         cfg.single_model_path.as_ref().map(|single_path| {
@@ -3829,7 +4779,7 @@ fn main() {
         rs_gpu_memory(&mut gpu_free, &mut gpu_total);
     }
     eprintln!(
-        "[llamaserver.rust] v9 listening on http://{} ({}models_dir={}, aliases={}, n_ctx={}, n_batch={}, n_ubatch={}, prefill_chunk={}, seq_slots={} [batching continu + prefill FIFO + prep HTTP], engine=1 thread/modèle, chargement non bloquant, cache_ram={} MiB (min {} tokens), ctx_checkpoints={}, swa_full={}, models_max={}, budget={:.0} MiB (caches compris), spec={} (max_draft={}, reserve/slot={}), gpu_working_set={:.0} MiB, metal_residency={} (keep_alive={}s), mmap={}, mlock={}, mlock_hot={}, direct_io={}, repack={}, overrides={:?}, uspace={}, trace={} [viz: http://{}/viz, sessions={}, events/session={}, {} MiB])",
+        "[llamaserver.rust] v10 listening on http://{} ({}models_dir={}, aliases={}, n_ctx={}, n_batch={}, n_ubatch={}, prefill_chunk={}, seq_slots={} [batching continu + prefill FIFO + prep HTTP], engine=1 thread/modèle, chargement non bloquant, cache_ram={} MiB (min {} tokens), ctx_checkpoints={}, swa_full={}, models_max={}, budget={:.0} MiB (caches compris), spec={} (max_draft={}, reserve/slot={}), gpu_working_set={:.0} MiB, metal_residency={} (keep_alive={}s), mmap={}, mlock={}, mlock_hot={}, direct_io={}, repack={}, overrides={:?}, uspace={}, trace={} [viz: http://{}/viz, sessions={}, events/session={}, {} MiB], activations={}, lora_admin={}, presets={} lora/{} cvec)",
         addr,
         if cfg.viewer { "VIEWER (relecture seule), " } else { "" },
         cfg.models_dir.display(),
@@ -3862,7 +4812,11 @@ fn main() {
         addr,
         cfg.trace_sessions,
         cfg.trace_events,
-        cfg.trace_mib
+        cfg.trace_mib,
+        if cfg.activations { "on" } else { "off" },
+        cfg.lora_admin.name(),
+        cfg.preset_loras.len(),
+        cfg.preset_cvecs.len()
     );
 
     for incoming in listener.incoming() {

@@ -111,11 +111,16 @@ from local_llm_adk.architectures.uspace_toolforge_hybrid_moa import USpaceToolFo
 from local_llm_adk.architectures.adk_parallel_forge_moa import ADKParallelForgeMoA
 from local_llm_adk.architectures.adk_reference_moa import AdkReferenceMoA
 from local_llm_adk.architectures.adk_family_agent import AdkFamilyAgentMoA
+from local_llm_adk.architectures.lora_refusal_feedback_loop_moa import LoraRefusalFeedbackLoopMoA
 from local_llm_adk.skillforge_moa.engine import SkillForgeMoA
 
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "configs")
 
 ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
+    # LoRA Anti-Over-Refusal Feedback Loop MoA on Gemma 4 v10 (H-20261031-01)
+    "topo_lora_refusal_feedback_loop_moa": LoraRefusalFeedbackLoopMoA,
+    "lora_refusal_feedback_loop_moa": LoraRefusalFeedbackLoopMoA,
+    "lora_refusal_loop": LoraRefusalFeedbackLoopMoA,
     # Google ADK 4-Slot Parallel Forge & Sandbox MoA (H-20261024-03)
     "topo_adk_parallel_forge_moa": ADKParallelForgeMoA,
     # SkillForge MoA : skills sur disque, ToolForge, JTMS, CoT/GoT, boucle de complétude (H-20261025-02)
@@ -299,6 +304,8 @@ ARCHITECTURE_CLASS_MAP: Dict[str, Type[BaseCollectiveArchitecture]] = {
 # Sans cette table, les alias sans JSON tombaient dans le fuzzy match de get_architecture() :
 # échec (« not found » / ambiguïté) ou, pire, mauvaise architecture (`supreme_hybrid` chargeait cosci_13).
 ARCHITECTURE_ALIASES: Dict[str, str] = {
+    "lora_refusal_feedback_loop_moa": "topo_lora_refusal_feedback_loop_moa",
+    "lora_refusal_loop": "topo_lora_refusal_feedback_loop_moa",
     "adk_parallel_forge_moa": "topo_adk_parallel_forge_moa",
     "adk_skillforge_moa": "topo_adk_skillforge_moa",
     "adk_family_agent": "topo_adk_family_agent",

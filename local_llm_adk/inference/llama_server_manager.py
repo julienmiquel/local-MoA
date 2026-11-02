@@ -67,9 +67,13 @@ MODEL_ID_MAP = {
     "gemma3n": "gemma3n_e4b",
     "gemma3n:e4b": "gemma3n_e4b",
     "gemma": "gemma3n_e4b",
-    "gemma4:26b-a4b": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
-    "gemma4": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
-    "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M": "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M",
+    "gemma4:26b-a4b": "gemma4_26b-a4b",
+    "gemma4": "gemma4_26b-a4b",
+    "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M": (
+        "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"
+        if os.path.exists(os.path.expanduser("~/.cache/huggingface/hub/models--unsloth--gemma-4-26B-A4B-it-GGUF"))
+        else "gemma4_26b-a4b"
+    ),
     "qwen3.6:35b-a3b-q4_K_M": "qwen3.6_35b-a3b-q4_K_M",
     "qwen3.8:27b-q4_K_M": "qwen3.8_27b-q4_K_M",
     "qwen3.8:27b": "qwen3.8_27b-q4_K_M",
@@ -141,15 +145,30 @@ def ollama_installed_models(ttl_s: float = 60.0) -> Optional[Set[str]]:
 
 
 def _family(name: str) -> str:
-    low = name.strip().lower()
+    low = name.strip().lower().split("@", 1)[0]
     if "gemma-4" in low or "gemma4" in low:
         return "gemma4"
     return low.split(":")[0].split("_")[0].strip()
 
 
 def resolve_model(requested_model: str) -> Dict[str, Any]:
-    """Résout un nom vers le GGUF servi par llama-server ET indique si c'est une substitution."""
+    """Résout un nom vers le GGUF servi par llama-server ET indique si c'est une substitution.
+
+    Supporte la syntaxe v10 `<base>@<adapter>[+<adapter2>]` : le suffixe `@...` est préservé dans `gguf_id`
+    tandis que l'existence sur disque et le statut (`native`/`alias`/…) sont évalués sur le GGUF de base.
+    """
     m = (requested_model or "").strip()
+    base_part, sep, adapter_suffix = m.partition("@")
+    adapter_suffix = adapter_suffix.strip()
+    if sep == "@" and adapter_suffix:
+        base_res = resolve_model(base_part.strip())
+        return {
+            "requested": m,
+            "gguf_id": f"{base_res['gguf_id']}@{adapter_suffix}",
+            "status": base_res["status"],
+            "gguf_present": base_res["gguf_present"],
+            "adapter_suffix": adapter_suffix,
+        }
     gid = LlamaServerManager.resolve_model_id(m, _record=False)
     if m in MODEL_ID_MAP:
         status = "native" if _family(gid) == _family(m) else "alias"
@@ -211,7 +230,12 @@ def enforce_model_available(requested_model: str) -> Dict[str, Any]:
 
 
 def sanitize_thinking_output(text: str) -> Dict[str, Any]:
-    """Separates internal thought trace (<think>...</think>, <thought>...</thought>, <|channel>thought...<channel|>) without regex."""
+    """Separates internal thought trace (<think>...</think>, <thought>...</thought>, <|channel>thought...<channel|>) without regex.
+
+    Also strips prompt-opened thinking prefixes where `<|channel>thought` (Gemma 4) or `<think>` (Qwen 3)
+    was emitted in the chat prompt template so the generated text starts directly inside the thought channel
+    and closes with `<channel|>` or `</think>`.
+    """
     has_thinking = False
     reasoning_traces = []
     clean_text = text
@@ -237,6 +261,15 @@ def sanitize_thinking_output(text: str) -> Dict[str, Any]:
                     reasoning_traces.append(trace)
                 clean_text = clean_text[:start_idx]
                 break
+
+    for close_tag in ("<channel|>", "</think>", "</thought>"):
+        if close_tag in clean_text:
+            end_idx = clean_text.find(close_tag)
+            has_thinking = True
+            trace = clean_text[:end_idx].strip()
+            if trace:
+                reasoning_traces.append(trace)
+            clean_text = clean_text[end_idx + len(close_tag):]
 
     clean_text = clean_text.strip()
     if not clean_text and reasoning_traces:
@@ -292,7 +325,7 @@ class LlamaServerManager:
 
     @classmethod
     def resolve_model_id(cls, requested_model: str, _record: bool = True) -> str:
-        """Resolves any arbitrary model name or tag to the clean GGUF ID.
+        """Resolves any arbitrary model name or tag to the clean GGUF ID (preserving `@adapter` suffixes).
 
         Les substitutions (alias, heuristique, repli 3B) sont tracées et signalées une fois par nom via
         `check_model_available()` (voir `resolve_model`).
@@ -303,6 +336,12 @@ class LlamaServerManager:
             except Exception:
                 pass
         m = requested_model.strip()
+        base_part, sep, adapter_suffix = m.partition("@")
+        adapter_suffix = adapter_suffix.strip()
+        if sep == "@" and adapter_suffix:
+            base_gid = cls.resolve_model_id(base_part.strip(), _record=False)
+            return f"{base_gid}@{adapter_suffix}"
+
         if m in MODEL_ID_MAP:
             return MODEL_ID_MAP[m]
 
@@ -329,12 +368,12 @@ class LlamaServerManager:
         if "r1" in clean_lower or "deepseek" in clean_lower:
             return "deepseek-r1_1.5b"
         if "gemma4" in clean_lower or "gemma-4" in clean_lower or "gemma_4" in clean_lower:
-            return "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"
+            return "gemma4_26b-a4b"
         if "gemma" in clean_lower:
             return "gemma3n_e4b"
 
         # Default fallback to 3B model
-        valid_models = {"qwen2.5_0.5b", "qwen2.5_3b", "llama3.2_1b", "smollm2_1.7b", "deepseek-r1_1.5b", "qwen3.6_35b-a3b-q4_K_M", "qwen3.8_27b-q4_K_M", "gemma3n_e4b", "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"}
+        valid_models = {"qwen2.5_0.5b", "qwen2.5_3b", "llama3.2_1b", "smollm2_1.7b", "deepseek-r1_1.5b", "qwen3.6_35b-a3b-q4_K_M", "qwen3.8_27b-q4_K_M", "gemma3n_e4b", "gemma4_26b-a4b", "unsloth/gemma-4-26B-A4B-it-GGUF:Q4_K_M"}
         return clean if clean in valid_models else "qwen2.5_3b"
 
     @classmethod
@@ -364,6 +403,9 @@ class LlamaServerManager:
         if cache_key in cls._parallel_verified_ports and cls.check_health(host, port):
             return True
         if cls.check_health(host, port):
+            if os.environ.get("LLAMA_SERVER_NO_RESTART", "").strip().lower() in ("1", "true", "yes", "on"):
+                cls._parallel_verified_ports.add(cache_key)
+                return True
             try:
                 ps_out = subprocess.check_output(["ps", "-Ao", "command"], text=True, timeout=2.0)
                 for line in ps_out.splitlines():
@@ -476,6 +518,21 @@ class LlamaServerManager:
         mem_budget = os.environ.get("LLAMA_MEM_BUDGET_MIB", "").strip()
         if mem_budget and active_bin == LLAMA_SERVER_RUST_BIN:
             cmd.extend(["--mem-budget-mib", str(int(mem_budget))])
+        # v10 (llamaserver.rust) : capture d'activations (`activations` / `probe` par requête), politique
+        # d'administration des adaptateurs LoRA, adaptateurs pré-enregistrés `NAME=PATH[:SCALE][@BASE];...`.
+        if active_bin == LLAMA_SERVER_RUST_BIN:
+            activations = os.environ.get("LLAMA_ACTIVATIONS", "").strip().lower()
+            if activations:
+                cmd.extend(["--activations", "on" if activations in ("1", "on", "true", "yes") else "off"])
+            lora_admin = os.environ.get("LLAMA_LORA_ADMIN", "").strip().lower()
+            if lora_admin in ("off", "loopback", "on"):
+                cmd.extend(["--lora-admin", lora_admin])
+            for spec in os.environ.get("LLAMA_LORA_PRESETS", "").split(";"):
+                if spec.strip():
+                    cmd.extend(["--lora", spec.strip()])
+            for spec in os.environ.get("LLAMA_CVEC_PRESETS", "").split(";"):
+                if spec.strip():
+                    cmd.extend(["--control-vector", spec.strip()])
         default_preset = os.path.join(BASE_DIR, "local_llm_adk", "configs", "llama_models_preset.ini")
         preset_file = os.environ.get("LLAMA_MODELS_PRESET", default_preset).strip()
         if preset_file and os.path.exists(preset_file):
@@ -529,6 +586,9 @@ class LlamaServerManager:
     @classmethod
     def stop_server(cls) -> None:
         """Gracefully stops any managed llama-server subprocess and releases all GPU/RAM memory."""
+        if os.environ.get("LLAMA_SERVER_NO_RESTART", "").strip().lower() in ("1", "true", "yes", "on"):
+            logger.debug("LLAMA_SERVER_NO_RESTART=1: skipping stop_server()")
+            return
         if cls._caffeinate_proc is not None:
             try:
                 cls._caffeinate_proc.terminate()
@@ -651,6 +711,16 @@ def query_llama_server(
     stop_check: Optional[Callable[[str, List[Dict[str, Any]]], Optional[str]]] = None,
     uspace: bool = False,
     uspace_gate: Optional[Dict[str, Any]] = None,
+    *,
+    cache_prompt: bool = True,
+    lora: Optional[List[Any]] = None,
+    control_vector: Optional[Dict[str, Any]] = None,
+    refusal_gate: Optional[Dict[str, Any]] = None,
+    probe: Optional[Dict[str, Any]] = None,
+    activations: Optional[Dict[str, Any]] = None,
+    first_token_logprobs: bool = False,
+    enable_thinking: Optional[bool] = None,
+    seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Executes a prompt against native llama-server using the OpenAI-compatible chat API.
@@ -661,6 +731,10 @@ def query_llama_server(
     défauts) active l'arrêt anticipé natif aux points de contrôle. Un `stop_check` portant un attribut
     `native_config` (cf. `USpaceGate.make_guard`) active aussi la porte native : le serveur coupe le décodage
     dès le point de contrôle, la garde Python reste évaluée sur le flux comme filet (parité).
+
+    v10 (`llama-server-rs`) : `lora` (liste `{name, scale}` ou noms), `control_vector` (`{name, scale}`),
+    `refusal_gate` (`{enabled, stop}`), `probe` (`{name, threshold, stop}`), `activations`
+    (`{layers, prompt_tail, generated, encoding}`), `first_token_logprobs`, `enable_thinking`, `seed`.
     """
     LlamaServerManager.ensure_server_running(host=host, port=port)
     active_model_id = LlamaServerManager.resolve_model_id(model)
@@ -674,17 +748,19 @@ def query_llama_server(
         if prompt:
             chat_messages.append({"role": "user", "content": prompt})
 
-    default_pen = 0.0 if ( (logprobs and max_tokens <= 2) or grammar is not None ) else 0.3
+    default_pen = 0.0 if (((logprobs or first_token_logprobs) and max_tokens <= 2) or grammar is not None or activations is not None) else 0.3
     payload: Dict[str, Any] = {
         "model": active_model_id,
         "messages": chat_messages,
         "temperature": temp,
         "max_tokens": max_tokens,
         "stream": stream,
-        "cache_prompt": True,
+        "cache_prompt": bool(cache_prompt),
         "presence_penalty": default_pen if presence_penalty is None else presence_penalty,
         "frequency_penalty": default_pen if frequency_penalty is None else frequency_penalty,
     }
+    if seed is not None:
+        payload["seed"] = int(seed)
     if grammar:
         payload["grammar"] = grammar
     if tools:
@@ -706,6 +782,23 @@ def query_llama_server(
         payload["uspace"] = True
     if native_gate is not None:
         payload["uspace_gate"] = dict(native_gate) if native_gate else True
+    if lora:
+        payload["lora"] = [
+            a if isinstance(a, dict) else {"name": str(a), "scale": 1.0}
+            for a in lora
+        ]
+    if control_vector is not None:
+        payload["control_vector"] = control_vector
+    if refusal_gate is not None:
+        payload["refusal_gate"] = refusal_gate
+    if probe is not None:
+        payload["probe"] = probe
+    if activations is not None:
+        payload["activations"] = activations
+    if first_token_logprobs:
+        payload["first_token_logprobs"] = True
+    if enable_thinking is not None:
+        payload["chat_template_kwargs"] = {"enable_thinking": bool(enable_thinking)}
 
     url = f"http://{host}:{port}/v1/chat/completions"
     data_bytes = json.dumps(payload).encode("utf-8")
@@ -781,6 +874,9 @@ def query_llama_server(
                             final_meta["usage"] = chunk_obj["usage"]
                         if isinstance(chunk_obj.get("uspace"), dict):
                             final_meta["uspace"] = chunk_obj["uspace"]
+                        for v10_key in ("refusal", "adapters", "probe", "thinking"):
+                            if chunk_obj.get(v10_key) is not None:
+                                final_meta[v10_key] = chunk_obj[v10_key]
                         if chunk_obj.get("early_stop_reason"):
                             early_stop_reason = str(chunk_obj["early_stop_reason"])
                         # U-Space early stop: leaving the `with` block closes the connection, which makes
@@ -843,6 +939,10 @@ def query_llama_server(
                     "tool_calls": tool_calls_list,
                     "logprobs": {"content": stream_lp_entries} if stream_lp_entries else None,
                     "uspace": stream_uspace,
+                    "refusal": final_meta.get("refusal"),
+                    "adapters": final_meta.get("adapters"),
+                    "probe": final_meta.get("probe"),
+                    "thinking": final_meta.get("thinking"),
                     "early_stop_reason": early_stop_reason,
                     "finish_reason": finish_reason,
                     "wall_time_s": dur,
@@ -883,7 +983,7 @@ def query_llama_server(
                 finish_reason = c0.get("finish_reason")
                 sanitized = sanitize_thinking_output(resp_txt)
                 if reasoning_content and not sanitized["reasoning_trace"]:
-                    sanitized["reasoning_trace"] = [reasoning_content]
+                    sanitized["reasoning_trace"] = str(reasoning_content)
 
                 timings = data.get("timings", {})
                 usage = data.get("usage", {})
@@ -937,6 +1037,12 @@ def query_llama_server(
                     "tool_calls": tool_calls,
                     "logprobs": choice_logprobs,
                     "uspace": uspace_dict,
+                    "refusal": data.get("refusal"),
+                    "adapters": data.get("adapters"),
+                    "probe": data.get("probe"),
+                    "thinking": data.get("thinking"),
+                    "activations": data.get("activations"),
+                    "first_token_logprobs": data.get("first_token_logprobs"),
                     "early_stop_reason": early_stop_reason_ns,
                     "finish_reason": finish_reason,
                     "wall_time_s": dur,
