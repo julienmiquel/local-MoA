@@ -1,7 +1,7 @@
 # 📚 Index Chronologique des Rapports de Recherche & Benchmarks
 
-> **Dernière mise à jour automatique** : 2026-11-02 15:05:29  
-> **Total des rapports indexés** : 271 documents  
+> **Dernière mise à jour automatique** : 2026-12-21 18:07:41  
+> **Total des rapports indexés** : 272 documents  
 
 Ce document répertorie, résume et classe chronologiquement l'ensemble des rapports d'expérimentations, d'analyses comparatives et de benchmarks de Mixture of Agents (MoA) réalisés dans le projet.
 
@@ -295,6 +295,7 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 | 269 | `2026-10-31 19:12` | **[Évaluation d'un dataset bénin bilingue de sur-refus (N=60) et transfert inter-langue du LoRA rang-1 sur Gemma 4 26B-A4B](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md)**<br>`output/2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md` | Général & | 22.6 Ko | Un jeu d'évaluation bénin bilingue inédit de 60 questions (30 en anglais, 30 en français, réparties en 5 familles thématiques, avec 0 recouvrement vis-à-vis des 102 prompts de sondage et de calibration antérieurs) a été ... |
 | 270 | `2026-10-31 19:49` | **[Validation du routage proactif multilingue par activations centrées (`l_out-20`) sur Gemma 4 26B-A4B (`H-20261031-02`)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md)**<br>`output/2026-10-31_1949_routage_activations_l20_multilingue_lora_gemma4.md` | Général & | 16.3 Ko | Pour lever le second goulet d'étranglement identifié dans 2026-10-31_1912_evaluation_dataset_benin_surrefus_lora_gemma4.md (effondrement sous 0.65 de la similarité lexicale hashed_ngrams sur les requêtes francophones), n... |
 | 271 | `2026-11-01 12:06` | **[Attribution mécaniste des couches, têtes d'attention et experts MoE activant le sur-refus bénin dans Gemma 4 (26B-A4B)](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md)**<br>`output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md` | Général & | 12.9 Ko | Ce rapport localise empiriquement, en lecture seule (sans modification des poids de base et exclusivement sur des cohortes contrastives bénignes issues de gemma4_benign_overrefusal_eval_60.json), quels blocs, quelles têt... |
+| 272 | `2026-11-03 18:50` | **[Analyse de Weight-Space Programming (MIT CSAIL) et Architecture d'Auto-Patching des Poids via LoRA GGUF](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-03_1850_weight_space_programming_autopatching_lora.md)**<br>`output/2026-11-03_1850_weight_space_programming_autopatching_lora.md` | Général & | 32.3 Ko | Ce document analyse les travaux publiés le 2 novembre 2026 par Rikiya Takehi, Jayden Teoh, Alex Zhang et Omar Khattab (MIT CSAIL), Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights... |
 
 ---
 
@@ -1689,3 +1690,8 @@ Ce document répertorie, résume et classe chronologiquement l'ensemble des rapp
 - **Chemin** : [`output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-01_1206_attribution_poids_surrefus_gemma4.md)
 - **Date** : `2026-11-01 12:06` | **Taille** : 12.9 Ko
 - **Résumé Exécutif** : Ce rapport localise empiriquement, en lecture seule (sans modification des poids de base et exclusivement sur des cohortes contrastives bénignes issues de gemma4_benign_overrefusal_eval_60.json), quels blocs, quelles têt...
+
+### 📄 [Analyse de Weight-Space Programming (MIT CSAIL) et Architecture d'Auto-Patching des Poids via LoRA GGUF](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-03_1850_weight_space_programming_autopatching_lora.md)
+- **Chemin** : [`output/2026-11-03_1850_weight_space_programming_autopatching_lora.md`](file:///Users/julienmiquel/PRIVATE/local-llm/output/2026-11-03_1850_weight_space_programming_autopatching_lora.md)
+- **Date** : `2026-11-03 18:50` | **Taille** : 32.3 Ko
+- **Résumé Exécutif** : Ce document analyse les travaux publiés le 2 novembre 2026 par Rikiya Takehi, Jayden Teoh, Alex Zhang et Omar Khattab (MIT CSAIL), Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights...
