@@ -167,6 +167,14 @@ class AdapterVersionRegistry:
         if os.path.exists(path):
             with open(path, "r", encoding="utf-8") as fh:
                 self.data = json.load(fh)
+            store_adapters = os.path.join(os.path.dirname(os.path.abspath(path)), "adapters")
+            for cdata in (self.data.get("clusters") or {}).values():
+                for ver in cdata.get("versions") or []:
+                    p = str(ver.get("path") or "")
+                    if p and not os.path.exists(p):
+                        alt = os.path.join(store_adapters, os.path.basename(p))
+                        if os.path.exists(alt):
+                            ver["path"] = alt
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)) or ".", exist_ok=True)

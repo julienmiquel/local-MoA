@@ -92,6 +92,10 @@ def _discover_store_loras(store_dir: str) -> List[Dict[str, Any]]:
                     path = str(ver.get("path") or "")
                     if path and not os.path.isabs(path):
                         path = os.path.join(_REPO_ROOT, path)
+                    if path and not os.path.isfile(path):
+                        alt = os.path.join(store_dir, "adapters", os.path.basename(path))
+                        if os.path.isfile(alt):
+                            path = alt
                     name = str(ver.get("name") or "")
                     if not name or not os.path.isfile(path):
                         continue

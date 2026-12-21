@@ -104,6 +104,10 @@ class PlaygroundEngine:
                     active = reg.active(cid)
                     if active and active.get("name") == self.adapter_name and active.get("status") == "promoted":
                         gguf_path = str(active.get("path") or "")
+                        if gguf_path and not os.path.exists(gguf_path):
+                            alt = os.path.join(self.store_dir, "adapters", os.path.basename(gguf_path))
+                            if os.path.exists(alt):
+                                gguf_path = alt
                         break
             if not gguf_path:
                 candidate = os.path.join(self.store_dir, "adapters", f"{self.adapter_name}_v2.gguf")
