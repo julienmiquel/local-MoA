@@ -1,0 +1,27 @@
+steps:
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "bash"
+    args:
+      - "-ceu"
+      - |
+        export CLOUDSDK_METRICS_ENVIRONMENT="$${CLOUDSDK_METRICS_ENVIRONMENT:+$${CLOUDSDK_METRICS_ENVIRONMENT} }datacloud.antigravity"
+        echo "Checking existing model in ${_GCS_DST}..."
+        if gcloud storage ls "${_GCS_DST}" >/dev/null 2>&1; then
+          echo "Model already present in ${_GCS_DST}, skipping download."
+          exit 0
+        fi
+        apt-get update -qq && apt-get install -y -qq curl >/dev/null
+        echo "Downloading ${_MODEL_URL} (datacenter speed)..."
+        curl -fL --retry 3 --progress-bar -o /workspace/model.gguf "${_MODEL_URL}"
+        ls -lh /workspace/model.gguf
+        echo "Uploading to ${_GCS_DST}..."
+        gcloud storage cp /workspace/model.gguf "${_GCS_DST}"
+        rm -f /workspace/model.gguf
+        gcloud storage ls -l --readable-sizes "${_GCS_DST}"
+
+options:
+  machineType: "E2_HIGHCPU_8"
+  diskSizeGb: 60
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: "1200s"
