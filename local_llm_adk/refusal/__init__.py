@@ -29,6 +29,16 @@ from local_llm_adk.refusal.verdict_store import VerdictStore  # noqa: F401
 from local_llm_adk.refusal.router import ClusterRouter, RouteDecision  # noqa: F401
 from local_llm_adk.refusal.server_client import LlamaServerAdapters  # noqa: F401
 from local_llm_adk.refusal.promotion_gate import AdapterVersionRegistry, GateResult, PromotionGate  # noqa: F401
+from local_llm_adk.refusal.directions import (  # noqa: F401
+    expert_masked_rank1_lora_3d,
+    export_orthogonal_control_lora_gguf,
+    export_rank1_lora_gguf,
+    masked_rank1_lora_2d,
+    orthogonal_control_rank1_lora_2d,
+    orthogonal_control_rank1_lora_3d,
+    orthogonal_random_direction,
+    select_column_mask,
+)
 from local_llm_adk.refusal.kl import kl_batchmean, kl_from_logprobs  # noqa: F401
 from local_llm_adk.refusal.loop import ClusterPatchArtifact, RefusalFeedbackLoop, resolve_base_gguf_path  # noqa: F401
 from local_llm_adk.refusal.attribution import (  # noqa: F401
@@ -44,5 +54,6 @@ from local_llm_adk.refusal.ui_bridge import (  # noqa: F401
     execute_moa_architecture,
     get_catalog,
 )
+
 
 

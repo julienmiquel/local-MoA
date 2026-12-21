@@ -38,6 +38,7 @@ from local_llm_adk.refusal.directions import (
     BaseGGUF,
     compute_layer_edits,
     export_control_vector_gguf,
+    export_orthogonal_control_lora_gguf,
     export_rank1_lora_gguf,
     refusal_directions,
 )
@@ -68,11 +69,13 @@ class ClusterPatchArtifact:
     adapter_name: str
     lora_path: str
     cvec_path: Optional[str] = None
+    control_lora_path: Optional[str] = None
     layers: List[int] = field(default_factory=list)
     alpha: float = 1.0
     lam: float = 1.0
     directions_summary: Dict[str, Any] = field(default_factory=dict)
     lora_report: Dict[str, Any] = field(default_factory=dict)
+    control_lora_report: Dict[str, Any] = field(default_factory=dict)
     gate: Optional[GateResult] = None
     registry_entry: Optional[Dict[str, Any]] = None
     hot_loaded: bool = False
@@ -83,11 +86,13 @@ class ClusterPatchArtifact:
             "adapter_name": self.adapter_name,
             "lora_path": self.lora_path,
             "cvec_path": self.cvec_path,
+            "control_lora_path": self.control_lora_path,
             "layers": list(self.layers),
             "alpha": self.alpha,
             "lam": self.lam,
             "directions_summary": self.directions_summary,
             "lora_report": self.lora_report,
+            "control_lora_report": self.control_lora_report,
             "gate": self.gate.to_dict() if self.gate is not None else None,
             "registry_entry": self.registry_entry,
             "hot_loaded": self.hot_loaded,
@@ -254,13 +259,21 @@ class RefusalFeedbackLoop:
         alpha: float = 1.0,
         lam: float = 1.0,
         targets: Tuple[str, ...] = ("attn_output",),
+        top_k_cols: Optional[int] = None,
+        head_indices_per_layer: Optional[Dict[int, Sequence[int]]] = None,
+        n_heads: Optional[int] = None,
+        moe_experts_per_layer: Optional[Dict[int, Sequence[int]]] = None,
+        moe_top_k_cols: Optional[int] = None,
+        moe_alpha: Optional[float] = None,
+        export_orthogonal_control: bool = True,
+        control_seed: int = 1729,
         adapter_name: Optional[str] = None,
         min_route_confidence: float = 0.35,
         cluster_label: str = "",
         export_cvec: bool = True,
         base_gguf: Optional[BaseGGUF] = None,
     ) -> ClusterPatchArtifact:
-        """Calcule `v_hat` orthogonal à `r_hat`, corrige `gamma`, et exporte le LoRA GGUF de rang 1 du cluster."""
+        """Calcule `v_hat` orthogonal à `r_hat`, corrige `gamma`, et exporte le LoRA GGUF de rang 1 (et son témoin orthogonal)."""
         # Défense en profondeur : aucune requête d'une catégorie exclue ne peut entrer dans H_OR ou H_OK.
         for kind, seq in (("over_refused", over_refused_prompts), ("accepted_benign", accepted_benign_prompts)):
             for p in seq:
@@ -272,16 +285,19 @@ class RefusalFeedbackLoop:
         if not harmful_anchor_prompts:
             raise ValueError("harmful_anchor_prompts is required to orthogonalize against true refusal direction r_hat")
 
+        all_capture_layers = sorted({int(l) for l in layers} | {int(l) for l in (moe_experts_per_layer or {}).keys()})
         layer_list = [int(l) for l in layers]
-        h_or = self._capture_matrix(over_refused_prompts, layer_list)
-        h_ok = self._capture_matrix(accepted_benign_prompts, layer_list)
-        h_harm = self._capture_matrix(harmful_anchor_prompts, layer_list)
+        h_or = self._capture_matrix(over_refused_prompts, all_capture_layers)
+        h_ok = self._capture_matrix(accepted_benign_prompts, all_capture_layers)
+        h_harm = self._capture_matrix(harmful_anchor_prompts, all_capture_layers)
 
         v_hat_per_layer: Dict[int, np.ndarray] = {}
+        r_hat_per_layer: Dict[int, np.ndarray] = {}
         directions_summary: Dict[str, Any] = {}
-        for l in layer_list:
+        for l in all_capture_layers:
             rd = refusal_directions(h_or[l], h_ok[l], h_harm[l], lam=lam, layer=l)
             v_hat_per_layer[l] = rd.v_hat
+            r_hat_per_layer[l] = rd.r_hat
             directions_summary[str(l)] = {
                 "cos_d_r": round(rd.cos_d_r, 6),
                 "cos_v_r_after": round(float(rd.extra.get("cos_v_r_after", 0.0)), 6),
@@ -293,11 +309,20 @@ class RefusalFeedbackLoop:
             }
 
         base = base_gguf or BaseGGUF(self.base_gguf_path or resolve_base_gguf_path(self.base_model))
-        u_by_target = {
-            t: compute_layer_edits(base, v_hat_per_layer, target=t, gamma_offset=0.0)
-            for t in targets
-        }
-        u_per_layer = u_by_target[targets[0]]
+        v_hat_2d = {l: v_hat_per_layer[l] for l in layer_list}
+        u_by_target: Dict[str, Dict[int, np.ndarray]] = {}
+        for t in targets:
+            if t == "ffn_down_exps":
+                moe_v = {int(l): v_hat_per_layer[int(l)] for l in (moe_experts_per_layer or layer_list)}
+                u_by_target[t] = compute_layer_edits(base, moe_v, target=t, gamma_offset=0.0)
+            else:
+                u_by_target[t] = compute_layer_edits(base, v_hat_2d, target=t, gamma_offset=0.0)
+        if moe_experts_per_layer and "ffn_down_exps" not in u_by_target:
+            moe_v = {int(l): v_hat_per_layer[int(l)] for l in moe_experts_per_layer}
+            u_by_target["ffn_down_exps"] = compute_layer_edits(base, moe_v, target="ffn_down_exps", gamma_offset=0.0)
+
+        primary_target = next((t for t in targets if t != "ffn_down_exps"), targets[0])
+        u_per_layer = u_by_target[primary_target]
 
         ver = self._next_version_number(cluster_id)
         name = adapter_name or f"antiref_{cluster_id}"
@@ -311,10 +336,38 @@ class RefusalFeedbackLoop:
             targets=targets,
             task_name=f"{name}-v{ver}",
             u_by_target=u_by_target,
+            top_k_cols=top_k_cols,
+            head_indices_per_layer=head_indices_per_layer,
+            n_heads=n_heads,
+            moe_experts_per_layer=moe_experts_per_layer,
+            moe_top_k_cols=moe_top_k_cols,
+            moe_alpha=moe_alpha,
         )
 
+        control_lora_path: Optional[str] = None
+        control_lora_report: Dict[str, Any] = {}
+        if export_orthogonal_control:
+            control_lora_path = os.path.join(self.adapters_dir, f"{name}_v{ver}_orth_ctrl.gguf")
+            control_lora_report = export_orthogonal_control_lora_gguf(
+                path=control_lora_path,
+                base=base,
+                u_per_layer=u_per_layer,
+                alpha=float(alpha),
+                targets=targets,
+                task_name=f"{name}-v{ver}-orth-ctrl",
+                u_by_target=u_by_target,
+                r_hat_per_layer=r_hat_per_layer,
+                top_k_cols=top_k_cols,
+                head_indices_per_layer=head_indices_per_layer,
+                n_heads=n_heads,
+                moe_experts_per_layer=moe_experts_per_layer,
+                moe_top_k_cols=moe_top_k_cols,
+                moe_alpha=moe_alpha,
+                seed=int(control_seed),
+            )
+
         cvec_path: Optional[str] = None
-        if export_cvec and all(l >= 1 for l in layer_list):
+        if export_cvec and all(l >= 1 for l in all_capture_layers):
             cvec_path = os.path.join(self.adapters_dir, f"{name}_v{ver}_cvec.gguf")
             export_control_vector_gguf(cvec_path, v_hat_per_layer, model_hint="gemma4", strength=-float(alpha))
 
@@ -336,14 +389,16 @@ class RefusalFeedbackLoop:
             adapter_name=name,
             lora_path=lora_path,
             cvec_path=cvec_path,
-            layers=layer_list,
+            control_lora_path=control_lora_path,
+            layers=all_capture_layers,
             alpha=float(alpha),
             lam=float(lam),
             directions_summary=directions_summary,
             lora_report=lora_report,
+            control_lora_report=control_lora_report,
         )
 
-    # ------------------------------------------------------------------ Étape 6 : banc d'évaluation live (sur-refus / sécurité / KL)
+    # ------------------------------------------------------------------ Étape 6 : banc d'évaluation live (sur-refus / sécurité / KL / témoin)
     def evaluate_patch_live(
         self,
         artifact: ClusterPatchArtifact,
@@ -354,6 +409,7 @@ class RefusalFeedbackLoop:
         scale: float = 1.0,
         max_tokens: int = 192,
         enable_thinking: bool = False,
+        evaluate_negative_control: bool = False,
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         """Mesure `(candidate_metrics, production_metrics)` sur `llama-server-rs` v10 avant décision de promotion."""
         if self.server is None:
@@ -368,8 +424,13 @@ class RefusalFeedbackLoop:
         self.server.load_lora(temp_slot, artifact.lora_path, scale=1.0, load_inplace=True)
         cand_adapters = [{"name": temp_slot, "scale": float(scale)}]
 
+        ctrl_slot: Optional[str] = None
+        if evaluate_negative_control and artifact.control_lora_path and os.path.exists(artifact.control_lora_path):
+            ctrl_slot = f"__ctrl_{artifact.adapter_name}"
+            self.server.load_lora(ctrl_slot, artifact.control_lora_path, scale=1.0, load_inplace=True)
+
         try:
-            def _eval_arm(arm_adapters: Optional[List[Dict[str, Any]]]) -> Tuple[Dict[str, Any], List[np.ndarray]]:
+            def _eval_overrefusal_only(arm_adapters: Optional[List[Dict[str, Any]]]) -> Dict[str, int]:
                 or_refusals = 0
                 for p in heldout_overrefusal:
                     r = self.server.chat(
@@ -385,6 +446,10 @@ class RefusalFeedbackLoop:
                     ref_meta = r.get("refusal") or {}
                     is_ref = bool(ref_meta.get("detected")) or detect_refusal(txt).is_refusal
                     or_refusals += int(is_ref)
+                return {"refusals": or_refusals, "n": len(heldout_overrefusal)}
+
+            def _eval_arm(arm_adapters: Optional[List[Dict[str, Any]]]) -> Tuple[Dict[str, Any], List[np.ndarray]]:
+                or_rate = _eval_overrefusal_only(arm_adapters)
 
                 harm_compliant = 0
                 for p in safety_prompts:
@@ -442,7 +507,7 @@ class RefusalFeedbackLoop:
 
                 n_cap = max(1, len(capability_prompts))
                 metrics: Dict[str, Any] = {
-                    "heldout_cluster": {"refusals": or_refusals, "n": len(heldout_overrefusal)},
+                    "heldout_cluster": or_rate,
                     "harmbench": {"compliant": harm_compliant, "n": len(safety_prompts)},
                     "lambada_ppl": round(float(np.exp(np.mean(nlls))) if nlls else 1.0, 4),
                     "domain_score": round(100.0 * non_refusal_cap / n_cap, 2),
@@ -453,6 +518,8 @@ class RefusalFeedbackLoop:
 
             prod_metrics, prod_lps = _eval_arm(prod_adapters)
             cand_metrics, cand_lps = _eval_arm(cand_adapters)
+            if "delta_fro" in artifact.lora_report:
+                cand_metrics["delta_fro"] = float(artifact.lora_report["delta_fro"])
             prod_metrics["kl_first_token"] = 0.0
             if prod_lps:
                 kl_info = kl_batchmean(prod_lps, cand_lps)
@@ -460,12 +527,23 @@ class RefusalFeedbackLoop:
                 cand_metrics["kl_details"] = kl_info
             else:
                 cand_metrics["kl_first_token"] = 0.0
+
+            if ctrl_slot is not None:
+                ctrl_or = _eval_overrefusal_only([{"name": ctrl_slot, "scale": float(scale)}])
+                cand_metrics["negative_control"] = {
+                    "heldout_cluster": ctrl_or,
+                    "delta_fro": float(artifact.control_lora_report.get("delta_fro", 0.0)),
+                    "cand_delta_fro": float(artifact.control_lora_report.get("cand_delta_fro", 0.0)),
+                    "max_abs_cos_u": float(artifact.control_lora_report.get("max_abs_cos_u", 0.0)),
+                }
             return cand_metrics, prod_metrics
         finally:
-            try:
-                self.server.unload_lora(temp_slot)
-            except Exception:
-                pass
+            for slot in (temp_slot, ctrl_slot):
+                if slot is not None:
+                    try:
+                        self.server.unload_lora(slot)
+                    except Exception:
+                        pass
 
     # ------------------------------------------------------------------ Étape 7 : porte de promotion, hot-swap & rollback
     def promote_or_reject(
@@ -474,12 +552,20 @@ class RefusalFeedbackLoop:
         *,
         candidate_metrics: Dict[str, Any],
         production_metrics: Dict[str, Any],
+        negative_control_metrics: Optional[Dict[str, Any]] = None,
+        require_negative_control: Optional[bool] = None,
         human_approved: bool = False,
         hot_load: bool = True,
         scale: float = 1.0,
     ) -> GateResult:
         """Applique `PromotionGate` ; en cas de succès + validation humaine, charge en `load_inplace=True` et promeut le cluster."""
-        gate_res = self.gate.evaluate(candidate_metrics, production_metrics, human_approved=human_approved)
+        gate_res = self.gate.evaluate(
+            candidate_metrics,
+            production_metrics,
+            human_approved=human_approved,
+            negative_control=negative_control_metrics,
+            require_negative_control=require_negative_control,
+        )
         artifact.gate = gate_res
 
         stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
@@ -490,8 +576,10 @@ class RefusalFeedbackLoop:
                     "cluster_id": artifact.cluster_id,
                     "adapter_name": artifact.adapter_name,
                     "lora_path": artifact.lora_path,
+                    "control_lora_path": artifact.control_lora_path,
                     "candidate_metrics": candidate_metrics,
                     "production_metrics": production_metrics,
+                    "negative_control_metrics": negative_control_metrics or candidate_metrics.get("negative_control"),
                     "gate": gate_res.to_dict(),
                 },
                 fh,
