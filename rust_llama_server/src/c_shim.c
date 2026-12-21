@@ -1,4 +1,10 @@
+#ifdef __APPLE__
 #define _DARWIN_C_SOURCE 1
+typedef char rs_mincore_vec_t;
+#else
+#define _GNU_SOURCE 1
+typedef unsigned char rs_mincore_vec_t;
+#endif
 #include "llama.h"
 #include "ggml.h"
 #include "ggml-backend.h"
@@ -173,6 +179,34 @@ int32_t rs_proc_stats(rs_proc_stats_t * out) {
     out->wired_size = ri.ri_wired_size;
     out->diskio_bytesread = ri.ri_diskio_bytesread;
     return 0;
+#elif defined(__linux__)
+    FILE * f = fopen("/proc/self/statm", "r");
+    if (f) {
+        unsigned long size_p = 0, rss_p = 0;
+        if (fscanf(f, "%lu %lu", &size_p, &rss_p) == 2) {
+            long ps = sysconf(_SC_PAGESIZE);
+            uint64_t rss = (uint64_t)rss_p * (uint64_t)(ps > 0 ? ps : 4096);
+            out->resident_size = rss;
+            out->phys_footprint = rss;
+        }
+        fclose(f);
+    }
+    FILE * st = fopen("/proc/self/status", "r");
+    if (st) {
+        char line[256];
+        while (fgets(line, sizeof(line), st)) {
+            unsigned long kb = 0;
+            if (sscanf(line, "VmHWM: %lu kB", &kb) == 1) {
+                out->lifetime_max_phys_footprint = (uint64_t)kb * 1024ull;
+                break;
+            }
+        }
+        fclose(st);
+    }
+    if (out->lifetime_max_phys_footprint < out->phys_footprint) {
+        out->lifetime_max_phys_footprint = out->phys_footprint;
+    }
+    return 0;
 #else
     return -1;
 #endif
@@ -184,6 +218,26 @@ uint64_t rs_hw_memsize(void) {
     size_t len = sizeof(mem);
     if (sysctlbyname("hw.memsize", &mem, &len, NULL, 0) == 0) {
         return mem;
+    }
+#elif defined(__linux__)
+    // Respect container cgroup v2 memory limit (e.g. Cloud Run 32 GiB) when present
+    FILE * cg = fopen("/sys/fs/cgroup/memory.max", "r");
+    if (cg) {
+        char buf[64] = {0};
+        if (fgets(buf, sizeof(buf), cg)) {
+            char * end = NULL;
+            unsigned long long lim = strtoull(buf, &end, 10);
+            if (end != buf && lim > 0 && lim < (1ull << 50)) {
+                fclose(cg);
+                return (uint64_t)lim;
+            }
+        }
+        fclose(cg);
+    }
+    long pages = sysconf(_SC_PHYS_PAGES);
+    long ps = sysconf(_SC_PAGESIZE);
+    if (pages > 0 && ps > 0) {
+        return (uint64_t)pages * (uint64_t)ps;
     }
 #endif
     return 0;
@@ -268,7 +322,7 @@ int32_t rs_file_resident_pages(const char * path, uint64_t * out_resident, uint6
     const uint64_t sample_window = 1ull << 20;
     const uint64_t sample_stride = size > (1ull << 30) ? (64ull << 20) : 0;
     const uint64_t vec_pages = sample_stride ? (sample_window + ps - 1) / ps : (size + ps - 1) / ps;
-    char * vec = (char *)malloc((size_t)vec_pages);
+    rs_mincore_vec_t * vec = (rs_mincore_vec_t *)malloc((size_t)vec_pages);
     if (!vec) {
         munmap(base, (size_t)size);
         return -1;
@@ -308,7 +362,7 @@ int64_t rs_file_resident_map(const char * path, uint8_t * out, int64_t cap, uint
     const uint64_t ps = rs_page_size();
     const uint64_t n_pages = (size + ps - 1) / ps;
     if (out_page_size) *out_page_size = ps;
-    char * vec = (char *)malloc((size_t)(n_pages ? n_pages : 1));
+    rs_mincore_vec_t * vec = (rs_mincore_vec_t *)malloc((size_t)(n_pages ? n_pages : 1));
     if (!vec) {
         munmap(base, (size_t)size);
         return -1;
