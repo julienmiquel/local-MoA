@@ -1,3 +1,4 @@
+#![allow(unused_unsafe)]
 use std::collections::HashMap;
 use std::env;
 use std::ffi::{CStr, CString, c_char, c_void};
@@ -10,11 +11,23 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod adapters;
+mod backend;
 mod engine;
 mod trace;
 mod uspace;
 mod uspace_terms;
 use adapters::{AdapterRegistry, CvecReg, LoraReg, ProbeData};
+use backend::{
+    llama_model_is_hybrid, llama_model_is_recurrent, rs_file_resident_map, rs_file_resident_pages,
+    rs_gpu_memory, rs_hw_memsize, rs_llama_batch_create, rs_llama_batch_destroy,
+    rs_llama_chat_template, rs_llama_create_context, rs_llama_free_context, rs_llama_free_model,
+    rs_llama_init_backend, rs_llama_is_eog, rs_llama_kv_pos_max, rs_llama_kv_pos_min,
+    rs_llama_kv_seq_rm, rs_llama_load_model_ex, rs_llama_model_n_embd, rs_llama_model_n_layer,
+    rs_llama_model_n_swa, rs_llama_moe_begin, rs_llama_moe_configure, rs_llama_moe_info,
+    rs_llama_moe_set, rs_llama_moe_token, rs_llama_sample_fast, rs_llama_seq_rm_type,
+    rs_llama_set_thread_qos, rs_llama_token_to_piece, rs_llama_tokenize, rs_llama_vocab_size,
+    rs_map_file_ro, rs_mlock_range, rs_proc_stats, rs_unmap_file, RsProcStats,
+};
 use engine::{parse_spec_type, EngineCfg, EngineStats, Job, JobEvent, JobKind, MemBudget, PromptCache, SpecParams, SpecType};
 use trace::TraceMode;
 
@@ -23,111 +36,11 @@ const VIZ_HTML: &str = include_str!("viz.html");
 /// Documentation en ligne de l'interface et des concepts (`GET /viz/doc`).
 const VIZ_DOC_HTML: &str = include_str!("viz_doc.html");
 
-extern "C" {
-    fn rs_llama_set_thread_qos();
-    fn rs_llama_init_backend(quiet: i32, metal_residency: i32, residency_keep_alive_s: i32);
-    fn rs_llama_free_model(model: *mut c_void);
-    fn rs_llama_create_context(
-        model: *mut c_void,
-        n_ctx: u32,
-        n_batch: u32,
-        n_ubatch: u32,
-        n_seq_max: u32,
-        n_threads: i32,
-        n_threads_batch: i32,
-        flash_attn: i32,
-        kv_q8: i32,
-        swa_full: i32,
-        n_outputs_max: u32,
-        moe_capture: i32,
-    ) -> *mut c_void;
-    // v9 : routage MoE (capture par cb_eval) et carte de résidence des pages
-    fn rs_llama_moe_configure(ctx: *mut c_void, mode: i32, keep: i32) -> i32;
-    fn rs_llama_moe_set(ctx: *mut c_void, enabled: i32) -> i32;
-    fn rs_llama_moe_begin(ctx: *mut c_void);
-    fn rs_llama_moe_info(ctx: *mut c_void, layers: *mut i32, layers_cap: i32, n_expert: *mut i32, n_used: *mut i32, keep: *mut i32) -> i32;
-    fn rs_llama_moe_token(ctx: *mut c_void, tok_idx: i32, layers_cap: i32, out_ids: *mut i32, out_p: *mut f32, out_h: *mut f32, out_sel: *mut i32) -> i32;
-    fn rs_file_resident_map(path: *const c_char, out: *mut u8, cap: i64, out_page_size: *mut u64) -> i64;
-    fn rs_llama_seq_rm_type(ctx: *mut c_void) -> i32;
-    fn llama_model_is_recurrent(model: *const c_void) -> bool;
-    fn llama_model_is_hybrid(model: *const c_void) -> bool;
-    fn rs_llama_free_context(ctx: *mut c_void);
-    fn rs_llama_batch_create(n_tokens_max: i32) -> *mut c_void;
-    fn rs_llama_batch_destroy(batch: *mut c_void);
-    fn rs_llama_kv_seq_rm(ctx: *mut c_void, seq_id: i32, p0: i32, p1: i32) -> i32;
-    fn rs_llama_kv_pos_min(ctx: *mut c_void, seq_id: i32) -> i32;
-    fn rs_llama_kv_pos_max(ctx: *mut c_void, seq_id: i32) -> i32;
-    fn rs_llama_tokenize(
-        model: *const c_void,
-        text: *const c_char,
-        text_len: i32,
-        out_tokens: *mut i32,
-        max_tokens: i32,
-        add_special: i32,
-        parse_special: i32,
-    ) -> i32;
-    fn rs_llama_token_to_piece(
-        model: *const c_void,
-        token: i32,
-        buf: *mut c_char,
-        buf_len: i32,
-        special: i32,
-    ) -> i32;
-    fn rs_llama_is_eog(model: *const c_void, token: i32) -> i32;
-    fn rs_llama_vocab_size(model: *const c_void) -> i32;
-    fn rs_llama_chat_template(model: *const c_void) -> *const c_char;
-    fn rs_llama_sample_fast(
-        ctx: *mut c_void,
-        model: *const c_void,
-        temp: f32,
-        penalty_freq: f32,
-        penalty_present: f32,
-        recent_tokens: *const i32,
-        n_recent: i32,
-        seed: u32,
-        top_k_logprobs: i32,
-        out_top_ids: *mut i32,
-        out_top_logprobs: *mut f32,
-        out_sampled_logprob: *mut f32,
-        logits_idx: i32,
-        out_full_entropy: *mut f32,
-    ) -> i32;
-    fn rs_llama_load_model_ex(
-        path: *const c_char,
-        n_gpu_layers: i32,
-        use_mmap: i32,
-        use_mlock: i32,
-        use_direct_io: i32,
-        use_extra_bufts: i32,
-        overrides_spec: *const c_char,
-    ) -> *mut c_void;
-    fn rs_llama_model_n_swa(model: *const c_void) -> i32;
-    fn rs_proc_stats(out: *mut RsProcStats) -> i32;
-    fn rs_hw_memsize() -> u64;
-    fn rs_gpu_memory(free_bytes: *mut u64, total_bytes: *mut u64) -> i32;
-    fn rs_map_file_ro(path: *const c_char, out_size: *mut u64) -> *mut c_void;
-    fn rs_mlock_range(base: *mut c_void, file_size: u64, off: u64, len: u64) -> i32;
-    fn rs_unmap_file(base: *mut c_void, size: u64, unlock: i32);
-    fn rs_file_resident_pages(path: *const c_char, out_resident: *mut u64, out_total: *mut u64) -> i32;
-    // v10 : dimensions du flux résiduel (capture d'activations, vecteurs de contrôle)
-    fn rs_llama_model_n_embd(model: *const c_void) -> i32;
-    fn rs_llama_model_n_layer(model: *const c_void) -> i32;
-}
+// Pure-Rust backend (`mod backend`): zero `extern "C"` calls to `llama.cpp`/`ggml`.
 
 // ============================================================================
 // Phase 0 — télémétrie mémoire du processus (proc_pid_rusage) et cache de pages
 // ============================================================================
-
-#[repr(C)]
-#[derive(Clone, Copy, Default, Debug)]
-struct RsProcStats {
-    pageins: u64,
-    phys_footprint: u64,
-    lifetime_max_phys_footprint: u64,
-    resident_size: u64,
-    wired_size: u64,
-    diskio_bytesread: u64,
-}
 
 const MIB: f64 = 1024.0 * 1024.0;
 

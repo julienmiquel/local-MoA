@@ -34,25 +34,13 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
 
-extern "C" {
-    fn llama_state_seq_get_size_ext(ctx: *mut c_void, seq_id: i32, flags: u32) -> usize;
-    fn llama_state_seq_get_data_ext(ctx: *mut c_void, dst: *mut u8, size: usize, seq_id: i32, flags: u32) -> usize;
-    fn llama_state_seq_set_data_ext(ctx: *mut c_void, src: *const u8, size: usize, dest_seq_id: i32, flags: u32) -> usize;
-    fn rs_batch_clear(b: *mut c_void);
-    fn rs_batch_add(b: *mut c_void, token: i32, pos: i32, seq_id: i32, logits: i32);
-    fn rs_batch_decode(ctx: *mut c_void, b: *mut c_void) -> i32;
-    fn rs_llama_sync(ctx: *mut c_void);
-    // --- v10 : adaptateurs LoRA, vecteurs de contrôle, activations, logits bruts ---
-    fn rs_llama_lora_load(model: *mut c_void, path: *const c_char) -> *mut c_void;
-    pub(crate) fn rs_llama_lora_free(adapter: *mut c_void);
-    fn rs_llama_set_loras(ctx: *mut c_void, adapters: *mut *mut c_void, scales: *mut f32, n: i32) -> i32;
-    fn rs_llama_set_cvec(ctx: *mut c_void, data: *const f32, len: i64, n_embd: i32, il_start: i32, il_end: i32) -> i32;
-    fn rs_llama_act_configure(ctx: *mut c_void, layers: *const i32, n: i32) -> i32;
-    fn rs_llama_act_set(ctx: *mut c_void, enabled: i32) -> i32;
-    fn rs_llama_act_begin(ctx: *mut c_void, want: *const i32, n_want: i32) -> i32;
-    fn rs_llama_act_get(ctx: *mut c_void, layer: i32, tok_idx: i32, out: *mut f32, cap: i32) -> i32;
-    fn rs_llama_get_logits(ctx: *mut c_void, model: *const c_void, idx: i32, out: *mut f32, cap: i32) -> i32;
-}
+use crate::backend::{
+    llama_state_seq_get_data_ext, llama_state_seq_get_size_ext, llama_state_seq_set_data_ext,
+    rs_batch_add, rs_batch_clear, rs_batch_decode, rs_llama_act_begin, rs_llama_act_configure,
+    rs_llama_act_get, rs_llama_act_set, rs_llama_get_logits, rs_llama_lora_load, rs_llama_set_cvec,
+    rs_llama_set_loras, rs_llama_sync,
+};
+pub(crate) use crate::backend::rs_llama_lora_free;
 
 /// v10 : nombre maximal de couches capturées simultanément par contexte (= RS_ACT_MAX_LAYERS du shim C).
 pub(crate) const ACT_MAX_LAYERS: usize = 8;

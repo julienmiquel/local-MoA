@@ -20,14 +20,10 @@ use super::*;
 use crate::uspace_terms::{terms_for, MISSING_INFO_CUES, USPACE_CATEGORIES};
 use std::collections::HashMap;
 
-extern "C" {
-    fn rs_gguf_open(path: *const c_char) -> *mut c_void;
-    fn rs_gguf_close(r: *mut c_void);
-    fn rs_gguf_tensor_info(r: *mut c_void, name: *const c_char, out_type: *mut i32, out_ne0: *mut i64, out_ne1: *mut i64) -> i32;
-    fn rs_gguf_rows_to_float(r: *mut c_void, name: *const c_char, ids: *const i32, n: i32, out: *mut f32) -> i32;
-    fn rs_gguf_project_rows4(r: *mut c_void, name: *const c_char, u: *const f32, gamma: *const f32, out: *mut f32, n_threads: i32) -> i32;
-    fn rs_llama_vocab_get_text(model: *const c_void, token: i32) -> *const c_char;
-}
+use crate::backend::{
+    rs_gguf_close, rs_gguf_open, rs_gguf_project_rows4, rs_gguf_rows_to_float, rs_gguf_tensor_info,
+    rs_llama_vocab_get_text,
+};
 
 pub(crate) const CONE_D: usize = 4;
 /// Nombre de candidats top-K utilisés par les signaux (identique à `top_logprobs=20` côté Python).

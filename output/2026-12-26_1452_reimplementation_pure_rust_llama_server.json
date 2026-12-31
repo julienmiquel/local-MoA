@@ -1,0 +1,226 @@
+{
+  "date": "2026-12-26 14:52",
+  "project": "rust_llama_server",
+  "binary": "rust_llama_server/target/release/llama-server-rs",
+  "cargo_version": "2.0.0",
+  "http_health_version": "1.8.0-v10",
+  "binary_size": "1.9M",
+  "environment": {
+    "machine": "Apple M1 Max",
+    "cpu_cores": "10C (8P + 2E)",
+    "gpu_cores": "24C Metal",
+    "ram_gib": 64,
+    "metal_working_set_mib": 53084,
+    "os": "macOS 27.0"
+  },
+  "pure_rust_audit": {
+    "c_cpp_header_files_count": 0,
+    "removed_files": ["rust_llama_server/src/c_shim.c"],
+    "llama_ggml_undefined_symbols": 0,
+    "linked_libraries": [
+      "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+      "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+      "/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate",
+      "/usr/lib/libSystem.B.dylib",
+      "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+      "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+      "/usr/lib/libobjc.A.dylib",
+      "/usr/lib/libiconv.2.dylib"
+    ],
+    "crates": [
+      "libc = 0.2",
+      "memmap2 = 0.9",
+      "half = 2.4",
+      "rayon = 1.10",
+      "metal = 0.31 (macOS)",
+      "objc = 0.2 (macOS)"
+    ],
+    "backend_line_counts": {
+      "gguf.rs": 609,
+      "lora.rs": 171,
+      "metal_kernels.rs": 921,
+      "mod.rs": 810,
+      "model_arch.rs": 2402,
+      "os_sys.rs": 374,
+      "quant.rs": 604,
+      "sampler.rs": 208,
+      "tokenizer.rs": 971,
+      "Cargo.toml": 26,
+      "build.rs": 8,
+      "total": 7104
+    }
+  },
+  "unit_and_parity_tests": {
+    "command": "cargo test --release -- --nocapture",
+    "passed": 15,
+    "failed": 0,
+    "ignored": 0,
+    "duration_s": 2.90,
+    "golden_logits_vs_llama_debug": {
+      "qwen2.5-1.5b": {
+        "prompt": "Hi",
+        "tokens": [13048],
+        "first3_rust_metal": [12.9041195, 5.299883, 5.0844784],
+        "first3_ref": [12.9041, 5.2999, 5.0845],
+        "last3_rust_metal": [-2.4231598, -2.4231598, -2.4231598],
+        "last3_ref": [-2.4232, -2.4232, -2.4232],
+        "sum_rust_metal": 8304.99,
+        "sum_ref": 8305.89,
+        "max_abs_diff_first3_last3": 0.00004
+      },
+      "llama-3.2-3b": {
+        "prompt": "Hi",
+        "tokens": [128000, 13347],
+        "first3_rust_metal": [11.420267, 0.28704262, 2.3093598],
+        "first3_ref": [11.4202, 0.2868, 2.3086],
+        "last3_rust_metal": [-5.4149685, -5.4091463, -5.40993],
+        "last3_ref": [-5.4153, -5.4095, -5.4103],
+        "sum_rust_metal": -291259.34,
+        "sum_ref": -291328.09,
+        "max_abs_diff_first3_last3": 0.00076
+      },
+      "qwen2.5-coder-7b": {
+        "prompt": "Hi",
+        "tokens": [13048],
+        "first3_rust_metal": [4.5451975, 3.861989, 9.042027],
+        "first3_ref": [4.5452, 3.862, 9.042],
+        "last3_rust_metal": [-2.4823754, -2.4823754, -2.4823754],
+        "last3_ref": [-2.4824, -2.4824, -2.4824],
+        "sum_rust_metal": -244623.12,
+        "sum_ref": -244623.03,
+        "max_abs_diff_first3_last3": 0.00003
+      },
+      "gemma-4-e4b": {
+        "prompt": "Hi",
+        "tokens": [2, 10979],
+        "first3_rust_metal": [-15.57228, 16.448244, 2.1022158],
+        "first3_rust_cpu": [-15.57145, 16.447113, 2.1018102],
+        "first3_ref": [-15.5716, 16.4448, 2.1016],
+        "last3_rust_metal": [-14.727716, -15.128022, -15.050436],
+        "last3_rust_cpu": [-14.726847, -15.12724, -15.049682],
+        "last3_ref": [-14.7271, -15.1275, -15.0499],
+        "sum_rust_metal": 83451.09,
+        "sum_rust_cpu": 83481.56,
+        "sum_ref": 83349.55,
+        "max_abs_diff_first3_last3": 0.00344
+      }
+    },
+    "synthetic_gemma4_moe_test": {
+      "name": "test_synthetic_gemma4_moe_capture_cvec_act_lora",
+      "n_expert": 8,
+      "n_expert_used": 2,
+      "k_eq_v_layer_1": true,
+      "final_logit_softcap": 30.0,
+      "moe_routing_capture": true,
+      "activation_capture_l_out_0": true,
+      "cvec_steering_verified": true,
+      "status": "ok"
+    }
+  },
+  "live_http_sse_verification": {
+    "port": 8095,
+    "port_8080_untouched": true,
+    "endpoints": {
+      "health": {
+        "status": "ok",
+        "engine": "llamaserver.rust",
+        "version": "1.8.0-v10"
+      },
+      "models_count": 8,
+      "viz_status": 200,
+      "viz_bytes": 352537,
+      "viz_doc_status": 200,
+      "uspace_v8_present": true,
+      "uspace_v8_compute_us": 84.3,
+      "uspace_v8_basis": "output.weight@qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "trace_sessions_count": 4
+    },
+    "models": {
+      "qwen2.5-1.5b-instruct-q4_k_m": {
+        "tokenize_ids": [81581, 326, 30669, 60573, 0, 220, 16, 17, 18, 19, 20, 11162, 248, 222],
+        "detokenize_exact_without_bos": true,
+        "cold_wall_s": 1.312,
+        "cold_pp_tps": 44.34,
+        "cold_tg_tps": 26.34,
+        "cold_prompt_tokens": 43,
+        "cold_completion_tokens": 9,
+        "cold_content": "2 + 2 equals 4.",
+        "warm_wall_s": 0.397,
+        "warm_cache_n": 42,
+        "warm_prompt_n": 1,
+        "warm_tg_tps": 25.6,
+        "logprobs_present": true,
+        "sse_chunks": 4,
+        "sse_done": true,
+        "sse_text": "Hello there!"
+      },
+      "Llama-3.2-3B-Instruct-Q4_K_M": {
+        "tokenize_ids": [128000, 82681, 326, 31769, 61673, 0, 220, 4513, 1774, 11410, 248, 222],
+        "detokenize_note": "includes leading <|begin_of_text|> BOS token text",
+        "cold_wall_s": 3.365,
+        "cold_pp_tps": 14.48,
+        "cold_tg_tps": 8.45,
+        "cold_prompt_tokens": 35,
+        "cold_completion_tokens": 8,
+        "cold_content": "The capital of France is Paris.",
+        "warm_wall_s": 1.054,
+        "warm_cache_n": 34,
+        "warm_prompt_n": 1,
+        "warm_tg_tps": 8.67,
+        "logprobs_present": true,
+        "sse_chunks": 13,
+        "sse_done": true,
+        "sse_text": "Hello, how are you today? <|im_end|"
+      },
+      "qwen2.5-coder-7b-instruct-q4_k_m": {
+        "tokenize_ids": [81581, 326, 30669, 60573, 0, 220, 16, 17, 18, 19, 20, 11162, 248, 222],
+        "detokenize_exact_without_bos": true,
+        "cold_wall_s": 4.547,
+        "cold_pp_tps": 16.85,
+        "cold_tg_tps": 6.91,
+        "cold_prompt_tokens": 40,
+        "cold_completion_tokens": 15,
+        "cold_content": "```python\nsquare = lambda x: x ** 2\n```",
+        "warm_wall_s": 2.323,
+        "warm_cache_n": 39,
+        "warm_prompt_n": 1,
+        "warm_tg_tps": 6.93,
+        "logprobs_present": true,
+        "sse_chunks": 4,
+        "sse_done": true,
+        "sse_text": "Hello there."
+      },
+      "Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-Q4_K": {
+        "tokenize_ids": [2, 53406, 537, 236789, 64648, 236888, 236743, 236770, 236778, 236800, 236812, 236810, 236743, 242015],
+        "detokenize_note": "includes leading <bos> BOS token text",
+        "cold_wall_s": 14.618,
+        "cold_pp_tps": 13.77,
+        "cold_tg_tps": 5.06,
+        "cold_prompt_tokens": 27,
+        "cold_completion_tokens": 64,
+        "cold_content": "*   **Analyze the Request:** The user wants a brief explanation of gravity in a single sentence.\n*   **Identify Key Concepts:** Gravity is a fundamental force, attraction between masses, curvature of spacetime (Einstein's view), and it keeps things grounded.\n*   **Draft Options (Internal Monologue):",
+        "warm_wall_s": 6.332,
+        "warm_cache_n": 26,
+        "warm_prompt_n": 1,
+        "warm_tg_tps": 5.25,
+        "logprobs_present": true,
+        "sse_chunks": 25,
+        "sse_done": true,
+        "sse_text": "Thinking Process:\n1.  **Analyze the Request:** The user wants me to say \"hello\" using exactly five"
+      }
+    }
+  },
+  "bugs_fixed_during_verification": [
+    {
+      "issue": "Gemma-4 E4B 0.62 logit gap on PLE projection",
+      "root_cause": "per_layer_model_proj operates on inp_scaled = token_embd * sqrt(n_embd), so effective RMSNorm epsilon is rms_eps * n_embd (2.56e-3) instead of rms_eps (1e-6)",
+      "result": "Max abs diff on first3/last3 dropped from 0.62 to 0.00344 (Metal GPU vs llama-debug)"
+    },
+    {
+      "issue": "Leading '!' (token 0) on every live generation after prefill",
+      "root_cause": "engine.rs passes batch_idx to rs_llama_sample_fast and rs_llama_get_logits, whereas PureContext::logits_outputs was densely indexed (0..n_out)",
+      "fix": "Changed logits_outputs to HashMap<usize, Vec<f32>> keyed by batch_idx with logits_at(idx) helper",
+      "result": "All 4 models now emit coherent responses without spurious leading token 0"
+    }
+  ]
+}

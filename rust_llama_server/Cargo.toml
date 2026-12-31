@@ -1,12 +1,22 @@
 [package]
 name = "llama-server-rs"
-version = "1.0.0"
+version = "2.0.0"
 edition = "2021"
-description = "High-performance single-process Rust LLM inference server (llamaserver.rust) optimized for Gemma-4, Gemma-3n, and Qwen local MoA architectures on Apple Silicon Metal"
+description = "100% Pure-Rust LLM inference engine and server (zero llama.cpp/ggml) with native Apple Silicon Metal shaders"
 
 [[bin]]
 name = "llama-server-rs"
 path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+memmap2 = "0.9"
+half = "2.4"
+rayon = "1.10"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+metal = "0.31"
+objc = "0.2"
 
 [profile.release]
 opt-level = 3
