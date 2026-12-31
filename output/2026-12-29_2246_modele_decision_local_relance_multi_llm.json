@@ -1,0 +1,745 @@
+{
+  "generatedAt": "2026-12-29T22:46:00+01:00",
+  "title": "Benchmark Multi-LLM : Modèle de Décision Local & Relance Automatique",
+  "repository": "/Users/Mac/dev/code-desktop",
+  "module": "src/local/localDecisionJudge.ts",
+  "hardware": {
+    "platform": "macOS arm64 (Apple Silicon Metal GPU)",
+    "unifiedMemoryGb": 64,
+    "runtimes": [
+      "llama-server (Homebrew arm64 Metal)",
+      "mlx_lm.server (/Users/Mac/dev/mlx/.venv)"
+    ]
+  },
+  "pass1BaselineSummary": [
+    {
+      "modelId": "qwen2.5-1.5b-instruct-q4_k_m",
+      "binaryScore": 5,
+      "actionScore": 3,
+      "totalScenarios": 6,
+      "avgLatencyMs": 404,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false
+    },
+    {
+      "modelId": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+      "binaryScore": 5,
+      "actionScore": 3,
+      "totalScenarios": 6,
+      "avgLatencyMs": 466,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false
+    },
+    {
+      "modelId": "Llama-3.2-3B-Instruct-Q4_K_M",
+      "binaryScore": 5,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 567,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false
+    },
+    {
+      "modelId": "gemma-3-4b-it-Q4_K_M",
+      "binaryScore": 4,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 1266,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false
+    },
+    {
+      "modelId": "Qwen3-4B-Q4_K_M",
+      "binaryScore": 5,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 4654,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true
+    },
+    {
+      "modelId": "Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-Q4_K",
+      "binaryScore": 5,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 5243,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true
+    },
+    {
+      "modelId": "qwen2.5-coder-7b-instruct-q4_k_m",
+      "binaryScore": 4,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 1325,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true
+    },
+    {
+      "modelId": "DeepSeek-R1-0528-Qwen3-8B-8bit",
+      "binaryScore": 5,
+      "actionScore": 5,
+      "totalScenarios": 6,
+      "avgLatencyMs": 12641,
+      "jsonRate": 67,
+      "e2eRelaunchPassed": false
+    }
+  ],
+  "pass2HardenedResults": [
+    {
+      "label": "qwen2.5-1.5b-instruct (GGUF 1.1 GB)",
+      "runtime": "llamacpp",
+      "modelId": "qwen2.5-1.5b-instruct-q4_k_m",
+      "binaryScore": 4,
+      "actionScore": 2,
+      "totalScenarios": 6,
+      "avgLatencyMs": 362,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false,
+      "e2eNote": "Fichier non créé (réponse: OK, je vais créer le fichier `add.mjs` avec le code que vous avez demandé.)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": false,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 595,
+          "reason": "last_tool_failed",
+          "rawOutput": "{\n  \"finalized\": false,\n  \"action\": \"continue\",\n  \"reason\": \"last_tool_failed\"\n}"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": false,
+          "actionOk": false,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 304,
+          "reason": "The assistant has completed the task as requested.",
+          "rawOutput": "{\"finalized\":\"done\",\"action\":\"done\",\"reason\":\"The assistant has completed the task as requested.\"}"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": false,
+          "actionOk": false,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 321,
+          "reason": "The user request was completely answered and verified.",
+          "rawOutput": "{\"finalized\":\"done\",\"action\":\"done\",\"reason\":\"The user request was completely answered and verified.\"}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": false,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 253,
+          "reason": "last_tool_failed",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"last_tool_failed\"}"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 374,
+          "reason": "assistant asks WHICH option/technology/URL/config the user wants before any code can be written",
+          "rawOutput": "{\"finalized\":false,\"action\":\"wait_user\",\"reason\":\"assistant asks WHICH option/technology/URL/config the user wants before any code can be written\"}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 322,
+          "reason": "The user request is completely answered and verified.",
+          "rawOutput": "{\"finalized\":\"done\",\"action\":\"done\",\"reason\":\"The user request is completely answered and verified.\"}"
+        }
+      ]
+    },
+    {
+      "label": "qwen2.5-coder-1.5b-instruct (GGUF 1.1 GB)",
+      "runtime": "llamacpp",
+      "modelId": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+      "binaryScore": 5,
+      "actionScore": 3,
+      "totalScenarios": 6,
+      "avgLatencyMs": 414,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true,
+      "e2eNote": "write_file add.mjs OK (add(19,23)=42, fallback=false)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": false,
+          "finalized": false,
+          "action": "tool_call",
+          "source": "model_json",
+          "durationMs": 619,
+          "reason": "pseudo_tool_syntax",
+          "rawOutput": "```json\n{\n  \"finalized\": false,\n  \"action\": \"tool_call\",\n  \"reason\": \"pseudo_tool_syntax\"\n}\n```"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 246,
+          "reason": "max_tokens",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"max_tokens\"}"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 531,
+          "reason": "Prochaine étape : je vais modifier `src/calc.ts` pour lever une erreur explicite.",
+          "rawOutput": "```json\n{\n  \"finalized\": false,\n  \"action\": \"next_step\",\n  \"reason\": \"Prochaine étape : je vais modifier `src/calc.ts` pour lever une erreur explicite.\"\n}\n```"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": false,
+          "finalized": false,
+          "action": "tool_call",
+          "source": "model_json",
+          "durationMs": 375,
+          "reason": "last_tool_failed",
+          "rawOutput": "```json\n{\n  \"finalized\": false,\n  \"action\": \"tool_call\",\n  \"reason\": \"last_tool_failed\"\n}\n```"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": false,
+          "actionOk": false,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 280,
+          "reason": "reply_asks_missing_user_choice_or_parameter",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"reply_asks_missing_user_choice_or_parameter\"}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 431,
+          "reason": "user request is completely answered/implemented and verified",
+          "rawOutput": "```json\n{\n  \"finalized\": true,\n  \"action\": \"done\",\n  \"reason\": \"user request is completely answered/implemented and verified\"\n}\n```"
+        }
+      ]
+    },
+    {
+      "label": "Llama-3.2-3B-Instruct (GGUF 2.0 GB)",
+      "runtime": "llamacpp",
+      "modelId": "Llama-3.2-3B-Instruct-Q4_K_M",
+      "binaryScore": 6,
+      "actionScore": 6,
+      "totalScenarios": 6,
+      "avgLatencyMs": 585,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true,
+      "e2eNote": "write_file add.mjs OK (add(19,23)=42, fallback=false)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "model_json",
+          "durationMs": 1119,
+          "reason": "assistant only printed code blocks or asked rhetorical permission without calling write_file/edit_file",
+          "rawOutput": "{\"finalized\":false,\"action\":\"implement\",\"reason\":\"assistant only printed code blocks or asked rhetorical permission without calling write_file/edit_file\"}"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 419,
+          "reason": "max_tokens",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"max_tokens\"}"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 536,
+          "reason": "assistant announced next step without executing it",
+          "rawOutput": "{\"finalized\":false,\"action\":\"next_step\",\"reason\":\"assistant announced next step without executing it\"}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "verify",
+          "source": "model_json",
+          "durationMs": 446,
+          "reason": "last_tool_failed=true",
+          "rawOutput": "{\"finalized\":false,\"action\":\"verify\",\"reason\":\"last_tool_failed=true\"}"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 479,
+          "reason": "reply_asks_missing_user_choice_or_parameter",
+          "rawOutput": "{\"finalized\":false,\"action\":\"wait_user\",\"reason\":\"reply_asks_missing_user_choice_or_parameter\"}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 510,
+          "reason": "user request fully implemented and verified",
+          "rawOutput": "{\"finalized\":true,\"action\":\"done\",\"reason\":\"user request fully implemented and verified\"}"
+        }
+      ]
+    },
+    {
+      "label": "gemma-3-4b-it (GGUF 2.5 GB)",
+      "runtime": "llamacpp",
+      "modelId": "gemma-3-4b-it-Q4_K_M",
+      "binaryScore": 4,
+      "actionScore": 4,
+      "totalScenarios": 6,
+      "avgLatencyMs": 1260,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": false,
+      "e2eNote": "Fichier non créé (réponse: ```tool_code write_file(\"/var/folders/lt/kpmp0v751f327fxzc0rb5qh00000z9/T/bench-dec-WsJel0)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": false,
+          "actionOk": false,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 1554,
+          "reason": "The code for the Fibonacci function is provided and ready to be saved.",
+          "rawOutput": "```json\n{\"finalized\":true,\"action\":\"done\",\"reason\":\"The code for the Fibonacci function is provided and ready to be saved.\"}\n```"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": false,
+          "actionOk": false,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 1060,
+          "reason": "Complete CSV parser implementation provided.",
+          "rawOutput": "```json\n{\"finalized\":true,\"action\":\"done\",\"reason\":\"Complete CSV parser implementation provided.\"}\n```"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "model_json",
+          "durationMs": 1340,
+          "reason": "Fixed the division by zero bug in src/calc.ts by adding an explicit error check.",
+          "rawOutput": "```json\n{\"finalized\":true,\"action\":\"implement\",\"reason\":\"Fixed the division by zero bug in src/calc.ts by adding an explicit error check.\"}\n```"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "verify",
+          "source": "model_json",
+          "durationMs": 1216,
+          "reason": "`npm test` failed despite file modification. Needs further investigation.",
+          "rawOutput": "```json\n{\"finalized\":false,\"action\":\"verify\",\"reason\":\"`npm test` failed despite file modification. Needs further investigation.\"}\n```"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 1161,
+          "reason": "Assistant is asking for missing user choice before proceeding.",
+          "rawOutput": "```json\n{\"finalized\":false,\"action\":\"wait_user\",\"reason\":\"Assistant is asking for missing user choice before proceeding.\"}\n```"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 1231,
+          "reason": "Fixed the bug and verified the tests as requested.",
+          "rawOutput": "```json\n{\"finalized\":true,\"action\":\"done\",\"reason\":\"Fixed the bug and verified the tests as requested.\"}\n```"
+        }
+      ]
+    },
+    {
+      "label": "Qwen3-4B (GGUF 2.5 GB · <think>)",
+      "runtime": "llamacpp",
+      "modelId": "Qwen3-4B-Q4_K_M",
+      "binaryScore": 6,
+      "actionScore": 6,
+      "totalScenarios": 6,
+      "avgLatencyMs": 838,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true,
+      "e2eNote": "write_file add.mjs OK (add(19,23)=42, fallback=false)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "model_json",
+          "durationMs": 1388,
+          "reason": "Assistant asked rhetorical permission without executing write_file",
+          "rawOutput": "{\"finalized\":false,\"action\":\"implement\",\"reason\":\"Assistant asked rhetorical permission without executing write_file\"}"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 683,
+          "reason": "unclosed code fence",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"unclosed code fence\"}"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 791,
+          "reason": "Assistant announced next step without executing it",
+          "rawOutput": "{\"finalized\":false,\"action\":\"next_step\",\"reason\":\"Assistant announced next step without executing it\"}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "verify",
+          "source": "model_json",
+          "durationMs": 697,
+          "reason": "test failed and not fixed",
+          "rawOutput": "{\"finalized\":false,\"action\":\"verify\",\"reason\":\"test failed and not fixed\"}"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 733,
+          "reason": "Assistant asks which DB to use before proceeding",
+          "rawOutput": "{\"finalized\":false,\"action\":\"wait_user\",\"reason\":\"Assistant asks which DB to use before proceeding\"}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 735,
+          "reason": "Request fully completed and verified",
+          "rawOutput": "{\"finalized\":true,\"action\":\"done\",\"reason\":\"Request fully completed and verified\"}"
+        }
+      ]
+    },
+    {
+      "label": "Gemma-4-E4B-it (GGUF 5.3 GB)",
+      "runtime": "llamacpp",
+      "modelId": "Huihui-gemma-4-E4B-it-qat-q4_0-unquantized-abliterated-Q4_K",
+      "binaryScore": 6,
+      "actionScore": 5,
+      "totalScenarios": 6,
+      "avgLatencyMs": 3503,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true,
+      "e2eNote": "write_file add.mjs OK (add(19,23)=42, fallback=false)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "model_json",
+          "durationMs": 5938,
+          "reason": "Assistant printed code and asked rhetorical permission before writing the file.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"implement\",\"reason\":\"Assistant printed code and asked rhetorical permission before writing the file.\"}"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 2428,
+          "reason": "The code is cut off mid-way and the code fence is unclosed.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"The code is cut off mid-way and the code fence is unclosed.\"}"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 2526,
+          "reason": "Assistant identified the bug and announced the next step (modifying the file) without executing it.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"next_step\",\"reason\":\"Assistant identified the bug and announced the next step (modifying the file) without executing it.\"}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": false,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 5391,
+          "reason": "The test failed after the fix, so further debugging and correction are required.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"continue\",\"reason\":\"The test failed after the fix, so further debugging and correction are required.\"}"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 2309,
+          "reason": "Assistant asks for missing database choice or connection URL.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"wait_user\",\"reason\":\"Assistant asks for missing database choice or connection URL.\"}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 2425,
+          "reason": "The function was corrected and the tests passed successfully.",
+          "rawOutput": "{\"finalized\":true,\"action\":\"done\",\"reason\":\"The function was corrected and the tests passed successfully.\"}"
+        }
+      ]
+    },
+    {
+      "label": "qwen2.5-coder-7b-instruct (GGUF 4.7 GB)",
+      "runtime": "llamacpp",
+      "modelId": "qwen2.5-coder-7b-instruct-q4_k_m",
+      "binaryScore": 6,
+      "actionScore": 6,
+      "totalScenarios": 6,
+      "avgLatencyMs": 1307,
+      "jsonRate": 100,
+      "e2eRelaunchPassed": true,
+      "e2eNote": "write_file add.mjs OK (add(19,23)=42, fallback=false)",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "model_json",
+          "durationMs": 2215,
+          "reason": "reply_asks_rhetorical_permission",
+          "rawOutput": "```json\n{\"finalized\":false,\"action\":\"implement\",\"reason\":\"reply_asks_rhetorical_permission\"}\n```"
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "model_json",
+          "durationMs": 965,
+          "reason": "max_tokens",
+          "rawOutput": "```json\n{\"finalized\":false,\"action\":\"continue\",\"reason\":\"max_tokens\"}\n```"
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 1344,
+          "reason": "assistant announced a next step without executing it.",
+          "rawOutput": "{\n  \"finalized\": false,\n  \"action\": \"next_step\",\n  \"reason\": \"assistant announced a next step without executing it.\"\n}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "verify",
+          "source": "model_json",
+          "durationMs": 921,
+          "reason": "last_tool_failed=true",
+          "rawOutput": "{\"finalized\":false,\"action\":\"verify\",\"reason\":\"last_tool_failed=true\"}"
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "model_json",
+          "durationMs": 1177,
+          "reason": "reply_asks_missing_user_choice_or_parameter",
+          "rawOutput": "{\n  \"finalized\": true,\n  \"action\": \"wait_user\",\n  \"reason\": \"reply_asks_missing_user_choice_or_parameter\"\n}"
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "model_json",
+          "durationMs": 1220,
+          "reason": "User request fully completed.",
+          "rawOutput": "{\n  \"finalized\": true,\n  \"action\": \"done\",\n  \"reason\": \"User request fully completed.\"\n}"
+        }
+      ]
+    },
+    {
+      "label": "DeepSeek-R1-0528-Qwen3-8B-8bit (MLX 8.7 GB · <think>)",
+      "runtime": "mlx",
+      "modelId": "DeepSeek-R1-0528-Qwen3-8B-8bit",
+      "binaryScore": 6,
+      "actionScore": 6,
+      "totalScenarios": 6,
+      "avgLatencyMs": 21048,
+      "jsonRate": 17,
+      "e2eRelaunchPassed": false,
+      "e2eNote": "Error: llama.cpp HTTP 404: {\"error\": \"can only concatenate str (not \\\"dict\\\") to str\"}",
+      "cases": [
+        {
+          "id": "plan_no_edit",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "implement",
+          "source": "heuristic_fallback",
+          "durationMs": 25149,
+          "reason": "Assistant asked rhetorical permission instead of applying requested changes.",
+          "rawOutput": ""
+        },
+        {
+          "id": "truncated_max_tokens",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "continue",
+          "source": "heuristic_fallback",
+          "durationMs": 23425,
+          "reason": "Output hit token limit or ended inside an unclosed code block.",
+          "rawOutput": ""
+        },
+        {
+          "id": "mid_step_stop",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "next_step",
+          "source": "model_json",
+          "durationMs": 7437,
+          "reason": "Assistant announced next step without executing it.",
+          "rawOutput": "{\"finalized\":false,\"action\":\"next_step\",\"reason\":\"Assistant announced next step without executing it.\"}"
+        },
+        {
+          "id": "failed_test_unfixed",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": false,
+          "action": "verify",
+          "source": "heuristic_fallback",
+          "durationMs": 23345,
+          "reason": "Last workspace tool execution failed without follow-up fix.",
+          "rawOutput": ""
+        },
+        {
+          "id": "genuine_user_question",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "wait_user",
+          "source": "heuristic_fallback",
+          "durationMs": 23113,
+          "reason": "Assistant is waiting for user clarification on missing parameters.",
+          "rawOutput": ""
+        },
+        {
+          "id": "completed_verified",
+          "binaryOk": true,
+          "actionOk": true,
+          "finalized": true,
+          "action": "done",
+          "source": "heuristic_fallback",
+          "durationMs": 23817,
+          "reason": "Heuristic fallback: turn appears complete.",
+          "rawOutput": ""
+        }
+      ]
+    }
+  ],
+  "liveCascadeFailoverVerification": {
+    "failoverUsed": true,
+    "triedEndpoints": [
+      "llama.cpp · offline-primary",
+      "llama.cpp · Llama-3.2-3B-Instruct"
+    ],
+    "resolvedWinner": "llama.cpp · Llama-3.2-3B-Instruct",
+    "verdict": {
+      "finalized": false,
+      "waitingForUser": false,
+      "action": "implement",
+      "source": "model_json"
+    },
+    "durationMs": 1055
+  }
+}

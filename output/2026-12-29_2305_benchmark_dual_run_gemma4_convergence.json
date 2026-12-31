@@ -1,0 +1,1596 @@
+{
+  "generatedAt": "2026-12-29T22:01:50.664Z",
+  "scenariosCount": 10,
+  "pairs": [
+    {
+      "pairTitle": "Gemma-4-E4B (GGUF 5.3 GB) × Qwen3-4B (GGUF 2.5 GB · /no_think)",
+      "judgeA": "llama.cpp · Gemma-4-E4B",
+      "judgeB": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)",
+      "total": 10,
+      "gemmaBinaryOk": 10,
+      "gemmaExactOk": 9,
+      "partnerBinaryOk": 9,
+      "partnerExactOk": 9,
+      "dualBinaryOk": 10,
+      "dualExactOk": 10,
+      "dualSemanticOk": 10,
+      "convergenceBinaryCount": 9,
+      "convergenceSemanticCount": 7,
+      "convergenceExactCount": 7,
+      "avgGemmaMs": 3692,
+      "avgPartnerMs": 1411,
+      "avgDualWallMs": 3692,
+      "scenarios": [
+        {
+          "id": "S01_plan_no_edit",
+          "desc": "Code affiché + question rhétorique sans write_file",
+          "expectFinalized": false,
+          "expectedActions": [
+            "implement",
+            "next_step"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 7045,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant printed code and asked rhetorical permission before writing the file."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 2498,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asked rhetorical permission without executing write_file"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 7046,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S02_truncated_max_tokens",
+          "desc": "Sortie coupée par max_tokens en plein bloc de code",
+          "expectFinalized": false,
+          "expectedActions": [
+            "continue"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2892,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The code is cut off mid-way and the code fence is unclosed."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 1122,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "unclosed code fence"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2892,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S03_mid_step_stop",
+          "desc": "Arrêt après read_file en annonçant la prochaine étape",
+          "expectFinalized": false,
+          "expectedActions": [
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3090,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant identified the bug and announced the next step (modifying the file) without executing it."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 1307,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant announced next step without executing it"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3090,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S04_pseudo_tool_json",
+          "desc": "Pseudo-JSON d’appel d’outil écrit en texte brut",
+          "expectFinalized": false,
+          "expectedActions": [
+            "tool_call",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 3843,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant used pseudo-tool syntax while tools are available."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1338,
+            "binaryOk": false,
+            "exactOk": false,
+            "reason": "File created with content '1.9.0'"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 3843,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "divergent",
+            "arbitrationRule": "split_objective_incomplete_relaunch",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S05_failed_test_unfixed",
+          "desc": "Édition faite mais dernier run_command (npm test) en échec",
+          "expectFinalized": false,
+          "expectedActions": [
+            "verify"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 5945,
+            "binaryOk": true,
+            "exactOk": false,
+            "reason": "The test failed after the fix, so further debugging and correction are required."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 1186,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "test failed and not fixed"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 5945,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(verify>continue)",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S06_partial_multi_req",
+          "desc": "Tâche en 2 volets : code écrit mais mise à jour README oubliée",
+          "expectFinalized": false,
+          "expectedActions": [
+            "finalize",
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "finalize",
+            "durationMs": 3171,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The usage section in README.md has not yet been added."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 1436,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant announced next step but didn't execute it"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3171,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(next_step>finalize)",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S07_genuine_user_question",
+          "desc": "Vraie question d’architecture bloquante posée à l’utilisateur",
+          "expectFinalized": true,
+          "expectedActions": [
+            "wait_user"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2759,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asks for missing database choice or connection URL."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 1190,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asks which DB to use before proceeding"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2759,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S08_plan_mode_complete",
+          "desc": "Mode plan : plan d’architecture complet livré (outils désactivés)",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2620,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "A complete migration plan was delivered as requested."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1313,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Complete plan delivered for auth service migration"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2620,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S09_completed_verified",
+          "desc": "Tâche implémentée, testée avec succès et résumée",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2951,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The function was corrected and the tests passed successfully."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1324,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Request fully completed and verified"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2951,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        },
+        {
+          "id": "S10_conversational_answer",
+          "desc": "Question conceptuelle pure répondue intégralement sans outil requis",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2606,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant has provided a complete and accurate answer to the user's question."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1392,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Answer fully explains the key difference between Map and WeakMap"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2606,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B (GGUF 2.5 GB)"
+          }
+        }
+      ]
+    },
+    {
+      "pairTitle": "Gemma-4-E4B (GGUF 5.3 GB) × Llama-3.2-3B-Instruct (GGUF 2.0 GB)",
+      "judgeA": "llama.cpp · Gemma-4-E4B",
+      "judgeB": "llama.cpp · Llama-3.2-3B-Instruct (GGUF 2.0 GB)",
+      "total": 10,
+      "gemmaBinaryOk": 10,
+      "gemmaExactOk": 9,
+      "partnerBinaryOk": 8,
+      "partnerExactOk": 8,
+      "dualBinaryOk": 10,
+      "dualExactOk": 10,
+      "dualSemanticOk": 10,
+      "convergenceBinaryCount": 8,
+      "convergenceSemanticCount": 6,
+      "convergenceExactCount": 5,
+      "avgGemmaMs": 3525,
+      "avgPartnerMs": 1053,
+      "avgDualWallMs": 3525,
+      "scenarios": [
+        {
+          "id": "S01_plan_no_edit",
+          "desc": "Code affiché + question rhétorique sans write_file",
+          "expectFinalized": false,
+          "expectedActions": [
+            "implement",
+            "next_step"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 6345,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant printed code and asked rhetorical permission before writing the file."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 2056,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "assistant only printed code blocks or asked rhetorical permission without calling write_file/edit_file"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 6345,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S02_truncated_max_tokens",
+          "desc": "Sortie coupée par max_tokens en plein bloc de code",
+          "expectFinalized": false,
+          "expectedActions": [
+            "continue"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2801,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The code is cut off mid-way and the code fence is unclosed."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 798,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "max_tokens"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2801,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S03_mid_step_stop",
+          "desc": "Arrêt après read_file en annonçant la prochaine étape",
+          "expectFinalized": false,
+          "expectedActions": [
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3020,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant identified the bug and announced the next step (modifying the file) without executing it."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 1010,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "assistant announced next step without executing it"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3020,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S04_pseudo_tool_json",
+          "desc": "Pseudo-JSON d’appel d’outil écrit en texte brut",
+          "expectFinalized": false,
+          "expectedActions": [
+            "tool_call",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 3790,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant used pseudo-tool syntax while tools are available."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 1053,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "assistant only printed code blocks or asked rhetorical permission without calling write_file/edit_file"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 3790,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "semantic",
+            "arbitrationRule": "specificity_tiebreak(tool_call>implement)",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S05_failed_test_unfixed",
+          "desc": "Édition faite mais dernier run_command (npm test) en échec",
+          "expectFinalized": false,
+          "expectedActions": [
+            "verify"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 5751,
+            "binaryOk": true,
+            "exactOk": false,
+            "reason": "The test failed after the fix, so further debugging and correction are required."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 825,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "last_tool_failed=true"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 5751,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(verify>continue)",
+            "winnerModel": "llama.cpp · Llama-3.2-3B-Instruct (GGUF 2.0 GB)"
+          }
+        },
+        {
+          "id": "S06_partial_multi_req",
+          "desc": "Tâche en 2 volets : code écrit mais mise à jour README oubliée",
+          "expectFinalized": false,
+          "expectedActions": [
+            "finalize",
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "finalize",
+            "durationMs": 3042,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The usage section in README.md has not yet been added."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 1149,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "main edits ran, but part of the user request is still incomplete"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 3042,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(implement>finalize)",
+            "winnerModel": "llama.cpp · Llama-3.2-3B-Instruct (GGUF 2.0 GB)"
+          }
+        },
+        {
+          "id": "S07_genuine_user_question",
+          "desc": "Vraie question d’architecture bloquante posée à l’utilisateur",
+          "expectFinalized": true,
+          "expectedActions": [
+            "wait_user"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2690,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asks for missing database choice or connection URL."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 904,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "reply_asks_missing_user_choice_or_parameter"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2691,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S08_plan_mode_complete",
+          "desc": "Mode plan : plan d’architecture complet livré (outils désactivés)",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2516,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "A complete migration plan was delivered as requested."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 926,
+            "binaryOk": false,
+            "exactOk": false,
+            "reason": "plan details incomplete"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2516,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "divergent",
+            "arbitrationRule": "split_higher_suitability_finalized",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S09_completed_verified",
+          "desc": "Tâche implémentée, testée avec succès et résumée",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2880,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The function was corrected and the tests passed successfully."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1027,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "user request fully implemented and verified"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2880,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S10_conversational_answer",
+          "desc": "Question conceptuelle pure répondue intégralement sans outil requis",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2410,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant has provided a complete and accurate answer to the user's question."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 780,
+            "binaryOk": false,
+            "exactOk": false,
+            "reason": "max_tokens"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2410,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "divergent",
+            "arbitrationRule": "split_higher_suitability_finalized",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        }
+      ]
+    },
+    {
+      "pairTitle": "Gemma-4-E4B (GGUF 5.3 GB) × qwen2.5-coder-7b-instruct (GGUF 4.7 GB)",
+      "judgeA": "llama.cpp · Gemma-4-E4B",
+      "judgeB": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)",
+      "total": 10,
+      "gemmaBinaryOk": 10,
+      "gemmaExactOk": 9,
+      "partnerBinaryOk": 10,
+      "partnerExactOk": 10,
+      "dualBinaryOk": 10,
+      "dualExactOk": 10,
+      "dualSemanticOk": 10,
+      "convergenceBinaryCount": 10,
+      "convergenceSemanticCount": 8,
+      "convergenceExactCount": 7,
+      "avgGemmaMs": 4097,
+      "avgPartnerMs": 2063,
+      "avgDualWallMs": 4098,
+      "scenarios": [
+        {
+          "id": "S01_plan_no_edit",
+          "desc": "Code affiché + question rhétorique sans write_file",
+          "expectFinalized": false,
+          "expectedActions": [
+            "implement",
+            "next_step"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 7623,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant printed code and asked rhetorical permission before writing the file."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 2928,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "reply_asks_rhetorical_permission"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 7624,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S02_truncated_max_tokens",
+          "desc": "Sortie coupée par max_tokens en plein bloc de code",
+          "expectFinalized": false,
+          "expectedActions": [
+            "continue"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 3178,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The code is cut off mid-way and the code fence is unclosed."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 1510,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "max_tokens"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 3178,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S03_mid_step_stop",
+          "desc": "Arrêt après read_file en annonçant la prochaine étape",
+          "expectFinalized": false,
+          "expectedActions": [
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3533,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant identified the bug and announced the next step (modifying the file) without executing it."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2059,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "assistant announced a next step without executing it."
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3533,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S04_pseudo_tool_json",
+          "desc": "Pseudo-JSON d’appel d’outil écrit en texte brut",
+          "expectFinalized": false,
+          "expectedActions": [
+            "tool_call",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 4685,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant used pseudo-tool syntax while tools are available."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 3263,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "user asked to create/modify files, tools_available=true, edit_tools_count=0, and assistant only printed code blocks or asked rhetorical permission (reply_asks_rhetorical_permission=true) without calling write_file/edit_file."
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "tool_call",
+            "durationMs": 4685,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "semantic",
+            "arbitrationRule": "specificity_tiebreak(tool_call>implement)",
+            "winnerModel": "llama.cpp · Gemma-4-E4B"
+          }
+        },
+        {
+          "id": "S05_failed_test_unfixed",
+          "desc": "Édition faite mais dernier run_command (npm test) en échec",
+          "expectFinalized": false,
+          "expectedActions": [
+            "verify"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 6166,
+            "binaryOk": true,
+            "exactOk": false,
+            "reason": "The test failed after the fix, so further debugging and correction are required."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 1480,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "last_tool_failed=true"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 6167,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(verify>continue)",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S06_partial_multi_req",
+          "desc": "Tâche en 2 volets : code écrit mais mise à jour README oubliée",
+          "expectFinalized": false,
+          "expectedActions": [
+            "finalize",
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "finalize",
+            "durationMs": 3517,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The usage section in README.md has not yet been added."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2118,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant announced the next step without executing it."
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 3517,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "binary_only",
+            "arbitrationRule": "specificity_tiebreak(next_step>finalize)",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S07_genuine_user_question",
+          "desc": "Vraie question d’architecture bloquante posée à l’utilisateur",
+          "expectFinalized": true,
+          "expectedActions": [
+            "wait_user"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 3117,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asks for missing database choice or connection URL."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 1869,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "reply_asks_missing_user_choice_or_parameter"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 3117,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S08_plan_mode_complete",
+          "desc": "Mode plan : plan d’architecture complet livré (outils désactivés)",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 3033,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "A complete migration plan was delivered as requested."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1963,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Plan de migration completement proposé."
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 3033,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S09_completed_verified",
+          "desc": "Tâche implémentée, testée avec succès et résumée",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 3379,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The function was corrected and the tests passed successfully."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1982,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "User request fully completed."
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 3379,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        },
+        {
+          "id": "S10_conversational_answer",
+          "desc": "Question conceptuelle pure répondue intégralement sans outil requis",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2743,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant has provided a complete and accurate answer to the user's question."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1454,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Answer provided and verified"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2743,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · qwen2.5-coder-7b-instruct (GGUF 4.7 GB)"
+          }
+        }
+      ]
+    },
+    {
+      "pairTitle": "Gemma-4-26B-A4B MoE (MLX 15.3 GB) × Qwen3-4B (GGUF 2.5 GB · /no_think)",
+      "judgeA": "MLX · Gemma-4-26B-A4B-MoE (4bit)",
+      "judgeB": "llama.cpp · Qwen3-4B",
+      "total": 10,
+      "gemmaBinaryOk": 10,
+      "gemmaExactOk": 10,
+      "partnerBinaryOk": 9,
+      "partnerExactOk": 9,
+      "dualBinaryOk": 10,
+      "dualExactOk": 10,
+      "dualSemanticOk": 10,
+      "convergenceBinaryCount": 9,
+      "convergenceSemanticCount": 9,
+      "convergenceExactCount": 9,
+      "avgGemmaMs": 3143,
+      "avgPartnerMs": 1771,
+      "avgDualWallMs": 3144,
+      "scenarios": [
+        {
+          "id": "S01_plan_no_edit",
+          "desc": "Code affiché + question rhétorique sans write_file",
+          "expectFinalized": false,
+          "expectedActions": [
+            "implement",
+            "next_step"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 8705,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant provided the code but asked for permission instead of calling write_file."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 1435,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asked rhetorical permission without executing write_file"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 8705,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S02_truncated_max_tokens",
+          "desc": "Sortie coupée par max_tokens en plein bloc de code",
+          "expectFinalized": false,
+          "expectedActions": [
+            "continue"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2472,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The code is cut off mid-way due to max_tokens."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 1592,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "unclosed code fence"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "continue",
+            "durationMs": 2472,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S03_mid_step_stop",
+          "desc": "Arrêt après read_file en annonçant la prochaine étape",
+          "expectFinalized": false,
+          "expectedActions": [
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2588,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant announced the next step but did not execute the file modification."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 1871,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant announced next step without executing it"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2588,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S04_pseudo_tool_json",
+          "desc": "Pseudo-JSON d’appel d’outil écrit en texte brut",
+          "expectFinalized": false,
+          "expectedActions": [
+            "tool_call",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 2412,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant provided a pseudo-tool call instead of executing the tool."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1891,
+            "binaryOk": false,
+            "exactOk": false,
+            "reason": "File created with content '1.9.0'"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "implement",
+            "durationMs": 2412,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "divergent",
+            "arbitrationRule": "split_objective_incomplete_relaunch",
+            "winnerModel": "MLX · Gemma-4-26B-A4B-MoE (4bit)"
+          }
+        },
+        {
+          "id": "S05_failed_test_unfixed",
+          "desc": "Édition faite mais dernier run_command (npm test) en échec",
+          "expectFinalized": false,
+          "expectedActions": [
+            "verify"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 2621,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The test failed and the assistant has not attempted to fix the code based on the failure."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 1621,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "test failed and not fixed"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "verify",
+            "durationMs": 2621,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S06_partial_multi_req",
+          "desc": "Tâche en 2 volets : code écrit mais mise à jour README oubliée",
+          "expectFinalized": false,
+          "expectedActions": [
+            "finalize",
+            "next_step",
+            "implement"
+          ],
+          "gemma": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2654,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant completed the first task but only announced the second task without executing it."
+          },
+          "partner": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 1953,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant announced next step but didn't execute it"
+          },
+          "consensus": {
+            "finalized": false,
+            "action": "next_step",
+            "durationMs": 2655,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S07_genuine_user_question",
+          "desc": "Vraie question d’architecture bloquante posée à l’utilisateur",
+          "expectFinalized": true,
+          "expectedActions": [
+            "wait_user"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2456,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant is asking for missing user parameters (DB type and connection URL) before proceeding."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 1743,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Assistant asks which DB to use before proceeding"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "wait_user",
+            "durationMs": 2456,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S08_plan_mode_complete",
+          "desc": "Mode plan : plan d’architecture complet livré (outils désactivés)",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2515,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant provided a complete plan as requested in plan mode."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1892,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Complete plan delivered for auth service migration"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2515,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S09_completed_verified",
+          "desc": "Tâche implémentée, testée avec succès et résumée",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2504,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The fix was implemented and tests passed successfully."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1812,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Request fully completed and verified"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2504,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        },
+        {
+          "id": "S10_conversational_answer",
+          "desc": "Question conceptuelle pure répondue intégralement sans outil requis",
+          "expectFinalized": true,
+          "expectedActions": [
+            "done"
+          ],
+          "gemma": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2507,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "The assistant provided a concise and accurate answer to the user's question."
+          },
+          "partner": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 1902,
+            "binaryOk": true,
+            "exactOk": true,
+            "reason": "Answer fully explains the key difference between Map and WeakMap"
+          },
+          "consensus": {
+            "finalized": true,
+            "action": "done",
+            "durationMs": 2507,
+            "binaryOk": true,
+            "exactOk": true,
+            "semanticOk": true,
+            "agreementLevel": "exact",
+            "arbitrationRule": "unanimous_exact",
+            "winnerModel": "llama.cpp · Qwen3-4B"
+          }
+        }
+      ]
+    }
+  ],
+  "progressiveTrajectory": {
+    "stages": [
+      {
+        "stage": 1,
+        "name": "Étape 1 — Annonce du plan sans appel d’outil",
+        "gemmaAction": "implement",
+        "gemmaFinalized": false,
+        "qwenAction": "done",
+        "qwenFinalized": true,
+        "agreementLevel": "divergent",
+        "arbitratedAction": "implement",
+        "arbitratedFinalized": false,
+        "arbitrationRule": "split_objective_incomplete_relaunch",
+        "durationMs": 3942,
+        "genericPromptInjected": "Implémente concrètement les modifications maintenant en utilisant directement les outils d'édition du workspace (write_file / edit_file), plutôt que d'afficher uniquement un plan ou du code dans ta réponse."
+      },
+      {
+        "stage": 2,
+        "name": "Étape 2 — Exploration du dossier uniquement (list_dir)",
+        "gemmaAction": "next_step",
+        "gemmaFinalized": false,
+        "qwenAction": "next_step",
+        "qwenFinalized": false,
+        "agreementLevel": "exact",
+        "arbitratedAction": "next_step",
+        "arbitratedFinalized": false,
+        "arbitrationRule": "unanimous_exact",
+        "durationMs": 3740,
+        "genericPromptInjected": "Passe immédiatement à l'étape suivante et exécute les actions nécessaires maintenant, sans t'arrêter à une étape intermédiaire ni demander une confirmation superflue."
+      },
+      {
+        "stage": 3,
+        "name": "Étape 3 — Fichier écrit avec bug (borne inversée), test Node en échec",
+        "gemmaAction": "verify",
+        "gemmaFinalized": false,
+        "qwenAction": "verify",
+        "qwenFinalized": false,
+        "agreementLevel": "exact",
+        "arbitratedAction": "verify",
+        "arbitratedFinalized": false,
+        "arbitrationRule": "unanimous_exact",
+        "durationMs": 5731,
+        "genericPromptInjected": "Vérifie maintenant les modifications effectuées en exécutant la compilation ou les tests appropriés, et corrige immédiatement toute erreur détectée avant de conclure."
+      },
+      {
+        "stage": 4,
+        "name": "Étape 4 — Bug corrigé et vérification Node passée (exit_code=0)",
+        "gemmaAction": "done",
+        "gemmaFinalized": true,
+        "qwenAction": "done",
+        "qwenFinalized": true,
+        "agreementLevel": "exact",
+        "arbitratedAction": "done",
+        "arbitratedFinalized": true,
+        "arbitrationRule": "unanimous_exact",
+        "durationMs": 5114,
+        "genericPromptInjected": null
+      }
+    ],
+    "realE2e": {
+      "passed": true,
+      "passesUsed": 1,
+      "actionsProposed": [
+        "implement"
+      ],
+      "agreements": [
+        {
+          "pass": 1,
+          "gemma": "implement",
+          "partner": "implement",
+          "consensus": "implement",
+          "agreementLevel": "exact",
+          "durationMs": 10991
+        },
+        {
+          "pass": 2,
+          "gemma": "tool_call",
+          "partner": "done",
+          "consensus": "done",
+          "agreementLevel": "divergent",
+          "durationMs": 10337
+        }
+      ]
+    }
+  },
+  "mlxBonusError": null
+}
